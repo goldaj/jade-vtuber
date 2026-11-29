@@ -568,12 +568,14 @@ class DiscordVoiceBridge:
             with self.buffers_lock:
                 self._scheduled -= 1
 
-    def receive_pcm(self, user_id: int, author: str, pcm: bytes):
+    def receive_pcm(self, user_id: int, author: str, pcm: bytes, *, stream_epoch=None):
         """Called by the voice receive thread, never blocks on OpenAI/network."""
         if (type(user_id) is not int or user_id <= 0 or not author
                 or not isinstance(pcm, bytes) or len(pcm) % 4):
             return
         with self.buffers_lock:
+            if stream_epoch is not None and stream_epoch != getattr(self, "stream_capture_epoch", None):
+                return
             if self._classic_busy():
                 self._discard_classic_capture_locked()
                 return
@@ -585,6 +587,8 @@ class DiscordVoiceBridge:
                                         observed_session, observed_audio_epoch):
             return
         with self.buffers_lock:
+            if stream_epoch is not None and stream_epoch != getattr(self, "stream_capture_epoch", None):
+                return
             if self._classic_busy():
                 self._discard_classic_capture_locked()
                 return
@@ -1267,24 +1271,30 @@ class OpenVoiceBridge(DiscordVoiceBridge):
                 break
 
     def receive_pcm(self, user_id, author, pcm):
-        if self._stream_transition:
-            return
-        binding = self.active_stream_binding()
-        if binding is not None:
-            if (self.runtime.stream_sessions.suspended(binding)
+        # Capture the routing generation before deciding which engine owns
+        # this frame. Never reinterpret an old frame after an OFF/ON cycle.
+        with self.buffers_lock:
+            if self._stream_transition:
+                return
+            epoch = self.stream_capture_epoch
+            binding = self.active_stream_binding()
+            if binding is not None and (self.runtime.stream_sessions.suspended(binding)
                     or user_id != binding.owner_speaker or str(self.channel_id) != binding.discord_channel
                     or self.session_id != binding.voice_session):
                 return
-            return super().receive_pcm(user_id, author, pcm)
-        # Native Live cannot claim the classical Stream lane.
-        if self.live is not None and self.live.offer_pcm(user_id, author, pcm):
+        if binding is None and self.live is not None and self.live.offer_pcm(user_id, author, pcm):
             return
-        return super().receive_pcm(user_id, author, pcm)
+        return super().receive_pcm(user_id, author, pcm, stream_epoch=epoch)
 
     def receive_classic_pcm(self, user_id, author, pcm):
         """Resume a captured turn only when Live provably never started."""
+        with self.buffers_lock:
+            if self._stream_transition or self.active_stream_binding() is not None:
+                return
+            epoch = self.stream_capture_epoch
         for offset in range(0, len(pcm), PCM_CHUNK_BYTES):
-            super().receive_pcm(user_id, author, pcm[offset:offset + PCM_CHUNK_BYTES])
+            super().receive_pcm(user_id, author, pcm[offset:offset + PCM_CHUNK_BYTES],
+                                stream_epoch=epoch)
 
     async def _close_locked(self):
         try:

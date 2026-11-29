@@ -389,11 +389,15 @@ class DiscordLiveAdapter:
 
     def offer_pcm(self, user_id, author, pcm):
         """Called from Discord's capture thread; admission never performs I/O."""
+        # Snapshot before checking authorization, not after: a complete
+        # transition can occur while this receiver thread is suspended.
+        epoch = getattr(self.bridge, "stream_capture_epoch", 0)
+        generation, session_id = self.bridge.generation, self.bridge.session_id
         if (self._stream_blocked() or not self._running or self._loop is None or type(user_id) is not int
                 or user_id <= 0 or not isinstance(pcm, bytes) or not pcm or len(pcm) % 4
                 or len(pcm) > _RATE * 2 or not author):
             return False
-        if not self.bridge._capture_authorized(user_id):
+        if not self.bridge._capture_authorized(user_id, generation, session_id):
             return False
         # A cut-over must not reinterpret the remainder of an already consumed
         # Live utterance as a new classic request. Silence releases the guard.
@@ -419,8 +423,6 @@ class DiscordLiveAdapter:
                     pass
                 return True
             self._scheduled_bytes += len(pcm)
-        generation, session_id = self.bridge.generation, self.bridge.session_id
-        epoch = getattr(self.bridge, "stream_capture_epoch", 0)
         try:
             self._loop.call_soon_threadsafe(self._receive_solo, user_id, author, pcm, generation, session_id, epoch)
         except RuntimeError:
@@ -681,13 +683,16 @@ class DiscordLiveAdapter:
     async def _return_to_classic(self, state):
         # This path is exclusively a policy/rate/reservation refusal before any
         # provider.open call. No uncertain or already-uploaded audio is replayed.
+        epoch = getattr(self.bridge, "stream_capture_epoch", 0)
         permitted = self._valid(state) and not state.opening_called
         if permitted and state.mode == "solo" and state.input_pcm:
             captured = bytes(state.input_pcm)
             state.input_pcm.clear()
             self.bridge.receive_classic_pcm(state.source.speaker_id, state.source.author, captured)
         await self._close_session(state, "classic_before_start")
-        if (permitted and state.mode == "group" and self.bridge.delivery_context_valid(state.transport)
+        if (permitted and state.mode == "group" and not self._stream_blocked()
+                and epoch == getattr(self.bridge, "stream_capture_epoch", 0)
+                and self.bridge.delivery_context_valid(state.transport)
                 and self.bridge.reply_authorized(state.source)):
             await self.bridge.submit_admitted_turn(state.source, generation=state.context["generation"])
 

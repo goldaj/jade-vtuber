@@ -302,6 +302,72 @@ class DiscordLiveTests(unittest.IsolatedAsyncioTestCase):
         finally:
             self.bridge._end_playback()
 
+    async def test_stream_transition_rejects_old_live_capture_even_after_gate_reopens(self):
+        authorize = self.bridge._capture_authorized
+
+        def cross_transition(*args, **kwargs):
+            result = authorize(*args, **kwargs)
+            self.bridge.set_stream_transition(True)
+            self.bridge.set_stream_transition(False)
+            return result
+
+        self.bridge._capture_authorized = Mock(side_effect=cross_transition)
+        self.assertTrue(self.adapter.offer_pcm(12, "Alice", pcm(.08)))
+        self.bridge._capture_authorized = authorize
+        await until(lambda: self.adapter._scheduled_bytes == 0)
+        self.assertIsNone(self.adapter._current)
+        self.assertEqual(self.provider.calls, [])
+        self.assertEqual(self.adapter._candidate, 0)
+        # A fresh packet after the transition is still admissible.
+        await self.start_solo()
+
+    async def test_stream_transition_does_not_reinterpret_old_live_frame_as_classic(self):
+        feed = self.bridge._segmenter.feed
+        self.bridge._segmenter.feed = Mock(wraps=feed)
+
+        def refuse_after_transition(*args):
+            self.bridge.set_stream_transition(True)
+            self.bridge.set_stream_transition(False)
+            return False
+
+        self.adapter.offer_pcm = Mock(side_effect=refuse_after_transition)
+        self.bridge.receive_pcm(12, "Alice", pcm(.08))
+        self.bridge._segmenter.feed.assert_not_called()
+        self.adapter.offer_pcm = Mock(return_value=False)
+        self.bridge.receive_pcm(12, "Alice", pcm(.08))
+        self.bridge._segmenter.feed.assert_called_once()
+
+    async def test_stream_transition_closes_native_session_without_disabling_preference(self):
+        remote = await self.start_solo()
+        self.bridge.set_stream_transition(True)
+        try:
+            await self.adapter.suspend_for_stream()
+            self.assertTrue(remote.closed)
+            self.assertTrue(self.adapter.playback_allowed())
+            self.assertTrue(self.adapter._allow_live)
+            self.bridge.receive_pcm(12, "Alice", pcm(.08))
+            self.assertEqual(self.adapter._scheduled_bytes, 0)
+            self.assertEqual(len(self.provider.calls), 1)
+        finally:
+            self.bridge.set_stream_transition(False)
+
+    async def test_group_classic_fallback_cannot_cross_stream_transition_during_close(self):
+        self.group()
+        state = self.adapter._new(self.source(), "group")
+        original_close = self.conversation.close_session
+
+        async def cross_transition(*args):
+            self.bridge.set_stream_transition(True)
+            self.bridge.set_stream_transition(False)
+            await original_close(*args)
+
+        self.conversation.close_session = cross_transition
+        self.bridge.submit_admitted_turn = AsyncMock()
+        await self.adapter._return_to_classic(state)
+        self.bridge.submit_admitted_turn.assert_not_awaited()
+        self.assertIsNone(self.adapter._current)
+        self.assertEqual(self.provider.calls, [])
+
     async def test_owner_switch_cuts_an_active_session_before_returning_to_classic(self):
         # The owner gate is in the adapter. Recovery tests cover registry I/O.
         self.adapter.registry = None
