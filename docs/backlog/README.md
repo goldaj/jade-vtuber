@@ -10,6 +10,12 @@
 
 **Recherche Internet Tavily (22/11) : REC-038 (P1) est `Done`**, après validation explicite du propriétaire attestant que Jade se connecte et recherche sur Internet. Les tests automatiques dédiés sont réussis ; les scénarios complémentaires non observés restent consignés comme réserves dans [la vue REC](02-RECETTE.md).
 
+## Validation du r21 livré — 29 novembre 2026
+
+Le propriétaire considère **tout le r21 déjà présent sur `develop@bf71bab` comme testé et accepté**. Treize cartes passent en **Done** : **DEV-027, DEV-029, ART-001, ART-002, ART-003, ART-004, ART-006, ART-007, ART-008, ART-014, REC-041, REC-043 et REC-053**. Les anciennes clôtures sont conservées.
+
+Le raccordement r21 autonome Windows **DEV-001** reste à développer ; **ART-012** conserve la recette intégrée de ce raccordement. **ART-015** reste Bloqué : la refonte faciale manga n’est pas livrée. **DEV-045** reste À faire : la coiffure alternative n’est pas produite ni raccordée, même si son image de référence est présente. Les recettes mixtes **REC-049/050/052** acceptent leur partie r21 mais gardent leurs critères Live et voix distincts. [Audit, validation propriétaire et preuves](../operations/handoffs/2026-11-29-chatgpt-audit-statuts-validation-r21.md).
+
 ## REPRISE PRIORITAIRE — validations du 22 novembre 2026
 
 **Priorité P0 du 27 novembre 2026 — expressions faciales :** [ART-015](04-PRODUCTION-2D.md#art-015--refonte-des-visages-expressifs-manga-pour-chaque-intention-p0) reste en tête des P0 : un véritable visage manga par intention, des bascules extrêmement visibles façon trigger VTube Studio et une identité graphique continue. Le propriétaire autorise le report si les API ou applications nécessaires sont inaccessibles ; aucun accès natif Cubism, PSD2Live ou Turboism n’est disponible dans l’environnement de réalisation. Cette refonte est donc reportée, sans bloquer Triste/Colère et leur recette r21 dans ART-014 / REC-053. Le statut et les critères restent dans la vue ART. [Décision et livraison](../operations/handoffs/2026-11-27-chatgpt-intentions-r21-implementation.md).
@@ -37,13 +43,13 @@
 
 **Transferts du 23/11 : DEV-037 (NEW-29, sous-titres mobiles, P2) et DEV-038 (NEW-38, autonomie fonctionnelle, P1) sont À qualifier, sans développement lancé. Les deux anciennes idées ont été retirées du catalogue actif.**
 
-**Lot mobile du 26/11 :** [REC-041](02-RECETTE.md) (P1, ancienne DEV-042) couvre la recette Android du zoom et du déplacement du r21. [DEV-043](01-DEVELOPPEMENT.md#dev-043--service-jade-indépendant-du-pc) et [DEV-044](01-DEVELOPPEMENT.md#dev-044--application-android-installable) (P2) couvrent la continuité sur VPS et le client Android. [REC-043](02-RECETTE.md) (P3, ancienne UX-20) couvre la recette de la secousse du r21. [Décisions et ordre proposé](../operations/handoffs/2026-11-26-codex-backlog-mobile.md)
+**Lot mobile du 26/11 :** [REC-041](02-RECETTE.md) (P1, ancienne DEV-042) est Done après validation propriétaire du zoom et du déplacement r21 le 29/11. [DEV-043](01-DEVELOPPEMENT.md#dev-043--service-jade-indépendant-du-pc) et [DEV-044](01-DEVELOPPEMENT.md#dev-044--application-android-installable) (P2) couvrent la continuité sur VPS et le client Android. [REC-043](02-RECETTE.md) (P3, ancienne UX-20) est Done après validation propriétaire de la réaction r21 aux secousses le 29/11. [Décisions et ordre proposé](../operations/handoffs/2026-11-26-codex-backlog-mobile.md)
 
-**Visibilité, journaux et délais classiques.** La suspension du rendu hors champ et l’hystérésis sont présentes dans la PWA. Les traces de livraison précisent ce que chaque canal a confirmé. Vérifier les suites dans les cartes DEV-027/028/029. L’harmonisation des délais classiques est suivie dans DEV-030.
+**Visibilité, journaux et délais classiques.** La suspension du rendu hors champ et l’hystérésis sont présentes dans la PWA. Les traces de livraison précisent ce que chaque canal a confirmé. DEV-027 et DEV-029 sont Done après validation propriétaire du r21 livré le 29/11 ; DEV-028 conserve son suivi distinct des journaux multicanaux. L’harmonisation des délais classiques est suivie dans DEV-030.
 
 **Microphone physique du PC, Twitch et OBS restent suspendus** dans leurs cartes concernées. [Décision et limites](../operations/handoffs/2026-11-22-validation-rec031-rec033-rec034.md).
 
-**Intentions supplémentaires — développement du 27/11 :** **DEV-053 → [REC-053](02-RECETTE.md#rec-053--intentions-triste-et-colère-sur-r21-ancienne-dev-053)**, en **P1**, après implémentation de **Triste et Colère** : contrat commun, prosodie, représentations textuelles et intégration r21. [ART-014](04-PRODUCTION-2D.md#art-014--expressions-et-animations-triste-et-colère-p1) conserve l’acceptation des quatre motions originales A/B livrées sur le rig existant. La campagne porte exclusivement sur **r21, neuf intentions et dix-huit variantes** ; r20 est conservé dans l’application sans maintenance ni tests, dans ce lot comme dans les suivants. Les voix en service et le Redmi n’ont pas été observés. La refonte faciale ART-015 est reportée faute d’accès natif. Statuts et critères dans les vues canoniques ; [réalisation, preuves et limites](../operations/handoffs/2026-11-27-chatgpt-intentions-r21-implementation.md).
+**Intentions supplémentaires — développement du 27/11 :** **DEV-053 → [REC-053](02-RECETTE.md#rec-053--intentions-triste-et-colère-sur-r21-ancienne-dev-053)**, en **P1**, après implémentation de **Triste et Colère** : contrat commun, prosodie, représentations textuelles et intégration r21. [ART-014](04-PRODUCTION-2D.md#art-014--expressions-et-animations-triste-et-colère-p1) est Done pour les quatre motions originales A/B livrées sur le rig existant ; REC-053 est également Done après validation du propriétaire le 29/11. La campagne porte exclusivement sur **r21, neuf intentions et dix-huit variantes** ; r20 est conservé dans l’application sans maintenance ni tests, dans ce lot comme dans les suivants. Les contrôles techniques du lot ne constituaient pas une observation matérielle ; le propriétaire accepte le r21 livré le 29/11. La refonte faciale ART-015 est reportée faute d’accès natif. Statuts et critères dans les vues canoniques ; [réalisation, preuves et limites](../operations/handoffs/2026-11-27-chatgpt-intentions-r21-implementation.md).
 
 ## Focus de travail léger (limite indicative : 3 tâches réellement « En cours »)
 
@@ -188,7 +194,7 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 82 | REC-038 | A | Recherche Internet Tavily interchangeable et journal privé exhaustif | [REC](02-RECETTE.md) |
 | 83 | DEV-027 | A | Suspendre le rendu Live2D mobile hors écran | [DEV](01-DEVELOPPEMENT.md) |
 | 84 | DEV-028 | Transverse | Confirmer les livraisons et fins de lecture dans les journaux | [DEV](01-DEVELOPPEMENT.md) |
-| 85 | DEV-029 | A | Hystérésis du rendu Live2D mobile et reprise neutre (VIS-07) | [DEV](01-DEVELOPPEMENT.md) |
+| 85 | DEV-029 | A | Hystérésis du rendu Live2D mobile et reprise cohérente (VIS-07) | [DEV](01-DEVELOPPEMENT.md) |
 | 86 | DEV-030 | A | Harmonisation des délais TTS et lecture audio (LAT-10) | [DEV](01-DEVELOPPEMENT.md) |
 | 87 | DEV-038 | Transverse | Connaissance des capacités et initiative autonome de Jade (NEW-38, P1) | [DEV](01-DEVELOPPEMENT.md) |
 | 88 | REC-041 | B | Valider le zoom et le déplacement tactile de Jade r21 (ancienne DEV-042) | [REC](02-RECETTE.md) |
