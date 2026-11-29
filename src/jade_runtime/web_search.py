@@ -9,11 +9,13 @@ import asyncio
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
+import math
 import os
 from pathlib import Path
 import threading
 import time
 from typing import Protocol
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 
@@ -74,6 +76,41 @@ class SearchResponse:
     results: tuple[SearchHit, ...]
     credits: int | float | None = None
     provider_request_id: str | None = None
+
+
+def validate_search_response(result: SearchResponse, *, max_results: int) -> list[dict]:
+    """Validate the entire provider result before recording a successful search.
+
+    The canonical adapter contract bounds raw audit fields as well as snippets.
+    No coercion, silent dropping of malformed hits or network retry.
+    """
+    if (not isinstance(result, SearchResponse) or not isinstance(result.results, tuple)
+            or len(result.results) > max_results):
+        raise ValueError("invalid search result envelope")
+    credits = result.credits
+    if credits is not None and (type(credits) not in (int, float)
+            or credits < 0 or (type(credits) is float and not math.isfinite(credits))):
+        raise ValueError("invalid search credits")
+    request_id = result.provider_request_id
+    if request_id is not None and (not isinstance(request_id, str) or len(request_id) > 150):
+        raise ValueError("invalid provider request identifier")
+    hits = []
+    for hit in result.results:
+        if (not isinstance(hit, SearchHit)
+                or not isinstance(hit.title, str) or len(hit.title) > 300
+                or not isinstance(hit.url, str) or not 1 <= len(hit.url) <= 2048
+                or not isinstance(hit.content, str) or len(hit.content) > 5000
+                or (hit.published_date is not None and
+                    (not isinstance(hit.published_date, str) or len(hit.published_date) > 100))):
+            raise ValueError("invalid search hit")
+        parsed = urlsplit(hit.url)
+        if (parsed.scheme not in ("http", "https") or not parsed.hostname
+                or parsed.username is not None or parsed.password is not None
+                or any(ord(char) < 32 or ord(char) == 127 for char in hit.url)):
+            raise ValueError("invalid search source URL")
+        hits.append({"title": hit.title, "url": hit.url, "content": hit.content,
+                     "published_date": hit.published_date})
+    return hits
 
 
 class SearchProvider(Protocol):
@@ -222,10 +259,7 @@ class WebSearchService:
                     self.provider.search(query, max_results=5,
                                          timeout=self.timeout_seconds),
                     timeout=self.timeout_seconds + 1)
-                hits = [{
-                    "title": hit.title, "url": hit.url,
-                    "content": hit.content, "published_date": hit.published_date,
-                } for hit in result.results]
+                hits = validate_search_response(result, max_results=5)
                 await asyncio.to_thread(self.journal.append, {
                     **base, "timestamp": datetime.now(timezone.utc).isoformat(),
                     "status": "success", "query": query, "reason": reason,

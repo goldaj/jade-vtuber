@@ -269,6 +269,8 @@ class Dialogue:
                     intent_announced = False
                     try:
                         async for fragment in stream:
+                            if not isinstance(fragment, str):
+                                raise ValueError("chat backend returned an invalid streaming fragment")
                             raw_fragments.append(fragment)
                             if not valid():
                                 raise TimeoutError("message expired")
@@ -305,6 +307,8 @@ class Dialogue:
                     response = (await self.backend.complete_with_tools(
                                     messages, tools_action) if can_use_tools
                                 else await self.backend.complete(messages))
+                    if not isinstance(response, str):
+                        raise ValueError("chat backend returned an invalid response")
                     event("llm_raw", streaming=False, raw_output=response)
                     decoded = parse_reply(response)
                     answer, selected_intent = decoded.text, decoded.intent
