@@ -467,7 +467,11 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 0.001, shutdown_deadline - asyncio.get_running_loop().time())
             await runtime.stop(graceful=False, timeout=remaining)
         scopes.push_async_callback(stop_runtime)
-        if live and memory is not None:
+        from src.jade_runtime.mission_config import MISSIONS_ENABLED
+        if live:
+            actions.register_capability(Capability("missions.local", "Missions/routines locales (suspendues jusqu’à IA locale)",
+                lambda: "raccordé" if runtime.missions is not None and runtime.missions.running else "indisponible"))
+        if MISSIONS_ENABLED and live and memory is not None:
             from src.jade_runtime.mission_engine import MissionEngine, diagnostic_plan, local_inventory_plan
             try:
                 engine = MissionEngine(memory.store, (diagnostic_plan(runtime, actions),
@@ -478,8 +482,6 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 runtime.missions = engine
                 scopes.push_async_callback(engine.close)
                 actions.register_automation_reader(engine.observations)
-                actions.register_capability(Capability("missions.local", "Missions locales privées, diagnostic et bilan local sans API",
-                    lambda: "raccordé" if engine.running else "indisponible"))
             except (OSError, sqlite3.Error, ValueError, RuntimeError):
                 LOG.warning("Local mission engine unavailable; conversation preserved")
         scopes.push_async_callback(stop_vts_tasks)

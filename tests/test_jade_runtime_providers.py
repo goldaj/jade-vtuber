@@ -67,6 +67,33 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(chat.closed, 1)
         self.assertIn("Bonjour Jade", str(chat.calls[0]))
 
+    async def test_mission_release_lock_leaves_memory_and_dialogue_available(self):
+        import main
+        import sqlite3
+        from src.jade_runtime.mission_config import MISSIONS_ENABLED
+        from src.jade_runtime.runtime_actions import RUNTIME_TOOL, RUNTIME_PROMPT
+        self.assertIs(MISSIONS_ENABLED, False)
+        self.assertNotIn("automation_status", RUNTIME_TOOL["function"]["parameters"]["properties"]["operation"]["enum"])
+        self.assertNotIn("!jade-mission lancer", RUNTIME_PROMPT)
+        chat = FakeChat()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp).resolve() / "memory.sqlite3"
+            settings = Settings(memory_enabled=True, memory_curator_enabled=False,
+                                web_enabled=False, memory_db_path=str(path))
+            with patch.object(main.Settings, "load", return_value=settings), \
+                    patch.object(main, "load_prompt", return_value="Jade."), \
+                    patch.object(main, "OpenAIServices", side_effect=AssertionError("network fallback")), \
+                    patch("src.jade_runtime.mission_engine.MissionEngine", side_effect=AssertionError("mission engine constructed")), \
+                    patch("builtins.input", side_effect=["!jade-mission lancer diagnostic", "!jade-routine activer bilan 1",
+                                                        "Bonjour Jade", "/exit"]):
+                await main.console(live=True, providers=RuntimeProviders(chat=lambda _: chat))
+            with sqlite3.connect(path) as db:
+                tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertFalse(any(name.startswith(("jade_mission", "jade_routine")) for name in tables))
+            self.assertIn("memories", tables)
+        self.assertEqual(len(chat.calls), 1)
+        self.assertIn("Bonjour Jade", str(chat.calls[0]))
+
     async def test_validation_before_factory_and_no_demo_override(self):
         import main
         def fail(_):

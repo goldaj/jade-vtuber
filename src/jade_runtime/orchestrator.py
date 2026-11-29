@@ -15,6 +15,7 @@ from .turn_logging import record_input, record_reply, record_outcome, record_del
 from .session_logging import bind_turn, reset_turn, event
 from .turn_arbitration import ArbitratingQueue, TurnArbiter, choose_ready
 from .turn_metrics import TurnMetrics, bind_metrics, reset_metrics
+from .mission_config import is_mission_command
 
 
 _CURRENT_WORK = ContextVar("jade_runtime_current_work", default=None)
@@ -215,6 +216,12 @@ class Runtime:
             result = self.missions.command(incoming, valid=valid)
             if result is not None:
                 prepared.command_reply = Reply(incoming, result)
+        elif (commands and current is not None and current.operation is None
+                and self.missions is None and not incoming.system_initiative
+                and is_mission_command(incoming.text)):
+            # Refuse the feature locally rather than sending an executable-looking
+            # command to the LLM. No engine/schema/worker or planner is created.
+            prepared.command_reply = Reply(incoming, "Missions et routines indisponibles pour le moment : activation prévue avec une IA locale.")
         if self.runtime_actions is not None:
             prepared.runtime_note = self.runtime_actions.note()
             if commands and prepared.command_reply is None:

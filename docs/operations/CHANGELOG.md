@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-072/073 : verrou des missions jusqu'à IA locale
+
+- Décision propriétaire : moteur à préparer, aucune utilisation actuelle. `mission_config.py` fixe MISSIONS_ENABLED=False. Composition : aucun constructeur, schéma, worker, routine ou lecteur de résultats activé ; commandes explicites refusées localement, prompt et outil de missions non exposés. Tests synthétiques directs préservés ; test de composition avec mémoire active et refus des commandes sans LLM ajouté. Rappels, perception déjà suspendue et autres canaux inchangés. CI à constater.
+- [Passation](handoffs/2026-11-29-chatgpt-missions-locales-en-pause.md), PR #60.
+
 ## 2026-11-29 — Suspension de la perception visuelle (DEV-033/034/035)
 
 - Décision propriétaire : DEV-033/034/035 bloquées, perception image suspendue. Verrou code PRIVATE_VISION_ENABLED=False ; composition vision non appelée, refus HTTP 409 perception_paused après authentification et avant lecture du corps (garde aussi dans _perceive), contrôles du compositeur PWA conservés dans un template HTML inerte. Tests du parcours ancien conservés sous activation strictement synthétique ; nouveau test du gel (aucune lecture/validation/appel d'adaptateur ni admission) et test de composition sans construction, conversation ordinaire maintenue. Aucun changement de modèle, d'avatar, de budget ou de canal ; CI à constater. Reprise seulement sur demande propriétaire.

@@ -177,3 +177,10 @@ Index de candidats littéraux versionné, lié transactionnellement aux N2/N3 et
 **Décision propriétaire du 29/11/2026 : suspendre DEV-033/034/035 (réception, lecture/compréhension et réaction aux images).** Fonction désactivée sur la branche identité, code et tests préservés ; aucune poursuite aujourd'hui, ni réactivation automatique. Reprise exclusivement sur nouvelle demande explicite du propriétaire. Ne pas étendre le lot 9, ni traiter sa suspension comme bloquant la validation des autres lots. Les travaux avatar, voix, mémoire, génération de documents et autres canaux ne sont pas suspendus.
 
 [Passation spécifique](2026-11-29-chatgpt-suspension-perception.md). Le lot 9 sort du périmètre des travaux restants de cette session ; ne pas le reprendre par les anciennes consignes ci-dessus. Reprendre par incarnation DEV-078/079 hors perception, contrats/mesures non visuels, mémoire/automatismes selon critères, puis audit et validation distincte. PR #60 sans fusion ni appel payant.
+
+
+### Arbitrage propriétaire — missions/routines dormantes
+
+**Décision propriétaire du 29/11/2026 : préparer le moteur DEV-072/073 pour une future IA locale, mais suspendre toute utilisation des missions/routines jusqu'à IA locale disponible et autorisation explicite.** Verrou source `MISSIONS_ENABLED=False`, aucun worker, lecture du registre, planification, admission ou démarrage automatique en production ; aucun outil modèle de missions actif. Conserver moteur, données éventuelles, contrats et tests synthétiques ; les rappels DEV-036 et conversations restent indépendants. Les préparatifs hors ligne sont autorisés, pas de déploiement, API, capture ou réactivation. [Passation](2026-11-29-chatgpt-missions-locales-en-pause.md).
+
+Développer uniquement les fondations génériques hors ligne sur cette branche. Le lot 8 ne doit pas démarrer en usage réel, ni bloquer la recette des autres lots. Le lot 9 perception reste suspendu sans modification.
