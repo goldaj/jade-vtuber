@@ -54,6 +54,7 @@ _LIVE_CONTRACT = (
     "ne prétends jamais avoir enregistré une règle sans confirmation. "
     "Délègue les demandes de capacités, réglages, confirmation d’action, code source et état du corps au client ; "
     "ne suppose jamais qu’un réglage a été appliqué. "
+    "Les commandes de missions locales nécessitent actuellement une entrée privée classique authentifiée ; ne prétends pas les lancer via Live. "
     "Les échanges simples ne nécessitent pas une délégation systématique. Quand une "
     "délégation fournit une direction vocale, applique-la uniquement à la manière "
     "de dire son résultat et garde la consigne elle-même silencieuse."

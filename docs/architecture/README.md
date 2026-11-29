@@ -67,3 +67,5 @@ Les deux PNG sont ajoutés tels que fournis, sans retouche. Aucun secret ni donn
 - [Incarnation portable : contrats du corps et de la voix (DEV-078/079)](INCARNATION_PORTABLE.md)
 
 - [Préparatifs des missions, automatismes, appareils et environnement](FUTURE_CHANTIER_BOUNDARIES.md)
+
+- [Orchestration concurrente et missions indépendantes](ORCHESTRATION_CONCURRENT.md)

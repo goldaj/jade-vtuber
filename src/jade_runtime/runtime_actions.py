@@ -49,7 +49,10 @@ RUNTIME_PROMPT = (
     "et les permissions ne sont jamais modifiables. Propose un réglage uniquement sur demande explicite "
     "du propriétaire, puis indique le code de confirmation retourné ; aucune modification n'a encore eu lieu. "
     "Le propriétaire peut confirmer par !jade-action confirmer CODE ou dire « Jade, confirme l'action CODE ». "
-    "Ne génère jamais toi-même une confirmation et ne prétends pas avoir agi sans résultat."
+    "Ne génère jamais toi-même une confirmation et ne prétends pas avoir agi sans résultat. "
+    "Si missions.local est raccordé, le propriétaire peut saisir !jade-mission lancer diagnostic, "
+    "!jade-mission liste ou !jade-mission état ID ; pause/reprendre/annuler ID sont des commandes privées classiques. "
+    "Seul le texte humain réellement reçu déclenche ces missions. Aucun plan payant ou arbitraire."
 )
 
 _COMMAND = re.compile(r"(?:!jade-action\s+(confirmer|annuler)\s+([0-9]{8})|"

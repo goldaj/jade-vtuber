@@ -707,6 +707,8 @@ class MobileGateway:
             await self._json(writer, 200, {
                 "runtime": self.runtime.state,
                 "metrics": self.runtime.metrics.summary(),
+                **({"orchestration": self.runtime.concurrency_status()}
+                   if callable(getattr(type(self.runtime), "concurrency_status", None)) else {}),
                 "scope": "server_observed_only",
                 "first_audible": "unavailable_without_client_ack",
                 "billing": "unavailable_per_turn",

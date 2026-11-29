@@ -105,6 +105,7 @@ class Runtime:
         self.document_service = document_service
         self.reminder_service = reminder_service
         self.runtime_actions = None
+        self.missions = None
         self.on_incident = on_incident
         self.queue = ArbitratingQueue(maxsize=max_queue)
         self.arbiter = TurnArbiter(dialogue.backend) if isinstance(dialogue, Dialogue) else None
@@ -157,6 +158,8 @@ class Runtime:
         if deadline is not None:
             item.timer = asyncio.get_running_loop().call_at(deadline, self._expire_work, item)
         self._wake.set()
+        if self.missions is not None:
+            self.missions.notify()
         return item
 
     async def submit_operation(self, message, operation, *, deadline=None, result=None):
@@ -178,9 +181,17 @@ class Runtime:
         not a human request and must never write a memory or invoke an action.
         """
         prepared = PreparedTurn()
+        current = self._current_item()
+        # A mission command must be real authenticated human input, not a
+        # model-generated Live delegation or session seed.
+        if (commands and self.missions is not None and current is not None
+                and current.operation is None):
+            result = self.missions.command(incoming, valid=valid)
+            if result is not None:
+                prepared.command_reply = Reply(incoming, result)
         if self.runtime_actions is not None:
             prepared.runtime_note = self.runtime_actions.note()
-            if commands:
+            if commands and prepared.command_reply is None:
                 result = self.runtime_actions.command(incoming, valid=valid)
                 if result is not None:
                     prepared.command_reply = Reply(incoming, result)
@@ -271,6 +282,8 @@ class Runtime:
         if item.finished is not None and not item.finished.done():
             item.finished.set_result(None)
         self._wake.set()
+        if self.missions is not None:
+            self.missions.notify()
 
     def cancel_work(self, item):
         self._cancel(item, expired=False)
@@ -299,6 +312,8 @@ class Runtime:
             return
         self.state = "STOPPING"
         self._abort = True
+        if self.missions is not None:
+            self.missions.begin_shutdown()
         for item in tuple(self._active.values()):
             self.cancel_work(item)
         self._discard_pending()
@@ -362,6 +377,8 @@ class Runtime:
             item.phase = "delivery"
             self._generating -= 1
             self._wake.set()
+            if self.missions is not None:
+                self.missions.notify()
 
     async def stop(self, *, graceful=True, timeout=5.0):
         async with self._stop_lock:
@@ -567,6 +584,8 @@ class Runtime:
         if item.finished is not None and not item.finished.done():
             item.finished.set_result(None)
         self._wake.set()
+        if self.missions is not None:
+            self.missions.notify()
 
     async def _run_work(self, item):
         token = _CURRENT_WORK.set((self, item))

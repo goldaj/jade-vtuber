@@ -1,0 +1,434 @@
+"""Independent, durable missions with explicitly admitted versioned plans.
+
+The native registry contains only bounded, free, local diagnostic steps.
+No arbitrary model-generated code, shell, network, or provider calls.
+"""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+import hashlib
+import json
+import logging
+import re
+import secrets
+import time
+from typing import Awaitable, Callable
+
+from .action_contracts import MissionLimits
+from .runtime_actions import _owner, _owner_key, _scope
+
+LOG = logging.getLogger("jade.missions")
+_NAME = re.compile(r"[a-z][a-z0-9_.-]{1,39}")
+_COMMAND = re.compile(r"!jade-mission\s+(lancer|liste|état|etat|pause|reprendre|annuler)(?:\s+([a-z0-9_.-]{1,40}))?", re.I)
+_ORAL = re.compile(r"(?:jade[,\s]+)?lance\s+le\s+diagnostic\s+en\s+arrière[- ]plan[.!]?", re.I)
+_LIST = re.compile(r"(?:jade[,\s]+)?liste\s+les\s+missions[.!]?", re.I)
+_MAX_LIVE = 16
+_MAX_RESULT_BYTES = 2200
+
+
+@dataclass(frozen=True)
+class StepContext:
+    mission_id: str
+    step_index: int
+    operation_id: str
+
+
+@dataclass(frozen=True)
+class MissionStep:
+    identifier: str
+    execute: Callable[[StepContext], Awaitable[dict]]
+    timeout_seconds: int = 15
+    replay_safe: bool = True
+    provider_calls: int = 0
+    cost_micros: int = 0
+
+    def __post_init__(self):
+        if (not isinstance(self.identifier, str) or not _NAME.fullmatch(self.identifier)
+                or not callable(self.execute) or type(self.timeout_seconds) is not int
+                or not 1 <= self.timeout_seconds <= 300
+                or type(self.replay_safe) is not bool
+                or type(self.provider_calls) is not int or type(self.cost_micros) is not int
+                or not 0 <= self.provider_calls <= 1000
+                or not 0 <= self.cost_micros <= 100_000_000
+                or (self.provider_calls and not self.cost_micros)
+                or (self.replay_safe and (self.provider_calls or self.cost_micros))):
+            raise ValueError("invalid mission step")
+
+    def declaration(self):
+        return [self.identifier, self.timeout_seconds, self.replay_safe,
+                self.provider_calls, self.cost_micros]
+
+
+@dataclass(frozen=True)
+class MissionPlan:
+    identifier: str
+    version: int
+    steps: tuple[MissionStep, ...]
+    limits: MissionLimits
+
+    def __post_init__(self):
+        if (not isinstance(self.identifier, str) or not _NAME.fullmatch(self.identifier)
+                or type(self.version) is not int or self.version < 1
+                or not isinstance(self.steps, tuple) or not self.steps
+                or not all(isinstance(step, MissionStep) for step in self.steps)
+                or not isinstance(self.limits, MissionLimits)
+                or len(self.steps) > min(32, self.limits.max_steps)
+                or len({step.identifier for step in self.steps}) != len(self.steps)
+                or sum(step.provider_calls for step in self.steps) > self.limits.max_provider_calls
+                or sum(step.cost_micros for step in self.steps) > self.limits.max_cost_micros):
+            raise ValueError("invalid versioned mission plan")
+
+    @property
+    def fingerprint(self):
+        data = [self.identifier, self.version, [s.declaration() for s in self.steps],
+                self.limits.max_steps, self.limits.max_seconds,
+                self.limits.max_provider_calls, self.limits.max_cost_micros]
+        return hashlib.sha256(json.dumps(data, separators=(",", ":")).encode()).hexdigest()
+
+
+def _person(db, key):
+    if not _owner(db, key):
+        return None
+    row = db.execute("SELECT person_id FROM identities WHERE platform=? AND account_id=?", key).fetchone()
+    return row["person_id"] if row is not None else None
+
+
+class MissionEngine:
+    """One bounded worker, durable checkpoints, no idle polling.
+
+    Only explicitly registered trusted plans can run. A restarted instance
+    never automatically replays in-flight steps or resumes queued work.
+    """
+    def __init__(self, store, plans, *, can_start=lambda: True, clock=time.time):
+        self.store, self.can_start, self.clock = store, can_start, clock
+        plans = tuple(plans)
+        if not plans or any(not isinstance(p, MissionPlan) for p in plans):
+            raise ValueError("explicit mission plans required")
+        self.plans = {p.identifier: p for p in plans}
+        if len(self.plans) != len(plans):
+            raise ValueError("duplicate mission plan")
+        self._wake = asyncio.Event()
+        self.worker = None
+        self._current = None
+        self._closed = False
+        with store.transaction() as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS jade_missions (
+                id TEXT PRIMARY KEY, request_key TEXT UNIQUE,
+                owner_person TEXT NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+                actor_platform TEXT NOT NULL, actor_id TEXT NOT NULL,
+                plan TEXT NOT NULL, fingerprint TEXT NOT NULL,
+                state TEXT NOT NULL CHECK(state IN ('queued','running','paused','waiting_approval',
+                     'succeeded','failed','cancelled','unknown')),
+                created REAL NOT NULL, updated REAL NOT NULL, deadline REAL NOT NULL,
+                max_steps INTEGER NOT NULL, max_calls INTEGER NOT NULL, max_cost INTEGER NOT NULL,
+                next_step INTEGER NOT NULL DEFAULT 0, attempts INTEGER NOT NULL DEFAULT 0,
+                reserved_calls INTEGER NOT NULL DEFAULT 0, reserved_cost INTEGER NOT NULL DEFAULT 0,
+                inflight_token TEXT, replay_safe INTEGER NOT NULL DEFAULT 0,
+                stop_request TEXT, reason TEXT
+            )""")
+            db.execute("""CREATE TABLE IF NOT EXISTS jade_mission_checkpoints (
+                mission_id TEXT NOT NULL REFERENCES jade_missions(id) ON DELETE CASCADE,
+                step_index INTEGER NOT NULL, step_name TEXT NOT NULL, finished REAL NOT NULL,
+                result TEXT NOT NULL, PRIMARY KEY(mission_id,step_index)
+            )""")
+
+    @property
+    def running(self):
+        return not self._closed and self.worker is not None and not self.worker.done()
+
+    def notify(self):
+        self._wake.set()
+
+    def _expire(self, db):
+        now = self.clock()
+        db.execute("""UPDATE jade_missions SET state='failed', reason='deadline', updated=?
+                      WHERE state IN ('queued','paused','waiting_approval') AND deadline<=?""", (now, now))
+        # Keep uncertain effects for reconciliation; completed diagnostics
+        # have limited retention and contain no conversational input.
+        db.execute("""DELETE FROM jade_missions WHERE state IN ('succeeded','failed','cancelled')
+                      AND updated<?""", (now - 90 * 86400,))
+
+    async def start(self):
+        if self.worker is not None:
+            raise RuntimeError("mission worker already started")
+        with self.store.transaction() as db:
+            db.execute("BEGIN IMMEDIATE")
+            now = self.clock()
+            db.execute("""UPDATE jade_missions SET state=CASE WHEN replay_safe=1 THEN 'paused' ELSE 'unknown' END,
+                       reason='interrupted_restart', updated=?, inflight_token=NULL, stop_request=NULL
+                       WHERE state='running'""", (now,))
+            db.execute("""UPDATE jade_missions SET state='paused', reason='restart_requires_resume', updated=?
+                       WHERE state='queued'""", (now,))
+            self._expire(db)
+        self._closed = False
+        self.worker = asyncio.create_task(self._run(), name="jade-mission-worker")
+
+    def begin_shutdown(self):
+        self._closed = True
+        if self._current is not None and not self._current[1].done():
+            self._current[1].cancel()
+        self.notify()
+
+    async def close(self):
+        self.begin_shutdown()
+        if self.worker is not None:
+            # Await cleanup; never claim stopped if a handler ignores cancellation.
+            await asyncio.wait_for(asyncio.shield(self.worker), timeout=5)
+            self.worker = None
+
+    def _launch(self, db, incoming, person, key, name):
+        plan = self.plans.get(name)
+        if plan is None:
+            return "Mission inconnue. Plans autorisés : " + ", ".join(sorted(self.plans)) + "."
+        # Paid or effectful plans need a future, separately authorized budget
+        # admission mechanism. A model or private command cannot bypass it.
+        if (plan.limits.max_provider_calls or plan.limits.max_cost_micros
+                or any(not step.replay_safe for step in plan.steps)):
+            return "Mission indisponible : admission spécifique non raccordée."
+        request = (hashlib.sha256(json.dumps([_scope(incoming, key), incoming.message_id, name],
+                    separators=(",", ":")).encode()).hexdigest() if incoming.message_id else None)
+        if request:
+            prior = db.execute("SELECT id,state FROM jade_missions WHERE request_key=?", (request,)).fetchone()
+            if prior is not None:
+                return f"Mission {prior['id']} déjà enregistrée : {prior['state']}."
+        count = db.execute("""SELECT count(*) FROM jade_missions WHERE state IN
+                           ('queued','running','paused','waiting_approval','unknown')""").fetchone()[0]
+        if count >= _MAX_LIVE:
+            return "Limite de missions atteinte ; aucune nouvelle mission lancée."
+        identifier = secrets.token_hex(6)
+        now = self.clock()
+        limits = plan.limits
+        db.execute("""INSERT INTO jade_missions
+            (id,request_key,owner_person,actor_platform,actor_id,plan,fingerprint,state,created,updated,
+             deadline,max_steps,max_calls,max_cost)
+            VALUES(?,?,?,?,?,?,?,'queued',?,?,?,?,?,?)""",
+            (identifier, request, person, *key, plan.identifier, plan.fingerprint,
+             now, now, now + limits.max_seconds, limits.max_steps,
+             limits.max_provider_calls, limits.max_cost_micros))
+        self.notify()
+        return f"Mission {identifier} enregistrée ({name}). En attente, résultat non encore disponible."
+
+    def command(self, incoming, *, valid=lambda: True):
+        raw = incoming.text.strip()
+        match = _COMMAND.fullmatch(raw)
+        if match:
+            operation, target = match[1].casefold(), (match[2] or "").casefold()
+        elif _ORAL.fullmatch(raw):
+            operation, target = "lancer", "diagnostic"
+        elif _LIST.fullmatch(raw):
+            operation, target = "liste", ""
+        else:
+            return None
+        if not self.running or not valid():
+            return "Missions indisponibles."
+        key = _owner_key(incoming)
+        cancel_id = None
+        try:
+            with self.store.transaction() as db:
+                db.execute("BEGIN IMMEDIATE")
+                person = _person(db, key)
+                if person is None or not valid():
+                    return "Mission refusée : identité privée propriétaire requise."
+                self._expire(db)
+                if operation == "lancer":
+                    return self._launch(db, incoming, person, key, target)
+                if operation == "liste":
+                    rows = db.execute("""SELECT id,plan,state,next_step FROM jade_missions
+                          WHERE owner_person=? ORDER BY created DESC,id DESC LIMIT 10""", (person,)).fetchall()
+                    return ("\n".join(f"{r['id']} : {r['plan']} — {r['state']} ({r['next_step']} étapes)"
+                                      for r in rows) or "Aucune mission enregistrée.")
+                row = db.execute("SELECT * FROM jade_missions WHERE id=? AND owner_person=?",
+                                 (target, person)).fetchone()
+                if row is None:
+                    return "Mission inconnue ou non autorisée."
+                if operation in ("état", "etat"):
+                    results = db.execute("""SELECT step_name,result FROM jade_mission_checkpoints
+                          WHERE mission_id=? ORDER BY step_index LIMIT 32""", (target,)).fetchall()
+                    summary = json.dumps({r["step_name"]: json.loads(r["result"]) for r in results},
+                                         ensure_ascii=False, separators=(",", ":"))[:1800]
+                    return (f"Mission {target} : {row['state']}, {row['next_step']} étapes confirmées, "
+                            f"{row['reserved_calls']} appels réservés, {row['reserved_cost']} µ€ réservés."
+                            + (f" Motif : {row['reason']}." if row["reason"] else "")
+                            + (" Résultats locaux : " + summary if results else ""))
+                state = row["state"]
+                now = self.clock()
+                if operation == "reprendre":
+                    plan = self.plans.get(row["plan"])
+                    if (state != "paused" or plan is None or row["fingerprint"] != plan.fingerprint
+                            or row["attempts"] >= row["max_steps"] or row["deadline"] <= now):
+                        return f"Reprise refusée : {state}, limites ou version du plan."
+                    # A newly verified owner explicitly adopts the paused plan.
+                    db.execute("""UPDATE jade_missions SET state='queued', updated=?, reason=NULL,
+                                  actor_platform=?, actor_id=? WHERE id=?""", (now, *key, target))
+                    answer = f"Mission {target} remise en attente."
+                elif operation in ("pause", "annuler"):
+                    desired = "paused" if operation == "pause" else "cancelled"
+                    if state == "running":
+                        db.execute("UPDATE jade_missions SET stop_request=?,updated=? WHERE id=?",
+                                   (desired, now, target))
+                        cancel_id = target
+                        answer = f"Arrêt demandé pour {target} ; attendre la confirmation de l'état."
+                    elif state in ("queued", "paused", "waiting_approval"):
+                        db.execute("UPDATE jade_missions SET state=?,updated=?,reason=? WHERE id=?",
+                                   (desired, now, "owner_request", target))
+                        answer = f"Mission {target} : {desired}."
+                    else:
+                        return f"Mission {target} : {state}, aucun nouvel effet."
+                else:
+                    return "Commande inconnue."
+            if cancel_id and self._current is not None and self._current[0] == cancel_id:
+                self._current[1].cancel()
+            self.notify()
+            return answer
+        except Exception:
+            LOG.warning("Mission command unavailable; no contents logged")
+            return "Mission indisponible ; aucun résultat confirmé."
+
+    def _claim(self):
+        with self.store.transaction() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._expire(db)
+            if self._closed or not self.can_start():
+                return None
+            rows = db.execute("""SELECT * FROM jade_missions WHERE state='queued'
+                                  ORDER BY created,id LIMIT 16""").fetchall()
+            for row in rows:
+                now = self.clock()
+                identifier = row["id"]
+                key = (row["actor_platform"], row["actor_id"])
+                plan = self.plans.get(row["plan"])
+                index = row["next_step"]
+                reason = None
+                if _person(db, key) != row["owner_person"]:
+                    reason = "authority_revoked"
+                elif plan is None or row["fingerprint"] != plan.fingerprint:
+                    reason = "plan_changed"
+                elif index >= len(plan.steps) or row["attempts"] >= row["max_steps"]:
+                    reason = "step_limit"
+                elif row["deadline"] <= now:
+                    reason = "deadline"
+                if reason:
+                    db.execute("UPDATE jade_missions SET state='failed',reason=?,updated=? WHERE id=?",
+                               (reason, now, identifier))
+                    continue
+                step = plan.steps[index]
+                calls = row["reserved_calls"] + step.provider_calls
+                cost = row["reserved_cost"] + step.cost_micros
+                if (calls > row["max_calls"] or cost > row["max_cost"]
+                        or calls or cost or not step.replay_safe):
+                    # Current admitted plans are strictly free/replay-safe.
+                    db.execute("UPDATE jade_missions SET state='failed',reason='admission_limit',updated=? WHERE id=?",
+                               (now, identifier))
+                    continue
+                token = secrets.token_hex(16)
+                db.execute("""UPDATE jade_missions SET state='running',updated=?,attempts=attempts+1,
+                              reserved_calls=?,reserved_cost=?,inflight_token=?,replay_safe=?,
+                              stop_request=NULL,reason=NULL WHERE id=?""",
+                           (now, calls, cost, token, int(step.replay_safe), identifier))
+                context = StepContext(identifier, index, hashlib.sha256(
+                    f"{identifier}:{index}:{row['fingerprint']}".encode()).hexdigest())
+                return (identifier, token, plan, step, context, min(step.timeout_seconds, row["deadline"] - now))
+        return None
+
+    def _settle(self, claimed, result, failure):
+        identifier, token, plan, step, context, _timeout = claimed
+        now = self.clock()
+        with self.store.transaction() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM jade_missions WHERE id=? AND inflight_token=? AND state='running'",
+                             (identifier, token)).fetchone()
+            if row is None:
+                return
+            if row["stop_request"] or self._closed:
+                state = (row["stop_request"] or "paused") if step.replay_safe else "unknown"
+                reason = "owner_request" if row["stop_request"] else "shutdown"
+            elif _person(db, (row["actor_platform"], row["actor_id"])) != row["owner_person"]:
+                state, reason = "failed" if step.replay_safe else "unknown", "authority_revoked"
+            elif now >= row["deadline"] or failure:
+                state, reason = ("failed" if step.replay_safe else "unknown",
+                                 failure or "deadline")
+            else:
+                db.execute("""INSERT INTO jade_mission_checkpoints
+                      (mission_id,step_index,step_name,finished,result) VALUES(?,?,?,?,?)""",
+                           (identifier, context.step_index, step.identifier, now, result))
+                next_index = context.step_index + 1
+                state = "succeeded" if next_index == len(plan.steps) else "queued"
+                db.execute("UPDATE jade_missions SET next_step=? WHERE id=?", (next_index, identifier))
+                reason = None
+            db.execute("""UPDATE jade_missions SET state=?,reason=?,updated=?,inflight_token=NULL,
+                          stop_request=NULL WHERE id=?""", (state, reason, now, identifier))
+
+    async def _step(self, claimed):
+        _id, _token, _plan, step, context, timeout = claimed
+        result, failure = None, None
+        try:
+            async with asyncio.timeout(timeout):
+                raw = await step.execute(context)
+            if not isinstance(raw, dict):
+                raise ValueError("invalid step result")
+            result = json.dumps(raw, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+            if len(result.encode("utf-8")) > _MAX_RESULT_BYTES:
+                raise ValueError("step result too large")
+        except asyncio.CancelledError:
+            failure = "interrupted"
+        except TimeoutError:
+            failure = "timeout"
+        except Exception:
+            failure = "step_failed"
+        return result, failure
+
+    def _next_deadline(self):
+        with self.store.transaction() as db:
+            row = db.execute("SELECT min(deadline) FROM jade_missions WHERE state='queued'").fetchone()
+        return row[0]
+
+    async def _run(self):
+        while not self._closed:
+            self._wake.clear()
+            claimed = self._claim()
+            if claimed is None:
+                deadline = self._next_deadline()
+                if deadline is None:
+                    await self._wake.wait()
+                else:
+                    try:
+                        await asyncio.wait_for(self._wake.wait(), max(.01, deadline - self.clock()))
+                    except TimeoutError:
+                        pass
+                continue
+            task = asyncio.create_task(self._step(claimed), name="jade-mission-step")
+            self._current = (claimed[0], task)
+            try:
+                # A cancel before coroutine startup still has to settle the
+                # durable claim; no blind replay after interrupted effects.
+                try:
+                    result, failure = await task
+                except asyncio.CancelledError:
+                    if asyncio.current_task().cancelling():
+                        raise
+                    result, failure = None, "interrupted"
+                self._settle(claimed, result, failure)
+            finally:
+                self._current = None
+            # Give conversation callbacks the event loop before next claim.
+            await asyncio.sleep(0)
+
+
+def diagnostic_plan(runtime, actions):
+    """No user content, provider call, or private source file enters results."""
+    async def orchestration(_context):
+        return runtime.concurrency_status()
+
+    async def capabilities(_context):
+        return {"components": [{"id": x["id"], "status": x["status"]}
+                               for x in actions.snapshot()]}
+
+    async def local_state(_context):
+        return {"body": actions.body.snapshot(), "source": "client_reported_or_unknown"}
+
+    return MissionPlan("diagnostic", 1, (
+        MissionStep("orchestration", orchestration),
+        MissionStep("capabilities", capabilities),
+        MissionStep("local_state", local_state),
+    ), MissionLimits(8, 300, 0, 0))
