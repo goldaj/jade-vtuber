@@ -60,7 +60,7 @@ class CrossChannelContinuity:
         self.send_discord = send_discord
         self.allowed_discord_channels = frozenset(int(x) for x in allowed_discord_channels)
         self.active = {}  # private session -> currently resumed owner task ID
-        with self.store._db() as db:
+        with self.store.transaction() as db:
             db.execute("""
                 CREATE TABLE IF NOT EXISTS jade_continuity_tasks (
                     id TEXT PRIMARY KEY,
@@ -102,7 +102,7 @@ class CrossChannelContinuity:
 
     def _tasks(self, key, *, operation, payload=""):
         """Revalidate owner and mutation in one SQLite transaction."""
-        with self.store._db() as db:
+        with self.store.transaction() as db:
             # Reading the active goal is on the normal conversation path.
             # Reserve SQLite's writer lock only for actual mutations.
             if operation in ("add", "resume", "done"):

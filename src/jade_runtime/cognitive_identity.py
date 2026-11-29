@@ -10,6 +10,7 @@ import hashlib
 import hmac
 
 from .memory_time import known_timestamp, utc_now
+from .provider_contracts import IdentityTransactions
 from .autonomous_traits import active_traits, restore_trait, trait_context
 from .cognitive_feedback import create_feedback_schema, active_rules, render_rules, parse_feedback, apply_feedback
 
@@ -61,10 +62,10 @@ class CognitiveIdentity:
     Changing the configured prompt intentionally creates another revision.
     """
 
-    def __init__(self, store, configured_prompt: str):
+    def __init__(self, store: IdentityTransactions, configured_prompt: str):
         digest = _digest(configured_prompt)
         self.store = store
-        with store._db() as db:
+        with store.transaction() as db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS cognitive_profiles (
@@ -112,12 +113,12 @@ class CognitiveIdentity:
                                 row["created_at"], row["parent_id"], active_rules(db), active_traits(db))
 
     def snapshot(self) -> IdentitySnapshot:
-        with self.store._db() as db:
+        with self.store.transaction() as db:
             db.execute("BEGIN")  # consistent profile, feedback and trait revision
             return self._read(db)
 
     def trait_history(self) -> list[dict]:
-        with self.store._db() as db:
+        with self.store.transaction() as db:
             return [dict(row) for row in db.execute("""
                 SELECT id,topic_hash,polarity,core_id,ordinary_id,created_at
                 FROM cognitive_trait_events ORDER BY id
@@ -125,7 +126,7 @@ class CognitiveIdentity:
 
     def activate_trait(self, event_id: int) -> IdentitySnapshot:
         """Trusted local rollback only; never modify a Core or its source."""
-        with self.store._db() as db:
+        with self.store.transaction() as db:
             db.execute("BEGIN IMMEDIATE")
             restore_trait(db, event_id)
             return self._read(db)
@@ -134,14 +135,14 @@ class CognitiveIdentity:
         request = parse_feedback(incoming.text)
         if request is None:
             return None
-        with self.store._db() as db:
+        with self.store.transaction() as db:
             db.execute("BEGIN IMMEDIATE")
             result = apply_feedback(db, incoming, request)
             return (result, self._read(db).version if result and result.changed else None)
 
     def history(self) -> list[dict]:
         """Metadata only; do not disclose the prompt in operational logs."""
-        with self.store._db() as db:
+        with self.store.transaction() as db:
             return [dict(row) for row in db.execute("""
                 SELECT id,digest,created_at,parent_id FROM cognitive_profiles ORDER BY id
             """)]
@@ -150,7 +151,7 @@ class CognitiveIdentity:
         """Explicit local rollback, never called from a model or transport."""
         if type(profile_id) is not int or profile_id < 1:
             raise ValueError("invalid identity revision")
-        with self.store._db() as db:
+        with self.store.transaction() as db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT id FROM cognitive_profiles WHERE id=?",
                              (profile_id,)).fetchone()
@@ -181,7 +182,7 @@ class CognitiveIdentity:
         digest = _digest(payload["prompt"])
         if not hmac.compare_digest(digest, payload["digest"]):
             raise ValueError("identity integrity mismatch")
-        with self.store._db() as db:
+        with self.store.transaction() as db:
             db.execute("BEGIN IMMEDIATE")
             current = self._read(db)
             if current.digest == digest:

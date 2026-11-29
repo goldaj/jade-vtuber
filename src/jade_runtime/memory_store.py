@@ -287,6 +287,14 @@ class MemoryStore:
         finally:
             db.close()
 
+    def transaction(self):
+        """Trusted local SQLite transaction for cognitive/identity repositories.
+
+        Preserve row factory, foreign keys, rollback, private audit and close.
+        Never expose the transaction to LLM tool arguments or a transport.
+        """
+        return self._db()
+
     def account(self, key: tuple[str, str]) -> str | None:
         _validate_key(key)
         with self._db() as db:

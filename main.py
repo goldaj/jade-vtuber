@@ -13,7 +13,8 @@ from src.jade_runtime.discord_config import selected_discord_channels
 from src.jade_runtime.dialogue import Dialogue
 from src.jade_runtime.messages import Incoming
 from src.jade_runtime.openai_services import OpenAIServices
-from src.jade_runtime.runtime_providers import RuntimeProviders, ProviderScope
+from src.jade_runtime.runtime_providers import RuntimeProviders, ProviderScope, RuntimeComponents
+from src.jade_runtime.provider_contracts import MEMORY_METHODS
 from src.jade_runtime.orchestrator import Runtime
 from src.jade_runtime.turn_logging import enable_console_logs, planned_destinations, observe_delivery
 from src.jade_runtime.session_logging import start_session_logging, event, summary
@@ -94,6 +95,9 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         raise ValueError("set JADE_MOBILE_ENABLED=1 and private JADE_MOBILE_TOKEN")
     if vts and not config.vts_enabled:
         raise ValueError("set JADE_VTS_ENABLED=1 and provide the local token")
+    components = providers.components if providers is not None else RuntimeComponents()
+    if twitch and components.twitch is not None and config.twitch_auto_refresh:
+        raise ValueError("explicit Twitch transport does not support native credential rotation")
     prompt = load_prompt(Path(__file__).parent)
     if voice or mic:
         from src.jade_runtime.microphone import AudioCoordinator
@@ -132,7 +136,12 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         if config.memory_enabled and live:
             from src.jade_runtime.memory_store import MemoryStore
             from src.jade_runtime.memory_service import MemoryService
-            store = MemoryStore(Path(config.memory_db_path))
+            memory_path = Path(config.memory_db_path).expanduser()
+            if components.memory is None:
+                store = MemoryStore(memory_path)
+            else:
+                store = provider_scope.construct("memory", components.memory, MEMORY_METHODS, memory_path)
+                components.validate_memory_path(store, memory_path)
             from src.jade_runtime.cognitive_identity import CognitiveIdentity
             dialogue.identity = CognitiveIdentity(store, prompt)
             if mic or mobile:
@@ -184,8 +193,13 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         avatar_client = None
         if avatar:
             from src.jade_runtime.avatar import Avatar
-            avatar_client = await Avatar(intent_enabled=config.avatar_intent_enabled).start()
-            scopes.push_async_callback(avatar_client.close)
+            if components.renderer is None:
+                avatar_client = await Avatar(intent_enabled=config.avatar_intent_enabled).start()
+                scopes.push_async_callback(avatar_client.close)
+            else:
+                avatar_client = provider_scope.construct("renderer", components.renderer,
+                    ("start", "close", "set_intent", "observer"), intent_enabled=config.avatar_intent_enabled)
+                await avatar_client.start()
         player = AudioOutput(config.audio_output)
         if avatar_client is not None:
             player.playback_observer = avatar_client.observer("local")
@@ -195,8 +209,13 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                                **({"adapter_mode": True} if providers is not None else {})) if voice else None)
         if vts:
             from src.jade_runtime.vtube_studio import VTubeStudio
-            vts_client = await scopes.enter_async_context(VTubeStudio(
-                config.vts_token, url=config.vts_url))
+            if components.hotkeys is None:
+                hotkeys = VTubeStudio(config.vts_token, url=config.vts_url)
+            else:
+                hotkeys = provider_scope.construct("hotkeys", components.hotkeys,
+                    ("__aenter__", "__aexit__", "trigger_hotkey"), config.vts_token,
+                    url=config.vts_url, register_close=False)
+            vts_client = await scopes.enter_async_context(hotkeys)
 
         vts_tasks = set()
 
@@ -344,8 +363,11 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         scopes.push_async_callback(stop_vts_tasks)
         if http:
             from src.jade_runtime.local_http import LocalHTTP
-            local_api = LocalHTTP(runtime, token=config.http_token,
-                                  port=config.http_port)
+            if components.local_http is None:
+                local_api = LocalHTTP(runtime, token=config.http_token, port=config.http_port)
+            else:
+                local_api = provider_scope.construct("local_http", components.local_http,
+                    ("deliver", "serve_forever"), runtime, token=config.http_token, port=config.http_port)
         if mobile:
             from src.jade_runtime.mobile_gateway import MobileGateway
             from src.jade_runtime.live_runtime import create_mobile_live
@@ -362,8 +384,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 if live_manager.bridge is not None:
                     scopes.push_async_callback(live_manager.bridge.close)
                 scopes.push_async_callback(live_manager.stop)
-            mobile_gateway = MobileGateway(
-                runtime, voice_services, token=config.mobile_token, port=config.mobile_port,
+            def build_mobile(factory):
+                return factory(runtime, voice_services, token=config.mobile_token, port=config.mobile_port,
                 billing_admin_key=config.billing_admin_key if providers is None else "",
                 owner_login=config.mobile_owner_login,
                 public_origin=config.mobile_public_origin,
@@ -372,6 +394,11 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 second_model_dir=Path(config.mobile_second_model_dir) if config.mobile_second_model_dir else None,
                 avatar_intent_enabled=config.avatar_intent_enabled,
                 reminder_service=reminders, live_manager=live_manager)
+            if components.mobile is None:
+                mobile_gateway = build_mobile(MobileGateway)
+            else:
+                mobile_gateway = provider_scope.construct("mobile", lambda: build_mobile(components.mobile),
+                    ("deliver", "serve_forever"))
         social_policy = None
         if discord and live and config.memory_enabled and config.social_hybrid_enabled:
             from src.jade_runtime.cost_guard import CostGuard
@@ -448,7 +475,12 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         try:
             if twitch:
                 from src.jade_runtime.twitch_irc import TwitchIRC
-                if config.twitch_auto_refresh:
+                if components.twitch is not None:
+                    twitch_client = provider_scope.construct("twitch", components.twitch,
+                        ("connect_forever", "send_chat"), login=config.twitch_login,
+                        token=config.twitch_oauth, channel=config.channel, on_message=accept,
+                        send_enabled=config.twitch_send)
+                elif config.twitch_auto_refresh:
                     from src.jade_runtime.private_backup import sync_private_backup
                     from src.jade_runtime.twitch_rotation import TwitchTokenManager
                     from src.utility.private_config import secrets_file
@@ -465,19 +497,25 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                         validate_twitch_token, config.twitch_oauth,
                         login=config.twitch_login, send_enabled=config.twitch_send)
                     token = config.twitch_oauth
-                twitch_client = TwitchIRC(
-                    login=identity.login, token=token,
-                    channel=config.channel, on_message=accept,
-                    send_enabled=config.twitch_send)
+                if components.twitch is None:
+                    twitch_client = TwitchIRC(
+                        login=identity.login, token=token,
+                        channel=config.channel, on_message=accept,
+                        send_enabled=config.twitch_send)
             if discord:
                 from src.jade_runtime.discord_text import DiscordText
-                discord_client = DiscordText(
-                    config.discord_token, accept, send_enabled=True,
+                def build_discord(factory):
+                    return factory(config.discord_token, accept, send_enabled=True,
                     voice_bridge=discord_voice_bridge, bot_name=config.bot_name,
                     auto_rate=config.discord_text_auto_rate,
                     cooldown_seconds=config.discord_text_cooldown_seconds,
                     social_policy=social_policy,
                     document_store=documents.store if documents else None)
+                if components.discord is None:
+                    discord_client = build_discord(DiscordText)
+                else:
+                    discord_client = provider_scope.construct("discord", lambda: build_discord(components.discord),
+                        ("connect_forever", "send_chat"))
 
             if twitch or discord or mic or http or mobile:
                 print("Jade connecteurs activés. Quitter avec Ctrl+C.")
@@ -494,7 +532,12 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     if mic:
                         print("Microphone activé : audio transmis au fournisseur STT sélectionné." if providers is not None
                               else "Microphone activé : audio transmis à OpenAI STT.")
-                        tasks.append(asyncio.create_task(VoiceInput(voice_services, runtime, audio_gate=audio_gate).loop()))
+                        if components.microphone is None:
+                            microphone = VoiceInput(voice_services, runtime, audio_gate=audio_gate)
+                        else:
+                            microphone = provider_scope.construct("microphone", components.microphone,
+                                ("loop",), voice_services, runtime, audio_gate=audio_gate)
+                        tasks.append(asyncio.create_task(microphone.loop()))
                     if local_api is not None:
                         tasks.append(asyncio.create_task(local_api.serve_forever()))
                     if mobile_gateway is not None:

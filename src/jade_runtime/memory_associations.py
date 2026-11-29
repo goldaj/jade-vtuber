@@ -12,6 +12,7 @@ import re
 import unicodedata
 
 from .memory_relevance import rank_memories
+from .provider_contracts import RecallBackend
 
 _WORD = re.compile(r"[^\W_]{3,}", re.UNICODE)
 _STOP = frozenset("""
@@ -138,7 +139,7 @@ def _nearby(a, b):
         return False
 
 
-def expand_associations(store, seeds, plan, *, limit=4):
+def expand_associations(store: RecallBackend, seeds, plan, *, limit=4):
     if not 0 <= limit <= 4:
         raise ValueError("invalid association limit")
     if not limit or plan.overview or not plan.query:
@@ -186,7 +187,7 @@ def expand_associations(store, seeds, plan, *, limit=4):
             key=lambda item: (item[1][0], item[0]), reverse=True)[:limit]]
 
 
-def retrieve(store, question, key, scope):
+def retrieve(store: RecallBackend, question, key, scope):
     """All database work in one bounded worker; no cached links can resurrect data."""
     plan = plan_recall(question)
     if plan.allusive and key is not None:

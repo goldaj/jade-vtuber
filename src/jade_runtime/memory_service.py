@@ -10,7 +10,8 @@ import json
 import logging
 import re
 
-from .memory_store import MemoryStore, identity_of
+from .memory_store import identity_of
+from .provider_contracts import MemoryRepository
 from .session_logging import event
 from .explicit_memory_intent import parse_explicit_memory_intent
 from .messages import Reply
@@ -36,7 +37,7 @@ def _scope(incoming) -> str:
 
 
 class MemoryService:
-    def __init__(self, store: MemoryStore, backend, *, max_pending=4,
+    def __init__(self, store: MemoryRepository, backend, *, max_pending=4,
                  curator_enabled=False, curation_mode="single"):
         if not 1 <= max_pending <= 16:
             raise ValueError("invalid memory backlog")

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from src.jade_runtime.config import Settings
-from src.jade_runtime.runtime_providers import RuntimeProviders, ProviderScope
+from src.jade_runtime.runtime_providers import RuntimeProviders, ProviderScope, RuntimeComponents
 from src.jade_runtime.output import AudioOutput, SpeechOutput
 from src.jade_runtime.messages import Incoming, Reply
 from src.jade_runtime.web_search import build_web_search_service, SearchHit, SearchResponse
@@ -197,3 +197,143 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "activity unavailable"):
             segmenter.feed("1", bytes(3840), now=2)
         self.assertNotIn("1", segmenter.active_users)
+
+
+    async def test_memory_adapter_and_renderer_preserve_canonical_identity(self):
+        import main
+        from src.jade_runtime.memory_store import MemoryStore
+        from src.jade_runtime.cognitive_identity import CognitiveIdentity
+        from src.jade_runtime.provider_contracts import MEMORY_METHODS
+
+        class StoreProxy:
+            # Delegate ALL authorization and transaction semantics; this is a
+            # substitution test, not a second storage engine.
+            def __init__(self, path):
+                self.delegate = MemoryStore(path)
+                self.path = self.delegate.path
+                self.closed = 0
+            def __getattr__(self, name):
+                return getattr(self.delegate, name)
+            def close(self):
+                self.closed += 1
+
+        class Renderer:
+            def __init__(self):
+                self.started = self.closed = 0
+                self.intents = []
+            async def start(self):
+                self.started += 1
+                return self
+            async def close(self):
+                self.closed += 1
+            def set_intent(self, label):
+                self.intents.append(label)
+            def observer(self, source):
+                return lambda event, data: None
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "memory.sqlite3"
+            canonical = MemoryStore(path)
+            owner, other = ("microphone", "goldaj"), ("discord", "1234")
+            canonical.enable(owner)
+            canonical.enable(other)
+            identity = CognitiveIdentity(canonical, "Jade persistante.")
+            version = identity.snapshot().version
+            chat = FakeChat()
+            renderer = Renderer()
+            proxy = StoreProxy(path)
+            self.assertTrue(all(callable(getattr(proxy, method, None)) for method in MEMORY_METHODS))
+            self.assertFalse(proxy.is_goldaj(other))
+            self.assertEqual(proxy.put_requested_ordinary(other, scope="person",
+                                                            summary="Non autorisé."), "inactive")
+            self.assertFalse(proxy.search_global(query="autorisé")["items"])
+            with self.assertRaisesRegex(ValueError, "configured private SQLite path"):
+                RuntimeComponents.validate_memory_path(proxy, Path(tmp) / "other.sqlite3")
+            settings = Settings(memory_enabled=True, memory_curator_enabled=False,
+                                memory_db_path=str(path), web_enabled=False)
+            selection = RuntimeProviders(chat=lambda _: chat, components=RuntimeComponents(
+                memory=lambda selected: proxy, renderer=lambda **kwargs: renderer))
+            with patch.object(main.Settings, "load", return_value=settings), \
+                    patch.object(main, "load_prompt", return_value="Jade persistante."), \
+                    patch.object(main, "OpenAIServices", side_effect=AssertionError("network fallback")), \
+                    patch("src.jade_runtime.avatar.Avatar", side_effect=AssertionError("real renderer")), \
+                    patch("builtins.input", side_effect=["Bonjour Jade", "/exit"]):
+                await main.console(live=True, avatar=True, providers=selection)
+            self.assertEqual(renderer.started, 1)
+            self.assertEqual(renderer.closed, 1)
+            self.assertEqual(renderer.intents, ["neutral"])
+            self.assertEqual(proxy.closed, 1)
+            self.assertEqual(CognitiveIdentity(MemoryStore(path), "Jade persistante.").snapshot().version,
+                             version)
+            self.assertIn("Jade persistante.", chat.calls[0][0]["content"])
+
+    async def test_local_gateway_replacement_and_no_implicit_fallback(self):
+        import asyncio
+        import main
+
+        class LocalGateway:
+            def __init__(self, runtime, *, token, port):
+                self.runtime = runtime
+                self.delivered = []
+                self.closed = 0
+            def deliver(self, reply):
+                # Equivalent test-only projection of the native local route.
+                if reply.source.platform == "local_http":
+                    self.delivered.append(reply.text)
+            async def serve_forever(self):
+                await self.runtime.submit(Incoming("local_http", "local", "Test du canal",
+                                                    force_reply=True))
+                await self.runtime.idle()
+                raise main._RunnerStopRequested()
+            async def close(self):
+                self.closed += 1
+
+        chat = FakeChat()
+        gateways = []
+        def factory(*args, **kwargs):
+            result = LocalGateway(*args, **kwargs)
+            gateways.append(result)
+            return result
+        settings = Settings(memory_enabled=False, memory_curator_enabled=False,
+                            http_enabled=True, http_token="x" * 40)
+        selection = RuntimeProviders(chat=lambda _: chat, components=RuntimeComponents(local_http=factory))
+        with patch.object(main.Settings, "load", return_value=settings), \
+                patch.object(main, "load_prompt", return_value="Jade."), \
+                patch("src.jade_runtime.local_http.LocalHTTP", side_effect=AssertionError("real listener")):
+            await main.console(live=True, http=True, providers=selection)
+        self.assertEqual(len(gateways), 1)
+        self.assertEqual(gateways[0].delivered, ["Réponse locale."])
+        self.assertEqual(gateways[0].closed, 1)
+        self.assertEqual(chat.closed, 1)
+        broken = RuntimeProviders(chat=lambda _: FakeChat(), components=RuntimeComponents(local_http=lambda *a, **k: object()))
+        with patch.object(main.Settings, "load", return_value=settings), \
+                patch.object(main, "load_prompt", return_value="Jade."), \
+                patch("src.jade_runtime.local_http.LocalHTTP", side_effect=AssertionError("real listener")):
+            with self.assertRaisesRegex(ValueError, "missing required capabilities"):
+                await main.console(live=True, http=True, providers=broken)
+
+    async def test_renderer_start_failure_closes_and_never_uses_real_renderer(self):
+        import main
+        class BrokenRenderer:
+            closed = 0
+            async def start(self):
+                raise OSError("synthetic renderer failure")
+            async def close(self):
+                self.closed += 1
+            def set_intent(self, label):
+                pass
+            def observer(self, source):
+                return lambda *args: None
+
+        renderer = BrokenRenderer()
+        chat = FakeChat()
+        settings = Settings(memory_enabled=False, memory_curator_enabled=False)
+        selection = RuntimeProviders(chat=lambda _: chat, components=RuntimeComponents(
+            renderer=lambda **kwargs: renderer))
+        with patch.object(main.Settings, "load", return_value=settings), \
+                patch.object(main, "load_prompt", return_value="Jade."), \
+                patch("src.jade_runtime.avatar.Avatar", side_effect=AssertionError("real renderer")):
+            with self.assertRaisesRegex(OSError, "synthetic renderer"):
+                await main.console(live=True, avatar=True, providers=selection)
+        self.assertEqual(renderer.closed, 1)
+        self.assertEqual(chat.closed, 1)

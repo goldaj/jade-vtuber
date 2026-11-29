@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-082 : frontières locales de stockage, transports et rendu
+
+- Contrats locaux `RecallBackend`, `MemoryRepository` et `IdentityTransactions`, transaction publique conservant la sémantique SQLite privée ; le noyau cognitif et la continuité intercanal ne dépendent plus de la méthode privée `_db`. Injection explicite d'un repository compatible avec le **même chemin SQLite canonique**, sans nouvelle base ni changement d'autorité/rétention. La migration vers un autre dialecte ou stockage distant n'est pas livrée.
+- `RuntimeComponents` fournit des fabriques de confiance pour repository, renderer, hotkeys, passerelles HTTP/mobile, Discord/Twitch texte et microphone. Les routes et protections du chemin CLI restent identiques. Une substitution explicitement demandée invalide échoue sans repli vers un connecteur réel ; la rotation native Twitch reste incompatible avec un transport injecté. Les fabriques ne sont pas des outils du LLM. Tests de raccordement/défaillance et de fermeture ajoutés ; CI à confirmer.
+
 ## 2026-11-29 — DEV-082 : garde de substitution et activité PCM locale
 
 - Un fournisseur Live explicitement injecté exige un namespace d'état distinct : registre des sessions, journal et usage sont isolés du défaut, le collecteur injecté doit écrire dans ce périmètre. Aucun changement de chemin pour la CLI normale. Le web injecté conserve son journal et ses limites sans exiger la clé Tavily ; le défaut exige toujours ses identifiants.

@@ -6,19 +6,53 @@ Factories must be constructed with isolated data when used with test doubles.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 import inspect
 from pathlib import Path
 import re
 from typing import Callable, TYPE_CHECKING
 
 from .provider_contracts import (ChatBackend, SpeechBackend, DiscordLiveBackend,
-                                 SpendBackend, PCMActivityBackend)
+                                 SpendBackend, PCMActivityBackend, MemoryRepository,
+                                 RendererBackend, HotkeyBackend, GatewayBackend,
+                                 DiscordTextBackend, TwitchTextBackend, MicrophoneBackend)
 
 if TYPE_CHECKING:
     from .config import Settings
     from .live_provider import LiveProvider
     from .web_search import SearchProvider
+
+
+@dataclass(frozen=True)
+class RuntimeComponents:
+    """Trusted local integration seams, not model tools or public configuration.
+
+    Omitted factories preserve the normal production connector. A supplied
+    factory must preserve the transport's authorization and routing contract;
+    it is never retried with another connector after failure.
+    """
+    memory: Callable[[Path], MemoryRepository] | None = None
+    renderer: Callable[..., RendererBackend] | None = None
+    hotkeys: Callable[..., HotkeyBackend] | None = None
+    local_http: Callable[..., GatewayBackend] | None = None
+    mobile: Callable[..., GatewayBackend] | None = None
+    discord: Callable[..., DiscordTextBackend] | None = None
+    twitch: Callable[..., TwitchTextBackend] | None = None
+    microphone: Callable[..., MicrophoneBackend] | None = None
+
+    def validate(self) -> None:
+        for name in ("memory", "renderer", "hotkeys", "local_http", "mobile",
+                     "discord", "twitch", "microphone"):
+            value = getattr(self, name)
+            if value is not None and not callable(value):
+                raise ValueError(f"invalid explicit component factory: {name}")
+
+    @staticmethod
+    def validate_memory_path(store, path: Path) -> None:
+        selected = Path(getattr(store, "path", ""))
+        if (not selected.is_absolute() or selected.is_symlink() or path.is_symlink()
+                or selected.resolve() != path.resolve()):
+            raise ValueError("memory adapter must use the configured private SQLite path")
 
 
 @dataclass(frozen=True)
@@ -31,8 +65,12 @@ class RuntimeProviders:
     spend: Callable[[Settings], SpendBackend] | None = None
     pcm_activity: Callable[[Settings], PCMActivityBackend] | None = None
     live_namespace: str | None = None
+    components: RuntimeComponents = field(default_factory=RuntimeComponents)
 
     def validate(self, *, speech_required: bool, web_required: bool) -> None:
+        if not isinstance(self.components, RuntimeComponents):
+            raise ValueError("invalid explicit runtime components")
+        self.components.validate()
         if not callable(self.chat):
             raise ValueError("explicit chat factory required")
         if speech_required and not callable(self.speech):
@@ -92,15 +130,18 @@ class ProviderScope:
             await result
 
     def make(self, family, factory, settings, methods):
+        return self.construct(family, factory, methods, settings)
+
+    def construct(self, family, factory, methods, *args, register_close=True, **kwargs):
         if not callable(factory):
             raise ValueError(f"no explicit provider for {family}")
-        adapter = factory(settings)
+        adapter = factory(*args, **kwargs)
         if adapter is None:
             raise ValueError(f"explicit provider unavailable: {family}")
         if not any(adapter is item for item in self._owned):
             self._owned.append(adapter)
             close = getattr(adapter, "close", None)
-            if callable(close):
+            if register_close and callable(close):
                 self._exit_stack.push_async_callback(self._close, close)
         if not all(callable(getattr(adapter, method, None)) for method in methods):
             raise ValueError(f"explicit provider missing required capabilities: {family}")
