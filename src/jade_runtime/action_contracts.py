@@ -63,6 +63,7 @@ RUNTIME_ACTION_SPECS = (
     ActionSpec("propose_setting", Risk.LOCAL_CHANGE, "proposition de réglage, effet seulement après confirmation", True, True, 5),
     ActionSpec("propose_rollback", Risk.LOCAL_CHANGE, "proposition de retour arrière, effet après confirmation", True, True, 5),
     ActionSpec("action_history", Risk.READ, "résultats des actions du salon privé", True, False, 5, False),
+    ActionSpec("automation_status", Risk.READ, "états et résultats confirmés des missions/routines privées", True, False, 5, False),
 )
 
 

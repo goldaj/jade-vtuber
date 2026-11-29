@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-038/069 : observation des missions et routines
+
+- DEV-038/069/072/073 : outil de consultation privée automation_status raccordé au registre RuntimeActions et au moteur réellement démarré. Inventaire paginé des missions et routines, échéances et états réellement persistés ; détails bornés de checkpoints validés par SQLite. Autorité propriétaire vérifiée avant accès, dans la transaction et après résultat, aucune action ni nouvelle exécution, ni code de confirmation, identité brute, token ou fingerprint retourné. Lecture seule : pas de purge, d'admission, de LLM de fond ni d'effet externe. Tests de refus, état queued sans résultat et succeeded avec checkpoint. CI à constater. Les autres résultats de fonctions et actions à effets restent ouverts.
+- Fichiers : action_contracts.py, runtime_actions.py, mission_engine.py, main.py et tests.
+
 ## 2026-11-29 — DEV-082 : capacités PCM et cycle de vie mobile
 
 - DEV-082/ARC-16 : la composition explicite du mobile transmet le mode adaptateur au parcours NDJSON et WebSocket ; comme Discord/Stream, la sélection PCM exige une capacité booléenne True et une méthode callable. Le fournisseur WAV reste celui choisi, aucun second appel après échec PCM. La fermeture WebSocket ferme explicitement le générateur audio, y compris interruption, avant preuve audio. La création facultative du moteur vision local peut échouer avec OSError/RuntimeError sans empêcher les conversations ; un contrat invalide reste refusé, aucun autre moteur n'est sélectionné. Tests de capacité et de composition ajoutés. Pas de hot-swap ni fallback automatique, pas de fournisseur réel ni appel facturé. CI à constater.

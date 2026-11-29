@@ -475,6 +475,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 await engine.start()
                 runtime.missions = engine
                 scopes.push_async_callback(engine.close)
+                actions.register_automation_reader(engine.observations)
                 actions.register_capability(Capability("missions.local", "Missions locales privées, diagnostic sans API",
                     lambda: "raccordé" if engine.running else "indisponible"))
             except (OSError, sqlite3.Error, ValueError, RuntimeError):

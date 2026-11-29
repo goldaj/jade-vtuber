@@ -66,6 +66,39 @@ class MissionEngineTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.rows()), 1)
         self.assertIn("1 étapes confirmées", engine.command(owner("!jade-mission état " + row["id"])))
 
+    async def test_automation_observations_only_confirm_committed_checkpoints(self):
+        from src.jade_runtime.runtime_actions import RuntimeActions
+        import json
+        allowed = False
+        async def run(context):
+            return {"local_report": True}
+        engine = await self.build([MissionStep("read", run)], can_start=lambda: allowed)
+        actions = RuntimeActions(self.store)
+        actions.register_automation_reader(engine.observations)
+        engine.command(owner("!jade-routine proposer bilan read"))
+        engine.command(owner("!jade-routine activer bilan 1"))
+        engine.command(owner("!jade-routine lancer bilan"))
+        mission = await self.state("queued")
+        async def observe(source, target=""):
+            return await actions.for_turn(source)(json.dumps({"operation": "automation_status",
+                "target": target, "value": "", "offset": 0}))
+        result = await observe(owner("Mes automatismes"))
+        self.assertEqual(result["missions"][0]["state"], "queued")
+        self.assertEqual(result["routines"][0]["state"], "active")
+        details = await observe(owner("Résultat ?"), mission["id"])
+        self.assertEqual(details["checkpoints"], [])
+        self.assertNotIn("owner_person", str(details))
+        self.assertNotIn("request_key", str(details))
+        self.assertEqual((await observe(Incoming("discord", "Goldaj", "Résultat ?",
+            account_id="42", private_channel=True), mission["id"]))["status"], "refusé")
+        allowed = True
+        engine.notify()
+        await self.state("succeeded", identifier=mission["id"])
+        details = await observe(owner("Résultat ?"), mission["id"])
+        self.assertEqual(details["mission"]["state"], "succeeded")
+        self.assertEqual(details["checkpoints"][0]["result"], {"local_report": True})
+        self.assertEqual(len(self.rows()), 1)
+
     async def test_pause_resume_reuses_safe_step_id_and_checkpoints(self):
         started = asyncio.Event()
         release = asyncio.Event()

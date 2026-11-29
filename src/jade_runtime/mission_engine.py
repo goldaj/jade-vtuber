@@ -406,6 +406,50 @@ class MissionEngine:
                 WHERE owner_person=? AND name=? AND state='armed'""",
                 (state, reason, identifier, person, name))
 
+    def observations(self, incoming, target="", offset=0):
+        """Bounded, private read of committed checkpoints and schedule state.
+
+        No expiry/claim, no prompts, no account IDs or operation fingerprints.
+        A recorded checkpoint proves local completion, never human reception.
+        """
+        if (type(offset) is not int or not 0 <= offset < 1000
+                or not isinstance(target, str) or (target and not re.fullmatch(r"[a-f0-9]{12}", target))):
+            return {"status": "refusé"}
+        key = _owner_key(incoming)
+        with self.store.transaction() as db:
+            db.execute("BEGIN")
+            person = _person(db, key)
+            if person is None:
+                return {"status": "refusé"}
+            if not target:
+                rows = db.execute("""SELECT id,plan,state,created,updated,deadline,next_step,reason
+                    FROM jade_missions WHERE owner_person=? ORDER BY created DESC,id DESC
+                    LIMIT 11 OFFSET ?""", (person, offset)).fetchall()
+                routines = db.execute("""SELECT r.name,r.version,r.state,s.state AS schedule_state,
+                        s.due,s.reason AS schedule_reason,s.mission_id
+                    FROM jade_routines r LEFT JOIN jade_routine_schedules s
+                    ON s.owner_person=r.owner_person AND s.name=r.name AND s.version=r.version
+                    WHERE r.owner_person=? ORDER BY r.name LIMIT 16""", (person,)).fetchall()
+                return {"status": "ok", "source": "committed_local_state",
+                        "missions": [dict(row) for row in rows[:10]],
+                        "next_offset": offset + 10 if len(rows) > 10 else None,
+                        "routines": [dict(row) for row in routines],
+                        "available_plans": sorted(self.plans)}
+            mission = db.execute("""SELECT id,plan,state,created,updated,deadline,next_step,reason,
+                        reserved_calls,reserved_cost FROM jade_missions WHERE owner_person=? AND id=?""",
+                        (person, target)).fetchone()
+            if mission is None:
+                return {"status": "indisponible"}
+            checkpoints = db.execute("""SELECT step_index,step_name,finished,result
+                    FROM jade_mission_checkpoints WHERE mission_id=? ORDER BY step_index
+                    LIMIT 5 OFFSET ?""", (target, offset)).fetchall()
+            return {"status": "ok", "source": "committed_local_checkpoints",
+                    "mission": dict(mission),
+                    "checkpoints": [{"step_index": r["step_index"], "step_name": r["step_name"],
+                                     "finished": r["finished"], "result": json.loads(r["result"])}
+                                    for r in checkpoints[:4]],
+                    "next_offset": offset + 4 if len(checkpoints) > 4 else None}
+
     def command(self, incoming, *, valid=lambda: True):
         raw = incoming.text.strip()
         routine = raw.split(maxsplit=1)[0].casefold() == "!jade-routine" if raw else False

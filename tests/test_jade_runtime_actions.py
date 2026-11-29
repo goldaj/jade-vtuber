@@ -112,6 +112,19 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         self.service = unavailable
         self.assertEqual((await self.call("runtime_health"))["status"], "indisponible")
 
+    async def test_automation_status_never_executes_and_rechecks_revoked_owner(self):
+        from unittest.mock import Mock
+        reader = Mock(return_value={"status": "ok", "missions": []})
+        self.assertEqual((await self.call("automation_status", target=""))["status"], "indisponible")
+        self.service.register_automation_reader(reader)
+        self.assertEqual((await self.call("automation_status", source=self.other, target=""))["status"], "refusé")
+        reader.assert_not_called()
+        self.assertEqual((await self.call("automation_status", value="1", target=""))["status"], "refusé")
+        reader.assert_not_called()
+        self.assertEqual((await self.call("automation_status", target=""))["status"], "ok")
+        reader.assert_called_once_with(self.owner, "", 0)
+        self.assertEqual(self.value, .3)
+
     def test_source_allowlist(self):
         self.assertTrue(allowed_path("src/jade_runtime/dialogue.py"))
         for path in ("../main.py", "src/jade_runtime/../main.py", "src/jade_runtime/.env",
