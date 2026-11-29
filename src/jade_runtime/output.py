@@ -8,7 +8,7 @@ import tempfile
 from .avatar import child_environment
 from .messages import Reply
 from .openai_services import OpenAIServices
-from .provider_contracts import SpeechBackend, explicit_pcm_factory
+from .provider_contracts import SpeechBackend, checked_speech_result, explicit_pcm_factory
 from .pitch_shift import shift_pcm, shift_wav
 from .turn_logging import observe_delivery
 
@@ -383,7 +383,7 @@ class SpeechOutput:
         rich_synthesis = getattr(type(self.services), "synthesize_speech", None)
         if self.adapter_mode:
             spoken = await self.services.synthesize_speech(reply.text, intent=reply.intent)
-            wav, spoken_text = spoken.audio, spoken.transcript
+            wav, spoken_text = checked_speech_result(spoken)
         elif callable(rich_synthesis):
             spoken = await rich_synthesis(
                 self.services, reply.text, intent=reply.intent

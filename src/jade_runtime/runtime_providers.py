@@ -15,7 +15,7 @@ from typing import Callable, TYPE_CHECKING
 from .provider_contracts import (ChatBackend, SpeechBackend, TranscriptionBackend, SynthesisBackend, DiscordLiveBackend,
                                  SpendBackend, PCMActivityBackend, MemoryRepository,
                                  RendererBackend, HotkeyBackend, GatewayBackend,
-                                 DiscordTextBackend, TwitchTextBackend, MicrophoneBackend, VisionBackend, explicit_pcm_factory,
+                                 DiscordTextBackend, TwitchTextBackend, MicrophoneBackend, VisionBackend, checked_speech_result, explicit_pcm_factory,
                                  ADAPTER_SPECS, negotiate_contract)
 
 if TYPE_CHECKING:
@@ -147,10 +147,15 @@ class SpeechPair:
         return explicit_pcm_factory(self.tts) is not None
 
     async def transcribe_wav(self, audio):
-        return await self.stt.transcribe_wav(audio)
+        text = await self.stt.transcribe_wav(audio)
+        if not isinstance(text, str):
+            raise ValueError("invalid transcription result")
+        return text
 
     async def synthesize_speech(self, text, *, intent="neutral"):
-        return await self.tts.synthesize_speech(text, intent=intent)
+        result = await self.tts.synthesize_speech(text, intent=intent)
+        checked_speech_result(result)
+        return result
 
     def stream_speech_pcm(self, text, *, intent="neutral"):
         stream = explicit_pcm_factory(self.tts)

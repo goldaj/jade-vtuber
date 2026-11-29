@@ -47,6 +47,15 @@ class SpeechResult(Protocol):
     def transcript(self) -> str: ...
 
 
+def checked_speech_result(result: SpeechResult) -> tuple[bytes, str]:
+    """Reject malformed normalized TTS output before playback or delivery proof."""
+    audio = getattr(result, "audio", None)
+    transcript = getattr(result, "transcript", None)
+    if not isinstance(audio, bytes) or not audio or not isinstance(transcript, str):
+        raise ValueError("invalid speech synthesis result")
+    return audio, transcript
+
+
 class TranscriptionBackend(Protocol):
     async def transcribe_wav(self, audio: bytes) -> str: ...
 

@@ -95,6 +95,27 @@ def _session_id(value: object) -> str:
     return value
 
 
+def validate_live_session_result(value: object) -> LiveSession:
+    """Check normalized results at the runtime boundary, not just in OpenAI.
+
+    A malformed answer may still represent a remotely created session. Preserve
+    a valid opaque ID for reconciliation, otherwise treat creation as unknown.
+    """
+    session_id = None
+    try:
+        if not isinstance(value, dict):
+            raise ValueError("invalid session result")
+        session_id = _session_id(value.get("session_id"))
+        answer = validate_sdp(value.get("sdp"))
+        expiry = value.get("expires_at")
+        if expiry is not None and (type(expiry) is not int or expiry <= 0):
+            raise ValueError("invalid expiry")
+    except (ValueError, TypeError, LiveProviderError):
+        raise LiveProviderError("invalid_session_creation_response", ambiguous=True,
+                                session_id=session_id) from None
+    return {"session_id": session_id, "sdp": answer, "expires_at": expiry}
+
+
 def _session_config(value: object) -> dict:
     if not isinstance(value, dict):
         raise LiveProviderError("invalid_session_config")

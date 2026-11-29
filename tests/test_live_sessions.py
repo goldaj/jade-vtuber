@@ -549,6 +549,37 @@ class LiveSessionManagerTests(unittest.IsolatedAsyncioTestCase):
         await self.create("request_without_known_cost")
         self.assertEqual(len(self.provider.creations), 2)
 
+    async def test_malformed_provider_answer_preserves_known_id_for_close(self):
+        async def create_invalid(sdp, config):
+            self.provider.creations.append((sdp, config))
+            return {"session_id": "live_malformed", "sdp": "invalid answer", "expires_at": None}
+
+        await self.arm()
+        with patch.object(self.provider, "create_session", new=create_invalid):
+            with self.assertRaises(LiveSessionError):
+                await self.create()
+        await self.until(self.provider.close_requested.is_set)
+        self.assertTrue(any(ident == "live_malformed" and event["type"] == "session.close"
+                            for ident, event in self.provider.commands))
+        self.assertEqual(len(self.provider.creations), 1)
+
+    async def test_malformed_provider_id_is_unknown_not_attached_or_retried(self):
+        async def create_invalid(sdp, config):
+            self.provider.creations.append((sdp, config))
+            return {"session_id": "../invalid", "sdp": SDP, "expires_at": None}
+
+        await self.arm()
+        with patch.object(self.provider, "create_session", new=create_invalid):
+            with self.assertRaises(LiveSessionError) as raised:
+                await self.create()
+        self.assertEqual(raised.exception.code, "creation_unconfirmed")
+        self.assertEqual(self.manager.snapshot(OWNER)["session_state"], "opening_unknown")
+        self.assertEqual(self.provider.channels, {})
+        self.assertEqual(self.provider.commands, [])
+        with self.assertRaises(LiveSessionError):
+            await self.manager.arm(OWNER, CLIENT, THREAD)
+        self.assertEqual(len(self.provider.creations), 1)
+
     async def test_unknown_creation_survives_restart_without_automatic_retry(self):
         self.provider.create_error = LiveProviderError("offline_timeout", ambiguous=True)
         await self.arm()

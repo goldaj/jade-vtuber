@@ -120,3 +120,59 @@ class ProviderOutputTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual([r["status"] for r in journal.records], ["started", "success"])
                 if result.results:
                     self.assertEqual(len(outcome["results"][0]["snippet"]), 650)
+
+
+class SpeechOutputContractTests(unittest.IsolatedAsyncioTestCase):
+    async def test_split_speech_rejects_bad_results_without_retry(self):
+        from types import SimpleNamespace
+        from src.jade_runtime.runtime_providers import SpeechPair
+
+        class STT:
+            result = None
+            calls = 0
+
+            async def transcribe_wav(self, audio):
+                self.calls += 1
+                return self.result
+
+        class TTS:
+            result = SimpleNamespace(audio="not bytes", transcript="texte")
+            calls = 0
+
+            async def synthesize_speech(self, text, *, intent="neutral"):
+                self.calls += 1
+                return self.result
+
+        stt, tts = STT(), TTS()
+        pair = SpeechPair(stt, tts)
+        with self.assertRaisesRegex(ValueError, "invalid transcription result"):
+            await pair.transcribe_wav(b"test")
+        with self.assertRaisesRegex(ValueError, "invalid speech synthesis result"):
+            await pair.synthesize_speech("texte")
+        self.assertEqual((stt.calls, tts.calls), (1, 1))
+        stt.result = ""
+        tts.result = SimpleNamespace(audio=b"synthetic audio", transcript="texte")
+        self.assertEqual(await pair.transcribe_wav(b"test"), "")
+        self.assertEqual((await pair.synthesize_speech("texte")).audio, b"synthetic audio")
+
+    async def test_combined_speech_rejects_invalid_wav_before_delivery(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from types import SimpleNamespace
+        from src.jade_runtime.messages import Reply
+        from src.jade_runtime.output import AudioOutput, SpeechOutput
+
+        class TTS:
+            calls = 0
+
+            async def synthesize_speech(self, text, *, intent="neutral"):
+                self.calls += 1
+                return SimpleNamespace(audio=b"", transcript="texte")
+
+        services = TTS()
+        with TemporaryDirectory() as root:
+            output = SpeechOutput(services, AudioOutput("none"), Path(root) / "subtitle.txt",
+                                  adapter_mode=True)
+            with self.assertRaisesRegex(ValueError, "invalid speech synthesis result"):
+                await output._synthesize_wav(Reply(Incoming("console", "test", "Bonjour"), "texte"))
+        self.assertEqual(services.calls, 1)

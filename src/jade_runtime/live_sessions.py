@@ -21,7 +21,7 @@ import threading
 import time
 
 from .live_config import LiveConfig
-from .live_provider import LiveProviderError, validate_sdp
+from .live_provider import LiveProviderError, validate_sdp, validate_live_session_result, _session_id
 from .session_logging import event as audit_event
 from .turn_metrics import TurnMetrics
 
@@ -574,7 +574,7 @@ class LiveSessionManager:
                 raise LiveSessionError("live_opening_abandoned")
             config = self.config.session_config(**context)
             sent = True
-            result = await self.provider.create_session(sdp, config)
+            result = validate_live_session_result(await self.provider.create_session(sdp, config))
             session.provider_id = result["session_id"]
             self._trace(session, "live_sdp_ready")
             if not await self._persist(session):
@@ -600,11 +600,15 @@ class LiveSessionManager:
             session.abandoned = True
             self._invalidate(session.owner, "live_open_failed")
             known_id = getattr(exc, "session_id", None)
-            if known_id and not session.provider_id:
-                session.provider_id = known_id
+            invalid_known_id = False
+            if known_id is not None and not session.provider_id:
+                try:
+                    session.provider_id = _session_id(known_id)
+                except LiveProviderError:
+                    invalid_known_id = True
             if session.provider_id:
                 await self._request_close(session, "live_open_failed", keep_arm=False, wait=False)
-            elif sent and (not isinstance(exc, LiveProviderError) or exc.ambiguous):
+            elif sent and (invalid_known_id or not isinstance(exc, LiveProviderError) or exc.ambiguous):
                 session.phase, session.reason = "opening_unknown", "creation_unconfirmed"
                 await self._unknown_cost(session.reservation_id)
                 await self._persist(session)
