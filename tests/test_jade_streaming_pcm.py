@@ -1,5 +1,6 @@
 """Targeted offline regressions for progressive TTS and Discord PCM playback."""
 import asyncio
+from contextvars import ContextVar
 from io import BytesIO
 import math
 from pathlib import Path
@@ -251,6 +252,7 @@ class FakeConnection:
         self.frames = []
         self.play_task = None
         self.started_audio = asyncio.Event()
+        self.threaded = False
         self.stops = 0
         self._playing = False
 
@@ -263,7 +265,10 @@ class FakeConnection:
         async def playback():
             try:
                 for _ in range(200):
-                    chunk = source.read()
+                    # Unlike asyncio.to_thread, run_in_executor does not
+                    # propagate the turn context to the audio reader.
+                    chunk = (await asyncio.get_running_loop().run_in_executor(None, source.read)
+                             if self.threaded else source.read())
                     if not chunk:
                         break
                     self.frames.append(chunk)
@@ -319,6 +324,27 @@ class StreamBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([event for event, _ in events if event in ("pcm_start", "pcm_end")],
                          ["pcm_start", "pcm_end"])
         self.assertGreater(self.connection.stops, 0)
+
+    async def test_bound_observer_receives_threaded_frames_in_its_turn_context(self):
+        self.connection.threaded = True
+        events = []
+        turn = ContextVar("test_turn", default="unbound")
+        token = turn.set("stream-turn")
+        self.bridge.playback_observer = lambda *_: self.fail("unbound observer invoked")
+
+        async def producer():
+            yield b"\x11\x00" * (480 * 8)
+
+        try:
+            self.assertTrue(await asyncio.wait_for(self.bridge.play_pcm_stream(
+                producer(), observer=lambda event, value: events.append((event, turn.get(), value))), 2))
+        finally:
+            turn.reset(token)
+        self.assertEqual(events[0][:2], ("pcm_start", "stream-turn"))
+        self.assertEqual(events[-1][:2], ("pcm_end", "stream-turn"))
+        self.assertTrue(any(event == "pcm_level" and value > 0
+                            for event, _, value in events))
+        self.assertTrue(all(context == "stream-turn" for _, context, _ in events))
 
     async def test_revoked_session_cannot_publish_stale_pcm_metrics(self):
         release = asyncio.Event()

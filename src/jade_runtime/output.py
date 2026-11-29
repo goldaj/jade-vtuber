@@ -345,14 +345,6 @@ class SpeechOutput:
                         stream, binding.transport, **options))
                 if played is not True:
                     raise RuntimeError("Stream Discord playback not confirmed")
-                recorded = False
-                if reply.source.platform == "discord_voice":
-                    acknowledge = getattr(bridge, "mark_voice_reply_played", None)
-                    if callable(acknowledge):
-                        recorded = acknowledge(reply.source) is True
-                if not recorded:
-                    observe_delivery("playback_completed", "discord_voice", proof="discord_audio_consumer")
-                return True
             finally:
                 try:
                     close = getattr(stream, "aclose", None)
@@ -373,6 +365,17 @@ class SpeechOutput:
                         finally:
                             if written:
                                 path.write_text("", encoding="utf-8")
+            # Confirm only after the output resources have been released,
+            # and never acknowledge a revoked association.
+            require()
+            recorded = False
+            if reply.source.platform == "discord_voice":
+                acknowledge = getattr(bridge, "mark_voice_reply_played", None)
+                if callable(acknowledge):
+                    recorded = acknowledge(reply.source) is True
+            if not recorded:
+                observe_delivery("playback_completed", "discord_voice", proof="discord_audio_consumer")
+            return True
 
     async def _synthesize_wav(self, reply):
         rich_synthesis = getattr(type(self.services), "synthesize_speech", None)

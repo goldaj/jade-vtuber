@@ -165,3 +165,15 @@ class StreamSpeechTests(unittest.IsolatedAsyncioTestCase):
         self.bridge.play_for_context.side_effect = play
         self.assertTrue(await self.output.speak_stream(self.reply, self.binding, valid=self.valid))
         self.assertEqual(self.output.subtitle_path.read_text(encoding="utf-8"), "")
+
+    async def test_gate_cleanup_revocation_cannot_acknowledge_stream_reply(self):
+        self.registry, self.binding, self.reply = fixture("discord_voice")
+        self.bridge.mark_voice_reply_played = AsyncMock(return_value=True)
+        from types import SimpleNamespace
+        async def revoke():
+            self.registry.disable()
+        self.output.audio_gate = SimpleNamespace(begin_speech=AsyncMock(), end_speech=revoke)
+        with self.assertRaises(PermissionError):
+            await self.output.speak_stream(self.reply, self.binding, valid=self.valid)
+        self.bridge.mark_voice_reply_played.assert_not_called()
+        self.assertEqual(self.output.subtitle_path.read_text(encoding="utf-8"), "")

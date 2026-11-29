@@ -1,3 +1,7 @@
+## 2026-11-29 — DEV-089 : preuve après libération et test du lecteur natif
+
+- DEV-089 : déplacer la preuve de lecture après fermeture PCM/libération du gate et nouvelle vérification de l'association. Test de révocation pendant la libération ; test lecteur Discord sur vrai thread d'exécuteur, contexte de tour conservé et observateur par tour (le double précédent lisait sur la boucle). CI HEAD à constater ; aucun test matériel. Suite : lot 6 du plan, modularité résiduelle ARC-14/15/16 et DEV-082, puis supervision et missions ; ne pas fermer les DEV tant que leurs critères résiduels restent ouverts.
+
 ## 2026-11-29 — DEV-089 : lecture PCM liée et sous-titres Twitch
 
 - DEV-089 : la sortie liée réutilise le lecteur PCM progressif si le fournisseur et le transport le permettent ; sinon choix WAV avant le début de la synthèse. Une seule synthèse, aucune reprise WAV après erreur du PCM. Le contexte de tour est propagé des observations du lecteur Discord au callback d'avatar sur la boucle ; les niveaux tardifs sont ignorés après la fin. L'écriture OBS ne concerne que les réponses Twitch effectivement liées, jamais le texte vocal Discord ou privé ; nettoyage même en cas d'annulation. Trois tests synthétiques ajoutés (PCM exclusif, révocation sans replay, sous-titres). Pas de mesure matérielle, ni appel payant. CI économique et secrets de 01d88d8 réussies ; reconstruction de ce checkpoint encore à constater.
