@@ -6,6 +6,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const elements = new Map(), windows = {}, documents = {}, requests = [], stops = [], avatarEvents = [];
 let serial = 0, liveOptions, toggles = 0, refreshes = 0, pendingClose = null, holdPreference = true;
+let visionUnavailable = false, holdVision = false, resolveVision;
 function node(id) {
   const classes = new Set();
   return {id, value:"", textContent:"", disabled:false, checked:false, hidden:false, children:[], handlers:{}, attrs:{}, dataset:{},
@@ -63,11 +64,18 @@ const window = {document, location:{hash:""}, crypto:{randomUUID:() => "thread-"
   AudioContext:class { resume() { return Promise.resolve(); } },
 };
 const sandbox = {window, document, navigator:{}, crypto:window.crypto, performance:{now:() => 0},
-  AbortController, setTimeout, clearTimeout, setInterval:() => 1, clearInterval() {},
+  AbortController, btoa, setTimeout, clearTimeout, setInterval:() => 1, clearInterval() {},
   requestAnimationFrame:() => 1, cancelAnimationFrame() {}, URL, Blob, console,
   async fetch(url, options) {
     requests.push({url, options});
     if (url === "/api/chat") return {status:200, ok:true, json:async () => ({reply:"Réponse classique", intent:"neutral"})};
+    if (url === "/api/perception/image") {
+      const result = visionUnavailable
+        ? {status:409, ok:false, json:async () => ({error:"Vision indisponible"})}
+        : {status:200, ok:true, json:async () => ({source:"local_vision", observation:"Observation synthétique"})};
+      if (holdVision) return new Promise(resolve => {resolveVision = () => resolve(result);});
+      return result;
+    }
     return {status:200, ok:true, json:async () => ({enabled:false, subscriptions:[]})};
   }};
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/jade_runtime/mobile_web/app.js"), "utf8"), sandbox);
@@ -235,6 +243,54 @@ function expectLiveColor(phase) {
   pendingClose = null; resolveClose(); await text;
   assert.equal(requests.filter(value => value.url === "/api/chat").length, 1);
   assert.equal(toggles, 4, "a written reply never rearms Live");
+  // Private visual question: explicit selection and submit, no filename,
+  // no classic or voice fallback, late result ignored on cancellation.
+  const visionInput = element("vision-file"), visionButton = element("vision-pick");
+  const visionRequests = () => requests.filter(value => value.url === "/api/perception/image");
+  const selectImage = (size = 3, type = "image/png") => {
+    visionInput.files = [{size, type, name:"private.png",
+      arrayBuffer:async () => Uint8Array.from([1, 2, 3]).buffer}];
+    visionInput.handlers.change();
+  };
+  selectImage(1000001);
+  assert.equal(visionButton.attrs["aria-pressed"], "false");
+  assert.equal(visionRequests().length, 0);
+  selectImage();
+  assert.equal(visionButton.attrs["aria-pressed"], "true");
+  visionButton.handlers.click();
+  assert.equal(visionButton.attrs["aria-pressed"], "false");
+  selectImage();
+  assert.equal(visionRequests().length, 0);
+  element("message").value = "Que vois-tu ?";
+  await element("composer").handlers.submit({preventDefault() {}});
+  const imageRequest = visionRequests()[0];
+  assert.equal(visionRequests().length, 1);
+  assert.equal(imageRequest.options.headers.Authorization, "Bearer in-memory-token");
+  assert.deepEqual(JSON.parse(imageRequest.options.body), {
+    session:liveOptions.getThread(), question:"Que vois-tu ?", png_b64:"AQID"});
+  assert.equal(visionButton.attrs["aria-pressed"], "false");
+  assert.equal(log.children.at(-1).children[0].textContent, "Observation synthétique");
+  visionUnavailable = true;
+  selectImage();
+  element("message").value = "Et cette image ?";
+  await element("composer").handlers.submit({preventDefault() {}});
+  assert.equal(visionRequests().length, 2);
+  assert.equal(requests.filter(value => value.url === "/api/chat").length, 1);
+  assert.equal(element("status").textContent, "Vision indisponible");
+  visionUnavailable = false; holdVision = true;
+  selectImage();
+  element("message").value = "Résultat tardif";
+  const lateVision = element("composer").handlers.submit({preventDefault() {}});
+  await tick();
+  assert.equal(visionRequests().length, 3);
+  const modelDone = window.JadeConversation.stopForModelChange();
+  modelDone();
+  assert.equal(visionRequests().at(-1).options.signal.aborted, true);
+  const beforeLate = log.children.length;
+  resolveVision(); await lateVision;
+  assert.equal(log.children.length, beforeLate);
+  holdVision = false;
+  assert.equal(toggles, 4, "visual questions never rearm Live");
   const previousThread = liveOptions.getThread();
   element("new-chat").handlers.click();
   assert.equal(stops.at(-1), "new_thread"); assert.notEqual(liveOptions.getThread(), previousThread);

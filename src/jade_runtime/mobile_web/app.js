@@ -8,6 +8,8 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const form = $("composer"), input = $("message"), log = $("messages");
+  const visionPick = $("vision-pick"), visionFile = $("vision-file");
+  let selectedVision = null;
   const mic = $("mic"), send = $("send"), status = $("status");
   const modal = $("auth-modal"), authForm = $("auth-form"), authInput = $("auth-token");
   const authFeedback = $("auth-feedback"), authSubmit = authForm.querySelector('button[type="submit"]');
@@ -62,7 +64,10 @@
   }
   function showView(view) {
     if (!["home", "chat", "reminders", "profile"].includes(view)) return;
-    if (view !== shell.dataset.view) finishMicPress(false);
+    if (view !== shell.dataset.view) {
+      finishMicPress(false);
+      if (view !== "chat") clearVisionSelection();
+    }
     shell.dataset.view = view;
     syncMicPlacement();
     window.JadeAvatar?.resize?.();
@@ -104,6 +109,8 @@
     send.disabled = working;
     newChat.disabled = working;
     input.disabled = working;
+    if (visionPick) visionPick.disabled = working;
+    if (visionFile) visionFile.disabled = working;
     mic.disabled = modelChanging || (working && !micPress && !voicePending);
     renderLiveMic();
   }
@@ -613,6 +620,7 @@
   function cancelConversation(reason = "conversation_cancelled", {keepLive = false} = {}) {
     const liveStopped = keepLive ? null : liveClient?.stop(typeof reason === "string" ? reason : "pagehide");
     conversationGeneration++;
+    clearVisionSelection();
     clearMicPress();
     cancelRecordingStart();
     cancelRecording();
@@ -867,12 +875,98 @@
     setStatus("Prête.");
   }
 
+  // One explicit, private PNG per question. No capture, filename, data URL,
+  // persistent attachment or automatic fallback to a paid provider.
+  const MAX_VISION_BYTES = 1000000;
+  function clearVisionSelection() {
+    selectedVision = null;
+    if (visionFile) visionFile.value = "";
+    if (visionPick) {
+      visionPick.textContent = "PNG";
+      visionPick.setAttribute("aria-pressed", "false");
+    }
+  }
+
+  visionPick?.addEventListener("click", () => {
+    if (busy || modelChanging || classicReplyPlaying() || recording || starting) return;
+    if (!token) { authorizeAgain(); return; }
+    if (selectedVision) {
+      clearVisionSelection();
+      setStatus("Image retirée.");
+    } else {
+      visionFile?.click();
+    }
+  });
+  visionFile?.addEventListener("change", () => {
+    const file = visionFile.files?.[0];
+    clearVisionSelection();
+    if (!file || !token || busy || modelChanging || classicReplyPlaying() || recording || starting) return;
+    if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > MAX_VISION_BYTES ||
+        (file.type && file.type !== "image/png")) {
+      setStatus("Choisis un PNG de 1 Mo maximum.");
+      return;
+    }
+    selectedVision = file;
+    if (visionPick) {
+      visionPick.textContent = "Retirer PNG";
+      visionPick.setAttribute("aria-pressed", "true");
+    }
+    setStatus("Image sélectionnée. Écris ta question puis envoie-la.");
+  });
+
+  async function submitVision(file, question) {
+    const generation = conversationGeneration;
+    const controller = new AbortController();
+    const session = thread;
+    clearVisionSelection();
+    showView("chat");
+    busy = true;
+    streamController = controller;
+    stopPlayback();
+    setStatus("Jade examine l’image…", true);
+    addBubble("[Image PNG privée] " + question, "me");
+    input.value = "";
+    try {
+      await liveClient?.stop("text");
+      if (generation !== conversationGeneration || controller.signal.aborted) return;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (generation !== conversationGeneration || controller.signal.aborted) return;
+      if (bytes.length !== file.size || bytes.length > MAX_VISION_BYTES) {
+        throw new Error("Image invalide.");
+      }
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 32768) {
+        binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+      }
+      const result = await makeRequest("/api/perception/image",
+        JSON.stringify({session, question, png_b64:btoa(binary)}),
+        {"Content-Type":"application/json"}, controller.signal);
+      if (generation !== conversationGeneration || controller.signal.aborted) return;
+      if (result?.source !== "local_vision" || typeof result.observation !== "string" ||
+          !result.observation.trim()) throw new Error("Réponse visuelle indisponible.");
+      addBubble(result.observation, "jade");
+      setStatus("Observation visuelle privée.");
+    } catch (error) {
+      if (generation === conversationGeneration && !controller.signal.aborted) {
+        setStatus(error.message || "Analyse visuelle indisponible.");
+      }
+    } finally {
+      if (generation === conversationGeneration) {
+        streamController = null;
+        busy = false;
+        setStatus(status.textContent);
+        input.focus();
+      }
+    }
+  }
+
   async function submitText(event) {
     event.preventDefault();
     if (modelChanging || busy || classicReplyPlaying() || recording || starting) return;
     if (!token) { authorizeAgain(); return; }
     const text = input.value.trim();
     if (!text) return;
+    if (selectedVision) return submitVision(selectedVision, text);
     const generation = conversationGeneration;
     const liveStopped = liveClient?.stop("text");
     showView("chat");
