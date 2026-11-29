@@ -8,16 +8,20 @@ Décision propriétaire : retenir la proposition de session collective Twitch/Di
 | 2 | DEV-087 OutputRouter RTE-01 | 9/10 |
 | 3 | DEV-088 sessions multicanales | 9/10 |
 | 4 | DEV-089 mode Stream classique | 9/10 |
-| 5 | DEV-090 Stream Live Discord | 7/10 |
+| 5 | DEV-090 Stream Live Discord — Bloqué, reporté hors périmètre de la PR | 7/10 (estimation initiale conditionnelle) |
 | 6 | Modularité des fonctionnalités et adaptateurs (ARC-14/15/16, DEV-082 résiduel) | 8/10 |
 | 7 | Supervision et sécurité transversales (ARC-17, DEV-038/069 et preuves DEV-028) | 8/10 |
-| 8 | Missions/automatismes (DEV-072/073) | 7/10 |
-| 9 | Perception multimodale (DEV-033/034/035, catalogue restant) — suspendue par le propriétaire | 7/10 |
+| 8 | Missions/automatismes (DEV-072/073) — moteur dormant uniquement ; activation reportée | 7/10 |
+| 9 | Perception multimodale (DEV-033/034/035, catalogue restant) — suspendue, hors périmètre de la PR | 7/10 |
 | 10 | Mémoire structurée (NRM-07/08/11/13) | 7/10 |
 
 Le rang est l'ordre interne du chantier, pas une clôture ni une promotion automatique des idées prospectives suivantes. Pas de revue Codex intermédiaire.
 
 **Décision propriétaire du 29/11/2026 : suspendre DEV-033/034/035 (réception, lecture/compréhension et réaction aux images).** Fonction désactivée sur la branche identité, code et tests préservés ; aucune poursuite aujourd'hui, ni réactivation automatique. Reprise exclusivement sur nouvelle demande explicite du propriétaire. Ne pas étendre le lot 9, ni traiter sa suspension comme bloquant la validation des autres lots. Les travaux avatar, voix, mémoire, génération de documents et autres canaux ne sont pas suspendus. [Passation](../operations/handoffs/2026-11-29-chatgpt-suspension-perception.md).
+
+**Décision propriétaire du 29/11/2026 : reporter DEV-090 (compatibilité du mode Stream avec GPT-Live Discord).** Limitations du contrat fournisseur déjà étudiées : aucun tour texte Twitch attribué à sa vraie source avec sortie vocale native Discord unique et fin observable suffisamment prouvé. DEV-090 passe Bloqué et sort du périmètre de réalisation et de validation de la PR #60 ; ni annulation ni Done. Reprise uniquement après capacité démontrée et nouvel arbitrage explicite du propriétaire. Conserver DEV-089 Stream classique, y compris les gardes de transition (fermeture Live avant association, pas de double émission ni fallback implicite), les tests existants et la politique Discord 50/40 EUR ; GPT-Live mobile et Discord hors Stream restent inchangés. Aucun développement de contournement ni nouvelle recherche fournisseur dans ce lot. [Passation](../operations/handoffs/2026-11-29-chatgpt-stream-multicanal.md#arbitrage-propriétaire--report-dev-090).
+
+Les lots 5 et 9 restent dans le plan historique pour traçabilité, mais ne sont plus des livrables ni des prérequis de validation de ce chantier. Le lot 8 est limité à la préparation hors ligne du moteur ; son usage réel est reporté. [Passation missions](../operations/handoffs/2026-11-29-chatgpt-missions-locales-en-pause.md). Les tests de non-régression des gardes classiques/Live existantes restent requis ; aucune recette du futur Stream Live n'est exigée ici.
 
 ## Contrat cible Stream
 
@@ -55,14 +59,14 @@ DEV-089 — premier incrément : OutputRouter exige la liaison du Work pour une 
 
 ## DEV-089 — contrôle privé et transition classique
 
-DEV-089 — commande Config privée /api/stream : OFF par défaut, activée uniquement avec connecteur Twitch et vocal exact, compte Discord lié au propriétaire et présence d'un seul humain dans le vocal. Aucun ID client ni commande LLM. Association invalidée de manière persistante en RAM à la perte de génération/connexion/identité ou changement de participants ; OFF puis ON obligatoire. Capture classique limitée au propriétaire dans le Stream, préfiltrage Discord écrit, refus du Live pendant transition et association (y compris suspendue), clôture native préalable sans modifier le budget ni préférence. La mémoire et les autres canaux gardent leurs règles. Tests du contrôleur et authentification HTTP ajoutés. Limites : routeur WAV, pas de PCM progressif Stream ni recette Twitch/OBS réelle, contrôle UI à tester. DEV-090 reste à examiner. Aucun appel payant et aucune fusion.
+DEV-089 — commande Config privée /api/stream : OFF par défaut, activée uniquement avec connecteur Twitch et vocal exact, compte Discord lié au propriétaire et présence d'un seul humain dans le vocal. Aucun ID client ni commande LLM. Association invalidée de manière persistante en RAM à la perte de génération/connexion/identité ou changement de participants ; OFF puis ON obligatoire. Capture classique limitée au propriétaire dans le Stream, préfiltrage Discord écrit, refus du Live pendant transition et association (y compris suspendue), clôture native préalable sans modifier le budget ni préférence. La mémoire et les autres canaux gardent leurs règles. Tests du contrôleur et authentification HTTP ajoutés. Limites : routeur WAV, pas de PCM progressif Stream ni recette Twitch/OBS réelle, contrôle UI à tester. DEV-090 est reportée (arbitrage propriétaire du 29/11). Aucun appel payant et aucune fusion.
 
 
 ## DEV-089/090 — garde de transition et contrat fournisseur
 
 DEV-089 : les trames Discord conservent désormais l'époque de routage observée avant la sélection du moteur et ne peuvent pas être réinterprétées après une bascule complète ; garde avant et pendant l'admission classique, capture native Live et reprise classique d'une délégation groupe après fermeture. Quatre tests de concurrence synthétiques ajoutés (dont fermeture native sans modifier la préférence). CI du nouveau HEAD à constater ; aucun essai réel.
 
-DEV-090 : étude du contrat GPT-Live primaire (29/11/2026) : [WebSockets](https://developers.openai.com/api/docs/guides/voice-websockets), [sessions](https://developers.openai.com/api/docs/guides/live-conversations), [délégation](https://developers.openai.com/api/docs/guides/live-delegation). Les événements d'ajout de consignes, contexte factuel et commentaire ne constituent pas une entrée conversationnelle écrite attribuée au spectateur ; le démarrage/continuation Responses concerne le backend délégué, non un tour vocal attribué. Aucun mécanisme direct suffisamment prouvé de tour Twitch typé, distinct du locuteur Discord, avec fin de réponse observable. Ne pas utiliser une instruction injectée, synthétiser artificiellement le message en audio, ni ouvrir une deuxième session. Décision conservatrice conforme au plan : Stream reste classique tant que l'association existe (même suspendue), avec fermeture préalable de Live, indication Config et préférence/budget Discord inchangés ; pas de repli pendant un tour. DEV-090 reste ouverte pour la preuve de capacité d'un futur adaptateur, pas d'activation Live Stream ni de clôture fictive.
+DEV-090 : étude du contrat GPT-Live primaire (29/11/2026) : [WebSockets](https://developers.openai.com/api/docs/guides/voice-websockets), [sessions](https://developers.openai.com/api/docs/guides/live-conversations), [délégation](https://developers.openai.com/api/docs/guides/live-delegation). Les événements d'ajout de consignes, contexte factuel et commentaire ne constituent pas une entrée conversationnelle écrite attribuée au spectateur ; le démarrage/continuation Responses concerne le backend délégué, non un tour vocal attribué. Aucun mécanisme direct suffisamment prouvé de tour Twitch typé, distinct du locuteur Discord, avec fin de réponse observable. Ne pas utiliser une instruction injectée, synthétiser artificiellement le message en audio, ni ouvrir une deuxième session. Décision conservatrice conforme au plan : Stream reste classique tant que l'association existe (même suspendue), avec fermeture préalable de Live, indication Config et préférence/budget Discord inchangés ; pas de repli pendant un tour. DEV-090 est désormais Bloqué sur décision propriétaire, hors périmètre de réalisation/validation de PR #60 ; preuve de capacité future et nouvel arbitrage requis, pas d'activation Live Stream ni de clôture fictive.
 
 
 ## DEV-089 — PCM et sous-titres

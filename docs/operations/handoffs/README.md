@@ -8,7 +8,7 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 - [Missions/routines dormantes et futur modèle local (29/11)](2026-11-29-chatgpt-missions-locales-en-pause.md) · DEV-072/073, PR #60, préparation hors ligne autorisée, utilisation bloquée jusqu'à décision explicite.
 
-- [Refonte et mode Stream multicanal (29/11)](2026-11-29-chatgpt-stream-multicanal.md) · PR #60, DEV-086 premier incrément ; DEV-087 à 090 à faire, plan et limites.
+- [Refonte et mode Stream multicanal (29/11)](2026-11-29-chatgpt-stream-multicanal.md) · PR #60, DEV-086 à 089 en cours ; DEV-090 reportée hors périmètre, Stream classique conservé, plan et limites.
 
 - [Chantier identité et continuité cognitive (29/11)](2026-11-29-chatgpt-identite-continuite-cognitive.md) · Branche dédiée depuis develop, six DEV P1 qualifiées, ARC-13 transférée en DEV-082 P2, plan de réalisation et recette ; aucun développement démarré.
 

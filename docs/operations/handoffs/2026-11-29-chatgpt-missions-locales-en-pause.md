@@ -29,3 +29,8 @@ Le futur appelant privé utilisera `MissionEngine.propose_custom` pour la demand
 DEV-072 : exclusion mutuelle entre planification locale et exécution des étapes du worker ; les nouveaux travaux restent en file pendant une proposition. Annulation de la tâche réelle du planificateur lors de l'arrêt, attente bornée de sa fin (adaptateur non coopératif = échec observable, à résoudre avant activation), réveil du worker à la fin de la proposition, aucun brouillon validé après révocation/arrêt. Test synthétique de contention et annulation. Aucun changement de verrou, de perception ou de fournisseurs réels.
 
 Le lancement du planificateur et de chaque étape reste conditionné à la disponibilité de dialogue ; pas de préemption GPU garantie après admission. Le mono-worker est volontaire en attendant les mesures matérielles. CI économique et secrets du verrou 7d5671f réussis ; reconstruction intermédiaire annulée. Recontrôler le dernier HEAD.
+
+
+## Checkpoint de reprise — moteur dormant
+
+Les trois commits `7d5671f` (verrou), `6fb5558` (plans locaux personnalisés) et `31dd700` (exclusion planificateur/worker, annulation) sont publiés. Le socle préparé reste dormant ; ne pas élargir le périmètre aux interfaces, actions externes, usages Live, fournisseurs effectifs ni à la réactivation avant disponibilité de l'IA locale et nouvel accord. Les limites restantes sont une condition de future activation, non un blocage de la validation des autres lots. Le moteur conserve un worker et le contrat de planification borné ; les ressources et l'annulation d'un véritable modèle local devront être mesurées. Aucun appel payant ni déploiement.
