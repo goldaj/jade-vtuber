@@ -132,7 +132,14 @@ class Runtime:
             if callable(auto_enroll):
                 await auto_enroll(incoming)
             if commands and prepared.command_reply is None:
-                prepared.command_reply = await self.memory_service.command(incoming)
+                identity = getattr(self.dialogue, "identity", None)
+                if identity is not None:
+                    feedback = await asyncio.to_thread(identity.feedback, incoming)
+                    if feedback is not None and feedback[0] is not None:
+                        result, version = feedback
+                        prepared.command_reply = Reply(incoming, result.text, identity_revision=version)
+                if prepared.command_reply is None:
+                    prepared.command_reply = await self.memory_service.command(incoming)
             if prepared.command_reply is None:
                 prepared.memory_context = await self.memory_service.context_for(incoming)
                 prepare = getattr(self.memory_service, "prepare_memory_action", None)

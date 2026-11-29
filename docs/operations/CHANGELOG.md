@@ -1,3 +1,9 @@
+## 2026-11-29 — DEV-067 : corrections supervisées (branche de travail)
+
+- Registre SQLite privé des règles de style typées et des révisions, vérification transactionnelle du propriétaire lié, dédoublonnage par message, annulation et effacement de l'historique ciblé. Aucune commande ne peut modifier le prompt de base, les Core, permissions, secrets ou budgets. Les identifiants de rejeu sont hachés, pas de texte brut supplémentaire.
+- Commandes !jade-correction et formulations durables déterministes en français (concision, humour, ton, registre, exemples ; portée globale/technique/créative/quotidien). Les feedbacks ambigus ne produisent aucune mutation ; pas de nouvel appel IA. La liste/annulation/effacement sont locales à la logique d'identité.
+- Snapshot commun des règles pour classique et nouvelles sessions Live. Une correction déléguée peut actualiser le bloc de style par instructions.append à la frontière de délégation, au plus quatre fois par session ; si indisponible, la règle reste enregistrée et s'applique à la prochaine ouverture. Les mises à jour externes en cours de parole ne sont pas forcées. Tests synthétiques ajoutés ; compatibilité du fournisseur réel à recetter, aucune dépense.
+
 ## 2026-11-29 — DEV-066 : identité portable (socle, branche de travail)
 
 - Profil de base versionné dans la SQLite privée existante, initialisation depuis le prompt explicitement configuré, historique de révisions et retour arrière local ; export/import du profil avec contrôle d'intégrité et archive mémoire privée inchangée. Aucun prompt privé dans Git, aucune modification par un LLM, aucune requête supplémentaire.

@@ -1,3 +1,5 @@
+**Branche identité — DEV-067 en cours :** le propriétaire authentifié peut conserver, lister, annuler ou effacer des règles de style typées ; le snapshot classique/Live lit les règles actives. Les corrections durables ambiguës restent conversationnelles. Actualisation Live à une frontière de délégation si supportée, sinon nouvelle session ; aucune modification des droits/Core.
+
 **Branche identité — DEV-066 en cours :** le runtime à mémoire persistante crée un registre privé du profil de base et ses révisions ; le classique et l'ouverture Live lisent le même snapshot, sans modifier le modèle actif. Le retour arrière et l'import du profil sont locaux, jamais des actions LLM. Tests et extension aux règles/traits en cours.
 
 **Branche identité — DEV-056 en cours :** SQLite v9 ajoute les heures observées N1 par rôle sans reconstruire les anciennes, distinctes de la sauvegarde. Rendu des dates UTC à la seconde dans les contextes classique/Live ; validation à poursuivre sur la PR #60.

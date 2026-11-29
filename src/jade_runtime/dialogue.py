@@ -240,7 +240,8 @@ class Dialogue:
                                    "donne plutôt une synthèse claire de 3 à 5 phrases "
                                    "(environ 120 mots, soit ~320 tokens visibles au maximum). "
                                    "Ne commence pas une longue dissertation tronquée ; "
-                                   "propose d'approfondir ensuite un point précis.")
+                                   "propose d'approfondir ensuite un point précis."
+                                 + identity.style_prompt)
                 messages = [{"role": "system", "content": system_prompt},
                             *[render_history(entry) for entry in selected_history], *memory_notes, *context,
                             *[render_history(entry) for entry in context_messages],

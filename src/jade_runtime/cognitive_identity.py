@@ -10,6 +10,7 @@ import hashlib
 import hmac
 
 from .memory_time import known_timestamp, utc_now
+from .cognitive_feedback import create_feedback_schema, active_rules, render_rules, parse_feedback, apply_feedback
 
 PROFILE_SCHEMA = 1
 _MAX_PROMPT_BYTES = 1_048_576
@@ -29,10 +30,16 @@ class IdentitySnapshot:
     digest: str
     created_at: str
     parent_id: int | None = None
+    rules: tuple = ()
 
     @property
     def version(self) -> str:
-        return f"{self.profile_id}-{self.digest[:16]}"
+        state = hashlib.sha256(repr(self.rules).encode()).hexdigest()[:12] if self.rules else ""
+        return f"{self.profile_id}-{self.digest[:16]}" + (f"-{state}" if state else "")
+
+    @property
+    def style_prompt(self) -> str:
+        return render_rules(self.rules)
 
 
 def volatile_identity(prompt: str) -> IdentitySnapshot:
@@ -67,6 +74,7 @@ class CognitiveIdentity:
                     source_digest TEXT NOT NULL
                 )
             """)
+            create_feedback_schema(db)
             head = db.execute("SELECT * FROM cognitive_head WHERE singleton=1").fetchone()
             if head is None or head["source_digest"] != digest:
                 parent = head["profile_id"] if head else None
@@ -94,11 +102,20 @@ class CognitiveIdentity:
         if row is None or not hmac.compare_digest(_digest(row["prompt"]), row["digest"]):
             raise ValueError("active identity profile unavailable or corrupt")
         return IdentitySnapshot(row["id"], row["prompt"], row["digest"],
-                                row["created_at"], row["parent_id"])
+                                row["created_at"], row["parent_id"], active_rules(db))
 
     def snapshot(self) -> IdentitySnapshot:
         with self.store._db() as db:
             return self._read(db)
+
+    def feedback(self, incoming):
+        request = parse_feedback(incoming.text)
+        if request is None:
+            return None
+        with self.store._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            result = apply_feedback(db, incoming, request)
+            return (result, self._read(db).version if result and result.changed else None)
 
     def history(self) -> list[dict]:
         """Metadata only; do not disclose the prompt in operational logs."""

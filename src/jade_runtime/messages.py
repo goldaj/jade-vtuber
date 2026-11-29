@@ -86,6 +86,7 @@ class Reply:
     intent: str = "neutral"  # Trusted metadata, not part of visible/speakable text.
     attachments: tuple = field(default=(), repr=False)  # DEV-032: trusted server artifacts
     observed_at: str | None = field(default_factory=utc_now, repr=False, compare=False)
+    identity_revision: str | None = field(default=None, repr=False, compare=False)  # trusted local feedback
 
     def __post_init__(self):
         if not isinstance(self.text, str) or not self.text.strip():
