@@ -680,7 +680,8 @@ class LiveConversationBridge:
             # the latest real subject rather than a synthetic opening phrase.
             prepared = await self.runtime.prepare_turn(
                 _source(context, previous_user[:4000]), commands=False)
-        instructions = (self.runtime.dialogue.prompt
+        identity = await self.runtime.dialogue.identity_snapshot()
+        instructions = (identity.prompt
                         + self.runtime.dialogue.owner_note(incoming) + _LIVE_CONTRACT)
         # Never silently cut the approved personality. Fail before session cost.
         if len(instructions.encode("utf-8")) + 128 > 16384:

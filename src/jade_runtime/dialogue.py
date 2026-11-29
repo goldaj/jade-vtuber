@@ -4,7 +4,8 @@ from datetime import datetime, timezone
 from collections import deque
 import random
 import time
-from typing import Protocol
+from .provider_contracts import ChatBackend, describe_chat
+from .cognitive_identity import volatile_identity
 
 from .messages import Incoming, Reply
 from .context_selection import select_context
@@ -18,15 +19,11 @@ from .session_logging import event
 from .memory_time import history_entry, render_history, utc_now
 
 
-class ChatBackend(Protocol):
-    async def complete(self, messages: list[dict[str, str]]) -> str: ...
-
-
 class Dialogue:
     def __init__(self, backend: ChatBackend, prompt: str, *, bot_name="Jade",
                  max_messages=24, random_reply_rate=0, rng=None,
                  max_sessions=256, session_ttl=1800,
-                 selective_context=False):
+                 selective_context=False, identity=None):
         if not prompt.strip() or not 2 <= max_messages <= 100:
             raise ValueError("invalid prompt/history limit")
         if not 0 <= random_reply_rate <= 1:
@@ -35,6 +32,7 @@ class Dialogue:
             raise ValueError("invalid session limits")
         self.backend = backend
         self.prompt = prompt
+        self.identity = identity  # None for demo/disabled persistent memory.
         self.bot_name = bot_name
         self.max_messages = max_messages
         self.selective_context = bool(selective_context)
@@ -48,6 +46,13 @@ class Dialogue:
         self._last_used = {}
         self._users = {}
         self._history_revisions = {}
+
+    async def identity_snapshot(self):
+        # Resolve one private revision per turn. No LLM call and no remote lookup.
+        # Fail before a paid request if an explicitly configured store is invalid.
+        if self.identity is None:
+            return volatile_identity(self.prompt)
+        return await asyncio.to_thread(self.identity.snapshot)
 
     def _remove(self, key):
         for mapping in (self.history, self.seen, self.locks, self._last_used,
@@ -207,11 +212,10 @@ class Dialogue:
                                 if (web_action is not None or reminder_action is not None or
                                     (document_action is not None and document_action.allowed))
                                 else memory_action)
+                capabilities = describe_chat(self.backend)
                 can_use_tools = (
-                    tools_action is not None
-                    and callable(getattr(type(self.backend), "complete_with_tools", None))
-                    and (on_sentence is None or callable(getattr(
-                        type(self.backend), "complete_stream_with_tools", None)))
+                    tools_action is not None and capabilities.tools
+                    and (on_sentence is None or capabilities.streaming_tools)
                 )
                 document_note = ""
                 if document_action is not None:
@@ -224,7 +228,8 @@ class Dialogue:
                         and incoming.platform in ("discord", "discord_voice")):
                     owner_note += ("\nCompte Discord de cet interlocuteur : "
                                    "identité Goldaj vérifiée par liaison existante.")
-                system_prompt = (self.prompt + "\n\n" + INTENT_PROMPT + owner_note
+                identity = await self.identity_snapshot()
+                system_prompt = (identity.prompt + "\n\n" + INTENT_PROMPT + owner_note
                                  + (MEMORY_PROMPT if can_use_tools and memory_action is not None else "")
                                  + (WEB_PROMPT if can_use_tools and web_action is not None else "")
                                  + document_note
@@ -241,11 +246,12 @@ class Dialogue:
                             *[render_history(entry) for entry in context_messages],
                             {"role": "user", "content": user["content"]}]
                 event("llm_request", streaming=on_sentence is not None,
-                      tools_available=can_use_tools, input_message_count=len(messages))
+                      tools_available=can_use_tools, input_message_count=len(messages),
+                      identity_version=identity.version)
                 if on_timing is not None:
                     on_timing("llm_start")
                 # Failed LLM calls must not corrupt memory or mark a message handled.
-                if on_sentence is not None and callable(getattr(self.backend, "complete_stream", None)):
+                if on_sentence is not None and capabilities.streaming:
                     sentence_buffer = SentenceAccumulator()
                     intent_parser = IntentStreamParser()
                     answer_parts = []

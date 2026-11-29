@@ -1,0 +1,152 @@
+"""Private, provider-independent identity revisions.
+
+The configured prompt is the trusted base persona; a LLM never owns or writes
+this profile. All persistent state lives in the existing private memory database.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import hmac
+
+from .memory_time import known_timestamp, utc_now
+
+PROFILE_SCHEMA = 1
+_MAX_PROMPT_BYTES = 1_048_576
+
+
+def _digest(prompt: str) -> str:
+    if (not isinstance(prompt, str) or not prompt.strip()
+            or len(prompt.encode("utf-8")) > _MAX_PROMPT_BYTES):
+        raise ValueError("invalid Jade identity profile")
+    return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class IdentitySnapshot:
+    profile_id: int
+    prompt: str
+    digest: str
+    created_at: str
+    parent_id: int | None = None
+
+    @property
+    def version(self) -> str:
+        return f"{self.profile_id}-{self.digest[:16]}"
+
+
+def volatile_identity(prompt: str) -> IdentitySnapshot:
+    return IdentitySnapshot(0, prompt, _digest(prompt), utc_now())
+
+
+class CognitiveIdentity:
+    """Trusted local composition root, not an action/tool available to a model.
+
+    A profile change is activated only after an atomic transaction. An explicit
+    local rollback survives restart while the configured source remains unchanged.
+    Changing the configured prompt intentionally creates another revision.
+    """
+
+    def __init__(self, store, configured_prompt: str):
+        digest = _digest(configured_prompt)
+        self.store = store
+        with store._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS cognitive_profiles (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    prompt TEXT NOT NULL, digest TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    parent_id INTEGER REFERENCES cognitive_profiles(id)
+                )
+            """)
+            db.execute("""
+                CREATE TABLE IF NOT EXISTS cognitive_head (
+                    singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+                    profile_id INTEGER NOT NULL REFERENCES cognitive_profiles(id),
+                    source_digest TEXT NOT NULL
+                )
+            """)
+            head = db.execute("SELECT * FROM cognitive_head WHERE singleton=1").fetchone()
+            if head is None or head["source_digest"] != digest:
+                parent = head["profile_id"] if head else None
+                profile = self._insert(db, configured_prompt, digest, parent)
+                db.execute("""
+                    INSERT INTO cognitive_head(singleton,profile_id,source_digest)
+                    VALUES(1,?,?) ON CONFLICT(singleton) DO UPDATE SET
+                    profile_id=excluded.profile_id,source_digest=excluded.source_digest
+                """, (profile, digest))
+            self._read(db)  # Reject corrupt active profiles before starting.
+
+    @staticmethod
+    def _insert(db, prompt, digest, parent):
+        return db.execute("""
+            INSERT INTO cognitive_profiles(prompt,digest,created_at,parent_id)
+            VALUES(?,?,?,?)
+        """, (prompt, digest, utc_now(), parent)).lastrowid
+
+    @staticmethod
+    def _read(db) -> IdentitySnapshot:
+        row = db.execute("""
+            SELECT p.* FROM cognitive_profiles p JOIN cognitive_head h
+            ON h.profile_id=p.id WHERE h.singleton=1
+        """).fetchone()
+        if row is None or not hmac.compare_digest(_digest(row["prompt"]), row["digest"]):
+            raise ValueError("active identity profile unavailable or corrupt")
+        return IdentitySnapshot(row["id"], row["prompt"], row["digest"],
+                                row["created_at"], row["parent_id"])
+
+    def snapshot(self) -> IdentitySnapshot:
+        with self.store._db() as db:
+            return self._read(db)
+
+    def history(self) -> list[dict]:
+        """Metadata only; do not disclose the prompt in operational logs."""
+        with self.store._db() as db:
+            return [dict(row) for row in db.execute("""
+                SELECT id,digest,created_at,parent_id FROM cognitive_profiles ORDER BY id
+            """)]
+
+    def activate_profile(self, profile_id: int) -> IdentitySnapshot:
+        """Explicit local rollback, never called from a model or transport."""
+        if type(profile_id) is not int or profile_id < 1:
+            raise ValueError("invalid identity revision")
+        with self.store._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT id FROM cognitive_profiles WHERE id=?",
+                             (profile_id,)).fetchone()
+            if row is None:
+                raise ValueError("unknown identity revision")
+            db.execute("UPDATE cognitive_head SET profile_id=? WHERE singleton=1",
+                       (profile_id,))
+            return self._read(db)
+
+    def export_profile(self) -> dict:
+        """Local private payload; do not send to a channel, log or public repo."""
+        current = self.snapshot()
+        return {"schema": PROFILE_SCHEMA, "prompt": current.prompt,
+                "digest": current.digest, "created_at": current.created_at}
+
+    def import_profile(self, payload: dict) -> IdentitySnapshot:
+        """Explicit local import; validate everything before activation.
+
+        Full cognitive state and N1/N2/N3 are included in the existing private
+        SQLite memory_transfer archive. This payload only transfers the base persona.
+        """
+        if (not isinstance(payload, dict)
+                or set(payload) != {"schema", "prompt", "digest", "created_at"}
+                or type(payload["schema"]) is not int or payload["schema"] != PROFILE_SCHEMA
+                or not isinstance(payload["digest"], str)
+                or known_timestamp(payload["created_at"]) is None):
+            raise ValueError("unsupported identity profile")
+        digest = _digest(payload["prompt"])
+        if not hmac.compare_digest(digest, payload["digest"]):
+            raise ValueError("identity integrity mismatch")
+        with self.store._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            current = self._read(db)
+            if current.digest == digest:
+                return current
+            ident = self._insert(db, payload["prompt"], digest, current.profile_id)
+            db.execute("UPDATE cognitive_head SET profile_id=? WHERE singleton=1", (ident,))
+            return self._read(db)

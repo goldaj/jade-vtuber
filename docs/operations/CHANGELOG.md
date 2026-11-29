@@ -1,3 +1,9 @@
+## 2026-11-29 — DEV-066 : identité portable (socle, branche de travail)
+
+- Profil de base versionné dans la SQLite privée existante, initialisation depuis le prompt explicitement configuré, historique de révisions et retour arrière local ; export/import du profil avec contrôle d'intégrité et archive mémoire privée inchangée. Aucun prompt privé dans Git, aucune modification par un LLM, aucune requête supplémentaire.
+- Dialogue classique et ouverture Live utilisent une même méthode de snapshot. ChatBackend et capacités optionnelles dans provider_contracts ; les transports et leurs politiques restent inchangés. Tests de deux doubles de backend et redémarrage/rollback ; le comportement réel de modèles différents n'est pas encore mesuré.
+- Correction documentaire de 19 champs de dépendances dans le commit c76c656 : identifiants canoniques seuls dans la colonne, références prospectives et conditions conservées dans les critères. Contrôle structurel reproduit : 143 cartes canoniques dont 2 archivées, 141 indexées, aucune dépendance inconnue/circulaire. La CI DEV-056 a exécuté 1011 tests, dont les deux nouveaux tests horodatage OK ; 14 ignorés, seul le validateur documentaire en échec. La CI du présent lot doit confirmer la correction. Aucune base privée ouverte.
+
 ## 2026-11-29 — DEV-056 : horodatage de la mémoire (branche de travail)
 
 - Heures observées par rôle dans les tours N1 (migration additive SQLite v9, anciennes heures inconnues), distinctes de la sauvegarde. Métadonnées transmises au dialogue classique et à la reprise Live ; conservation des dates de réception des fragments Live dans le journal, y compris reprise différée.
