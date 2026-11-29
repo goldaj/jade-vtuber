@@ -70,6 +70,13 @@ class InteractionEventTests(unittest.TestCase):
             ReplyEvent(InteractionEvent(11, message, "operation"), reply, ("mobile_text",))
         with self.assertRaises(ValueError):
             ReplyEvent(interaction, reply, ["mobile_text"])
+        with self.assertRaises(ValueError):
+            ReplyEvent(interaction, reply, ("mobile_text", "mobile_text"))
+        with self.assertRaises(ValueError):
+            ReplyEvent(interaction, Reply(Incoming("twitch", "Viewer", "bonjour"), "wrong source"),
+                       ("mobile_text",))
+        with self.assertRaises(ValueError):
+            ReplyEvent(interaction, Reply(message, "wrong sequence", diagnostic_sequence=12), ("mobile_text",))
 
     def test_private_image_is_a_reference_not_a_chat_message(self):
         import struct

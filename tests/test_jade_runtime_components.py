@@ -98,6 +98,25 @@ class ComponentTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([frame async for frame in pair.stream_speech_pcm("test")], [b"\x00\x00"])
         self.assertEqual(tts.calls, 1)
 
+    async def test_explicit_pcm_declared_but_no_iterator_never_retries(self):
+        from src.jade_runtime.provider_contracts import explicit_pcm_factory
+        from src.jade_runtime.mobile_audio_stream import speech_events
+        class Broken(TTS):
+            supports_streaming = True
+            streams = 0
+            def stream_speech_pcm(self, text, *, intent="neutral"):
+                self.streams += 1
+                return None
+        adapter = Broken()
+        factory = explicit_pcm_factory(adapter)
+        with self.assertRaisesRegex(ValueError, "invalid explicit PCM iterator"):
+            factory("test")
+        with self.assertRaisesRegex(ValueError, "invalid explicit PCM iterator"):
+            async for _ in speech_events(adapter, "test", "neutral", adapter_mode=True):
+                self.fail("unexpected audio output")
+        self.assertEqual(adapter.streams, 2)
+        self.assertEqual(adapter.intents, [])
+
     async def test_twitch_and_discord_injected_text_routes(self):
         class TextTransport:
             def __init__(self, platform, accept):

@@ -8,7 +8,7 @@ import time
 from .dialogue import Dialogue
 from .incidents import explain_incident
 from .messages import Incoming, Reply
-from .interaction_events import InteractionEvent, ReplyEvent, OperationResultEvent, PrivateImagePayload, classic_lane
+from .interaction_events import InteractionEvent, ReplyEvent, OperationResultEvent, PrivateImagePayload, classic_lane, validate_reply_origin
 from .output_router import OutputPlan
 from .stream_sessions import StreamSessions, StreamBinding, StreamUnavailable
 from .turn_logging import record_input, record_reply, record_outcome, record_delivery
@@ -604,8 +604,11 @@ class Runtime:
                 self.mark_timing("no_reply")
                 record_outcome(item.turn, "no_reply")
             else:
+                validate_reply_origin(item.interaction, reply)
                 decision = self.delivery_plan(reply) if self.delivery_plan is not None else ("console_text",)
                 if isinstance(decision, OutputPlan):
+                    if decision.source != item.message or decision.source.observed_at != item.message.observed_at:
+                        raise ValueError("output plan origin mismatch")
                     item.output_plan = decision
                     targets = decision.destinations
                 else:

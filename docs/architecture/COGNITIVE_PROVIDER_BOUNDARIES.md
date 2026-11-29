@@ -86,3 +86,8 @@ DEV-082/ARC-14/15/16/17 : catalogue central des familles de contrats v1, méthod
 ## DEV-082 / ARC-17 — résultats de fournisseurs
 
 DEV-082/ARC-17 : validation des résultats classiques et web avant preuve de réussite. Les réponses et fragments LLM non textuels sont refusés avant journalisation brute, parsing, déduplication et écriture de l'historique ; fermeture du flux existante préservée. Une phrase déjà émise avant une panne ultérieure n'est pas rétractable. La recherche exige une SearchResponse canonique, au plus 5 SearchHit, champs bruts bornés, URL HTTP(S) sans identifiants, crédits finis non négatifs et ID borné ; un résultat invalide est journalisé failed, jamais success, sans résultats bruts ni deuxième appel. Un résultat vide valide reste un succès sans source. Tests synthétiques ajoutés (sorties invalides, retry explicite, fermeture, recherche valide/vide). CI à constater ; aucun appel réel. Ne pas commencer DEV-078/079.
+
+
+## DEV-082 — validation du PCM et de la corrélation
+
+DEV-082/086 : refus d'une réponse dont l'origine, la date observée ou la séquence ne correspond pas au tour, avant plan/accusé/livraison ; refus d'un plan d'une autre origine, destinations dupliquées et preuves non typées. Un PCM explicitement déclaré sélectionné doit produire un itérateur async ; None ou résultat incohérent après invocation = échec, pas de nouvelle synthèse WAV (prévention double coût). Le commit précédent 50e4b2 valide déjà les sorties LLM et SearchResponse avant journalisation/succès. Contrats historiques natifs conservés, aucune modification de l'identité vocale/corporelle ni de fonctionnalité suspendue. Tests de non-régression et refus ajoutés ; CI à constater.

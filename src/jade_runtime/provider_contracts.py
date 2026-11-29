@@ -1,6 +1,6 @@
 """Minimal provider-neutral dialogue contract, with explicit optional capabilities."""
 from dataclasses import dataclass
-from inspect import getattr_static
+from inspect import getattr_static, iscoroutine
 from typing import AsyncIterator, Callable, ContextManager, Protocol
 from sqlite3 import Connection
 from .messages import Reply
@@ -79,7 +79,22 @@ def explicit_pcm_factory(backend):
     if getattr(backend, "supports_streaming", False) is not True:
         return None
     factory = getattr(backend, "stream_speech_pcm", None)
-    return factory if callable(factory) else None
+    if not callable(factory):
+        return None
+
+    def start(*args, **kwargs):
+        # A selected explicit adapter must return its declared iterator.
+        # Returning None after invocation is a failure, not consent to retry
+        # synthesis as WAV (the first request may already have incurred cost).
+        source = factory(*args, **kwargs)
+        if (not callable(getattr(source, "__aiter__", None))
+                or not callable(getattr(source, "__anext__", None))):
+            if iscoroutine(source):
+                source.close()
+            raise ValueError("invalid explicit PCM iterator")
+        return source
+
+    return start
 
 
 class DiscordLiveChannel(Protocol):

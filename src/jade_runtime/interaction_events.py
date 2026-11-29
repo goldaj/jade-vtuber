@@ -104,6 +104,17 @@ class InteractionEvent:
         return "unknown"
 
 
+def validate_reply_origin(interaction, reply):
+    """Reject a mismatched reply before planning, acknowledgement or delivery."""
+    if (not isinstance(interaction, InteractionEvent) or interaction.kind != "message"
+            or not isinstance(reply, Reply) or not isinstance(reply.source, Incoming)
+            or reply.source != interaction.payload
+            or reply.source.observed_at != interaction.payload.observed_at
+            or (reply.diagnostic_sequence is not None
+                and reply.diagnostic_sequence != interaction.sequence)):
+        raise ValueError("reply origin or sequence mismatch")
+
+
 @dataclass(frozen=True)
 class ReplyEvent:
     """A correlated, planned reply; a destination is not proof of delivery.
@@ -117,13 +128,13 @@ class ReplyEvent:
     destinations: tuple[str, ...]
 
     def __post_init__(self):
-        if (not isinstance(self.interaction, InteractionEvent)
-                or self.interaction.kind != "message"
-                or not isinstance(self.payload, Reply)
-                or not isinstance(self.destinations, tuple)
-                or any(not isinstance(target, str) or not target.strip()
-                       for target in self.destinations)):
-            raise ValueError("invalid reply envelope")
+        validate_reply_origin(self.interaction, self.payload)
+        if (not isinstance(self.destinations, tuple)
+                or len(self.destinations) > 16
+                or any(not isinstance(target, str) or not target.strip() or len(target) > 64
+                       for target in self.destinations)
+                or len(set(self.destinations)) != len(self.destinations)):
+            raise ValueError("invalid reply destinations")
 
     @property
     def sequence(self) -> int:
@@ -160,8 +171,8 @@ class DeliveryEvidence:
 
     def __post_init__(self):
         if (type(self.sequence) is not int or self.sequence < 0
-                or _DELIVERY_PROOFS.get((self.stage, self.destination)) != self.proof
-                or not isinstance(self.proof, str)):
+                or not all(isinstance(value, str) for value in (self.stage, self.destination, self.proof))
+                or _DELIVERY_PROOFS.get((self.stage, self.destination)) != self.proof):
             raise ValueError("unrecognized delivery evidence")
 
     def diagnostic_fields(self):

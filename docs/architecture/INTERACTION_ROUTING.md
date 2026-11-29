@@ -73,3 +73,8 @@ Le socle d'entrée image décrit plus haut est conservé mais **inactif** : `PRI
 ## Périmètre retenu après arbitrage propriétaire
 
 **Décision propriétaire du 29/11/2026 : reporter DEV-090 (compatibilité du mode Stream avec GPT-Live Discord).** Limitations du contrat fournisseur déjà étudiées : aucun tour texte Twitch attribué à sa vraie source avec sortie vocale native Discord unique et fin observable suffisamment prouvé. DEV-090 passe Bloqué et sort du périmètre de réalisation et de validation de la PR #60 ; ni annulation ni Done. Reprise uniquement après capacité démontrée et nouvel arbitrage explicite du propriétaire. Conserver DEV-089 Stream classique, y compris les gardes de transition (fermeture Live avant association, pas de double émission ni fallback implicite), les tests existants et la politique Discord 50/40 EUR ; GPT-Live mobile et Discord hors Stream restent inchangés. Aucun développement de contournement ni nouvelle recherche fournisseur dans ce lot. [Passation](../operations/handoffs/2026-11-29-chatgpt-stream-multicanal.md#arbitrage-propriétaire--report-dev-090).
+
+
+## DEV-086 — corrélation des résultats et destinations
+
+La réponse classique doit correspondre à l'enveloppe canonique avant tout plan/accusé/livraison. Le plan ne peut changer l'origine ; aucune destination dupliquée. Les preuves restent distinctes et ne prouvent pas la réception humaine. Aucun changement de route Stream ni activation d'image/Live Stream.
