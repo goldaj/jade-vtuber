@@ -18,6 +18,8 @@ class _Services:
 
 
 class _Player:
+    mode = "ffplay"
+
     def __init__(self):
         self.played = []
 
@@ -58,7 +60,7 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(policy.stop)
         self.addCleanup(adapter.stop)
 
-    async def test_default_sends_all_spoken_replies_once_to_connected_voice(self):
+    async def test_spoken_twitch_never_broadcasts_into_connected_discord(self):
         with tempfile.TemporaryDirectory() as directory:
             local, discord = _Player(), _Player()
             output = SpeechOutput(_Services(), local, Path(directory) / "subtitle.txt",
@@ -66,7 +68,7 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
             for source in ("discord_voice", "discord", "twitch", "console", "http"):
                 await output.speak(Reply(Incoming(source, "test", "question"), "answer"))
             self.assertEqual(len(local.played), 4)
-            self.assertEqual(len(discord.played), 5)
+            self.assertEqual(len(discord.played), 4)  # Twitch is local-only.
 
     async def test_legacy_broadcast_flag_has_no_effect(self):
         for legacy in (True, False):
@@ -74,8 +76,11 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
                 local, discord = _Player(), _Player()
                 output = SpeechOutput(_Services(), local, Path(directory) / "subtitle.txt",
                                       secondary_player=discord, secondary_broadcast=legacy)
+                await output.speak(Reply(Incoming("console", "test", "question"), "answer"))
+                self.assertEqual(discord.played, [b"synthetic wav"])
                 await output.speak(Reply(Incoming("twitch", "test", "question"), "answer"))
                 self.assertEqual(discord.played, [b"synthetic wav"])
+                self.assertEqual(local.played, [b"synthetic wav", b"synthetic wav"])
 
     def test_legacy_broadcast_value_does_not_gate_configuration(self):
         Settings(discord_voice_broadcast=True).validate()
@@ -85,6 +90,19 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
         values = {"JADE_DISCORD_VOICE_BROADCAST": "not-a-boolean"}
         with patch("src.jade_runtime.config.environ", side_effect=lambda name, default: values.get(name, default)):
             Settings.load()
+
+    async def test_twitch_oral_missing_local_output_refuses_before_synthesis(self):
+        with tempfile.TemporaryDirectory() as directory:
+            local, discord = _Player(), _Player()
+            local.mode = "none"
+            synth = AsyncMock(return_value=b"synthetic")
+            output = SpeechOutput(SimpleNamespace(synthesize_wav=synth), local,
+                                  Path(directory) / "subtitle.txt", secondary_player=discord)
+            with self.assertRaisesRegex(RuntimeError, "requires local audio"):
+                await output.speak(Reply(Incoming("twitch", "test", "question"), "answer"))
+            synth.assert_not_awaited()
+            self.assertEqual(discord.played, [])
+            self.assertEqual(local.played, [])
 
     async def test_no_connection_leaves_local_output_intact(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -108,7 +126,7 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
             services = SimpleNamespace(synthesize_wav=synthesize)
             output = SpeechOutput(services, local, Path(directory) / "subtitle.txt",
                                   secondary_player=discord)
-            await output.speak(Reply(Incoming("twitch", "test", "question"), "answer"))
+            await output.speak(Reply(Incoming("discord", "test", "question"), "answer"))
             self.assertEqual(local.played, [b"wav"])
             self.assertEqual(discord.played, [])
 
@@ -170,9 +188,13 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
             bridge.play = AsyncMock(return_value=True)
             output = SpeechOutput(_Services(), local, Path(directory) / "subtitle.txt",
                                   secondary_player=bridge)
-            await output.speak(Reply(Incoming("twitch", "test", "q"), "answer"))
+            await output.speak(Reply(Incoming("console", "test", "q"), "answer"))
             self.assertEqual(local.played, [b"synthetic wav"])
             bridge.play.assert_awaited_once_with(b"synthetic wav", expected_session="a" * 32)
+            bridge.play.reset_mock()
+            await output.speak(Reply(Incoming("twitch", "test", "q"), "answer"))
+            self.assertEqual(local.played, [b"synthetic wav", b"synthetic wav"])
+            bridge.play.assert_not_awaited()
 
     async def test_cancellation_stops_both_players_and_clears_subtitle(self):
         with tempfile.TemporaryDirectory() as directory:

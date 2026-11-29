@@ -103,11 +103,16 @@ class DmVoicePrivacy(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(path.read_text(encoding="utf-8"), "")
                 self.assertEqual(services.calls, 1)
                 self.assertEqual(local.delivered, [b"synthetic-wav"])
-                if label.endswith("public"):
+                if label == "discord_public":
                     self.assertEqual(bridge.plays, [b"synthetic-wav"])
                 else:
                     self.assertEqual(bridge.context_queries, 0)
                     self.assertEqual(bridge.plays, [])
+
+    def test_twitch_voice_plan_excludes_text_and_discord_even_if_enabled(self):
+        reply = Reply(Incoming("twitch", "Bob", "Question publique"), "Réponse test")
+        self.assertEqual(planned_destinations(reply, has_speech=True, audio_output="ffplay",
+            twitch_text=True, twitch_voice=True, discord_voice=True), ("local_audio",))
 
     async def test_muted_local_audio_does_not_bill_dm_tts(self):
         with tempfile.TemporaryDirectory() as folder:

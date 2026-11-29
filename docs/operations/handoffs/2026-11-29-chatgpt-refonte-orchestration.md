@@ -18,3 +18,5 @@ Twitch sélectionne un message écrit et répond oralement localement ; ne pas r
 
 
 - Raccordement mobile classique : réservation privée par fil avant STT et jusqu'à transfert ; aucun start concurrent ne remplace implicitement la réponse en cours. Le navigateur retient le fil jusqu'à fin de lecture programmée, sans modifier les sessions natives Live. Limite : le serveur ne connaît pas la fin physique de la lecture d'un autre navigateur ; aucun accusé d'audition fictif. Cartes DEV-083/084/085, transfert RTE-05/06/07/08, critères et compteurs mis à jour. Pas de validation matérielle.
+
+- CI économique `4508691` : 1065 tests, 5 erreurs et 1 échec (ancien contrat Twitch oral rediffusé sur Discord, désormais explicitement exclu ; doubles sans mode ffplay). Les tests de révocation secondaire restent sur des sources qui utilisent réellement la voie secondaire ; les nouveaux contrôles Twitch vérifient sortie locale exclusive, absence de synthèse si lecteur absent, et plan de destination sans texte IRC ni Discord. Vérifier la CI du HEAD.

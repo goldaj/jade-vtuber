@@ -84,7 +84,7 @@ class AudioOutput:
 
 
 class SpeechOutput:
-    """Only one spoken response at a time; clear subtitles even on failure."""
+    """Serialize physical voice resources and clear subtitles even on failure."""
     def __init__(self, services: SpeechBackend, player: AudioOutput,
                  subtitle_path: Path, secondary_player=None, audio_gate=None,
                  secondary_broadcast=False, early_timeout_seconds=180, *, adapter_mode=False):
@@ -103,8 +103,8 @@ class SpeechOutput:
         if not 1 <= early_timeout_seconds <= 180:
             raise ValueError("invalid early voice deadline")
         self.early_timeout_seconds = early_timeout_seconds
-        # Kept only for callers of the former opt-in API. The owner has chosen
-        # to broadcast spoken responses whenever a voice bridge is connected.
+        # Kept for older callers. Private and Twitch-local origins remain
+        # excluded from Discord regardless of this legacy flag.
         self.secondary_broadcast = True
 
     @staticmethod
@@ -117,8 +117,8 @@ class SpeechOutput:
     def _delivery_context(self, source=None):
         """Take a playback snapshot, never promoting a private Discord DM to voice."""
         if getattr(source, "platform", None) in ("microphone", "local_http", "mobile", "twitch"):
-            # Local/owner input must not be broadcast into a public Discord
-            # voice channel merely because the connector is also running.
+            # Local/owner input and Twitch stream replies must not enter
+            # an unrelated Discord voice channel.
             return None
         if (getattr(source, "platform", None) == "discord"
                 and getattr(source, "private_channel", False)):
