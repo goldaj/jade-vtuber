@@ -373,7 +373,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 ("web", "Recherche à la demande", lambda: web_service is not None),
                 ("documents", "Documents", lambda: documents is not None),
                 ("reminders", "Rappels", lambda: reminders is not None),
-                ("speech", "Synthèse vocale classique", lambda: speech is not None),
+                ("speech", "Synthèse vocale classique", lambda: voice_services is not None and (voice or mobile)),
                 ("mobile", "Passerelle mobile", lambda: mobile_gateway is not None),
                 ("mobile.live", "Live mobile", lambda: live_manager is not None),
                 ("discord.text", "Transport Discord écrit", lambda: discord_client is not None),
@@ -450,12 +450,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             discord_voice_bridge = OpenVoiceBridge(
                 voice_services, runtime, config.discord_voice_channel,
                 group_reply_rate=config.discord_voice_auto_rate, **activity_options)
-            if runtime.runtime_actions is not None and components.discord is None:
-                # The native policy consumes this value on the next eligible turn.
-                decider = discord_voice_bridge._decider
-                runtime.runtime_actions.register_setting(HotSetting("discord.voice.group_reply_probability", 0, 1,
-                    lambda: decider.group_reply_probability,
-                    lambda value: setattr(decider, "group_reply_probability", value)))
+            if runtime.runtime_actions is not None:
+                runtime.runtime_actions.register_adapter_settings(discord_voice_bridge)
             speech.secondary_player = discord_voice_bridge
             if avatar_client is not None:
                 discord_voice_bridge.playback_observer = avatar_client.observer("discord")
@@ -553,15 +549,11 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     document_store=documents.store if documents else None)
                 if components.discord is None:
                     discord_client = build_discord(DiscordText)
-                    if runtime.runtime_actions is not None:
-                        policy = discord_client.policy
-                        runtime.runtime_actions.register_setting(HotSetting("discord.text.auto_rate", 0, 1,
-                            lambda: policy.auto_rate, lambda value: setattr(policy, "auto_rate", value)))
-                        runtime.runtime_actions.register_setting(HotSetting("discord.text.cooldown_seconds", 30, 3600,
-                            lambda: policy.cooldown_seconds, lambda value: setattr(policy, "cooldown_seconds", value), integer=True))
                 else:
                     discord_client = provider_scope.construct("discord", lambda: build_discord(components.discord),
                         ("connect_forever", "send_chat"))
+                if runtime.runtime_actions is not None:
+                    runtime.runtime_actions.register_adapter_settings(discord_client)
 
             if twitch or discord or mic or http or mobile:
                 print("Jade connecteurs activés. Quitter avec Ctrl+C.")

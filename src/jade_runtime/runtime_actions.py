@@ -147,6 +147,13 @@ class RuntimeActions:
         return ("\nCapacités locales déclarées (pas une preuve de livraison ou connexion) : "
                 + ", ".join(f"{r['id']}={r['status']}" for r in self.snapshot())[:850])
 
+    def register_adapter_settings(self, adapter):
+        """Only explicit declarations by a trusted adapter type are considered."""
+        factory = getattr(type(adapter), "hot_settings", None)
+        if callable(factory):
+            for setting in factory(adapter):
+                self.register_setting(setting)
+
     def register_setting(self, setting):
         if (not isinstance(setting, HotSetting) or not _NAME.fullmatch(setting.name)
                 or setting.name in self.settings):
@@ -251,6 +258,7 @@ class RuntimeActions:
         key = _owner_key(incoming)
         applied = None
         before = None
+        code = None
         try:
             with self.store.transaction() as db:
                 db.execute("BEGIN IMMEDIATE")
@@ -299,6 +307,13 @@ class RuntimeActions:
                 except Exception:
                     self.load_errors.add(applied.name)
                     return "Échec de l'action et retour arrière non confirmé ; réglage désactivé."
+                # Do not let the same confirmation retry a partially attempted effect.
+                try:
+                    with self.store.transaction() as db:
+                        db.execute("UPDATE jade_action_requests SET state='failed',completed=? WHERE code=? AND state='pending'",
+                                   (self.clock(), code))
+                except Exception:
+                    self.load_errors.add(applied.name)
             return "Action non confirmée ; aucune relance automatique."
 
     def for_turn(self, incoming, *, valid=lambda: True):

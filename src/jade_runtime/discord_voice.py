@@ -1166,6 +1166,12 @@ class OpenVoiceBridge(DiscordVoiceBridge):
         self._awaiting_channel_update = False
         self.live = None
 
+    def hot_settings(self):
+        from .runtime_actions import HotSetting
+        return (HotSetting("discord.voice.group_reply_probability", 0, 1,
+                           lambda: self._decider.group_reply_probability,
+                           lambda value: setattr(self._decider, "group_reply_probability", value)),)
+
     def receive_pcm(self, user_id, author, pcm):
         # The adapter takes only verified solo streaming. Group audio follows
         # the existing STT/participation gate before handle_turn above.

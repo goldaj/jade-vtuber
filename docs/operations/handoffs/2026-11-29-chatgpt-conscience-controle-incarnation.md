@@ -9,3 +9,5 @@ DEV-038/069/068/081 : registre de capacités effectivement raccordées, outil à
 ## Suite
 
 Étendre les contrats corporels et vocaux existants (DEV-078/079), sans retoucher ni tester r20, en distinguant capacités confirmées et commandes acceptées. Préparer ensuite les contrats des missions, automatismes, appareils et environnement uniquement si faisabilité estimée ≥7/10. Conserver les dépendances et les cartes ouvertes ; aucune clôture fictive.
+
+- CI `5be9291` : quatre erreurs d'intégration dues au couplage aux attributs internes de connecteurs Discord remplacés par des doubles ; [run économique](https://github.com/goldaj/jade-vtuber/actions/runs/46291848231). Correction : contrat `hot_settings()` sur adaptateurs natifs, absence de contrat = aucune capacité modifiable. Aucun assouplissement des assertions des tests existants. Recontrôler au prochain HEAD.

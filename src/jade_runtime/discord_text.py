@@ -56,6 +56,15 @@ class DiscordText:
         self.policy = DiscordTextPolicy(bot_name=bot_name, auto_rate=auto_rate,
                                         cooldown_seconds=cooldown_seconds)
 
+    def hot_settings(self):
+        from .runtime_actions import HotSetting
+        return (HotSetting("discord.text.auto_rate", 0, 1,
+                           lambda: self.policy.auto_rate,
+                           lambda value: setattr(self.policy, "auto_rate", value)),
+                HotSetting("discord.text.cooldown_seconds", 30, 3600,
+                           lambda: self.policy.cooldown_seconds,
+                           lambda value: setattr(self.policy, "cooldown_seconds", value), integer=True))
+
     def _remember_dm_channel(self, incoming: Incoming, channel) -> None:
         if (not incoming.private_channel
                 or str(getattr(channel, "id", "")) != incoming.channel):
