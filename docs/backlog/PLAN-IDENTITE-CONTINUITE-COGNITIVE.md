@@ -53,7 +53,7 @@ flowchart TD
 
 ## Séquencement des travaux
 
-Conserver au plus trois tâches réellement en cours. Les sept cartes sont À faire (qualification terminée, réalisation non lancée) ; aucune n'est Done. Les notes sont des estimations de facilité, non des résultats de test.
+Conserver au plus trois tâches réellement en cours. La qualification initiale est terminée ; les sept cartes sont en réalisation sur la branche dédiée, aucune n'est Done. Les statuts canoniques et les résultats de CI sont suivis dans la vue DEV et la passation. Les notes sont des estimations de facilité, non des résultats de test.
 
 | Lot | Carte | Priorité | Confiance | Dépendances de réalisation / résultat attendu |
 | --- | --- | --- | --- | --- |

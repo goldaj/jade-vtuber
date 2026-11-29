@@ -57,7 +57,7 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
     async def test_console_explicit_chat_without_openai(self):
         import main
         chat = FakeChat()
-        settings = Settings(memory_enabled=False, web_enabled=False)
+        settings = Settings(memory_enabled=False, memory_curator_enabled=False, web_enabled=False)
         with patch.object(main.Settings, "load", return_value=settings), \
                 patch.object(main, "OpenAIServices", side_effect=AssertionError("network fallback")), \
                 patch.object(main, "load_prompt", return_value="Tu es Jade."), \
@@ -79,7 +79,7 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(ValueError, "spend collector"):
             RuntimeProviders(chat=fail, discord_live=fail).validate(
                 speech_required=False, web_required=False)
-        with patch.object(main.Settings, "load", return_value=Settings(memory_enabled=False)):
+        with patch.object(main.Settings, "load", return_value=Settings(memory_enabled=False, memory_curator_enabled=False)):
             with self.assertRaisesRegex(ValueError, "demo remains offline"):
                 await main.console(providers=selection)
 
