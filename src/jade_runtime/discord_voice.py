@@ -8,6 +8,7 @@ import asyncio
 import os
 import re
 from dataclasses import dataclass, replace
+from contextvars import copy_context
 from collections.abc import Mapping
 from io import BytesIO
 from pathlib import Path
@@ -960,7 +961,7 @@ class DiscordVoiceBridge:
         return live.playback_allowed(live_session) if live is not None else live_session is None
 
     async def play_pcm_stream(self, chunks, *, expected_session=None, expected_speaker=None,
-                              max_input_bytes=4_800_000, live_session=None):
+                              max_input_bytes=4_800_000, live_session=None, observer=None):
         """Play 24 kHz mono PCM incrementally as 20 ms Discord PCM frames.
 
         Transport snapshots, mute and generation checks remain authoritative.
@@ -981,13 +982,20 @@ class DiscordVoiceBridge:
             return False
         self._begin_playback(connection, generation, session_id)
         self.last_pcm_metrics = None
-        observer = self.playback_observer
+        observer = self.playback_observer if observer is None else observer
         loop = asyncio.get_running_loop()
+        # The Discord reader thread does not inherit Runtime's turn context.
+        # Deliver frame observations on the event loop with this exact turn.
+        observer_context = copy_context()
         done = asyncio.Event()
         failure = []
         source = None
         iterator = None
         started = False
+
+        def notify_frame(level):
+            if started and not done.is_set():
+                self._notify_playback(observer, "pcm_level", level)
 
         def observed_frame(frame):
             # The audio thread reports actual consumed frames, not future TTS.
@@ -995,7 +1003,7 @@ class DiscordVoiceBridge:
             power = sum(value * value for (value,) in samples) / (len(frame) // 2)
             level = min(1.0, (power ** 0.5) / 10000.0)
             try:
-                loop.call_soon_threadsafe(self._notify_playback, observer, "pcm_level", level)
+                loop.call_soon_threadsafe(notify_frame, level, context=observer_context.copy())
             except RuntimeError:
                 pass
 
@@ -1069,6 +1077,7 @@ class DiscordVoiceBridge:
             finally:
                 try:
                     if started:
+                        started = False
                         self._notify_playback(observer, "pcm_end", None)
                     if source is not None:
                         try:
@@ -1349,10 +1358,11 @@ class OpenVoiceBridge(DiscordVoiceBridge):
         options = {} if observer is None else {"observer": observer}
         return await self.play(wav, expected_session=context.session_id, **options)
 
-    async def play_pcm_stream_for_context(self, chunks, context):
+    async def play_pcm_stream_for_context(self, chunks, context, *, observer=None):
         if not self.delivery_context_valid(context):
             raise PermissionError("Discord voice destination changed")
-        return await self.play_pcm_stream(chunks, expected_session=context.session_id)
+        options = {} if observer is None else {"observer": observer}
+        return await self.play_pcm_stream(chunks, expected_session=context.session_id, **options)
 
     async def _connect_locked(self, client):
         if self.connection is not None:

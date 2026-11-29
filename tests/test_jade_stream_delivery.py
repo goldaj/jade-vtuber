@@ -99,3 +99,69 @@ class StreamSpeechTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(cancelled.is_set())
         self.player.play.assert_not_awaited()
         self.services.synthesize_wav.assert_awaited_once()
+
+    async def test_progressive_stream_keeps_twitch_origin_and_single_provider_call(self):
+        received = []
+        closed = asyncio.Event()
+        async def chunks():
+            try:
+                yield b"\x00\x00"
+                yield b"\x01\x00"
+            finally:
+                closed.set()
+        from unittest.mock import Mock
+        self.services.stream_speech_pcm = Mock(return_value=chunks())
+        observer = lambda *_: None
+        async def play(stream, context, **options):
+            self.assertIs(context, self.binding.transport)
+            self.assertIs(options["observer"], observer)
+            self.assertEqual(self.output.subtitle_path.read_text(encoding="utf-8"), "ok")
+            async for chunk in stream:
+                received.append(chunk)
+            return True
+        self.bridge.play_pcm_stream_for_context = AsyncMock(side_effect=play)
+        self.assertTrue(await self.output.speak_stream(self.reply, self.binding,
+                            valid=self.valid, observer=observer))
+        self.services.stream_speech_pcm.assert_called_once_with("ok")
+        self.services.synthesize_wav.assert_not_awaited()
+        self.bridge.play_for_context.assert_not_awaited()
+        self.player.play.assert_not_awaited()
+        self.assertEqual(received, [b"\x00\x00", b"\x01\x00"])
+        self.assertTrue(closed.is_set())
+        self.assertEqual(self.output.subtitle_path.read_text(encoding="utf-8"), "")
+
+    async def test_revocation_during_pcm_never_replays_as_wav(self):
+        entered, closed = asyncio.Event(), asyncio.Event()
+        async def chunks():
+            try:
+                yield b"\x00\x00"
+                entered.set()
+                await asyncio.Event().wait()
+            finally:
+                closed.set()
+        self.services.stream_speech_pcm = lambda text: chunks()
+        async def play(stream, context):
+            async for _ in stream:
+                pass
+            return True
+        self.bridge.play_pcm_stream_for_context = AsyncMock(side_effect=play)
+        task = asyncio.create_task(self.output.speak_stream(self.reply, self.binding,
+                                                            valid=self.valid))
+        await asyncio.wait_for(entered.wait(), 2)
+        self.registry.disable()
+        with self.assertRaises(PermissionError):
+            await asyncio.wait_for(task, 2)
+        self.assertTrue(closed.is_set())
+        self.services.synthesize_wav.assert_not_awaited()
+        self.bridge.play_for_context.assert_not_awaited()
+        self.player.play.assert_not_awaited()
+        self.assertEqual(self.output.subtitle_path.read_text(encoding="utf-8"), "")
+
+    async def test_bound_discord_voice_never_publishes_obs_text(self):
+        self.registry, self.binding, self.reply = fixture("discord_voice")
+        async def play(wav, context):
+            self.assertEqual(self.output.subtitle_path.read_text(encoding="utf-8"), "")
+            return True
+        self.bridge.play_for_context.side_effect = play
+        self.assertTrue(await self.output.speak_stream(self.reply, self.binding, valid=self.valid))
+        self.assertEqual(self.output.subtitle_path.read_text(encoding="utf-8"), "")

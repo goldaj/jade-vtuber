@@ -269,10 +269,11 @@ class SpeechOutput:
         return True
 
     async def speak_stream(self, reply: Reply, binding, *, valid, observer=None):
-        """One buffered synthesis and one explicitly bound Discord destination.
+        """One synthesis and one explicitly bound Discord destination.
 
-        No local/IRC fallback, and no fabricated Discord speaker for Twitch.
-        The caller retains its Runtime Work and shared audio lane.
+        Prefer the existing progressive PCM path when supported; never retry
+        a started or failed stream as WAV. No local/IRC fallback or fabricated
+        speaker. The caller retains its Runtime Work and shared audio lane.
         """
         bridge = self.secondary_player
 
@@ -300,16 +301,48 @@ class SpeechOutput:
 
         async with self.lock:
             require()
-            wav, _ = await guarded(lambda: self._synthesize_wav(reply))
+            stream = None
+            raw_stream = None
             gated = False
+            written = False
+            path = self.subtitle_path
             try:
+                factory = getattr(self.services, "stream_speech_pcm", None)
+                play_pcm = getattr(bridge, "play_pcm_stream_for_context", None)
+                if (callable(factory) and callable(play_pcm)
+                        and (not self.adapter_mode
+                             or getattr(self.services, "supports_streaming", False) is True)):
+                    raw_stream = (factory(reply.text, intent=reply.intent)
+                                  if self.intent_aware else factory(reply.text))
+                    stream = raw_stream
+                    if stream is not None and self.pitch_semitones:
+                        stream = shift_pcm(stream, self.pitch_semitones)
+                if stream is None:
+                    wav, spoken_text = await guarded(lambda: self._synthesize_wav(reply))
+                else:
+                    # Streaming TTS does not provide verified transcript timing.
+                    spoken_text = reply.text
                 if self.audio_gate is not None:
                     await self.audio_gate.begin_speech()
                     gated = True
                 require()
+                # Preserve the existing public-Twitch-only subtitle policy.
+                # A bound Discord voice turn is not permission to publish text.
+                path.parent.mkdir(parents=True, exist_ok=True)
+                if self._subtitles_allowed(reply.source):
+                    tmp = path.with_name(path.name + ".tmp")
+                    tmp.write_text(spoken_text, encoding="utf-8")
+                    tmp.replace(path)
+                else:
+                    path.write_text("", encoding="utf-8")
+                written = True
                 options = {} if observer is None else {"observer": observer}
-                played = await guarded(lambda: bridge.play_for_context(
-                    wav, binding.transport, **options))
+                if stream is None:
+                    played = await guarded(lambda: bridge.play_for_context(
+                        wav, binding.transport, **options))
+                else:
+                    played = await guarded(lambda: play_pcm(
+                        stream, binding.transport, **options))
                 if played is not True:
                     raise RuntimeError("Stream Discord playback not confirmed")
                 recorded = False
@@ -321,8 +354,25 @@ class SpeechOutput:
                     observe_delivery("playback_completed", "discord_voice", proof="discord_audio_consumer")
                 return True
             finally:
-                if gated:
-                    await self.audio_gate.end_speech()
+                try:
+                    close = getattr(stream, "aclose", None)
+                    if callable(close):
+                        await close()
+                finally:
+                    try:
+                        # The pitch wrapper may never have been iterated if the
+                        # destination was revoked before playback began.
+                        if raw_stream is not stream:
+                            close_raw = getattr(raw_stream, "aclose", None)
+                            if callable(close_raw):
+                                await close_raw()
+                    finally:
+                        try:
+                            if gated:
+                                await self.audio_gate.end_speech()
+                        finally:
+                            if written:
+                                path.write_text("", encoding="utf-8")
 
     async def _synthesize_wav(self, reply):
         rich_synthesis = getattr(type(self.services), "synthesize_speech", None)
