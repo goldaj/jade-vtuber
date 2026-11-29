@@ -4,8 +4,8 @@ from dataclasses import FrozenInstanceError
 import unittest
 
 from src.jade_runtime.dialogue import Dialogue
-from src.jade_runtime.interaction_events import InteractionEvent
-from src.jade_runtime.messages import Incoming
+from src.jade_runtime.interaction_events import InteractionEvent, ReplyEvent
+from src.jade_runtime.messages import Incoming, Reply
 from src.jade_runtime.orchestrator import BusyTurn, Runtime, Work
 from src.jade_runtime.turn_arbitration import ArbitratingQueue
 
@@ -53,6 +53,22 @@ class InteractionEventTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             InteractionEvent(True, dm)
 
+    def test_reply_plan_is_correlated_not_delivery_proof(self):
+        message = Incoming("mobile", "Owner", "privé")
+        interaction = InteractionEvent(11, message)
+        reply = Reply(message, "confidential-answer")
+        plan = ReplyEvent(interaction, reply, ("mobile_text",))
+        self.assertEqual(plan.sequence, 11)
+        self.assertEqual(plan.status, "planned_not_confirmed")
+        self.assertIs(plan.payload, reply)
+        self.assertIs(plan.interaction.payload, message)
+        self.assertNotIn("confidential-answer", repr(plan))
+        self.assertEqual(plan.destinations, ("mobile_text",))
+        with self.assertRaises(ValueError):
+            ReplyEvent(InteractionEvent(11, message, "operation"), reply, ("mobile_text",))
+        with self.assertRaises(ValueError):
+            ReplyEvent(interaction, reply, ["mobile_text"])
+
     def test_queue_keeps_independent_origins_and_shared_discord_history(self):
         queue = ArbitratingQueue()
         conv = "dc-" + "b" * 32
@@ -78,7 +94,12 @@ class RuntimeInteractionTests(unittest.IsolatedAsyncioTestCase):
                 return "réponse"
         async def deliver(reply):
             replies.append(reply.source)
-        runtime = Runtime(Dialogue(Backend(), "Jade"), deliver, drop_classic_busy=True)
+        plans = []
+        def plan(reply):
+            plans.append(reply.source)
+            return ["local_audio"]
+        runtime = Runtime(Dialogue(Backend(), "Jade"), deliver,
+                          delivery_plan=plan, drop_classic_busy=True)
         await runtime.start()
         self.addAsyncCleanup(runtime.stop, graceful=False)
         source = Incoming("twitch", "Viewer", "question", channel="stream", force_reply=True)
@@ -93,4 +114,5 @@ class RuntimeInteractionTests(unittest.IsolatedAsyncioTestCase):
         release.set()
         await asyncio.wait_for(work.finished, 2)
         self.assertEqual(replies, [source])
+        self.assertEqual(plans, [source])
         self.assertFalse(runtime.classic_busy("twitch", "stream"))

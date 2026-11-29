@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import ClassVar, Literal
 
 from .memory_time import known_timestamp
-from .messages import Incoming
+from .messages import Incoming, Reply
 
 ConversationKey = tuple[str, str]
 AudienceHint = Literal["private_origin", "public_chat", "discord_room", "unknown", "internal"]
@@ -70,3 +70,37 @@ class InteractionEvent:
         if source.platform in ("discord", "discord_voice"):
             return "discord_room"
         return "unknown"
+
+
+@dataclass(frozen=True)
+class ReplyEvent:
+    """A correlated, planned reply; a destination is not proof of delivery.
+
+    The current delivery policy still computes destinations. This contract does
+    not grant permissions or infer them from the incoming audience hint.
+    """
+    schema_version: ClassVar[int] = 1
+    interaction: InteractionEvent = field(repr=False)
+    payload: Reply = field(repr=False)
+    destinations: tuple[str, ...]
+
+    def __post_init__(self):
+        if (not isinstance(self.interaction, InteractionEvent)
+                or self.interaction.kind != "message"
+                or not isinstance(self.payload, Reply)
+                or not isinstance(self.destinations, tuple)
+                or any(not isinstance(target, str) or not target.strip()
+                       for target in self.destinations)):
+            raise ValueError("invalid reply envelope")
+
+    @property
+    def sequence(self) -> int:
+        return self.interaction.sequence
+
+    @property
+    def observed_at(self) -> str | None:
+        return known_timestamp(self.payload.observed_at)
+
+    @property
+    def status(self) -> Literal["planned_not_confirmed"]:
+        return "planned_not_confirmed"

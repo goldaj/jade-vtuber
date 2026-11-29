@@ -8,7 +8,7 @@ import time
 from .dialogue import Dialogue
 from .incidents import explain_incident
 from .messages import Incoming, Reply
-from .interaction_events import InteractionEvent, classic_lane
+from .interaction_events import InteractionEvent, ReplyEvent, classic_lane
 from .turn_logging import record_input, record_reply, record_outcome, record_delivery
 from .session_logging import bind_turn, reset_turn, event
 from .turn_arbitration import ArbitratingQueue, TurnArbiter, choose_ready
@@ -499,9 +499,12 @@ class Runtime:
                 self.mark_timing("no_reply")
                 record_outcome(item.turn, "no_reply")
             else:
-                destinations = (self.delivery_plan(reply) if self.delivery_plan is not None
-                                else ("console_text",))
-                record_reply(item.turn, reply, destinations)
+                planned = ReplyEvent(item.interaction, reply, tuple(
+                    self.delivery_plan(reply) if self.delivery_plan is not None
+                    else ("console_text",)))
+                destinations = planned.destinations
+                reply = planned.payload
+                record_reply(planned.sequence, reply, destinations)
             if item.result is not None and not item.result.done():
                 if reply is None:
                     item.result.set_exception(RuntimeError("message not accepted"))

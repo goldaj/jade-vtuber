@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-086 : corrélation des réponses classiques
+
+- ReplyEvent v1 conserve le Reply par référence et sa corrélation avec l'InteractionEvent, ainsi que les destinations prévues en tuple. Les traces utilisent ce plan, jamais une preuve de livraison ; le callback réel, l'audio anticipé et les droits restent identiques. Test de validation, corrélation, représentation non bavarde et calcul unique du plan ajouté.
+- CI économique du premier incrément `5d5ea56` : 1080 tests, 14 ignorés, un échec documentaire (ligne vide interrompant la table DEV). Les cinq tests d'interaction ont réussi. Correction de la table sans modification du validateur. Nouvelle CI à constater.
+
 ## 2026-11-29 — DEV-086 : événements internes et réorientation Stream
 
 - Sur la branche identité, `InteractionEvent` v1 référence l'Incoming immuable ; Work, file, clés actives, réservation et métriques utilisent le contrat. Pas de changement de destination ni des droits, aucun stockage supplémentaire, aucun appel IA. Tests de provenance, temps, file, isolation et rejet ajoutés ; CI à constater.

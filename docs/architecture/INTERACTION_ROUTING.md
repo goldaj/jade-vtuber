@@ -8,10 +8,11 @@ flowchart TD
   B --> C[Work : InteractionEvent v1]
   C --> D[Admission et file par clé conversation]
   D --> E[Dialogue ou opération interne]
-  E --> F[Reply et sorties actuelles]
+  E --> F[ReplyEvent v1 : réponse et destinations prévues]
+  F --> G[Sorties actuelles et preuves séparées]
 ```
 
-Le contrat `interaction_events.py` conserve le payload unique, le transport/canal, la session transport, la clé historique, la réservation classique, la modalité, le numéro de tour local, l'heure observée UTC et le type message/opération. L'audience est un **indice**, jamais une autorisation ; origine inconnue non publique par défaut. Les identifiants vérifiés restent ceux du connecteur, aucune déduction à partir du pseudonyme. Le contexte et les permissions actuels restent intacts. Pas de persistance ni diffusion d'un événement supplémentaire. Pas de normalisation prématurée des buffers audio.
+Le contrat `interaction_events.py` conserve le payload unique, le transport/canal, la session transport, la clé historique, la réservation classique, la modalité, le numéro de tour local, l'heure observée UTC et le type message/opération. L'audience est un **indice**, jamais une autorisation ; origine inconnue non publique par défaut. Les identifiants vérifiés restent ceux du connecteur, aucune déduction à partir du pseudonyme. Le contexte et les permissions actuels restent intacts. Pas de persistance ni diffusion d'un événement supplémentaire. Pas de normalisation prématurée des buffers audio. Pour les réponses classiques, ReplyEvent garde le Reply par référence, le lien vers InteractionEvent, l'heure observée et le snapshot immuable des destinations prévues ; le statut reste planned_not_confirmed. Les anciens diagnostics et confirmations effectives restent distincts. Aucune nouvelle permission, aucune modification des chemins de voix anticipée et Live natif.
 
 ## Cible non livrée
 
