@@ -28,6 +28,10 @@ Le raccordement r21 autonome Windows **DEV-001** reste à développer ; **ART-01
 
 **[DEV-056](01-DEVELOPPEMENT.md#dev-056--horodatage-à-la-seconde-de-toutes-les-mémoires-p1), P1 / À faire :** chaque nouvelle entrée N1/N2/N3 doit être horodatée à la seconde et Jade doit conserver cet accès lors de tout rappel, y compris l’ensemble des échanges N1 en classique et Live. Le stockage possède déjà des dates ; les pertes d’heure lors de leur restitution restent à corriger. Pour le stock ancien, conserver les dates valides et laisser inconnues celles qui manquent, sans reconstitution ni migration complexe. [Cadrage et inventaire des recettes ouvertes](../operations/handoffs/2026-11-29-chatgpt-memoire-horodatage-recettes.md).
 
+## Personnalisation et vie de Jade — arbitrage du 29 novembre 2026
+
+Huit cartes nouvelles **À qualifier**, sans lancement de développement : DEV-058/059/060 en P1 (monde synchronisé, choix de Jade, évolution individuelle) ; DEV-061 à 065 en P2 (prédictions, incubation orale, occupations, persistance du décor et histoire commune). NEW-37 est transférée à DEV-060. Dix idées P3 et une P4 restent au [catalogue](../ameliorations/12-PERSONNALISATION-HISTOIRE-COMMUNE.md), sans doublon opérationnel. [Décisions, exclusions et périmètre](../operations/handoffs/2026-11-29-chatgpt-brainstorm-personnalisation-jade.md). Pas de PC d’inférence local nécessaire ; aucun appel LLM permanent en veille, ni dépense autorisée par cet arbitrage. Les dépendances d’hébergement et d’assets restent à qualifier.
+
 ## REPRISE PRIORITAIRE — validations du 22 novembre 2026
 
 **Priorité P0 du 27 novembre 2026 — expressions faciales :** [ART-015](04-PRODUCTION-2D.md#art-015--refonte-des-visages-expressifs-manga-pour-chaque-intention-p0) reste en tête des P0 : un véritable visage manga par intention, des bascules extrêmement visibles façon trigger VTube Studio et une identité graphique continue. Le propriétaire autorise le report si les API ou applications nécessaires sont inaccessibles ; aucun accès natif Cubism, PSD2Live ou Turboism n’est disponible dans l’environnement de réalisation. Cette refonte est donc reportée, sans bloquer Triste/Colère et leur recette r21 dans ART-014 / REC-053. Le statut et les critères restent dans la vue ART. [Décision et livraison](../operations/handoffs/2026-11-27-chatgpt-intentions-r21-implementation.md).
@@ -81,11 +85,11 @@ Le raccordement r21 autonome Windows **DEV-001** reste à développer ; **ART-01
 
 | Type | Vue | Objet | Nombre actuel |
 | --- | --- | --- | ---: |
-| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 32 |
+| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 40 |
 | `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 52 |
 | `OPS` | [Installation/Ops](03-INSTALLATION-OPS.md) | Préparer PC/Android, dépendances, comptes, sécurité, maintenance Git et passations | 16 |
 | `ART` | [Production 2D](04-PRODUCTION-2D.md) | Finir le dessin/rig/physique/animations/export r21 | 16 |
-| **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **116** |
+| **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **124** |
 
 Le décompte porte sur les cartes canoniques uniques de la vue priorisée ; les rappels d’une carte dans les tableaux de preuves ne constituent pas des cartes supplémentaires. La vue REC contient 53 identifiants canoniques, dont REC-028 classée sans suite : 52 restent dans la vue priorisée.
 
@@ -145,7 +149,7 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 26 | DEV-003 | A | Corriger la sortie indésirable du repli WAV s'il se produit réellement | [DEV](01-DEVELOPPEMENT.md) |
 | 27 | REC-034 | Transverse | Mesure du temps réellement perçu, du coût et des p50/p95 par canal | [REC](02-RECETTE.md) |
 
-### P1 · 66 tâches
+### P1 · 69 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
@@ -216,38 +220,48 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 92 | DEV-055 | A | Corriger le contrat d’ouverture Live et l’affichage de son arrêt | [DEV](01-DEVELOPPEMENT.md) |
 | 93 | DEV-056 | Transverse | Horodater toutes les mémoires à la seconde et conserver ces dates dans les rappels à Jade | [DEV](01-DEVELOPPEMENT.md#dev-056--horodatage-à-la-seconde-de-toutes-les-mémoires-p1) |
 
-### P2 · 22 tâches
+| 94 | DEV-058 | B | Le monde synchronisé | [DEV](01-DEVELOPPEMENT.md) |
+| 95 | DEV-059 | B | Ses propres choix | [DEV](01-DEVELOPPEMENT.md) |
+| 96 | DEV-060 | Transverse | Son évolution individuelle (ancienne NEW-37) | [DEV](01-DEVELOPPEMENT.md) |
+
+### P2 · 27 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
-| 94 | REC-032 | Transverse | Recherche de souvenirs ciblée, pertinente et sécurisée | [REC](02-RECETTE.md) |
-| 95 | REC-035 | Transverse | Compréhension des apartés et fils de discussion de groupe | [REC](02-RECETTE.md) |
-| 96 | REC-024 | A | Seule Démo Express distribuée | [REC](02-RECETTE.md) |
-| 97 | OPS-015 | B | Étudier les redondances artistiques et outils inutiles | [OPS](03-INSTALLATION-OPS.md) |
-| 98 | OPS-016 | Transverse | Vérifier secrets historiques, LFS, licences et provenance | [OPS](03-INSTALLATION-OPS.md) |
-| 99 | OPS-014 | Transverse | Auditer les branches divergentes | [OPS](03-INSTALLATION-OPS.md) |
-| 100 | OPS-013 | Transverse | Nettoyer les branches déjà intégrées | [OPS](03-INSTALLATION-OPS.md) |
-| 101 | OPS-017 | Transverse | Réviser les protections de branches et fermer les passations | [OPS](03-INSTALLATION-OPS.md) |
-| 102 | DEV-010 | B | Empêcher l'animation du rideau de déformer le cadre de la fenêtre mobile | [DEV](01-DEVELOPPEMENT.md) |
-| 103 | REC-037 | Transverse | Choisir une branche Git et redéployer/redémarrer Jade depuis l'application mobile | [REC](02-RECETTE.md) |
-| 104 | DEV-031 | Transverse | Explications d'indisponibilité sur demandes directes, PWA et client local (NEW-20) | [DEV](01-DEVELOPPEMENT.md) |
-| 105 | REC-039 | A | Valider les fichiers téléchargeables PWA et Discord, texte et voix (UX-19, ancienne DEV-032) | [REC](02-RECETTE.md) |
-| 106 | DEV-033 | A | Réception explicite d'images fixes par Jade (PER-01) | [DEV](01-DEVELOPPEMENT.md) |
-| 107 | DEV-034 | A | Compréhension des images et du texte visible (PER-02) | [DEV](01-DEVELOPPEMENT.md) |
-| 108 | DEV-035 | A | Réactions conversationnelles contextualisées aux images (PER-03) | [DEV](01-DEVELOPPEMENT.md) |
-| 109 | DEV-036 | Transverse | Rappels persistants et notifications push Android (NEW-16) | [DEV](01-DEVELOPPEMENT.md) |
-| 110 | REC-040 | A | Valider les quatre onglets PWA, les rappels et la chambre plein écran | [REC](02-RECETTE.md) |
-| 111 | DEV-037 | A | Sous-titres synchronisés de Jade dans l'application mobile (NEW-29, P2) | [DEV](01-DEVELOPPEMENT.md) |
-| 112 | DEV-043 | Transverse | Faire fonctionner Jade sur VPS avec le PC éteint et le mobile sans avatar | [DEV](01-DEVELOPPEMENT.md#dev-043--service-jade-indépendant-du-pc) |
-| 113 | DEV-044 | A | Livrer l’application Android installable (UX-14) | [DEV](01-DEVELOPPEMENT.md#dev-044--application-android-installable) |
-| 114 | DEV-045 | B | Changer de coiffure à chaud sur Jade r21 dans l'application mobile | [DEV](01-DEVELOPPEMENT.md#dev-045--coiffures-interchangeables-en-temps-réel) |
-| 115 | REC-051 | A | Valider Live Discord automatique (50/40 EUR) et interrupteur global, mobile indépendant | [REC](02-RECETTE.md#rec-051--live-discord-automatique-et-interrupteur-global-ancienne-dev-052) |
+| 97 | REC-032 | Transverse | Recherche de souvenirs ciblée, pertinente et sécurisée | [REC](02-RECETTE.md) |
+| 98 | REC-035 | Transverse | Compréhension des apartés et fils de discussion de groupe | [REC](02-RECETTE.md) |
+| 99 | REC-024 | A | Seule Démo Express distribuée | [REC](02-RECETTE.md) |
+| 100 | OPS-015 | B | Étudier les redondances artistiques et outils inutiles | [OPS](03-INSTALLATION-OPS.md) |
+| 101 | OPS-016 | Transverse | Vérifier secrets historiques, LFS, licences et provenance | [OPS](03-INSTALLATION-OPS.md) |
+| 102 | OPS-014 | Transverse | Auditer les branches divergentes | [OPS](03-INSTALLATION-OPS.md) |
+| 103 | OPS-013 | Transverse | Nettoyer les branches déjà intégrées | [OPS](03-INSTALLATION-OPS.md) |
+| 104 | OPS-017 | Transverse | Réviser les protections de branches et fermer les passations | [OPS](03-INSTALLATION-OPS.md) |
+| 105 | DEV-010 | B | Empêcher l'animation du rideau de déformer le cadre de la fenêtre mobile | [DEV](01-DEVELOPPEMENT.md) |
+| 106 | REC-037 | Transverse | Choisir une branche Git et redéployer/redémarrer Jade depuis l'application mobile | [REC](02-RECETTE.md) |
+| 107 | DEV-031 | Transverse | Explications d'indisponibilité sur demandes directes, PWA et client local (NEW-20) | [DEV](01-DEVELOPPEMENT.md) |
+| 108 | REC-039 | A | Valider les fichiers téléchargeables PWA et Discord, texte et voix (UX-19, ancienne DEV-032) | [REC](02-RECETTE.md) |
+| 109 | DEV-033 | A | Réception explicite d'images fixes par Jade (PER-01) | [DEV](01-DEVELOPPEMENT.md) |
+| 110 | DEV-034 | A | Compréhension des images et du texte visible (PER-02) | [DEV](01-DEVELOPPEMENT.md) |
+| 111 | DEV-035 | A | Réactions conversationnelles contextualisées aux images (PER-03) | [DEV](01-DEVELOPPEMENT.md) |
+| 112 | DEV-036 | Transverse | Rappels persistants et notifications push Android (NEW-16) | [DEV](01-DEVELOPPEMENT.md) |
+| 113 | REC-040 | A | Valider les quatre onglets PWA, les rappels et la chambre plein écran | [REC](02-RECETTE.md) |
+| 114 | DEV-037 | A | Sous-titres synchronisés de Jade dans l'application mobile (NEW-29, P2) | [DEV](01-DEVELOPPEMENT.md) |
+| 115 | DEV-043 | Transverse | Faire fonctionner Jade sur VPS avec le PC éteint et le mobile sans avatar | [DEV](01-DEVELOPPEMENT.md#dev-043--service-jade-indépendant-du-pc) |
+| 116 | DEV-044 | A | Livrer l’application Android installable (UX-14) | [DEV](01-DEVELOPPEMENT.md#dev-044--application-android-installable) |
+| 117 | DEV-045 | B | Changer de coiffure à chaud sur Jade r21 dans l'application mobile | [DEV](01-DEVELOPPEMENT.md#dev-045--coiffures-interchangeables-en-temps-réel) |
+| 118 | REC-051 | A | Valider Live Discord automatique (50/40 EUR) et interrupteur global, mobile indépendant | [REC](02-RECETTE.md#rec-051--live-discord-automatique-et-interrupteur-global-ancienne-dev-052) |
+
+| 119 | DEV-061 | Transverse | Registre des prédictions | [DEV](01-DEVELOPPEMENT.md) |
+| 120 | DEV-062 | Transverse | Mode incubation orale | [DEV](01-DEVELOPPEMENT.md) |
+| 121 | DEV-063 | B | Les occupations | [DEV](01-DEVELOPPEMENT.md) |
+| 122 | DEV-064 | B | Persistance du décor | [DEV](01-DEVELOPPEMENT.md) |
+| 123 | DEV-065 | Transverse | Histoire commune de Jade et Goldaj | [DEV](01-DEVELOPPEMENT.md) |
 
 ### P3 · 1 tâche
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
-| 116 | REC-043 | B | Valider la réaction du r21 aux secousses du téléphone (ancienne UX-20) | [REC](02-RECETTE.md) |
+| 124 | REC-043 | B | Valider la réaction du r21 aux secousses du téléphone (ancienne UX-20) | [REC](02-RECETTE.md) |
 
 ### Décisions classées sans suite (hors liste de priorisation)
 
