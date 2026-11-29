@@ -57,7 +57,7 @@ class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
         client.close.assert_awaited_once()
 
     async def test_twitch_text_reply_never_invokes_billed_voice_output(self):
-        config = Settings(api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_login="jade",
+        config = Settings(api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_send=True, twitch_login="jade",
                           twitch_oauth="test", channel="test", audio_output="ffplay")
         sent_event = asyncio.Event()
         sent, runtimes = [], []

@@ -87,11 +87,13 @@ class SpeechOutput:
     """Serialize physical voice resources and clear subtitles even on failure."""
     def __init__(self, services: SpeechBackend, player: AudioOutput,
                  subtitle_path: Path, secondary_player=None, audio_gate=None,
-                 secondary_broadcast=False, early_timeout_seconds=180, *, adapter_mode=False):
+                 secondary_broadcast=False, early_timeout_seconds=180, *, adapter_mode=False,
+                 strict_routes=False):
         self.services = services
         # The explicit provider seam supports intent-aware adapters; legacy
         # callers and testing doubles retain their existing semantics.
         self.adapter_mode = adapter_mode
+        self.strict_routes = strict_routes
         self.intent_aware = adapter_mode or isinstance(services, OpenAIServices)
         self.pitch_semitones = (getattr(getattr(services, "settings", None), "tts_pitch_semitones", 0.0)
                                 if self.intent_aware else 0.0)
@@ -116,6 +118,9 @@ class SpeechOutput:
 
     def _delivery_context(self, source=None):
         """Take a playback snapshot, never promoting a private Discord DM to voice."""
+        if self.strict_routes:
+            # Production has already selected the physical destination.
+            return None
         if getattr(source, "platform", None) in ("microphone", "local_http", "mobile", "twitch"):
             # Local/owner input and Twitch stream replies must not enter
             # an unrelated Discord voice channel.
@@ -131,6 +136,12 @@ class SpeechOutput:
         except Exception:
             LOG.warning("Discord voice delivery unavailable")
             return None
+
+    def _subtitles_allowed(self, source):
+        if self.strict_routes:
+            from .output_router import OutputRouter
+            return OutputRouter.public_subtitles(source)
+        return self._public_subtitles_allowed(source)
 
     async def _play_other_source(self, wav, context):
         """Cancel stale Discord playback without interrupting the local player."""
@@ -221,7 +232,7 @@ class SpeechOutput:
             if discord_voice:
                 require_session()
             path.parent.mkdir(parents=True, exist_ok=True)
-            if self._public_subtitles_allowed(reply.source):
+            if self._subtitles_allowed(reply.source):
                 tmp = path.with_name(path.name + ".tmp")
                 tmp.write_text(reply.text, encoding="utf-8")
                 tmp.replace(path)
@@ -320,7 +331,7 @@ class SpeechOutput:
                 if discord_voice:
                     require_session()
                 path.parent.mkdir(parents=True, exist_ok=True)
-                if not self._public_subtitles_allowed(reply.source):
+                if not self._subtitles_allowed(reply.source):
                     # Keep private messages out of OBS text during local WAV playback.
                     path.write_text("", encoding="utf-8")
                 else:

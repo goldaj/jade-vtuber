@@ -16,7 +16,8 @@ from src.jade_runtime.openai_services import OpenAIServices
 from src.jade_runtime.runtime_providers import RuntimeProviders, ProviderScope, RuntimeComponents
 from src.jade_runtime.provider_contracts import MEMORY_METHODS
 from src.jade_runtime.orchestrator import Runtime
-from src.jade_runtime.turn_logging import enable_console_logs, planned_destinations, observe_delivery
+from src.jade_runtime.turn_logging import enable_console_logs, observe_delivery
+from src.jade_runtime.output_router import OutputRouter
 from src.jade_runtime.session_logging import start_session_logging, event, summary
 from src.jade_runtime.output import AudioOutput, SpeechOutput
 from src.jade_runtime.twitch_token import validate_twitch_token
@@ -209,7 +210,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         if avatar_client is not None:
             player.playback_observer = avatar_client.observer("local")
         speech = (SpeechOutput(voice_services, player,
-                               config.subtitle_path, audio_gate=audio_gate,
+                               config.subtitle_path, audio_gate=audio_gate, strict_routes=True,
                                early_timeout_seconds=min(180, config.timeout_seconds + 120),
                                **({"adapter_mode": True} if providers is not None else {})) if voice else None)
         if vts:
@@ -244,21 +245,16 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             scopes.push_async_callback(documents.close)
 
         async def on_reply(reply):
-            # Enforce origin routing before an injected gateway sees a reply.
-            # Native gateways also check the source; a replacement need not be
-            # trusted with unrelated private text simply to discard it.
-            if local_api is not None and reply.source.platform == "local_http":
+            route = runtime.current_output_plan()
+            if route is None or route.source != reply.source:
+                raise PermissionError("missing or stale reply output plan")
+            if route.includes("local_http_text") and local_api is not None and runtime.current_valid():
                 local_api.deliver(reply)
-            if mobile_gateway is not None and reply.source.platform == "mobile":
+            if route.includes("mobile_text") and mobile_gateway is not None and runtime.current_valid():
                 mobile_gateway.deliver(reply)
-            # Mobile replies contain owner-only conversations. Do not echo
-            # their full text to stdout; responses are delivered to the app.
-            if reply.source.platform not in ("mobile",) and not (
-                    reply.source.platform == "discord" and reply.source.private_channel):
+            if route.console_echo and runtime.current_valid():
                 print("Jade:", reply.text)
-            # Expressions use trusted, normalized Reply.intent (never raw LLM text).
-            # Text-only replies also animate; mobile has its own Live2D instance.
-            if avatar_client is not None and runtime.current_valid():
+            if route.avatar_intent and avatar_client is not None and runtime.current_valid():
                 try:
                     avatar_client.set_intent(reply.intent)
                 except Exception:
@@ -274,19 +270,18 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 except Exception:
                     LOG.warning("Jade optional output failed: %s", label)
 
-            if reply.source.platform == "twitch" and twitch_client is not None:
-                if twitch_voice:
-                    # Only the local stream audio device; never Discord/IRC.
-                    # Work.finished follows actual playback completion.
-                    if speech is None or not runtime.current_valid():
-                        raise RuntimeError("Twitch oral delivery unavailable")
-                    async with asyncio.timeout(min(180, config.timeout_seconds + 120)):
-                        played = await speech.speak(reply)
-                    if played is not True:
-                        raise RuntimeError("Twitch oral delivery not confirmed")
-                else:
-                    await optional("twitch", lambda: twitch_client.send_chat(reply.text))
-            if reply.source.platform == "discord" and discord_client is not None:
+            if route.twitch_oral_required:
+                if not route.includes("local_audio") or speech is None or not runtime.current_valid():
+                    raise RuntimeError("Twitch oral delivery unavailable")
+                async with asyncio.timeout(min(180, config.timeout_seconds + 120)):
+                    played = await speech.speak(reply)
+                if played is not True:
+                    raise RuntimeError("Twitch oral delivery not confirmed")
+            elif route.includes("twitch_text") and twitch_client is not None:
+                await optional("twitch", lambda: twitch_client.send_chat(reply.text))
+            if route.includes("discord_text") and discord_client is not None:
+                if not runtime.current_valid():
+                    raise PermissionError("Discord text reply expired")
                 # Delivery is REQUIRED for a Discord reply, not an optional
                 # decoration: an undelivered DM must not be stored as "sent"
                 # or trigger autonomous curation. Never log private contents.
@@ -297,25 +292,26 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 if not sent:
                     raise RuntimeError("Discord message delivery not confirmed")
                 observe_delivery("transport_accepted", "discord_text", proof="discord_api")
-            if (reply.source.platform == "discord_voice" and reply.attachments
-                    and discord_client is not None):
+            if route.voice_document and discord_client is not None:
+                authorize = getattr(discord_voice_bridge, "reply_authorized", None)
+                if not runtime.current_valid() or not callable(authorize) or not authorize(reply.source):
+                    raise PermissionError("Discord voice document session expired")
                 sent = await discord_client.send_chat(
                     reply.source.channel,
                     "Voici les documents demandés (disponibles pendant 24 h).",
                     attachments=reply.attachments)
                 if not sent:
                     raise RuntimeError("Discord voice document not delivered")
-            if (vts_client is not None and speech is not None and config.vts_speak_hotkey
-                    and not reply.spoken
-                    and reply.source.platform in ("microphone", "discord_voice", "console")):
+            if (route.vts_speaking and vts_client is not None
+                    and config.vts_speak_hotkey and not reply.spoken):
                 # Optional animation runs independently; voice starts immediately
                 # and the turn is not blocked by a 20-second VTube Studio timeout.
                 vts_task = asyncio.create_task(
                     optional("vts", lambda: vts_client.trigger_hotkey(config.vts_speak_hotkey)))
                 vts_tasks.add(vts_task)
                 vts_task.add_done_callback(vts_tasks.discard)
-            if (speech is not None and not reply.spoken
-                    and reply.source.platform in ("microphone", "discord_voice", "console")):
+            if (speech is not None and not reply.spoken and not route.twitch_oral_required
+                    and (route.includes("local_audio") or route.includes("discord_voice"))):
                 # TTS and the ensuing playback share this deadline. The old
                 # 20-second total could cut off an otherwise valid answer.
                 await optional("voice", lambda: speech.speak(reply),
@@ -332,6 +328,9 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 print("Jade (indisponible) :", incident.message)
 
         def start_early_voice(source):
+            if not OutputRouter.can_start_early(source, has_speech=speech is not None,
+                                                discord_voice=discord_voice_bridge is not None):
+                return None
             turn = speech.start_early(source)
             if turn is not None and vts_client is not None and config.vts_speak_hotkey:
                 async def trigger_vts():
@@ -347,7 +346,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             return turn
 
         def describe_delivery(reply):
-            return planned_destinations(
+            return OutputRouter.plan(
                 reply, has_speech=speech is not None,
                 audio_output=config.audio_output,
                 discord_voice=discord_voice_bridge is not None,
@@ -355,7 +354,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 twitch_voice=twitch_client is not None and twitch_voice,
                 discord_text=discord_client is not None,
                 local_http=local_api is not None,
-                mobile=mobile_gateway is not None)
+                mobile=mobile_gateway is not None, avatar=avatar_client is not None,
+                vts=vts_client is not None and bool(config.vts_speak_hotkey))
 
         from src.jade_runtime.web_search import build_web_search_service
         if providers is not None and config.web_enabled:

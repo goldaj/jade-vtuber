@@ -9,6 +9,7 @@ from .dialogue import Dialogue
 from .incidents import explain_incident
 from .messages import Incoming, Reply
 from .interaction_events import InteractionEvent, ReplyEvent, OperationResultEvent, classic_lane
+from .output_router import OutputPlan
 from .turn_logging import record_input, record_reply, record_outcome, record_delivery
 from .session_logging import bind_turn, reset_turn, event
 from .turn_arbitration import ArbitratingQueue, TurnArbiter, choose_ready
@@ -40,6 +41,7 @@ class Work:
     # Live delegations use the conversation lane without a second chat/TTS reply.
     operation: Callable | None = field(default=None, repr=False)
     interaction: InteractionEvent = field(init=False, repr=False)
+    output_plan: OutputPlan | None = field(default=None, init=False, repr=False)
 
     def __post_init__(self):
         self.interaction = InteractionEvent(
@@ -348,6 +350,10 @@ class Runtime:
         item = self._current_item()
         return not self._abort and item is not None and item.valid()
 
+    def current_output_plan(self):
+        item = self._current_item()
+        return item.output_plan if item is not None and self.current_valid() else None
+
     def concurrency_status(self):
         """Aggregate operational counts only, no text, IDs or channel names."""
         return {"queued": self.queue.qsize(), "active": len(self._active),
@@ -499,9 +505,13 @@ class Runtime:
                 self.mark_timing("no_reply")
                 record_outcome(item.turn, "no_reply")
             else:
-                planned = ReplyEvent(item.interaction, reply, tuple(
-                    self.delivery_plan(reply) if self.delivery_plan is not None
-                    else ("console_text",)))
+                decision = self.delivery_plan(reply) if self.delivery_plan is not None else ("console_text",)
+                if isinstance(decision, OutputPlan):
+                    item.output_plan = decision
+                    targets = decision.destinations
+                else:
+                    targets = tuple(decision)
+                planned = ReplyEvent(item.interaction, reply, targets)
                 destinations = planned.destinations
                 reply = planned.payload
                 record_reply(planned.sequence, reply, destinations)

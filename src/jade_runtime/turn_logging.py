@@ -8,6 +8,7 @@ import sys
 
 from .session_logging import current_turn_id, event, session_file, summary
 from .interaction_events import DeliveryEvidence
+from .output_router import OutputRouter
 
 LOG = logging.getLogger("jade.conversation")
 _VOICE_INPUTS = frozenset(("discord_voice", "microphone"))
@@ -82,28 +83,12 @@ def record_input(turn: int, incoming) -> None:
 def planned_destinations(reply, *, has_speech=False, audio_output="none",
                          discord_voice=False, twitch_text=False, twitch_voice=False,
                          discord_text=False, local_http=False, mobile=False) -> tuple[str, ...]:
-    destinations = []
-    platform = reply.source.platform
-    if platform == "twitch":
-        if twitch_voice and has_speech and audio_output == "ffplay":
-            destinations.append("local_audio")
-        elif twitch_text and not twitch_voice:
-            destinations.append("twitch_text")
-    if platform == "discord" and discord_text:
-        destinations.append("discord_text")
-    if platform == "local_http" and local_http:
-        destinations.append("local_http_text")
-    if platform == "mobile" and mobile:
-        destinations.append("mobile_text")
-        if reply.source.requested_speech:
-            destinations.append("mobile_audio")
-    if has_speech and platform == "discord_voice" and discord_voice:
-        destinations.append("discord_voice")
-    elif has_speech and platform in ("microphone", "console") and audio_output == "ffplay":
-        destinations.append("local_audio")
-    if not destinations:
-        destinations.append("console_text")
-    return tuple(destinations)
+    # Compatibility for direct callers of the old helper.
+    return OutputRouter.plan(
+        reply, has_speech=has_speech, audio_output=audio_output,
+        discord_voice=discord_voice, twitch_text=twitch_text,
+        twitch_voice=twitch_voice, discord_text=discord_text,
+        local_http=local_http, mobile=mobile).destinations or ("console_text",)
 
 
 def record_reply(turn: int, reply, destinations) -> None:

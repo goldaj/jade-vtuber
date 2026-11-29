@@ -28,3 +28,7 @@ flowchart TD
 ```
 
 Un registre de sessions pourra résoudre une clé commune à partir d'une association propriétaire vérifiée, sans modifier l'origine ou l'identité. Le routeur doit revalider la session avant chaque effet. Le code actuel ne permet pas encore cette association ou cette redirection. Les détails de priorité, fin de lecture, Live, sécurité et tests sont dans le [plan Stream](../backlog/PLAN-STREAM-MULTICANAL.md). Le schéma daté du 16/11 reste historique.
+
+## Routeur actuel DEV-087
+
+`OutputRouter.plan` construit un `OutputPlan` immuable avant la diffusion classique. Le Work actif est la seule source du plan pour main. La voix anticipée consulte le routeur et le bridge garde le contrôle de session ; elle n'est pas resynthétisée. Le plan ne confère pas d'autorisation de diffusion dans un autre vocal. En production, la voix console est locale et les sous-titres publics sont uniquement Twitch. Les réponses privées des passerelles et MP ne pilotent pas l'avatar PC. Les diagnostics de handoff restent distincts des preuves effectives. La voie Live native et l'audio mobile restent détenus par leurs adaptateurs.

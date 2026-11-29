@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-087 : plan unique de sortie classique
+
+- OutputRouter calcule le plan par tour, main utilise le plan de son Work ; destinations texte, voix, présentation, documents vocal et diagnostics. Contrôle de validité avant effets, vérification native de session avant pièce jointe vocale. Production sans rediffusion console implicite ni sous-titres privés ; suppression de l'écho HTTP et des intentions PC pour mobile/HTTP/MP. Les anciens appels directs SpeechOutput gardent leur comportement de test ; aucun mode Stream ni changement Live/budget.
+- Tests matrice, isolation du plan et audio console local ; montage Twitch texte active explicitement l'envoi que le vrai connecteur exige. CI économique `c2eca88` verte ; nouveau HEAD à contrôler.
+
 ## 2026-11-29 — DEV-086 : preuves et événements natifs Live
 
 - Typage et corrélation des trois preuves de livraison effectivement observables et des résultats privés d'opérations ; aucun changement de politique ni d'accusé inventé. NativeLiveEvent valide et partage le payload de transcription/délégation au pont et au journal sans modifier les fingerprints ni la rétention. Les médias bruts, la projection multimodale et les mesures comparatives restent ouverts.
