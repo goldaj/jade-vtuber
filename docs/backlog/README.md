@@ -34,7 +34,11 @@ Huit cartes nouvelles **À qualifier**, sans lancement de développement : DEV-0
 
 ## Autonomie, identité et incarnation — second arbitrage du 29 novembre 2026
 
-34 évolutions acceptées : **9 P1, 10 P2, 9 P3, 6 P4**. 16 nouvelles cartes DEV-066 à 081 ; 3 cartes existantes enrichies (DEV-038, DEV-060, DEV-063) ; 15 entrées prospectives [AUT/INC](../ameliorations/13-AUTONOMIE-ET-INCARNATION-FUTURES.md). Transfert des anciennes NEW-06/08 vers DEV-069, NEW-18 vers DEV-067 et NEW-21 vers DEV-072. Tous les nouveaux DEV sont À qualifier, aucun développement engagé. Les priorités précédentes DEV-058 à 065 et ART-015/016 sont conservées. [Arbitrage du 29/11](../operations/handoffs/2026-11-29-chatgpt-arbitrage-autonomie-incarnation.md).
+34 évolutions acceptées : **9 P1, 10 P2, 9 P3, 6 P4**. 16 nouvelles cartes DEV-066 à 081 ; 3 cartes existantes enrichies (DEV-038, DEV-060, DEV-063) ; 15 entrées prospectives [AUT/INC](../ameliorations/13-AUTONOMIE-ET-INCARNATION-FUTURES.md). Transfert des anciennes NEW-06/08 vers DEV-069, NEW-18 vers DEV-067 et NEW-21 vers DEV-072. À l'arbitrage initial, tous les nouveaux DEV étaient À qualifier, aucun développement engagé ; la qualification ciblée du chantier identité et continuité cognitive ci-dessous actualise uniquement les cartes concernées. Les priorités précédentes DEV-058 à 065 et ART-015/016 sont conservées. [Arbitrage du 29/11](../operations/handoffs/2026-11-29-chatgpt-arbitrage-autonomie-incarnation.md).
+
+## Chantier identité et continuité cognitive — préparation du 29 novembre 2026
+
+Branche dédiée `feature/identite-continuite-cognitive` depuis `develop@021b405`, sans lancement de code. [Plan de développement et critères](PLAN-IDENTITE-CONTINUITE-COGNITIVE.md) · [Passation](../operations/handoffs/2026-11-29-chatgpt-identite-continuite-cognitive.md). Six DEV P1 existantes qualifiées et ARC-13 transférée en DEV-082 P2, sans duplication. Ordre interne : socle DEV-056 puis DEV-066 ; DEV-067 et DEV-070 ensuite ; DEV-071 et DEV-060 après leurs prérequis ; DEV-082 en incréments indépendants après le socle. Le statut canonique reste dans DEV. Aucun P0 ni arbitrage des autres chantiers n'est modifié. Pas de réalisation, dépense, migration locale effective ou modification des politiques existantes.
 
 ## REPRISE PRIORITAIRE — validations du 22 novembre 2026
 
@@ -89,11 +93,11 @@ Huit cartes nouvelles **À qualifier**, sans lancement de développement : DEV-0
 
 | Type | Vue | Objet | Nombre actuel |
 | --- | --- | --- | ---: |
-| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 56 |
+| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 57 |
 | `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 52 |
 | `OPS` | [Installation/Ops](03-INSTALLATION-OPS.md) | Préparer PC/Android, dépendances, comptes, sécurité, maintenance Git et passations | 16 |
 | `ART` | [Production 2D](04-PRODUCTION-2D.md) | Finir le dessin/rig/physique/animations/export r21 | 16 |
-| **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **140** |
+| **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **141** |
 
 Le décompte porte sur les cartes canoniques uniques de la vue priorisée ; les rappels d’une carte dans les tableaux de preuves ne constituent pas des cartes supplémentaires. La vue REC contient 53 identifiants canoniques, dont REC-028 classée sans suite : 52 restent dans la vue priorisée.
 
@@ -236,7 +240,7 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 102 | DEV-071 | Transverse | Utilisation instinctive et naturelle des souvenirs | [DEV](01-DEVELOPPEMENT.md) |
 | 103 | DEV-072 | Transverse | Tâches longues en arrière-plan parallèles aux conversations (NEW-21) | [DEV](01-DEVELOPPEMENT.md) |
 
-### P2 · 36 tâches
+### P2 · 37 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
@@ -279,11 +283,13 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 138 | DEV-080 | Transverse | Génération d’images à la demande | [DEV](01-DEVELOPPEMENT.md) |
 | 139 | DEV-081 | Transverse | Connaissance en lecture seule de son code source | [DEV](01-DEVELOPPEMENT.md) |
 
+| 140 | DEV-082 | Transverse | Contrats de fournisseurs échangeables (ancien ARC-13, périmètre résiduel) | [DEV](01-DEVELOPPEMENT.md) |
+
 ### P3 · 1 tâche
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
-| 140 | REC-043 | B | Valider la réaction du r21 aux secousses du téléphone (ancienne UX-20) | [REC](02-RECETTE.md) |
+| 141 | REC-043 | B | Valider la réaction du r21 aux secousses du téléphone (ancienne UX-20) | [REC](02-RECETTE.md) |
 
 ### Décisions classées sans suite (hors liste de priorisation)
 
