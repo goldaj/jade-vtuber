@@ -6,6 +6,7 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [DEV-056 · Horodatage des mémoires et recettes restantes (29/11)](2026-11-29-chatgpt-memoire-horodatage-recettes.md) · Nouvelle carte P1 / À faire pour N1/N2/N3 ; ancien stock conservé sans reconstitution. Inventaire des validations encore ouvertes après l’acceptation du r21.
 - [Audit des statuts et validation du r21 livré (29/11)](2026-11-29-chatgpt-audit-statuts-validation-r21.md) · Treize cartes r21 clôturées sur validation explicite du propriétaire ; travaux Windows, refonte faciale et critères Live distincts conservés.
 
 - [Nettoyage du dépôt et point de retour](2026-11-27-codex-nettoyage-depot.md) · État de référence, inventaire et changements vérifiés.
