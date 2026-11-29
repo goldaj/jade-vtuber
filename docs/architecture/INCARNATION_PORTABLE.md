@@ -23,3 +23,5 @@ DEV-001 (r21 autonome Windows), ART-015/016 et L2D-01 (initiative volontaire et 
 4. Recette réelle r21 et 3D éventuelle après disponibilité du matériel et arbitrage ; DEV-001, L2D-01, ART-015/016 et voix dédiée restent distincts. Aucune maintenance r20, aucun Stream Live, perception ou mission activée.
 
 Tests synthétiques ajoutés ; vérifier CI au HEAD. La validation Codex/propriétaire et l'intégration restent distinctes.
+
+**Précision disponibilité :** le rapport v1 accepte le champ additif `capabilities` (liste bornée et validée). Le r21 chargé avec intentions désactivées ne déclare que `reset` ; chargé et activé, `intent/reset`. Un ancien client sans ce champ signale son état mais les capacités restent inconnues, jamais extrapolées du nom du modèle. La visibilité reste un fait rapporté distinct, aucune confirmation de rendu ; en cas de plusieurs clients frais, aucune capacité d'un corps global n'est déduite.

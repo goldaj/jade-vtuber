@@ -30,7 +30,8 @@
   let palette = null;
   let pendingIntent = "neutral";
   let r21Reply = null;
-  let bodyState = Object.freeze({version:1, model:"unavailable", phase:"unavailable", intent:"neutral", visible:false});
+  let bodyState = Object.freeze({version:1, model:"unavailable", phase:"unavailable", intent:"neutral", visible:false,
+    capabilities:Object.freeze([])});
   let releaseMotionBindings = null;
   let observer = null;
   let visibilityObserver = null;
@@ -204,7 +205,8 @@
     const next = Object.freeze({version:1, model:ready ? "r21" : "unavailable",
       phase:ready ? (phase === "unavailable" ? "idle" : phase) : "unavailable",
       intent:ready && Object.hasOwn(R21_MOTIONS, intent) ? intent : "neutral",
-      visible:Boolean(ready && renderRunning && !document.hidden && onScreen && isMounted())});
+      visible:Boolean(ready && renderRunning && !document.hidden && onScreen && isMounted()),
+      capabilities:Object.freeze(ready ? (palette?.enabled ? ["intent","reset"] : ["reset"]) : [])});
     if (JSON.stringify(next) === JSON.stringify(bodyState)) return;
     bodyState = next;
     if (typeof Event === "function") document.dispatchEvent?.(new Event("jade-body-state"));
@@ -586,7 +588,7 @@
     nudgeFromShake, stopShake,
     get state() { return rendererState; },
     get bodyState() { return bodyState; },
-    get bodyCapabilities() { return bodyState.model === "r21" ? ["intent", "reset"] : []; },
+    get bodyCapabilities() { return [...bodyState.capabilities]; },
     get ready() { return Boolean(model); },
     get usesSeatedBody() { return Boolean(model && activeProfile?.presentation === "seated"); },
     get canIsolateHead() { return Boolean(headIsolation); },
@@ -697,12 +699,11 @@
       const valid = command.kind === "intent" ? Object.hasOwn(R21_MOTIONS, command.value)
         : Object.hasOwn(values, command.kind) && values[command.kind].includes(command.value);
       if (!valid) return {status:"refused"};
-      if (bodyState.model !== "r21") return {status:"unavailable"};
+      if (!bodyState.capabilities.includes(command.kind)) return {status:"unavailable"};
       if (command.kind === "reset") {
         this.resetIntent();
         return {status:"accepted"};
       }
-      if (command.kind !== "intent") return {status:"unavailable"};
       return {status:this.setIntent(command.value, options) ? "accepted" : "unavailable"};
     },
     resetIntent() {

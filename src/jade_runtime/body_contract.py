@@ -97,8 +97,8 @@ class BodyObservations:
         self.entries = OrderedDict()
 
     def report(self, value):
-        if (not isinstance(value, dict) or set(value) != {"version", "instance", "sequence",
-                "model", "phase", "intent", "visible"}
+        fields = {"version", "instance", "sequence", "model", "phase", "intent", "visible"}
+        if (not isinstance(value, dict) or set(value) not in (fields, fields | {"capabilities"})
                 or type(value["version"]) is not int or value["version"] != BODY_VERSION
                 or not isinstance(value["instance"], str) or not _INSTANCE.fullmatch(value["instance"])
                 or type(value["sequence"]) is not int or not 1 <= value["sequence"] <= 2**31 - 1
@@ -109,6 +109,15 @@ class BodyObservations:
                 or (value["model"] == "unavailable" and
                     (value["phase"] != "unavailable" or value["visible"] or value["intent"] != "neutral"))):
             raise ValueError("invalid body observation")
+        # Additive v1 field. Old cached clients may report state but do not
+        # prove which commands the renderer currently accepts.
+        caps = value.get("capabilities")
+        if "capabilities" in value and (
+                type(caps) is not list or len(caps) > len(R21_CAPABILITIES)
+                or any(type(cap) is not str or cap not in R21_CAPABILITIES for cap in caps)
+                or len(set(caps)) != len(caps)
+                or (value["model"] == "unavailable" and caps)):
+            raise ValueError("invalid reported body capabilities")
         now = self.clock()
         key = value["instance"]
         if key in self.entries:
@@ -117,7 +126,10 @@ class BodyObservations:
                 return False
             if now - prior_time < .15:
                 return False
-        self.entries[key] = (now, dict(value))
+        stored = dict(value)
+        if caps is not None:
+            stored["capabilities"] = tuple(sorted(caps))
+        self.entries[key] = (now, stored)
         self.entries.move_to_end(key)
         while len(self.entries) > 8:
             self.entries.popitem(last=False)
@@ -143,5 +155,6 @@ class BodyObservations:
         at, last = fresh[0]
         return {**base, "status": "rapporté", "age_seconds": round(max(0, now - at)),
                 "fresh_instances": 1,
-                "capabilities": sorted(R21_CAPABILITIES) if last["model"] == "r21" else [],
+                "capabilities": list(last.get("capabilities", ())),
+                "capability_status": "rapporté" if "capabilities" in last else "inconnu",
                 **{k: last[k] for k in ("model", "phase", "intent", "visible")}}

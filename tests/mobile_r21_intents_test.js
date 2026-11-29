@@ -216,6 +216,10 @@ async function client({enabled=true} = {}) {
   }
   assert.equal(avatar.applyBodyCommand({version:1,kind:"reset",value:"neutral"}).status,"accepted");
   const disabled=await client({enabled:false});
+  assert.equal(avatar.bodyCapabilities.join(","),"intent,reset");
+  assert.equal(disabled.avatar.bodyCapabilities.join(","),"reset");
+  assert.equal(disabled.avatar.applyBodyCommand({version:1,kind:"intent",value:"angry"}).status,"unavailable");
+  assert.equal(disabled.avatar.applyBodyCommand({version:1,kind:"reset",value:"neutral"}).status,"accepted");
   for(const intent of groups.map(group=>group.toLowerCase()))disabled.avatar.setIntent(intent);
   await flush();
   assert.equal(disabled.model.motions.length,1,"visuals OFF leaves only Idle");

@@ -109,9 +109,10 @@ class IncarnationTests(unittest.IsolatedAsyncioTestCase):
         now = [100.0]
         observations = BodyObservations(clock=lambda: now[0])
         first = {"version": 1, "instance": "body_test_first", "sequence": 1,
-                 "model": "r21", "phase": "started", "intent": "playful", "visible": True}
+                 "model": "r21", "phase": "started", "intent": "playful", "visible": True,
+                 "capabilities": ["intent", "reset"]}
         second = {**first, "instance": "body_test_second", "model": "unavailable",
-                  "phase": "unavailable", "intent": "neutral", "visible": False}
+                  "phase": "unavailable", "intent": "neutral", "visible": False, "capabilities": []}
         self.assertEqual(observations.snapshot()["capabilities"], [])
         self.assertTrue(observations.report(first))
         self.assertEqual(observations.snapshot()["capabilities"], ["intent", "reset"])
@@ -191,3 +192,27 @@ class IncarnationTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("voice_fixture", repr(live.identity.public()))
         with self.assertRaises(ValueError):
             resolve_voice(LiveVoiceAdapter("brise", "", ""), required=frozenset({"pitch"}))
+
+
+    def test_browser_capabilities_distinguish_disabled_visuals_and_legacy_clients(self):
+        observations = BodyObservations(clock=lambda: 100.0)
+        base = {"version": 1, "instance": "body_old_client", "sequence": 1,
+                "model": "r21", "phase": "idle", "intent": "neutral", "visible": True}
+        for caps in (None, ["gaze"], ["intent", "intent"], [["intent"]], "intent"):
+            with self.assertRaises(ValueError):
+                observations.report({**base, "capabilities": caps})
+        with self.assertRaises(ValueError):
+            observations.report({**base, "model": "unavailable", "phase": "unavailable",
+                                 "visible": False, "capabilities": ["reset"]})
+        self.assertTrue(observations.report(base))
+        self.assertEqual(observations.snapshot()["capability_status"], "inconnu")
+        self.assertEqual(observations.snapshot()["capabilities"], [])
+        fresh = BodyObservations(clock=lambda: 100.0)
+        caps = ["reset"]
+        self.assertTrue(fresh.report({**base, "capabilities": caps}))
+        caps.append("intent")
+        snap = fresh.snapshot()
+        self.assertEqual(snap["capability_status"], "rapporté")
+        self.assertEqual(snap["capabilities"], ["reset"])
+        snap["capabilities"].append("intent")
+        self.assertEqual(fresh.snapshot()["capabilities"], ["reset"])

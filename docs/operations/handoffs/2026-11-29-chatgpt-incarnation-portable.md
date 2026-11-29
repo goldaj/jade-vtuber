@@ -11,3 +11,7 @@ Décision explicite du propriétaire : « Maintenant qu'on a fini le reste, tu v
 ## Limites et reprise
 
 Le r21 Windows (DEV-001), initiative corporelle effective (L2D-01), ART-015/016, moteurs locaux réels, voix dédiée et 3D réelle ne sont pas livrés ici. Les tests de doubles ne prouvent ni rendu physique ni équivalence acoustique. Aucun modèle, asset, permission, budget ou fonctionnalité suspendue changé. Perception, missions/routines et DEV-090 toujours suspendus. Une fois la CI constatée, arrêter avant tout nouveau chantier et documenter le résultat ; attendre la validation/revue Codex ou propriétaire avant intégration.
+
+## Contre-vérification de la disponibilité
+
+Le premier incrément `f682cfe` a réussi la suite économique et le scan secrets ; reconstruction encore en cours lors du contrôle. La revue a identifié un écart : le simple chargement r21 ne prouve pas l'activation des intentions. Le champ additif capabilities du rapport v1 reflète désormais les commandes réellement acceptées ; OFF = reset uniquement, ancien client sans champ = capacités inconnues. Tests Python/JS supplémentaires ; vérifier la CI du nouveau HEAD plutôt que déduire le succès de celle du premier incrément.

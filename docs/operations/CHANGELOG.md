@@ -1,3 +1,7 @@
+## 2026-11-29 — DEV-078 : disponibilité effective des intentions r21
+
+- Champ additif capabilities dans les observations v1, validé et borné ; les anciens clients restent compatibles mais ne prouvent pas les capacités. Avatar chargé avec animations OFF : reset uniquement, pas d'intention annoncée. Rapport multi-client inchangé, visibilité distincte. Tests de non-régression et de validation ajoutés. Aucun changement de modèle, audio, autorité, API ou fonctionnalité suspendue. CI à constater au nouveau HEAD.
+
 ## 2026-11-29 — DEV-078/079 : finalisation de l'incarnation portable
 
 - Négociation locale du profil vocal v1 et capacités déclarées ; adaptateurs classique et Live, mêmes voix, instructions et paramètres. Refus de version/contrôle indispensable/profil altéré, sans synthèse supplémentaire ni fallback. Contrat corporel v1 strict, panne inconnue sans replay, validation du vocabulaire par r21 ; observations expirées ou multi-clients distinguées des capacités statiques. Tests Python et r21 avec faux moteurs, protocole de recette acoustique documenté. Aucun asset, r20, modèle local réel, nouvelle API, permission ni fonctionnalité suspendue modifiée. CI à constater, pas de recette physique ni fusion.
