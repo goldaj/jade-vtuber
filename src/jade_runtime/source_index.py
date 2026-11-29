@@ -1,6 +1,8 @@
 """Read-only, bounded view of the committed Jade source, not a shell tool."""
 from __future__ import annotations
 
+import ast
+import os
 import re
 import subprocess
 from pathlib import Path, PurePosixPath
@@ -31,9 +33,16 @@ class SourceIndex:
 
     def _git(self, *args):
         # Fixed argv, fixed repository, no shell, no model-supplied flags.
-        data = subprocess.run(["git", "-C", str(self.root), *args],
+        env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0",
+               "GIT_NO_LAZY_FETCH": "1"}
+        # Ignore inherited Git redirection/namespace variables. Never run
+        # filters, diff helpers, hooks, or a revision supplied by a model.
+        for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
+                    "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE"):
+            env.pop(key, None)
+        data = subprocess.run(["git", "--no-pager", "-C", str(self.root), *args],
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                              check=True, timeout=4).stdout
+                              env=env, check=True, timeout=4).stdout
         if len(data) > 2_000_000:
             raise ValueError("source index too large")
         return data
@@ -60,6 +69,8 @@ class SourceIndex:
         if type(offset) is not int or not 0 <= offset < 10000:
             return {"status": "refusé"}
         try:
+            if not isinstance(target, str) or len(target) > 180:
+                return {"status": "refusé"}
             sha, paths = self._snapshot()
             base = {"status": "ok", "revision": sha, "source": "committed_HEAD",
                     "limite": "Le code versionné ne prouve pas l'activation d'un module."}
@@ -71,12 +82,41 @@ class SourceIndex:
                 return {**base, "paths": page,
                         "next_offset": offset + len(page) if offset + len(page) < len(selected) else None}
             # Require an exact allowlisted blob, no global scans or shell escapes.
-            if operation != "source_read" or target not in paths:
+            if operation not in ("source_read", "source_symbols") or target not in paths:
                 return {"status": "refusé"}
-            content = self._git("show", sha + ":" + target)
+            content = self._git("cat-file", "blob", sha + ":" + target)
             if len(content) > _MAX_FILE:
                 return {"status": "refusé"}
-            lines = content.decode("utf-8").splitlines()
+            decoded = content.decode("utf-8")
+            if operation == "source_symbols":
+                if not target.endswith(".py"):
+                    return {"status": "refusé"}
+                try:
+                    parsed = ast.parse(decoded)
+                except (SyntaxError, RecursionError):
+                    return {"status": "indisponible", "reason": "source_parse_failed"}
+                symbols = []
+                for item in parsed.body:
+                    if isinstance(item, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+                        symbols.append({"name": item.name, "line": item.lineno,
+                                        "kind": "class" if isinstance(item, ast.ClassDef) else "function"})
+                        if isinstance(item, ast.ClassDef):
+                            for method in item.body:
+                                if isinstance(method, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                                    symbols.append({"name": item.name + "." + method.name,
+                                                    "line": method.lineno, "kind": "method"})
+                    elif isinstance(item, (ast.Import, ast.ImportFrom)):
+                        # Module names only: do not expose string constants or
+                        # evaluate annotations, decorators or imports.
+                        names = ([alias.name for alias in item.names] if isinstance(item, ast.Import)
+                                 else ["." * item.level + (item.module or "")])
+                        symbols.extend({"name": name, "line": item.lineno, "kind": "import"}
+                                       for name in names if not _EXCLUDED.search(name))
+                page = symbols[offset:offset + 35]
+                end = offset + len(page)
+                return {**base, "path": target, "symbols": page,
+                        "next_offset": end if end < len(symbols) else None}
+            lines = decoded.splitlines()
             page = []
             remaining = 3500
             for n, line in enumerate(lines[offset:offset + 35], offset + 1):

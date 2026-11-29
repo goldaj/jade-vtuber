@@ -65,3 +65,5 @@ Les deux PNG sont ajoutés tels que fournis, sans retouche. Aucun secret ni donn
 - Le r21 mobile dispose de neuf intentions et dix-huit mouvements. DEV-001 suit l’autonomie du r21 au démarrage Windows. Les schémas ci-dessus restent des repères datés. [État courant](../handbook/BRANCH_STATE.md)
 
 - [Incarnation portable : contrats du corps et de la voix (DEV-078/079)](INCARNATION_PORTABLE.md)
+
+- [Préparatifs des missions, automatismes, appareils et environnement](FUTURE_CHANTIER_BOUNDARIES.md)

@@ -485,14 +485,18 @@
       bodyDirty = false;
       bodySending = true;
       const credential = token;
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      const timeout = controller ? setTimeout(() => controller.abort(), 4000) : null;
       try {
         await fetch("/api/body-state", {method:"POST", mode:"same-origin", credentials:"omit",
+          signal:controller?.signal,
           cache:"no-store", headers:{"Authorization":"Bearer " + credential, "Content-Type":"application/json"},
           body:JSON.stringify({...state, instance:bodyInstance, sequence:++bodySequence})});
       } catch (_) { /* Observations cannot delay a conversation or force reauthentication. */ }
       finally {
+        if (timeout !== null) clearTimeout(timeout);
         bodySending = false;
-        if (bodyDirty && token === credential) queueBodyReport();
+        if (bodyDirty && token) queueBodyReport();
       }
     }, 250);
   }
@@ -505,7 +509,7 @@
     if (target.bodyState?.model === "r21" && typeof target.applyBodyCommand === "function")
       return target.applyBodyCommand({version:1, kind:"intent", value:intent || "neutral"},
         {deferMotion}).status === "accepted";
-    return target.setIntent(intent || "neutral", {deferMotion});
+    return avatar().setIntent(intent || "neutral", {deferMotion});
   }
 
   function setReplyIntent(intent) {

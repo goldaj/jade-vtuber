@@ -42,6 +42,10 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.value, .3)
         self.assertIn("appliqué", self.command(proposal["code"]))
         self.assertEqual(self.value, .5)
+        history = await self.call("action_history")
+        self.assertEqual(history["items"][0]["state"], "applied")
+        self.assertNotIn("code", history["items"][0])
+        self.assertEqual((await self.call("action_history", source=self.other))["status"], "refusé")
         self.assertIn("déjà", self.command(proposal["code"]))
         self.value = .3
         self.service = RuntimeActions(self.store, clock=lambda: self.clock)

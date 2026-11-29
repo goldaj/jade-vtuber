@@ -1,0 +1,136 @@
+"""Provider-neutral action metadata and future mission/routine boundaries.
+
+Contracts only: no worker, external connector, tool execution, scheduler or
+authorization is created by importing this module. The trusted executor must
+always enforce its own current scope and approval.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+import re
+from typing import Protocol
+
+_ID = re.compile(r"[a-z][a-z0-9_.-]{1,63}")
+
+
+class Risk(str, Enum):
+    READ = "read"
+    LOCAL_CHANGE = "local_change"
+    EXTERNAL_EFFECT = "external_effect"
+
+
+@dataclass(frozen=True)
+class ActionSpec:
+    identifier: str
+    risk: Risk
+    effect: str
+    requires_owner: bool
+    approval_required: bool
+    timeout_seconds: int
+    idempotency_required: bool = True
+
+    def __post_init__(self):
+        if (not isinstance(self.identifier, str) or not _ID.fullmatch(self.identifier)
+                or not isinstance(self.risk, Risk) or not isinstance(self.effect, str)
+                or not 1 <= len(self.effect) <= 200
+                or type(self.requires_owner) is not bool
+                or type(self.approval_required) is not bool
+                or type(self.idempotency_required) is not bool
+                or type(self.timeout_seconds) is not int or not 1 <= self.timeout_seconds <= 300):
+            raise ValueError("invalid action specification")
+        if self.risk != Risk.READ and not (self.requires_owner and self.approval_required
+                                           and self.idempotency_required):
+            raise ValueError("effects require explicit authority and replay protection")
+
+    def public(self):
+        return {"id": self.identifier, "risk": self.risk.value, "effect": self.effect,
+                "owner_required": self.requires_owner, "approval_required": self.approval_required,
+                "timeout_seconds": self.timeout_seconds,
+                "idempotency_required": self.idempotency_required}
+
+
+# Only the real operations registered by RuntimeActions, not future capabilities.
+RUNTIME_ACTION_SPECS = (
+    ActionSpec("capabilities", Risk.READ, "inventaire local des composants", False, False, 2, False),
+    ActionSpec("settings", Risk.READ, "réglages déclarés", True, False, 2, False),
+    ActionSpec("source_list", Risk.READ, "chemins Git autorisés", True, False, 10, False),
+    ActionSpec("source_read", Risk.READ, "extrait Git autorisé", True, False, 15, False),
+    ActionSpec("source_symbols", Risk.READ, "symboles et imports Git autorisés", True, False, 15, False),
+    ActionSpec("body_state", Risk.READ, "dernier état client rapporté", True, False, 2, False),
+    ActionSpec("voice_identity", Risk.READ, "profil vocal sémantique", True, False, 2, False),
+    ActionSpec("propose_setting", Risk.LOCAL_CHANGE, "proposition de réglage, effet seulement après confirmation", True, True, 5),
+    ActionSpec("propose_rollback", Risk.LOCAL_CHANGE, "proposition de retour arrière, effet après confirmation", True, True, 5),
+    ActionSpec("action_history", Risk.READ, "résultats des actions du salon privé", True, False, 5, False),
+)
+
+
+class MissionState(str, Enum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    PAUSED = "paused"
+    WAITING_APPROVAL = "waiting_approval"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+    UNKNOWN = "unknown"
+
+
+_TRANSITIONS = {
+    MissionState.QUEUED: {MissionState.RUNNING, MissionState.CANCELLED, MissionState.PAUSED},
+    MissionState.RUNNING: {MissionState.PAUSED, MissionState.WAITING_APPROVAL, MissionState.SUCCEEDED,
+                           MissionState.FAILED, MissionState.CANCELLED, MissionState.UNKNOWN},
+    MissionState.PAUSED: {MissionState.QUEUED, MissionState.CANCELLED},
+    MissionState.WAITING_APPROVAL: {MissionState.QUEUED, MissionState.CANCELLED},
+    # A worker may have performed a non-idempotent effect before dying. It
+    # cannot restart that step from UNKNOWN without an independent reconciliation.
+    MissionState.UNKNOWN: {MissionState.FAILED, MissionState.SUCCEEDED, MissionState.CANCELLED},
+}
+
+
+def valid_transition(before: MissionState, after: MissionState) -> bool:
+    return isinstance(before, MissionState) and isinstance(after, MissionState) and after in _TRANSITIONS.get(before, ())
+
+
+@dataclass(frozen=True)
+class MissionLimits:
+    """Explicit independent cap; amounts are integer micro-euros, never floats."""
+    max_steps: int
+    max_seconds: int
+    max_provider_calls: int
+    max_cost_micros: int
+
+    def __post_init__(self):
+        values = (self.max_steps, self.max_seconds, self.max_provider_calls, self.max_cost_micros)
+        if (any(type(value) is not int for value in values)
+                or not 1 <= self.max_steps <= 1000 or not 1 <= self.max_seconds <= 86400
+                or not 0 <= self.max_provider_calls <= 1000 or not 0 <= self.max_cost_micros <= 100_000_000):
+            raise ValueError("invalid explicit mission limits")
+        if self.max_provider_calls and not self.max_cost_micros:
+            # Offline/local execution is represented by zero paid calls. A
+            # future paid adapter must reserve a nonzero amount before execution.
+            raise ValueError("provider calls require an explicit budget")
+
+
+@dataclass(frozen=True)
+class ActionInvocation:
+    """References only; parameters stay typed and are validated by the executor.
+
+    Scope, approval and expiry must be resolved from trusted server state, never
+    from model-supplied values. The object itself conveys NO authorization.
+    """
+    action_id: str
+    operation_id: str
+    scope_id: str
+
+    def __post_init__(self):
+        if (not isinstance(self.action_id, str) or not _ID.fullmatch(self.action_id)
+                or not isinstance(self.operation_id, str)
+                or not re.fullmatch(r"[a-zA-Z0-9_-]{16,128}", self.operation_id)
+                or not isinstance(self.scope_id, str) or not re.fullmatch(r"[a-f0-9]{64}", self.scope_id)):
+            raise ValueError("invalid action invocation")
+
+
+class FutureActionExecutor(Protocol):
+    """No implementation or registration here; explicit verified admission first."""
+    async def execute(self, invocation: ActionInvocation, parameters: dict) -> dict: ...
