@@ -81,6 +81,23 @@ class TurnLoggingTests(unittest.TestCase):
         self.assertEqual(records(captured)[0]["input_text"],
                          "!jade-memoire confirmer [code masqué]")
 
+    def test_action_confirmation_is_redacted_from_input_and_reply_diagnostics(self):
+        from src.jade_runtime.session_logging import redact
+        code = "12345678"
+        for text in ("!jade-action confirmer " + code,
+                     "!jade-action annuler " + code,
+                     "Jade, confirme l’action " + code + ".",
+                     "Code de confirmation : " + code):
+            with self.subTest(text=text):
+                self.assertNotIn(code, redact(text))
+                source = Incoming("twitch", "Alice", text)
+                with self.assertLogs("jade.conversation", level="INFO") as captured:
+                    record_input(1, source)
+                    record_reply(1, Reply(source, text), ("twitch_text",))
+                self.assertNotIn(code, "\n".join(record.message for record in captured.records))
+                self.assertEqual(source.text, text)
+        self.assertEqual(redact("Montant 12345678"), "Montant 12345678")
+
     def test_reply_canonical_intent_and_multimodal_output(self):
         reply = Reply(Incoming("discord", "Alice", "Jade ?"), "Bonjour !", intent="playful")
         targets = planned_destinations(reply, has_speech=True, audio_output="ffplay",

@@ -426,6 +426,31 @@ class Runtime:
                 "active_limit": self.max_active_turns,
                 "shared_voice_limit": self.max_voice_turns}
 
+    def supervision_status(self):
+        """Private, on-demand snapshot of known local measurements only.
+
+        No raw log reading, identities, pending turn identifiers, prices or
+        external health checks. Unknown adapter categories are not disclosed.
+        """
+        platforms = {"console", "microphone", "local_http", "mobile",
+                     "discord", "discord_voice", "twitch"}
+        stages = {"total_ms", "llm_duration_ms", "memory_duration_ms",
+                  "delivery_duration_ms", "stt_duration"}
+        groups = []
+        for row in self.metrics.summary():
+            if row["platform"] not in platforms or row["modality"] not in {"text", "voice"}:
+                continue
+            groups.append({
+                "platform": row["platform"], "modality": row["modality"],
+                "samples": row["samples"], "failed_or_cancelled": row["failed"],
+                "latency": {name: point for name, point in row["latency"].items() if name in stages},
+                "usage": row["usage"],
+            })
+        return {"source": "local_classic_runtime", "concurrency": self.concurrency_status(),
+                "window_samples_per_group": self.metrics.max_samples,
+                "groups": groups, "first_audible_ms": None, "cost_usd": None,
+                "limits": "process-local rolling samples; native Live and human reception not measured"}
+
     def mark_timing(self, stage):
         """Optional local timing: no message content or participant identity."""
         item = self._current_item()

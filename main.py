@@ -419,7 +419,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             from src.jade_runtime.runtime_actions import RuntimeActions, Capability, HotSetting
             from src.jade_runtime.source_index import SourceIndex
             actions = RuntimeActions(memory.store if memory is not None else None,
-                                     source=SourceIndex(Path(__file__).parent))
+                                     source=SourceIndex(Path(__file__).parent),
+                                     health=runtime.supervision_status)
             runtime.runtime_actions = actions
             # Probes describe actual composition, not remote connection health.
             for name, description, probe in (

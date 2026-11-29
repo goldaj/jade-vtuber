@@ -54,6 +54,7 @@ class ActionSpec:
 RUNTIME_ACTION_SPECS = (
     ActionSpec("capabilities", Risk.READ, "inventaire local des composants", False, False, 2, False),
     ActionSpec("settings", Risk.READ, "réglages déclarés", True, False, 2, False),
+    ActionSpec("runtime_health", Risk.READ, "mesures locales agrégées et limites observables", True, False, 2, False),
     ActionSpec("source_list", Risk.READ, "chemins Git autorisés", True, False, 10, False),
     ActionSpec("source_read", Risk.READ, "extrait Git autorisé", True, False, 15, False),
     ActionSpec("source_symbols", Risk.READ, "symboles et imports Git autorisés", True, False, 15, False),

@@ -26,6 +26,9 @@ _SECRET_PATTERNS = (
     re.compile(r"(?i)(\b(?:api[_-]?key|password|client_secret|access_token|refresh_token|token)\b\s*[:=]\s*)([^\s,;}\]]+)"),
     re.compile(r"(?i)(\bBearer\s+)([A-Za-z0-9._~+/-]{8,})"),
     re.compile(r"(?i)(!jade-memoire\s+confirmer\s+)\S+"),
+    re.compile(r"(?i)(!jade-action\s+(?:confirmer|annuler)\s+)[0-9]{8}(?![0-9])"),
+    re.compile(r"(?i)(\b(?:confirme|annule)\s+l['’]action\s+)[0-9]{8}(?![0-9])"),
+    re.compile(r"(?i)(\bcode\s+de\s+confirmation\s*(?:[:=]\s*)?)[0-9]{8}(?![0-9])"),
 )
 
 

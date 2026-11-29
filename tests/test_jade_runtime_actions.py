@@ -80,6 +80,38 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.call("capabilities"))["capabilities"][0]["status"], "raccordé")
         self.assertIsNone(self.service.command(Incoming("mobile", "Goldaj", "exemple: !jade-action confirmer 12345678")))
 
+    async def test_supervision_is_owner_only_local_and_content_free(self):
+        from src.jade_runtime.dialogue import Dialogue
+        from src.jade_runtime.orchestrator import Runtime
+        from unittest.mock import Mock, AsyncMock
+
+        runtime = Runtime(Dialogue(AsyncMock(), "Jade"), AsyncMock())
+        now = runtime.metrics.clock()
+        for turn, platform in ((1, "discord"), (2, "private-fixture-channel")):
+            runtime.metrics.begin(turn, platform, "text", now)
+            runtime.metrics.mark(turn, "llm_start")
+            runtime.metrics.mark(turn, "llm_end")
+            runtime.metrics.add_tokens(turn, input_tokens=12, output_tokens=3)
+            runtime.metrics.end(turn)
+        probe = Mock(side_effect=runtime.supervision_status)
+        self.service = RuntimeActions(self.store, health=probe)
+        result = await self.call("runtime_health", source=self.other)
+        self.assertEqual(result["status"], "refusé")
+        probe.assert_not_called()
+        result = await self.call("runtime_health")
+        self.assertEqual(result["status"], "ok")
+        report = result["health"]
+        self.assertEqual([x["platform"] for x in report["groups"]], ["discord"])
+        self.assertEqual(report["groups"][0]["usage"]["input_tokens"], 12)
+        self.assertIsNone(report["first_audible_ms"])
+        self.assertIsNone(report["cost_usd"])
+        self.assertNotIn("private-fixture-channel", json.dumps(report))
+        self.assertEqual(report["concurrency"]["queued"], 0)
+        self.assertEqual(probe.call_count, 1)
+        unavailable = RuntimeActions(self.store)
+        self.service = unavailable
+        self.assertEqual((await self.call("runtime_health"))["status"], "indisponible")
+
     def test_source_allowlist(self):
         self.assertTrue(allowed_path("src/jade_runtime/dialogue.py"))
         for path in ("../main.py", "src/jade_runtime/../main.py", "src/jade_runtime/.env",

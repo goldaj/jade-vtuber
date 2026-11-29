@@ -6,7 +6,7 @@ import logging
 import re
 import sys
 
-from .session_logging import current_turn_id, event, session_file, summary
+from .session_logging import current_turn_id, event, session_file, summary, redact
 from .interaction_events import DeliveryEvidence
 from .output_router import OutputRouter
 
@@ -61,6 +61,7 @@ def record_input(turn: int, incoming) -> None:
     text = incoming.text
     if re.match(r"^!jade-memoire\s+confirmer(?:\s|$)", text.strip(), re.I):
         text = "!jade-memoire confirmer [code masqué]"
+    text = redact(text)
     channel = "[privé]" if private else incoming.channel
     source = {
         "turn": turn, "source_platform": incoming.platform,
@@ -103,13 +104,14 @@ def record_reply(turn: int, reply, destinations) -> None:
         "delivery_status": "planned_not_confirmed",
     }
     summary("reply_planned", **data)
-    event("reply_planned", **data, output_text=reply.text,
-          reply_with_intent=f"[INTENT:{reply.intent}] {reply.text}")
+    text = redact(reply.text)
+    event("reply_planned", **data, output_text=text,
+          reply_with_intent=f"[INTENT:{reply.intent}] {text}")
     if session_file() is None:
         _write({"event": "reply_planned", **data,
                 "reply_with_intent": ("[contenu privé masqué]"
                                       if _is_private(reply.source)
-                                      else f"[INTENT:{reply.intent}] {reply.text}")})
+                                      else f"[INTENT:{reply.intent}] {text}")})
 
 
 def _emit_delivery_diagnostic(kind: str, payload: dict) -> None:
