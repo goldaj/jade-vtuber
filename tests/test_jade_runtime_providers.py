@@ -387,28 +387,36 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaisesRegex(ValueError, "missing required capabilities"):
                 await main.console(live=True, http=True, providers=broken)
 
-    async def test_renderer_start_failure_closes_and_never_uses_real_renderer(self):
+    async def test_invalid_renderer_contract_closes_and_never_starts_dialogue(self):
         import main
-        class BrokenRenderer:
+
+        class InvalidRenderer:
             closed = 0
+
             async def start(self):
-                raise OSError("synthetic renderer failure")
+                return self
+
             async def close(self):
                 self.closed += 1
-            def set_intent(self, label):
-                pass
-            def observer(self, source):
-                return lambda *args: None
 
-        renderer = BrokenRenderer()
+            def set_intent(self, label):
+                raise AssertionError("invalid renderer must not receive intent")
+
+            def observer(self, source):
+                return None
+
+        renderer = InvalidRenderer()
         chat = FakeChat()
         settings = Settings(memory_enabled=False, memory_curator_enabled=False)
         selection = RuntimeProviders(chat=lambda _: chat, components=RuntimeComponents(
             renderer=lambda **kwargs: renderer))
         with patch.object(main.Settings, "load", return_value=settings), \
                 patch.object(main, "load_prompt", return_value="Jade."), \
-                patch("src.jade_runtime.avatar.Avatar", side_effect=AssertionError("real renderer")):
-            with self.assertRaisesRegex(OSError, "synthetic renderer"):
+                patch.object(main, "OpenAIServices", side_effect=AssertionError("network fallback")), \
+                patch("src.jade_runtime.avatar.Avatar", side_effect=AssertionError("real renderer")), \
+                patch("builtins.input", side_effect=AssertionError("dialogue must not start")):
+            with self.assertRaisesRegex(ValueError, "playback observer"):
                 await main.console(live=True, avatar=True, providers=selection)
         self.assertEqual(renderer.closed, 1)
         self.assertEqual(chat.closed, 1)
+        self.assertEqual(chat.calls, [])

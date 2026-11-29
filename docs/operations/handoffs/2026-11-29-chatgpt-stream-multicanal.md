@@ -69,3 +69,9 @@ DEV-089 : déplacer la preuve de lecture après fermeture PCM/libération du gat
 DEV-082 / lot 6 (ARC-14/15/16 résiduels) : isolation du démarrage renderer natif ou injecté. ProviderScope refuse une même instance sous deux autorités de fermeture incompatibles et interdit l'alias d'un module à libération indépendante. Un renderer indisponible (OSError/RuntimeError) est libéré avant dialogue, sans fallback vers un autre renderer, sans changer les canaux, sans afficher le détail de panne ; un contrat invalide reste refusé. Tests de double propriété, libération exclusive et continuité de conversation avec renderer natif/injecté défaillant. Pas de hot-swap, ni migration, ni validation matérielle. CI du HEAD à constater ; ARC-14/15/16 restent ouverts.
 
 Suite : contrôler les trois workflows du HEAD, puis poursuivre les frontières de composants et la négociation des capacités sans changement de fournisseur automatique. Lots 7 à 10 encore ouverts. Les trois workflows du checkpoint df6e20c sont verts ; CI économique et secrets de 08d0416 verts, reconstruction en cours au dernier constat. Aucun appel payant, fusion ou validation Codex intermédiaire.
+
+## Lot 6 — correction du contrat de test renderer
+
+CI économique de `2ce5127` : [1116 tests, 14 ignorés, un échec](https://github.com/goldaj/jade-vtuber/actions/runs/46303434257) sur l'ancienne attente d'une OSError fatale pour un renderer optionnel. Le nouveau test de continuité avec renderer natif/injecté en panne conserve les vérifications de libération unique, de dialogue effectif et d'absence de fallback. L'ancien scénario est remplacé par le contrôle distinct d'un contrat invalide : refus avant dialogue, nettoyage du renderer et du chat, aucune substitution implicite. CI du nouveau HEAD à constater ; ne pas assimiler cette correction à une recette réelle.
+
+Suite : poursuivre négociation de capacités et cycle de vie des modules ; lots 7 à 10 ouverts. Pas de validation Codex ni de fusion.
