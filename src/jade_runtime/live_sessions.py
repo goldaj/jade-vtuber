@@ -172,6 +172,7 @@ class ProviderSession:
     request_id: str = ""
     sdp_digest: str = ""
     answer: dict | None = None
+    style_revision: str | None = None  # volatile local seed marker; never sent to provider
 
 
 class LiveSessionManager:
@@ -533,10 +534,13 @@ class LiveSessionManager:
             raise
 
     def _context(self, session):
-        return {"owner": session.owner, "thread_id": session.thread_id,
-                "session_id": session.provider_id, "handle": session.handle,
-                "generation": session.generation,
-                "valid": lambda: self._valid(session)}
+        value = {"owner": session.owner, "thread_id": session.thread_id,
+                 "session_id": session.provider_id, "handle": session.handle,
+                 "generation": session.generation,
+                 "valid": lambda: self._valid(session)}
+        if session.style_revision is not None:
+            value["style_revision"] = session.style_revision
+        return value
 
     def _valid(self, session):
         lease = self._leases.get(session.owner)
@@ -552,6 +556,7 @@ class LiveSessionManager:
         sent = False
         try:
             context = await _call(self.bridge.prepare_context, session.owner, session.thread_id) if self.bridge else {}
+            session.style_revision = getattr(context, "style_revision", None)
             if not self._valid(session):
                 raise LiveSessionError("live_opening_abandoned")
             config = self.config.session_config(**context)

@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-067 : corrections intercanaux au prochain point sûr Live
+
+- La préparation d'une session transporte un digest local de la révision supervisée (hors payload fournisseur). Le pont compare les règles actives au prochain retour de délégation déjà autorisée, y compris si la correction est intervenue sur un autre canal. Remplacement explicite, y compris effacement de la dernière règle, sans texte utilisateur brut ni appel d'inférence additionnel.
+- Sérialisation des mises à jour, quatre tentatives maximum par session, absence de renvoi après échec ambigu pour la même révision. Une session native sans délégation conserve sa configuration jusqu'à réouverture ; les traits et le profil de base sont réinjectés à la nouvelle session. Tests d'intercanal, non-répétition, effacement et panne ajoutés ; CI à confirmer.
+
 ## 2026-11-29 — Revue DEV-060/067 : évolution et annulations
 
 - Les observations autonomes couvrent désormais goûts, habitudes explicites et tendances comportementales descriptives, sans copie de texte ni mutation des règles. Les anciens hashes de goûts restent compatibles. Questions exclues ; deux sources L2 distinctes et identifiables après la dernière contradiction sont exigées, et un rollback est validé uniquement avec les preuves disponibles à sa révision. La suppression d'un support ne réactive pas un trait antérieur.

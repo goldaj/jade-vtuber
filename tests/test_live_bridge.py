@@ -787,5 +787,57 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             await recovered.close()
 
 
+    async def test_cross_channel_style_refresh_at_next_delegation_once(self):
+        from src.jade_runtime.cognitive_identity import CognitiveIdentity
+        await self.close_and_flush("off")
+        identity = CognitiveIdentity(self.store, "Jade.")
+        self.runtime.dialogue.identity = identity
+        prepared = await self.bridge.prepare_context("Goldaj", self.ctx["thread_id"])
+        self.assertEqual(set(prepared), {"instructions", "input"})
+        self.ctx = dict(self.ctx, session_id="style_session", generation=2,
+                        style_revision=prepared.style_revision)
+        await self.bridge.open_session(self.ctx)
+        identity.feedback(Incoming("mobile", "Goldaj", "!jade-correction humour moins",
+                                   channel="other_thread", message_id="cross-style"))
+        # No network update or extra inference at the instant of the change.
+        self.assertFalse(any(e["type"] == "session.instructions.append" for e in self.sent))
+        await self.transcript("user", "Question technique.", 0, 1000)
+        await self.delegation("style-1", offset=1000)
+        updates = [e for e in self.sent if e["type"] == "session.instructions.append"]
+        self.assertEqual(len(updates), 1)
+        self.assertIn("moins de plaisanteries", updates[0]["content"])
+        await self.transcript("user", "Une autre question.", 2000, 3000)
+        await self.delegation("style-2", offset=3000)
+        self.assertEqual(len([e for e in self.sent if e["type"] == "session.instructions.append"]), 1)
+        identity.feedback(Incoming("mobile", "Goldaj", "!jade-correction effacer humour",
+                                   channel="other_thread", message_id="cross-style-forget"))
+        await self.transcript("user", "Dernière question.", 4000, 5000)
+        await self.delegation("style-3", offset=5000)
+        updates = [e for e in self.sent if e["type"] == "session.instructions.append"]
+        self.assertEqual(len(updates), 2)
+        self.assertIn("aucune règle supervisée", updates[-1]["content"])
+
+    async def test_ambiguous_style_append_not_retried_or_replayed(self):
+        from src.jade_runtime.cognitive_identity import CognitiveIdentity
+        from src.jade_runtime.live_provider import LiveProviderError
+        identity = CognitiveIdentity(self.store, "Jade.")
+        self.runtime.dialogue.identity = identity
+        state = next(iter(self.bridge.sessions.values()))
+        identity.feedback(Incoming("mobile", "Goldaj", "!jade-correction humour moins",
+                                   message_id="failure-style"))
+        attempts = []
+        async def failing_send(event):
+            attempts.append(event["type"])
+            raise LiveProviderError("synthetic_style_error", ambiguous=True)
+        ready, note = await self.bridge._refresh_style(state, failing_send, "d1")
+        self.assertTrue(ready)
+        self.assertIn("prochaine session", note)
+        ready, note = await self.bridge._refresh_style(state, failing_send, "d2")
+        self.assertTrue(ready)
+        self.assertEqual(note, "")
+        self.assertEqual(attempts, ["session.instructions.append"])
+        self.assertIn("moins de plaisanteries", identity.snapshot().style_prompt)
+
+
 if __name__ == "__main__":
     unittest.main()

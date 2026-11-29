@@ -74,6 +74,17 @@ def _json(value):
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+def _style_signature(rules):
+    return _digest(repr(tuple(rules)))
+
+
+class PreparedLiveContext(dict):
+    """Provider payload plus a local-only revision marker (not a dict key)."""
+    def __init__(self, *, instructions, input, style_revision):
+        super().__init__(instructions=instructions, input=input)
+        self.style_revision = style_revision
+
+
 def _context(value):
     if not isinstance(value, dict):
         raise ValueError("trusted Live context required")
@@ -97,6 +108,10 @@ def _context(value):
         raise ValueError("invalid verified Live context")
     if value.get("valid") is not None and not callable(value["valid"]):
         raise ValueError("invalid Live validity callback")
+    style_revision = value.get("style_revision")
+    if style_revision is not None and (not isinstance(style_revision, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", style_revision)):
+        raise ValueError("invalid local Live style revision")
     result = dict(value)
     result["owner"] = "Goldaj" if source is None else owner
     return result
@@ -420,6 +435,9 @@ class _Session:
     memory_events: set = field(default_factory=set)
     flush_task: asyncio.Task | None = None
     identity_refreshes: int = 0
+    style_revision: str | None = None
+    failed_style_revision: str | None = None
+    identity_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
     def valid(self):
         check = self.context.get("valid")
@@ -645,7 +663,8 @@ class LiveConversationBridge:
                 raise LiveJournalConflict("owner already has an active Live conversation")
             person_id = await self._memory_profile(context)
             await asyncio.to_thread(self.journal.open, context, person_id)
-            state = _Session(context, person_id is not None, person_id)
+            state = _Session(context, person_id is not None, person_id,
+                             style_revision=context.get("style_revision"))
             self.sessions[key] = state
             if state.valid():
                 task = asyncio.create_task(self._drain_curations(state), name="jade-live-curation")
@@ -715,13 +734,14 @@ class LiveConversationBridge:
                 retained.append(rendered)
                 budget -= cost
         messages = list(reversed(retained)) + messages
-        return {
-            "instructions": instructions,
-            "input": [{"type": "message", "role": entry["role"], "content": [{
+        return PreparedLiveContext(
+            instructions=instructions,
+            input=[{"type": "message", "role": entry["role"], "content": [{
                 "type": "output_text" if entry["role"] == "assistant" else "input_text",
                 "text": entry["content"],
             }]} for entry in messages],
-        }
+            style_revision=_style_signature(identity.rules),
+        )
 
     async def _publish(self, state, payload, *, closing=False):
         if self.publish is None or (not closing and not state.valid()):
@@ -816,6 +836,47 @@ class LiveConversationBridge:
             "event_id": "jade-" + secrets.token_hex(12),
             "delegation_id": delegation_id, "content": content})), timeout=5.0)
         return True
+
+    async def _refresh_style(self, state, send, delegation_id, *, explicit=False):
+        """Refresh only at an already admitted delegation, never in the background.
+
+        No raw feedback or memories are sent as instructions. A failed/ambiguous
+        append is not retried for the same revision, and attempts are bounded.
+        The current base profile and autonomous memory context are reseeded on
+        the next session rather than overwritten while a native turn is spoken.
+        """
+        if self.runtime.dialogue.identity is None:
+            return True, ""
+        notice = " Les corrections récentes seront disponibles à la prochaine session vocale."
+        async with state.identity_lock:
+            if not state.valid():
+                return False, ""
+            try:
+                current = await self.runtime.dialogue.identity_snapshot()
+                signature = _style_signature(current.rules)
+            except (ValueError, OSError, sqlite3.Error):
+                return True, notice
+            if signature in (state.style_revision, state.failed_style_revision):
+                return True, ""
+            if state.style_revision is None and not current.rules and not explicit:
+                # Legacy callers without a seed marker and no rules have
+                # nothing to refresh. Real session managers pass the marker.
+                state.style_revision = signature
+                return True, ""
+            if state.identity_refreshes >= 4:
+                state.failed_style_revision = signature
+                return True, notice
+            state.identity_refreshes += 1
+            try:
+                if not await self._send(state, send, "session.instructions.append", delegation_id,
+                                        render_rules(current.rules, replacement=True)):
+                    return False, ""
+            except (LiveProviderError, TimeoutError, ValueError, OSError):
+                state.failed_style_revision = signature
+                return True, notice
+            state.style_revision = signature
+            state.failed_style_revision = None
+            return True, ""
 
     async def _request_at(self, state, offset):
         deadline = asyncio.get_running_loop().time() + self.fragment_wait_seconds
@@ -970,20 +1031,12 @@ class LiveConversationBridge:
             await asyncio.to_thread(self.journal.finish, request_key, "committed", result, retain=state.retain)
             status = "completed"
             if state.valid():
-                # Safe delegation boundary. The canonical correction has already
-                # committed; a provider failure cannot cause it to be replayed.
-                refresh_note = ""
-                if reply.identity_revision:
-                    try:
-                        if state.identity_refreshes >= 4:
-                            raise ValueError("identity refresh limit")
-                        current = await self.runtime.dialogue.identity_snapshot()
-                        if not await self._send(state, send, "session.instructions.append", did,
-                                                render_rules(current.rules, replacement=True)):
-                            return
-                        state.identity_refreshes += 1
-                    except (LiveProviderError, TimeoutError, ValueError):
-                        refresh_note = " La correction sera disponible à la prochaine session vocale."
+                # Safe delegation boundary, including corrections made on
+                # another channel since this native session was seeded.
+                ready, refresh_note = await self._refresh_style(
+                    state, send, did, explicit=bool(reply.identity_revision))
+                if not ready:
+                    return
                 await self._publish(state, {"type": "live_delegation", "delegation_id": did,
                     "status": "completed", "intent": reply.intent, "attachments": result["attachments"]})
                 if self.voice_style == "friponne":

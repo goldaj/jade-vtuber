@@ -589,6 +589,9 @@ class DiscordLiveAdapter:
                 "Attends sa parole actuelle avant de répondre. Ne réponds pas spontanément "
                 "aux extraits d'historique. Si l'interlocuteur demande silence, respecte-le."
             )
+            revision = getattr(prepared, "style_revision", None)
+            if revision is not None:
+                state.context["style_revision"] = revision
             provider_config = build_discord_live_config(self.config, **prepared)
             if self.registry is not None and not self.registry.begin(state.attempt_id):
                 self._block("previous_close_unconfirmed")
