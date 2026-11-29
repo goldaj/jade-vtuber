@@ -22,6 +22,7 @@ import wave
 import time
 
 from .messages import Incoming
+from .perception import MAX_IMAGE_BODY, private_png
 from .incidents import incident_for_client
 from .intent_visuals import public_visual_contract
 from .mobile_live import LIVE_GET_ROUTES, LIVE_POST_ROUTES, LIVE_SDP_BODY_LIMIT
@@ -114,7 +115,7 @@ class MobileGateway:
                  vendor_dir: Path | None = None, owner_login: str | None = None,
                  public_origin: str | None = None,
                  avatar_intent_enabled: bool = True, billing_admin_key: str = "",
-                 reminder_service=None, live_manager=None):
+                 reminder_service=None, live_manager=None, vision=None):
         if not isinstance(token, str) or len(token) < 32 or len(token) > 256:
             raise ValueError("JADE_MOBILE_TOKEN must contain 32-256 characters")
         if type(port) is not int or not 1024 <= port <= 65535:
@@ -123,6 +124,7 @@ class MobileGateway:
         self.document_store = getattr(getattr(runtime, "document_service", None), "store", None)
         self.reminders = reminder_service
         self.live_manager = live_manager
+        self.vision = vision
         self.discord_live_policy = None
         self.discord_live_adapter = None
         self.stream_control = None
@@ -588,7 +590,64 @@ class MobileGateway:
                   else await self.stream_control.set_enabled(enabled))
         await self._json(writer, 200, status)
 
+    async def _perceive(self, writer, headers, body):
+        # Authentication, origin and body limits are checked in _handle.
+        if self.vision is None:
+            await self._json(writer, 409, {"error": "local vision unavailable"})
+            return
+        try:
+            if headers.get("content-type", "").split(";")[0].strip() != "application/json":
+                raise ValueError("expected JSON")
+            request = json.loads(body)
+            if (type(request) is not dict or set(request) != {"session", "question", "png_b64"}
+                    or not isinstance(request["session"], str) or not SESSION.fullmatch(request["session"])
+                    or not isinstance(request["question"], str)
+                    or not 1 <= len(request["question"].strip()) <= 1200):
+                raise ValueError("invalid image request")
+            session = request["session"]
+            png = private_png(request["png_b64"])
+        except (ValueError, UnicodeDecodeError, TypeError):
+            await self._json(writer, 400, {"error": "invalid image request"})
+            return
+        if not self.reserve_classic(session):
+            await self._json(writer, 429, {"error": "Jade est occupée"})
+            return
+        work = None
+        result = asyncio.get_running_loop().create_future()
+        try:
+            async with self.semaphore:
+                if self.live_manager is not None:
+                    await self.live_manager.stop_owner("Goldaj", "text")
+                source = Incoming("mobile", "Goldaj", "[image privée]", channel=session,
+                                  message_id=secrets.token_hex(16), force_reply=True)
+                async def observe(item):
+                    if not item.valid():
+                        raise TimeoutError("image request expired")
+                    return await self.vision.describe(png, request["question"].strip())
+                deadline = asyncio.get_running_loop().time() + 50
+                work = await self.runtime.submit_operation(source, observe, deadline=deadline, result=result)
+                answer = await asyncio.wait_for(result, 55)
+                await self._json(writer, 200, {"observation": answer, "source": "local_vision"})
+        except asyncio.QueueFull:
+            await self._json(writer, 429, {"error": "Jade est occupée"})
+        except TimeoutError:
+            await self._json(writer, 504, {"error": "vision timeout"})
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            LOG.warning("Private vision operation failed; no image or question logged")
+            await self._json(writer, 503, {"error": "vision unavailable"})
+        finally:
+            if work is not None and not work.finished.done():
+                self.runtime.cancel_work(work)
+            if not result.done():
+                result.cancel()
+            self.release_classic(session)
+
     async def _post(self, writer, route: str, headers: dict, body: bytes, *, streaming=False):
+        if route == "/api/perception/image":
+            await self._perceive(writer, headers, body)
+            return
         if route == STREAM_ROUTE:
             if headers.get("content-type", "").split(";")[0].strip() != "application/json":
                 await self._json(writer, 400, {"error": "expected JSON"})
@@ -994,7 +1053,7 @@ class MobileGateway:
                 await self._static(writer, route)
                 return
             if route not in ("/api/chat", "/api/voice", "/api/link", "/api/billing", "/api/metrics",
-                              "/api/push", "/api/reminders", "/api/auth", "/api/body-state", DISCORD_LIVE_ROUTE, STREAM_ROUTE) and route not in LIVE_POST_ROUTES:
+                              "/api/push", "/api/reminders", "/api/auth", "/api/body-state", "/api/perception/image", DISCORD_LIVE_ROUTE, STREAM_ROUTE) and route not in LIVE_POST_ROUTES:
                 await self._json(writer, 404, {"error": "unknown route"})
                 return
             if (headers.get("transfer-encoding") or not self._origin_allowed(headers)
@@ -1013,12 +1072,14 @@ class MobileGateway:
             max_size = MAX_WAV if route == "/api/voice" else (12288 if route == "/api/push" else 4096)
             if route == "/api/live/sessions":
                 max_size = LIVE_SDP_BODY_LIMIT
+            if route == "/api/perception/image":
+                max_size = MAX_IMAGE_BODY
             if not 1 <= size <= max_size:
                 await self._json(writer, 413, {"error": "request too large"})
                 return
             body = await asyncio.wait_for(reader.readexactly(size), timeout=10)
             streaming = headers.get("x-jade-stream") == "1" and route in ("/api/chat", "/api/voice")
-            if route not in ("/api/chat", "/api/voice"):
+            if route not in ("/api/chat", "/api/voice", "/api/perception/image"):
                 await self._post(writer, route, headers, body)
             else:
                 # Notice a disconnected phone even while STT/LLM is still

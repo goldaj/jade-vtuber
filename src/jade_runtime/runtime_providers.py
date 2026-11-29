@@ -15,7 +15,7 @@ from typing import Callable, TYPE_CHECKING
 from .provider_contracts import (ChatBackend, SpeechBackend, TranscriptionBackend, SynthesisBackend, DiscordLiveBackend,
                                  SpendBackend, PCMActivityBackend, MemoryRepository,
                                  RendererBackend, HotkeyBackend, GatewayBackend,
-                                 DiscordTextBackend, TwitchTextBackend, MicrophoneBackend, explicit_pcm_factory)
+                                 DiscordTextBackend, TwitchTextBackend, MicrophoneBackend, VisionBackend, explicit_pcm_factory)
 
 if TYPE_CHECKING:
     from .config import Settings
@@ -71,6 +71,7 @@ class RuntimeProviders:
     components: RuntimeComponents = field(default_factory=RuntimeComponents)
     stt: Callable[[Settings], TranscriptionBackend] | None = None
     tts: Callable[[Settings], SynthesisBackend] | None = None
+    vision: Callable[[Settings], VisionBackend] | None = None
 
     def validate(self, *, speech_required: bool, web_required: bool) -> None:
         if not isinstance(self.components, RuntimeComponents):
@@ -92,7 +93,7 @@ class RuntimeProviders:
                 raise ValueError("explicit Live providers require a separate state namespace")
         elif self.live_namespace is not None:
             raise ValueError("Live namespace without an explicit Live provider")
-        for family in ("speech", "web", "mobile_live", "discord_live", "spend", "pcm_activity", "stt", "tts"):
+        for family in ("speech", "web", "mobile_live", "discord_live", "spend", "pcm_activity", "stt", "tts", "vision"):
             factory = getattr(self, family)
             if factory is not None and not callable(factory):
                 raise ValueError(f"invalid explicit provider factory: {family}")

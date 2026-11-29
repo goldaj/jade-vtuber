@@ -1,3 +1,7 @@
+## 2026-11-29 — Perception privée locale (DEV-033/034)
+
+- Première route de vision mobile optionnelle, authentifiée, PNG RGB(A) borné/validé, métadonnées retirées, aucune conservation de l'image. Adaptateur local déclaré et injecté par composition explicite ; opération bornée dans l'arbitre, résultat uniquement HTTP privé, aucun LLM conversationnel, avatar, routage public, STT ou TTS supplémentaire. Sans adaptateur : indisponible. Test HTTP et de nettoyage hors ligne. UI, formats supplémentaires, fournisseur réel, dialogue multimodal et Live non livrés.
+
 ## 2026-11-29 — Routines diagnostiques manuelles (DEV-073) et correction DEV-069
 
 - Composition ordonnée de seules étapes locales gratuites et rejouables, persistée en SQLite par propriétaire, simulation sans effet, brouillon et activation privée versionnée, lancement via worker de missions, pause et invalidation des résultats tardifs. Aucun déclencheur automatique ni code libre. Tests hors ligne ajoutés.

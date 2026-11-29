@@ -6,6 +6,11 @@ from .messages import Reply
 from pathlib import Path
 
 
+class VisionBackend(Protocol):
+    local_only: bool
+    async def describe_png(self, png: bytes, question: str) -> str: ...
+
+
 class ChatBackend(Protocol):
     async def complete(self, messages: list[dict[str, str]]) -> str: ...
 

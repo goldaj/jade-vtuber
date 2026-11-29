@@ -105,6 +105,38 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         return {"Authorization": "Bearer " + "x" * 40,
                 "Content-Type": content_type}
 
+    async def test_private_image_requires_local_adapter_and_authorization(self):
+        import struct
+        import zlib
+        from src.jade_runtime.perception import PrivatePerception, private_png
+        def chunk(name, data):
+            return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+        png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+               + chunk(b"tEXt", b"Author\x00private metadata")
+               + chunk(b"IDAT", zlib.compress(b"\x00\x01\x02\x03")) + chunk(b"IEND", b""))
+        encoded = base64.b64encode(png).decode()
+        body = json.dumps({"session": "image-session", "question": "Que vois-tu ?", "png_b64": encoded}).encode()
+        route = "/api/perception/image"
+        status, _, _ = await self.request("POST", route, body=body, headers=self.headers("application/json"))
+        self.assertEqual(status, 409)
+        vision = SimpleNamespace(local_only=True, describe_png=AsyncMock(return_value="Un pixel."))
+        self.mobile.vision = PrivatePerception(vision)
+        status, _, _ = await self.request("POST", route, body=body, headers={"Content-Type": "application/json"})
+        self.assertEqual(status, 401)
+        vision.describe_png.assert_not_awaited()
+        status, payload, _ = await self.request("POST", route, body=body, headers=self.headers("application/json"))
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(payload), {"observation": "Un pixel.", "source": "local_vision"})
+        sanitized = private_png(encoded)
+        self.assertNotIn(b"private metadata", sanitized)
+        vision.describe_png.assert_awaited_once_with(sanitized, "Que vois-tu ?")
+        self.assertEqual(self.fake.prompts, [])
+        self.assertEqual(self.reply_log, [])
+        with self.assertRaises(ValueError):
+            private_png(base64.b64encode(png[:-1]).decode())
+        with self.assertRaises(ValueError):
+            PrivatePerception(SimpleNamespace(local_only=False, describe_png=AsyncMock()))
+
     async def test_salon_document_requires_token_but_login_does_not(self):
         status, body, _ = await self.request("GET", "/")
         self.assertEqual(status, 200)

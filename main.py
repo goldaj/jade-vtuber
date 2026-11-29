@@ -415,6 +415,12 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                           document_service=documents, reminder_service=reminders,
                           max_generating=config.max_parallel_generations,
                           max_active_turns=config.max_active_turns, drop_classic_busy=True)
+        vision = None
+        if mobile and providers is not None and providers.vision is not None:
+            if components.mobile is not None:
+                raise ValueError("vision requires the native private mobile gateway")
+            from src.jade_runtime.perception import PrivatePerception
+            vision = PrivatePerception(provider_scope.make("vision", providers.vision, config, ("describe_png",)))
         if live:
             from src.jade_runtime.runtime_actions import RuntimeActions, Capability, HotSetting
             from src.jade_runtime.source_index import SourceIndex
@@ -432,6 +438,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 ("speech", "Synthèse vocale classique", lambda: voice_services is not None and (voice or mobile)),
                 ("mobile", "Passerelle mobile", lambda: mobile_gateway is not None),
                 ("mobile.live", "Live mobile", lambda: live_manager is not None),
+                ("vision.private", "Observation PNG privée locale", lambda: vision is not None and mobile_gateway is not None),
                 ("discord.text", "Transport Discord écrit", lambda: discord_client is not None),
                 ("discord.voice", "Transport Discord vocal", lambda: discord_voice_bridge is not None),
                 ("discord.live", "Adaptateur Live Discord (politique mensuelle séparée)",
@@ -497,7 +504,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 model_dir=Path(config.mobile_model_dir) if config.mobile_model_dir else None,
                 second_model_dir=Path(config.mobile_second_model_dir) if config.mobile_second_model_dir else None,
                 avatar_intent_enabled=config.avatar_intent_enabled,
-                reminder_service=reminders, live_manager=live_manager)
+                reminder_service=reminders, live_manager=live_manager,
+                **({"vision": vision} if vision is not None else {}))
             if components.mobile is None:
                 mobile_gateway = build_mobile(MobileGateway)
             else:

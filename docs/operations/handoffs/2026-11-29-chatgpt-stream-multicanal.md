@@ -92,3 +92,8 @@ CI économique et secrets de 03d6927 réussis ; reconstruction encore en cours a
 ### Reprise lot 8 — routines manuelles
 
 DEV-073 : premier incrément exécutable limité aux étapes du plan diagnostic local, sans effets externes. Prévisualisation, brouillon SQLite, version, activation par le même canal propriétaire, pause, lancement manuel, empreinte du catalogue et rejet des résultats tardifs. Deux tests de cycle de vie. Pas encore de calendrier/événements, de DSL général ni de budget d'effets. Correction du seul échec de CI de 4453e16 : format historique de masquage des confirmations mémoire. CI du nouveau commit à contrôler avant clôture. Lots suivants : perception multimodale et mémoire structurée ; revue Codex après développement, aucune fusion.
+
+
+### Reprise lot 9 — première perception privée
+
+DEV-033/034 : contrat VisionBackend local explicite et route mobile privée /api/perception/image, PNG RGB(A) non entrelacé 1 Mo / 4 Mpx, validation des chunks et des lignes, retrait des métadonnées, réponse HTTP privée bornée via submit_operation. Aucun modèle réel sélectionné, aucune conservation ni exposition à la mémoire ou autres canaux, aucune réaction automatique. DEV-035 reste à engager (question/réponse dans le vrai dialogue, plusieurs images, UI). Tests hors ligne, CI à contrôler. Lot 8 CI économique et secrets verts sur aae2c4b ; reconstruction à vérifier. Suite : mémoire structurée, puis reste des lots 8/9 et revue Codex. Pas de fusion.
