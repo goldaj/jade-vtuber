@@ -435,9 +435,12 @@ class MemoryService:
             return {"status": "refusé", "reason": "invalid_search_fields"}
         try:
             # Custom stores without the optional derived index retain page-only recall.
-            search = (self.store.search_structured_global
-                      if callable(getattr(type(self.store), "search_structured_global", None))
-                      else self.store.search_global)
+            from .provider_contracts import declared_contract, negotiate_contract
+            declared = declared_contract(self.store)
+            supports_structured = ("structured_recall" in negotiate_contract("memory", self.store).capabilities
+                                   if declared is not None else
+                                   callable(getattr(type(self.store), "search_structured_global", None)))
+            search = self.store.search_structured_global if supports_structured else self.store.search_global
             result = await asyncio.to_thread(
                 search, query=data["query"],
                 level=data["level"], kind=data["kind"],

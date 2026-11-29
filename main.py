@@ -14,7 +14,6 @@ from src.jade_runtime.dialogue import Dialogue
 from src.jade_runtime.messages import Incoming
 from src.jade_runtime.openai_services import OpenAIServices
 from src.jade_runtime.runtime_providers import RuntimeProviders, ProviderScope, RuntimeComponents
-from src.jade_runtime.provider_contracts import MEMORY_METHODS
 from src.jade_runtime.orchestrator import Runtime
 from src.jade_runtime.turn_logging import enable_console_logs, observe_delivery
 from src.jade_runtime.output_router import OutputRouter
@@ -127,7 +126,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
     async with AsyncExitStack() as scopes:
         provider_scope = ProviderScope(scopes)
         if providers is not None:
-            chat = provider_scope.make("chat", providers.chat, config, ("complete",))
+            chat = provider_scope.registered("chat", providers.chat, config)
             voice_services = provider_scope.speech_for(providers, config) if speech_required else None
         else:
             chat = OpenAIServices(config) if live else DemoChat()
@@ -147,7 +146,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             if components.memory is None:
                 store = MemoryStore(memory_path)
             else:
-                store = provider_scope.construct("memory", components.memory, MEMORY_METHODS, memory_path)
+                store = provider_scope.registered("memory", components.memory, memory_path)
                 components.validate_memory_path(store, memory_path)
             from src.jade_runtime.cognitive_identity import CognitiveIdentity
             dialogue.identity = CognitiveIdentity(store, prompt)
@@ -204,8 +203,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             candidate = None
             try:
                 factory = Avatar if components.renderer is None else components.renderer
-                candidate = provider_scope.construct("renderer", factory,
-                    ("start", "close", "set_intent", "observer"), exclusive=True,
+                candidate = provider_scope.registered("renderer", factory, exclusive=True,
                     intent_enabled=config.avatar_intent_enabled)
                 await candidate.start()
                 avatar_observer = candidate.observer("local")
@@ -234,8 +232,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 hotkeys = VTubeStudio(config.vts_token, url=config.vts_url)
             else:
                 _validate_url(config.vts_url)  # Keep the loopback-only boundary for explicit adapters.
-                hotkeys = provider_scope.construct("hotkeys", components.hotkeys,
-                    ("__aenter__", "__aexit__", "trigger_hotkey"), config.vts_token,
+                hotkeys = provider_scope.registered("hotkeys", components.hotkeys, config.vts_token,
                     url=config.vts_url, register_close=False)
             vts_client = await scopes.enter_async_context(hotkeys)
 
@@ -394,11 +391,23 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 stream_binding=runtime.current_stream_binding())
 
         from src.jade_runtime.web_search import build_web_search_service
-        if providers is not None and config.web_enabled:
-            search = provider_scope.make("web", providers.web, config, ("search",))
-            web_service = build_web_search_service(config, provider=search)
-        else:
-            web_service = build_web_search_service(config) if live else None
+        web_service = None
+        search = None
+        try:
+            if providers is not None and config.web_enabled:
+                search = provider_scope.registered("web", providers.web, config, exclusive=True)
+                web_service = build_web_search_service(config, provider=search)
+            else:
+                web_service = build_web_search_service(config) if live else None
+        except (OSError, RuntimeError):
+            # A failed optional search module must not disable dialogue or
+            # trigger construction of an alternative paid provider.
+            if search is not None:
+                try:
+                    await provider_scope.release(search)
+                except (OSError, RuntimeError):
+                    LOG.warning("Optional search adapter cleanup failed")
+            LOG.warning("Optional web search unavailable; conversation preserved")
         if live and (mobile or discord):
             from src.jade_runtime.reminders import ReminderService
             reminders = ReminderService(
@@ -435,7 +444,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             from src.jade_runtime.source_index import SourceIndex
             actions = RuntimeActions(memory.store if memory is not None else None,
                                      source=SourceIndex(Path(__file__).parent),
-                                     health=runtime.supervision_status)
+                                     health=lambda: {**runtime.supervision_status(),
+                                                     "contracts": provider_scope.contract_report()})
             runtime.runtime_actions = actions
             # Probes describe actual composition, not remote connection health.
             for name, description, probe in (
@@ -495,16 +505,14 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             if components.local_http is None:
                 local_api = LocalHTTP(runtime, token=config.http_token, port=config.http_port)
             else:
-                local_api = provider_scope.construct("local_http", components.local_http,
-                    ("deliver", "serve_forever"), runtime, token=config.http_token, port=config.http_port)
+                local_api = provider_scope.registered("local_http", components.local_http, runtime, token=config.http_token, port=config.http_port)
         if mobile:
             from src.jade_runtime.mobile_gateway import MobileGateway
             from src.jade_runtime.live_runtime import create_mobile_live
             if providers is None:
                 live_manager = await create_mobile_live(runtime, config)
             elif providers.mobile_live is not None:
-                mobile_provider = provider_scope.make("mobile_live", providers.mobile_live,
-                    config, ("create_session", "attach"))
+                mobile_provider = provider_scope.registered("mobile_live", providers.mobile_live, config)
                 live_manager = await create_mobile_live(runtime, config, provider=mobile_provider,
                                                         provider_authorized=True)
             else:
@@ -528,8 +536,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 mobile_gateway = build_mobile(MobileGateway,
                     **({"adapter_mode": True} if providers is not None else {}))
             else:
-                mobile_gateway = provider_scope.construct("mobile", lambda: build_mobile(components.mobile),
-                    ("deliver", "serve_forever"))
+                mobile_gateway = provider_scope.registered("mobile", lambda: build_mobile(components.mobile))
         social_policy = None
         if discord and live and config.memory_enabled and config.social_hybrid_enabled:
             from src.jade_runtime.cost_guard import CostGuard
@@ -542,8 +549,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             from src.jade_runtime.discord_voice import OpenVoiceBridge
             activity_options = {}
             if providers is not None and providers.pcm_activity is not None:
-                activity_options["activity_detector"] = provider_scope.make("pcm_activity",
-                    providers.pcm_activity, config, ("rms", "voiced"))
+                activity_options["activity_detector"] = provider_scope.registered("pcm_activity", providers.pcm_activity, config)
             discord_voice_bridge = OpenVoiceBridge(
                 voice_services, runtime, config.discord_voice_channel,
                 group_reply_rate=config.discord_voice_auto_rate, **activity_options)
@@ -574,8 +580,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                             web_enabled=config.web_enabled,
                             db_path=Path(config.live.usage_db_path).with_name("jade-global-spend.sqlite3"))
                     else:
-                        spend_collector = provider_scope.make("spend", providers.spend,
-                            config, ("collect",))
+                        spend_collector = provider_scope.registered("spend", providers.spend, config)
                         providers.validate_spend_path(config, getattr(spend_collector, "db_path", None))
                     discord_live_policy = DiscordLiveSpendPolicy(spend_collector)
                     await discord_live_policy.start()
@@ -586,8 +591,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             if discord_live_policy is not None:
                 discord_options = {}
                 if providers is not None:
-                    discord_options = {"provider": provider_scope.make("discord_live",
-                        providers.discord_live, config, ("open", "reconcile_close")),
+                    discord_options = {"provider": provider_scope.registered("discord_live", providers.discord_live, config),
                         "provider_authorized": True}
                 discord_voice_bridge.live = await create_discord_live(
                     discord_voice_bridge, runtime, config, discord_live_policy,
@@ -608,8 +612,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             if twitch:
                 from src.jade_runtime.twitch_irc import TwitchIRC
                 if components.twitch is not None:
-                    twitch_client = provider_scope.construct("twitch", components.twitch,
-                        ("connect_forever", "send_chat"), login=config.twitch_login,
+                    twitch_client = provider_scope.registered("twitch", components.twitch, login=config.twitch_login,
                         token=config.twitch_oauth, channel=config.channel, on_message=accept,
                         send_enabled=twitch_text_enabled)
                 elif config.twitch_auto_refresh:
@@ -646,8 +649,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 if components.discord is None:
                     discord_client = build_discord(DiscordText)
                 else:
-                    discord_client = provider_scope.construct("discord", lambda: build_discord(components.discord),
-                        ("connect_forever", "send_chat"))
+                    discord_client = provider_scope.registered("discord", lambda: build_discord(components.discord))
                 set_busy = getattr(type(discord_client), "set_classic_busy_check", None)
                 if callable(set_busy):
                     set_busy(discord_client, runtime.classic_busy)
@@ -684,8 +686,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                         if components.microphone is None:
                             microphone = VoiceInput(voice_services, runtime, audio_gate=audio_gate)
                         else:
-                            microphone = provider_scope.construct("microphone", components.microphone,
-                                ("loop",), voice_services, runtime, audio_gate=audio_gate)
+                            microphone = provider_scope.registered("microphone", components.microphone, voice_services, runtime, audio_gate=audio_gate)
                         tasks.append(asyncio.create_task(microphone.loop()))
                     if local_api is not None:
                         tasks.append(asyncio.create_task(local_api.serve_forever()))

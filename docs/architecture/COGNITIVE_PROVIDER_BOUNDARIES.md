@@ -76,3 +76,8 @@ DEV-038/069/072/073 : outil de consultation privée automation_status raccordé 
 ## Suspension de la perception — décision propriétaire du 29/11/2026
 
 Le socle d'entrée image décrit plus haut est conservé mais **inactif** : `PRIVATE_VISION_ENABLED = False`, aucun fournisseur vision construit, refus HTTP avant lecture du corps et contrôles PWA inertes. Ne pas poursuivre les travaux médias visuels ni réactiver sans nouvelle demande explicite. Les autres contrats et mesures restent ouverts. [Passation](../operations/handoffs/2026-11-29-chatgpt-suspension-perception.md).
+
+
+## DEV-082 — registre versionné et négociation des contrats actifs
+
+DEV-082/ARC-14/15/16/17 : catalogue central des familles de contrats v1, méthodes requises et capacités facultatives. Composition explicite des adaptateurs actifs via ProviderScope.registered ; négociation de déclarations AdapterDeclaration (version/famille/capacités, refus avant utilisation), compatibilité des anciens adaptateurs signalée shape_only, pas de capacité optionnelle utilisée si déclarée absente (chat/PCM/rappel structuré). Registre de composition local consultable par runtime_health propriétaire : accepté/refusé/indisponible/non observé, fermeture observée ou échec ; aucun ID, nom de classe, secret ou appel réseau. Les contrats natifs non enregistrés ne sont pas déclarés défaillants. Panne optionnelle web OSError/RuntimeError isolée du dialogue, fermeture exclusive si instanciée, aucun fallback ; contrat invalide fatal, pas de hot-swap. Tests de déclaration, refus version, compatibilité, fermeture et panne ; CI à constater. Vision/missions/Stream Live inchangés, pas de travail incarnation.

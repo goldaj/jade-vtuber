@@ -97,6 +97,62 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(chat.calls), 1)
         self.assertIn("Bonjour Jade", str(chat.calls[0]))
 
+    async def test_registered_contract_negotiates_declared_capabilities_and_lifecycle(self):
+        from src.jade_runtime.provider_contracts import AdapterDeclaration, describe_chat, explicit_pcm_factory
+        class Adapter(FakeChat):
+            jade_contract = AdapterDeclaration("chat")
+            async def complete_with_tools(self, messages, actions):
+                raise AssertionError("not declared")
+            async def complete_stream(self, messages):
+                yield "not declared"
+        adapter = Adapter()
+        async with AsyncExitStack() as stack:
+            scope = ProviderScope(stack)
+            self.assertIs(scope.registered("chat", lambda: adapter), adapter)
+            self.assertFalse(describe_chat(adapter).tools)
+            self.assertFalse(describe_chat(adapter).streaming)
+            row = next(r for r in scope.contract_report()["families"] if r["family"] == "chat")
+            self.assertEqual(row["mode"], "declared_v1")
+            self.assertEqual(row["capabilities"], [])
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                scope.registered("chat", lambda: adapter)
+        self.assertEqual(adapter.closed, 1)
+        self.assertEqual(next(r for r in scope.contract_report()["families"] if r["family"] == "chat")["lifecycle"],
+                         "closed")
+        class Invalid(FakeChat):
+            jade_contract = AdapterDeclaration("chat", version=2)
+        invalid = Invalid()
+        async with AsyncExitStack() as stack:
+            scope = ProviderScope(stack)
+            with self.assertRaisesRegex(ValueError, "incompatible declared"):
+                scope.registered("chat", lambda: invalid)
+            self.assertEqual(next(r for r in scope.contract_report()["families"] if r["family"] == "chat")["status"],
+                             "rejected")
+        self.assertEqual(invalid.closed, 1)
+        class Speech(FakeSpeech):
+            supports_streaming = True
+            jade_contract = AdapterDeclaration("speech")
+            def stream_speech_pcm(self, text, *, intent):
+                raise AssertionError("undeclared PCM")
+        self.assertIsNone(explicit_pcm_factory(Speech()))
+
+    async def test_optional_web_startup_failure_never_falls_back_to_native_provider(self):
+        import main
+        chat = FakeChat()
+        def unavailable(_settings):
+            raise OSError("private synthetic error")
+        with tempfile.TemporaryDirectory() as tmp:
+            settings = Settings(memory_enabled=False, memory_curator_enabled=False,
+                                web_enabled=True, web_log_dir=tmp)
+            with patch.object(main.Settings, "load", return_value=settings), \
+                    patch.object(main, "load_prompt", return_value="Jade."), \
+                    patch.object(main, "OpenAIServices", side_effect=AssertionError("network fallback")), \
+                    patch("src.jade_runtime.web_search.build_web_search_service", side_effect=AssertionError("fallback")), \
+                    patch("builtins.input", side_effect=["Bonjour Jade", "/exit"]):
+                await main.console(live=True, providers=RuntimeProviders(chat=lambda _: chat, web=unavailable))
+        self.assertEqual(len(chat.calls), 1)
+        self.assertEqual(chat.closed, 1)
+
     async def test_validation_before_factory_and_no_demo_override(self):
         import main
         def fail(_):

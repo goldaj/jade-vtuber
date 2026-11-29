@@ -15,7 +15,8 @@ from typing import Callable, TYPE_CHECKING
 from .provider_contracts import (ChatBackend, SpeechBackend, TranscriptionBackend, SynthesisBackend, DiscordLiveBackend,
                                  SpendBackend, PCMActivityBackend, MemoryRepository,
                                  RendererBackend, HotkeyBackend, GatewayBackend,
-                                 DiscordTextBackend, TwitchTextBackend, MicrophoneBackend, VisionBackend, explicit_pcm_factory)
+                                 DiscordTextBackend, TwitchTextBackend, MicrophoneBackend, VisionBackend, explicit_pcm_factory,
+                                 ADAPTER_SPECS, negotiate_contract)
 
 if TYPE_CHECKING:
     from .config import Settings
@@ -166,6 +167,7 @@ class _AdapterLease:
     exclusive: bool
     close: Callable | None
     released: bool = False
+    close_state: str = "not_requested"
 
 
 class ProviderScope:
@@ -178,15 +180,22 @@ class ProviderScope:
     def __init__(self, exit_stack):
         self._exit_stack = exit_stack
         self._owned: list[_AdapterLease] = []
+        self._contract_observations = {}
 
     async def _close(self, lease):
         if lease.released:
             return
         lease.released = True
-        if lease.close is not None:
-            result = lease.close()
-            if inspect.isawaitable(result):
-                await result
+        try:
+            if lease.close is not None:
+                result = lease.close()
+                if inspect.isawaitable(result):
+                    await result
+        except BaseException:
+            lease.close_state = "close_failed_or_interrupted"
+            raise
+        else:
+            lease.close_state = "closed" if lease.close is not None else "no_close_hook"
 
     async def release(self, adapter):
         """Dispose an exclusive optional module without stopping the runtime."""
@@ -197,10 +206,42 @@ class ProviderScope:
 
     def speech_for(self, selection: RuntimeProviders, settings: Settings):
         if selection.speech is not None:
-            return self.make("speech", selection.speech, settings, ("transcribe_wav", "synthesize_speech"))
-        stt = self.make("stt", selection.stt, settings, ("transcribe_wav",))
-        tts = self.make("tts", selection.tts, settings, ("synthesize_speech",))
+            return self.registered("speech", selection.speech, settings)
+        stt = self.registered("stt", selection.stt, settings)
+        tts = self.registered("tts", selection.tts, settings)
         return SpeechPair(stt, tts)
+
+    def registered(self, family, factory, *args, **kwargs):
+        """Use one catalogue for requirements, negotiation and diagnostics."""
+        spec = ADAPTER_SPECS.get(family)
+        if spec is None or family in self._contract_observations:
+            raise ValueError("unknown or duplicate registered adapter family")
+        try:
+            adapter = self.construct(family, factory, spec.required, *args, **kwargs)
+            contract = negotiate_contract(family, adapter)
+            lease = next(item for item in self._owned if item.adapter is adapter)
+        except (OSError, RuntimeError):
+            self._contract_observations[family] = ("unavailable", None, None)
+            raise
+        except Exception:
+            self._contract_observations[family] = ("rejected", None, None)
+            raise
+        self._contract_observations[family] = ("accepted", contract, lease)
+        return adapter
+
+    def contract_report(self):
+        """Safe local evidence only. Accepted shape != connection or execution."""
+        result = []
+        for family, spec in sorted(ADAPTER_SPECS.items()):
+            status, contract, lease = self._contract_observations.get(family, ("not_observed", None, None))
+            row = {"family": family, "version": spec.version, "status": status}
+            if contract is not None:
+                row.update(contract.public())
+            if lease is not None and lease.released:
+                row["lifecycle"] = lease.close_state
+            result.append(row)
+        return {"source": "local_composition_contracts", "families": result,
+                "limits": "contract compatibility only; native paths not registered here may be active"}
 
     def make(self, family, factory, settings, methods):
         return self.construct(family, factory, methods, settings)

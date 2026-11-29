@@ -1,5 +1,6 @@
 """Minimal provider-neutral dialogue contract, with explicit optional capabilities."""
 from dataclasses import dataclass
+from inspect import getattr_static
 from typing import AsyncIterator, Callable, ContextManager, Protocol
 from sqlite3 import Connection
 from .messages import Reply
@@ -28,6 +29,10 @@ def describe_chat(backend) -> ChatCapabilities:
     Tool support intentionally checks the type: a dynamic mock or untrusted
     provider attribute is not sufficient to authorize a tool call.
     """
+    declaration = declared_contract(backend)
+    if declaration is not None:
+        caps = negotiate_contract("chat", backend).capabilities
+        return ChatCapabilities("streaming" in caps, "tools" in caps, "streaming_tools" in caps)
     return ChatCapabilities(
         streaming=callable(getattr(backend, "complete_stream", None)),
         tools=callable(getattr(type(backend), "complete_with_tools", None)),
@@ -65,6 +70,12 @@ def explicit_pcm_factory(backend):
     Explicit substitutions must opt in with a genuine bool and a callable
     method. A method stub alone is not consent to use PCM.
     """
+    declaration = declared_contract(backend)
+    if declaration is not None:
+        if declaration.family not in ("speech", "tts"):
+            raise ValueError("invalid PCM contract family")
+        if "pcm" not in negotiate_contract(declaration.family, backend).capabilities:
+            return None
     if getattr(backend, "supports_streaming", False) is not True:
         return None
     factory = getattr(backend, "stream_speech_pcm", None)
@@ -184,3 +195,96 @@ class TwitchTextBackend(Protocol):
 
 class MicrophoneBackend(Protocol):
     async def loop(self, duration: float = 3.0) -> None: ...
+
+
+# Versioned contract catalogue for the trusted composition root. The optional
+# declaration is a local adapter assertion, not a model tool, permission, or
+# proof that a remote service is reachable. Legacy adapters are still supported
+# at v1 and are explicitly marked shape_only instead of claiming negotiation.
+@dataclass(frozen=True)
+class AdapterDeclaration:
+    family: str
+    version: int = 1
+    capabilities: frozenset[str] = frozenset()
+
+
+@dataclass(frozen=True)
+class AdapterSpec:
+    required: tuple[str, ...]
+    optional: tuple[tuple[str, str], ...] = ()
+    version: int = 1
+
+
+ADAPTER_SPECS = {
+    "chat": AdapterSpec(("complete",), (("streaming", "complete_stream"),
+        ("tools", "complete_with_tools"), ("streaming_tools", "complete_stream_with_tools"))),
+    "speech": AdapterSpec(("transcribe_wav", "synthesize_speech"), (("pcm", "stream_speech_pcm"),)),
+    "stt": AdapterSpec(("transcribe_wav",)),
+    "tts": AdapterSpec(("synthesize_speech",), (("pcm", "stream_speech_pcm"),)),
+    "web": AdapterSpec(("search",)),
+    "mobile_live": AdapterSpec(("create_session", "attach")),
+    "discord_live": AdapterSpec(("open", "reconcile_close")),
+    "spend": AdapterSpec(("collect",)),
+    "pcm_activity": AdapterSpec(("rms", "voiced")),
+    "memory": AdapterSpec(MEMORY_METHODS, (("structured_recall", "search_structured_global"),)),
+    "renderer": AdapterSpec(("start", "close", "set_intent", "observer")),
+    "hotkeys": AdapterSpec(("__aenter__", "__aexit__", "trigger_hotkey")),
+    "local_http": AdapterSpec(("deliver", "serve_forever")),
+    "mobile": AdapterSpec(("deliver", "serve_forever")),
+    "discord": AdapterSpec(("connect_forever", "send_chat")),
+    "twitch": AdapterSpec(("connect_forever", "send_chat")),
+    "microphone": AdapterSpec(("loop",)),
+    # Dormant families are documented only; negotiation never activates them.
+    "vision": AdapterSpec(("describe_png",)),
+    "mission_local": AdapterSpec(("propose_plan", "reason")),
+}
+
+
+@dataclass(frozen=True)
+class NegotiatedContract:
+    family: str
+    version: int
+    mode: str
+    capabilities: frozenset[str]
+
+    def public(self):
+        return {"family": self.family, "version": self.version, "mode": self.mode,
+                "capabilities": sorted(self.capabilities)}
+
+
+def declared_contract(backend):
+    # No dynamic __getattr__/Mock inference or property execution.
+    value = getattr_static(backend, "jade_contract", None)
+    if value is not None and type(value) is not AdapterDeclaration:
+        raise ValueError("invalid adapter contract declaration")
+    return value
+
+
+def _optional_supported(family, backend, capability, method):
+    if capability == "pcm":
+        return (getattr(backend, "supports_streaming", False) is True
+                and callable(getattr(backend, method, None)))
+    if family in ("chat", "memory") and capability in ("tools", "streaming_tools", "structured_recall"):
+        return callable(getattr(type(backend), method, None))
+    return callable(getattr(backend, method, None))
+
+
+def negotiate_contract(family, backend):
+    spec = ADAPTER_SPECS.get(family)
+    if spec is None:
+        raise ValueError("unknown adapter contract family")
+    if not all(callable(getattr(backend, method, None)) for method in spec.required):
+        raise ValueError(f"explicit provider missing required capabilities: {family}")
+    declaration = declared_contract(backend)
+    available = frozenset(name for name, method in spec.optional
+                          if _optional_supported(family, backend, name, method))
+    if declaration is None:
+        return NegotiatedContract(family, spec.version, "shape_only", available)
+    if (declaration.family != family or type(declaration.version) is not int
+            or declaration.version != spec.version or type(declaration.capabilities) is not frozenset
+            or not declaration.capabilities <= available):
+        raise ValueError(f"incompatible declared adapter contract: {family}")
+    if ("streaming_tools" in declaration.capabilities
+            and not {"streaming", "tools"} <= declaration.capabilities):
+        raise ValueError("streaming tools require streaming and tools")
+    return NegotiatedContract(family, spec.version, "declared_v1", declaration.capabilities)
