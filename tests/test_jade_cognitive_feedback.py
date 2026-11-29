@@ -73,3 +73,21 @@ class FeedbackTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("moins de plaisanteries", backend.messages[0]["content"])
             self.assertEqual(backend.calls, 1)
             await service.close()
+
+
+    async def test_successive_undo_walks_history_without_toggle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = MemoryStore(Path(tmp) / "memory.sqlite3")
+            store.enable(OWNER)
+            identity = CognitiveIdentity(store, "Jade.")
+            for index, value in enumerate(("courte", "normale", "detaillee")):
+                identity.feedback(Incoming("mobile", "Goldaj",
+                    "!jade-correction concision " + value, message_id="set-" + str(index)))
+            for index, expected in enumerate(("normale", "courte", None, None)):
+                result, _ = identity.feedback(Incoming("mobile", "Goldaj",
+                    "!jade-correction annuler concision", message_id="undo-" + str(index)))
+                rules = identity.snapshot().rules
+                self.assertEqual(rules[0][3] if rules else None, expected)
+                self.assertEqual(result.changed, index < 3)
+            identity = CognitiveIdentity(MemoryStore(store.path), "Jade.")
+            self.assertFalse(identity.snapshot().rules)

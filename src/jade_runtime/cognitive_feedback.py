@@ -173,17 +173,26 @@ def apply_feedback(db, incoming, request: FeedbackRequest) -> FeedbackResult | N
             return FeedbackResult("Cette correction a déjà été traitée.")
         db.execute("INSERT INTO cognitive_feedback_events VALUES(?,?)", (fingerprint, utc_now()))
     previous = db.execute("""
-        SELECT value FROM cognitive_rules WHERE rule_key=? AND scope=? ORDER BY id DESC LIMIT 2
+        SELECT value,operation FROM cognitive_rules WHERE rule_key=? AND scope=? ORDER BY id
     """, (request.key, request.scope)).fetchall()
-    current = previous[0]["value"] if previous else None
+    current = previous[-1]["value"] if previous else None
     if request.operation == "forget":
         changed = db.execute("DELETE FROM cognitive_rules WHERE rule_key=? AND scope=?",
                              (request.key, request.scope)).rowcount > 0
         return FeedbackResult("Correction effacée, y compris son historique.", changed)
     if request.operation == "undo":
-        if not previous:
+        # Reconstruct the active stack, not merely the last two rows. An undo
+        # consumes a set; successive undos never toggle back to an undone rule.
+        stack = []
+        for row in previous:
+            if row["operation"] == "set" and row["value"] in STYLES[request.key]:
+                stack.append(row["value"])
+            elif row["operation"] == "undo" and stack:
+                stack.pop()
+        if not stack:
             return FeedbackResult("Aucune correction à annuler.")
-        value = previous[1]["value"] if len(previous) == 2 else None
+        stack.pop()
+        value = stack[-1] if stack else None
     elif request.operation == "set" and request.value in STYLES[request.key]:
         value = request.value
     else:

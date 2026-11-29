@@ -1,3 +1,8 @@
+## 2026-11-29 — Revue DEV-060/067 : évolution et annulations
+
+- Les observations autonomes couvrent désormais goûts, habitudes explicites et tendances comportementales descriptives, sans copie de texte ni mutation des règles. Les anciens hashes de goûts restent compatibles. Questions exclues ; deux sources L2 distinctes et identifiables après la dernière contradiction sont exigées, et un rollback est validé uniquement avec les preuves disponibles à sa révision. La suppression d'un support ne réactive pas un trait antérieur.
+- Les annulations supervisées parcourent l'historique des corrections au lieu d'alterner entre les deux derniers événements. La provenance et l'idempotence existantes restent inchangées. Tests de contradiction, sources répétées/absentes, questions, rollback, oubli et annulations successives ajoutés ; CI à confirmer.
+
 ## 2026-11-29 — DEV-082 : STT/TTS indépendants et preuves de composition
 
 - Deux fabriques indépendantes de transcription et synthèse sont désormais possibles, ou une fabrique combinée compatible ; paire incomplète/ambiguë refusée. Le runtime conserve la façade voix classique, chaque adaptateur est fermé séparément, sans synthèse de secours ni changement de défaut. La validation loopback des hotkeys s'applique aussi aux fabriques explicites.
