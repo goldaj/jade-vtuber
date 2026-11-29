@@ -19,6 +19,7 @@ import secrets
 import sqlite3
 
 from .context_selection import select_context
+from .memory_time import history_entry, render_history, utc_now
 from .dialogue import Dialogue
 from .intent_engine import IntentStreamParser, classify_live_intent, normalize_intent, voice_direction
 from .live_provider import LiveProviderError
@@ -267,7 +268,7 @@ class LiveJournal:
             db.execute("UPDATE live_operations SET result_json='{}' WHERE session_key=?", (key,))
             db.execute("DELETE FROM live_curations WHERE session_key=?", (key,))
 
-    def event(self, context, event, *, retain, remaining_text=_MAX_TEXT):
+    def event(self, context, event, *, retain, remaining_text=_MAX_TEXT, observed_at=None):
         key, eid = _key(context), event.get("event_id")
         if not isinstance(eid, str) or not 1 <= len(eid) <= 256:
             raise ValueError("Live provider event_id required")
@@ -292,7 +293,7 @@ class LiveJournal:
                 key, eid, fingerprint, event["type"], role,
                 event.get("delta", "") if retain and role else "",
                 event.get("start_ms") if role else None,
-                event.get("end_ms") if role else None, _now()))
+                event.get("end_ms") if role else None, observed_at or _now()))
             return True
 
     def claim(self, context, operation_key, kind, fingerprint):
@@ -335,7 +336,7 @@ class LiveJournal:
     def chunks(self, key):
         with self._db() as db:
             return [dict(row) for row in db.execute(
-                "SELECT event_id,role,delta,start_ms,end_ms,seq FROM live_events "
+                "SELECT event_id,role,delta,start_ms,end_ms,seq,created_at FROM live_events "
                 "WHERE session_key=? AND role!='' ORDER BY start_ms,seq", (key,))]
 
     def was_flushed(self, key, pair_id):
@@ -441,6 +442,7 @@ def _segments(state):
                     "role": chunk["role"], "text": text,
                     "start_ms": chunk["start_ms"], "end_ms": chunk["end_ms"],
                     "event_ids": [chunk["event_id"]],
+                    "observed_at": chunk.get("created_at"),
                 })
     for segment in segments:
         if segment["role"] == "assistant":
@@ -693,9 +695,10 @@ class LiveConversationBridge:
             budget -= len(note.encode("utf-8")) + 24
         retained = []
         for entry in reversed(selected):
-            cost = len(entry["content"].encode("utf-8")) + 24
+            rendered = render_history(entry)
+            cost = len(rendered["content"].encode("utf-8")) + 24
             if cost <= budget and len(retained) < 120:
-                retained.append(entry)
+                retained.append(rendered)
                 budget -= cost
         messages = list(reversed(retained)) + messages
         return {
@@ -719,7 +722,7 @@ class LiveConversationBridge:
     async def _projection(self, state, *, closing=False, choose_intent=False):
         segments = _segments(state)
         projection = {"type": "live_transcript", "replace": True, "revision": state.revision,
-                      "segments": [{k: v for k, v in s.items() if k not in ("event_ids", "intent_hint")}
+                      "segments": [{k: v for k, v in s.items() if k not in ("event_ids", "intent_hint", "observed_at")}
                                    for s in segments]}
         if choose_intent:
             intent = _native_intent(state, segments)
@@ -758,14 +761,16 @@ class LiveConversationBridge:
             if not state.valid():
                 return
             await self._check_retention(state)
+            observed_at = utc_now()
             if not await asyncio.to_thread(self.journal.event, state.context, event,
-                    retain=state.retain, remaining_text=_MAX_TEXT - state.text_length):
+                    retain=state.retain, remaining_text=_MAX_TEXT - state.text_length,
+                    observed_at=observed_at):
                 return
             if kind in _TRANSCRIPTS:
                 state.text_length += len(event["delta"])
                 state.chunks.append({"event_id": event["event_id"], "role": _TRANSCRIPTS[kind],
                     "delta": event["delta"], "start_ms": event["start_ms"],
-                    "end_ms": event["end_ms"], "seq": len(state.chunks)})
+                    "end_ms": event["end_ms"], "seq": len(state.chunks), "created_at": observed_at})
                 state.revision += 1
                 state.changed.set()
             else:
@@ -834,7 +839,7 @@ class LiveConversationBridge:
     def _dialogue_context(self, state, input_events):
         # The backend receives the current native conversation too, without
         # committing a second copy of its reply into Dialogue.history.
-        entries = [{"role": s["role"], "content": s["text"]}
+        entries = [history_entry(s["role"], s["text"], s.get("observed_at"))
                    for s in _segments(state)
                    if not set(s["event_ids"]).intersection(input_events)]
         return select_context(entries, "conversation vocale en cours", max_chars=10000)
@@ -1151,12 +1156,15 @@ class LiveConversationBridge:
                     identity_of(incoming), _scope(incoming), source_platform=incoming.platform,
                     message_id=pair_id, user_content=f"{incoming.author} ({incoming.platform}): {question}",
                     assistant_content=text, source_author_name=incoming.author,
-                    expected_person_id=state.person_id)
+                    expected_person_id=state.person_id,
+                    user_observed_at=user.get("observed_at") if user else None,
+                    assistant_observed_at=assistant.get("observed_at") if assistant else None)
                 persisted = True
             else:
                 await self.runtime.dialogue.observe_external(incoming, [
-                    {"role": "user", "content": f"{incoming.author} ({incoming.platform}): {question}"},
-                    {"role": "assistant", "content": text}])
+                    history_entry("user", f"{incoming.author} ({incoming.platform}): {question}",
+                                  user.get("observed_at") if user else None),
+                    history_entry("assistant", text, assistant.get("observed_at") if assistant else None)])
             # Queue only a durable candidate here; stopping never starts a
             # new paid request. The next active session admits it through the
             # shared ledger/worker, applying the existing single/batch policy.

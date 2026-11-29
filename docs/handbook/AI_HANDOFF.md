@@ -55,7 +55,7 @@ Examiner la pointe exacte de chaque référence, les PR et le travail local. Com
 ## Contrats à préserver
 
 - **Rendu.** Neuf intentions et dix-huit mouvements sur le r21 mobile. La recette vise ce modèle. L’avatar autonome Windows reste dépendant du paquet r20 tant que DEV-001 est ouvert. [État courant](BRANCH_STATE.md)
-- **Dialogue et mémoire.** La personnalité approuvée se trouve dans `prompt_chat.txt`. Le moteur d’intention conserve sa métadonnée hors du texte livré et de la mémoire. Le schéma SQLite v8 permet la lecture globale L1/L2/L3 avec provenance. Les écritures et effacements restent soumis aux droits d’identité. [Contrat mémoire](../operations/handoffs/2026-11-22-jade-global-memory.md)
+- **Dialogue et mémoire.** La personnalité approuvée se trouve dans `prompt_chat.txt`. Le moteur d’intention conserve sa métadonnée hors du texte livré et de la mémoire. Le schéma SQLite v9 permet la lecture globale L1/L2/L3 avec provenance. Les écritures et effacements restent soumis aux droits d’identité. [Contrat mémoire](../operations/handoffs/2026-11-22-jade-global-memory.md)
 - **Vérification.** Exécuter les contrôles adaptés aux changements sur Ubuntu et Windows. Pour les essais matériels, consigner les canaux, la version observée et les preuves de fonctionnement. L’historique DevOps est conservé parmi les audits datés. [Audit d’origine](../history/gpt6-jade/AUDIT-DEVOPS-DEVELOP-20261115.md)
 
 ## Références courantes

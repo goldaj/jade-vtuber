@@ -8,6 +8,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+from .memory_time import render_history
+
 _WORD = re.compile(r"[^\W_]{3,}", re.UNICODE)
 _STOP = frozenset(("dans", "avec", "pour", "mais", "nous", "vous", "cette",
                    "comme", "sont", "avait", "jade", "goldaj", "elle", "moi",
@@ -58,7 +60,7 @@ def select_context(history, question: str, *, max_chars: int = 12000,
 
     def fit(index: int) -> bool:
         nonlocal used
-        cost = sum(len(m["content"]) for m in pairs[index])
+        cost = sum(len(render_history(m)["content"]) for m in pairs[index])
         if cost + used > max_chars:
             return False
         selected.add(index)

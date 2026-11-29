@@ -80,7 +80,7 @@ def personality_snapshot(memories, autobiography=(), *, max_observations=4) -> d
         if topic is not None:
             topics.add(topic)
         used.add(tag)
-        selected.append({"summary": summary[:145], "date": str(date)[:10],
+        selected.append({"summary": summary[:145], "date": str(date)[:10], "observed_date": str(date),
                          "core": bool(core), "evidence_count": counts[tag]})
         if len(selected) >= max_observations:
             break

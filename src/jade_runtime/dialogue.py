@@ -15,6 +15,7 @@ from .web_search import WEB_PROMPT, ToolActions
 from .documents import DOCUMENT_PROMPT, DOCUMENT_ALLOWED_PROMPT, DOCUMENT_DENIED_PROMPT
 from .reminders import REMINDER_PROMPT
 from .session_logging import event
+from .memory_time import history_entry, render_history, utc_now
 
 
 class ChatBackend(Protocol):
@@ -188,8 +189,8 @@ class Dialogue:
                         maxlen=None if history_messages is not None else self.max_messages,
                     )
                 history = self.history[key]
-                user = {"role": "user", "content": (
-                    f"{incoming.author} ({incoming.platform}): {incoming.text}")}
+                user = history_entry("user", f"{incoming.author} ({incoming.platform}): {incoming.text}",
+                                     incoming.observed_at)
                 # Prior channel messages are untrusted conversation context, not
                 # system instructions. Only selected Discord text turns supply it.
                 context = ([{"role": "user", "content":
@@ -236,8 +237,9 @@ class Dialogue:
                                    "Ne commence pas une longue dissertation tronquée ; "
                                    "propose d'approfondir ensuite un point précis.")
                 messages = [{"role": "system", "content": system_prompt},
-                            *selected_history, *memory_notes, *context,
-                            *context_messages, user]
+                            *[render_history(entry) for entry in selected_history], *memory_notes, *context,
+                            *[render_history(entry) for entry in context_messages],
+                            {"role": "user", "content": user["content"]}]
                 event("llm_request", streaming=on_sentence is not None,
                       tools_available=can_use_tools, input_message_count=len(messages))
                 if on_timing is not None:
@@ -304,7 +306,7 @@ class Dialogue:
                 result = Reply(incoming, answer.strip(), intent=selected_intent,
                                 attachments=tuple(getattr(document_action, "attachments", ())))
                 if not defer_history:
-                    history.extend((user, {"role": "assistant", "content": result.text}))
+                    history.extend((user, history_entry("assistant", result.text, result.observed_at)))
                     self._changed(key)
                     if incoming.message_id:
                         used.append(dedup_id)
@@ -324,10 +326,10 @@ class Dialogue:
                 if incoming.message_id and dedup_id in used:
                     return
                 history = self.history.setdefault(key, deque(maxlen=self.max_messages))
-                user = {"role": "user", "content": (
-                    f"{incoming.author} ({incoming.platform}): {incoming.text}")}
+                user = history_entry("user", f"{incoming.author} ({incoming.platform}): {incoming.text}",
+                                     incoming.observed_at)
                 content = text if text is not None else "[réponse vocale interrompue ou non diffusée]"
-                history.extend((user, {"role": "assistant", "content": content}))
+                history.extend((user, history_entry("assistant", content, utc_now())))
                 self._changed(key)
                 if incoming.message_id:
                     used.append(dedup_id)
@@ -353,8 +355,9 @@ class Dialogue:
                 if dedup_id in used:
                     return False
                 history = self.history.setdefault(key, deque(maxlen=self.max_messages))
-                history.append({"role": "user", "content":
-                    f"{incoming.author} (discord, message écrit sans réponse) : {incoming.text}"})
+                history.append(history_entry("user",
+                    f"{incoming.author} (discord, message écrit sans réponse) : {incoming.text}",
+                    incoming.observed_at))
                 self._changed(key)
                 used.append(dedup_id)
                 return True

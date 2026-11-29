@@ -1,3 +1,9 @@
+## 2026-11-29 — DEV-056 : horodatage de la mémoire (branche de travail)
+
+- Heures observées par rôle dans les tours N1 (migration additive SQLite v9, anciennes heures inconnues), distinctes de la sauvegarde. Métadonnées transmises au dialogue classique et à la reprise Live ; conservation des dates de réception des fragments Live dans le journal, y compris reprise différée.
+- Dates complètes pour le contexte automatique N2/N3 et N1, données brutes inchangées ; droits et rétentions inchangés. Pas de reconstitution de l'heure réelle de parole à partir d'un offset fournisseur sans ancre fiable. Le format archive accepte v9 ; un ancien binaire v8 ne peut pas ouvrir une base migrée, utiliser une copie privée avant tout essai réel.
+- Fichiers : memory_time/messages/memory_store/memory_service/memory_transfer/dialogue/context_selection/live_bridge/personality_evolution, tests ciblés. Risques : migration et budget de contexte. Tests CI à vérifier sur la PR #60 ; aucune base privée ni API utilisée.
+
 ## 2026-11-28 — Chargement du r21 dans la PWA
 
 - Le préchargement des 18 gestes r21 s’effectue une requête à la fois, après l’affichage du modèle. Le catalogue et le manifeste r21 retentent une fois en cas d’échec réseau transitoire. [Diagnostic et recette](handoffs/2026-11-28-codex-chargement-r21-mobile.md)

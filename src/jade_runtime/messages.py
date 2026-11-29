@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 import math
 import re
 
+from .memory_time import utc_now
+
 
 @dataclass(frozen=True)
 class Incoming:
@@ -30,6 +32,7 @@ class Incoming:
     system_initiative: bool = field(default=False, repr=False)
     # Set by a trusted transport policy, never inferred from public text in Runtime.
     direct_request: bool = field(default=False, repr=False)
+    observed_at: str | None = field(default_factory=utc_now, repr=False, compare=False)
 
     def __post_init__(self):
         if (not self.platform.strip() or not self.author.strip()
@@ -82,6 +85,7 @@ class Reply:
     spoken: bool = False  # Voice already delivered by early pipeline.
     intent: str = "neutral"  # Trusted metadata, not part of visible/speakable text.
     attachments: tuple = field(default=(), repr=False)  # DEV-032: trusted server artifacts
+    observed_at: str | None = field(default_factory=utc_now, repr=False, compare=False)
 
     def __post_init__(self):
         if not isinstance(self.text, str) or not self.text.strip():

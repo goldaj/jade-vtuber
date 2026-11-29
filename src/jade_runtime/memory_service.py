@@ -18,6 +18,7 @@ from .memory_batch import MemoryBatcher, candidate_is_meaningful
 from .personality_evolution import personality_cues
 from .presence_memory import PresenceMemoryCache
 from .memory_relevance import rank_memories
+from .memory_time import memory_timestamp_note
 
 LOG = logging.getLogger("jade.memory")
 COMMAND = re.compile(
@@ -156,7 +157,7 @@ class MemoryService:
             lines.append(
                 f"- [niveau 3, core_self, origine={memory['source_platform']}/"
                 f"{memory['scope']}, auteur={memory['source_account_id']}, "
-                f"date={memory['created_at'][:10]}] {memory['summary'][:300]}")
+                f"{memory_timestamp_note(memory)}] {memory['summary'][:300]}")
         for memory in found:
             if memory["id"] in known_ids:
                 continue
@@ -166,7 +167,7 @@ class MemoryService:
             lines.append(
                 f"- [niveau {memory['level']}, {memory['kind']}, "
                 f"origine={memory['source_platform']}/{memory['scope']}, "
-                f"interlocuteur={actor}, date={memory['created_at'][:10]}] "
+                f"interlocuteur={actor}, {memory_timestamp_note(memory)}] "
                 f"{memory['summary'][:300]}")
         cues = personality_cues(
             result["items"], autobiography["items"])
@@ -187,7 +188,7 @@ class MemoryService:
             return []
         try:
             return await asyncio.to_thread(
-                self.store.recent_conversation_turns, key, _scope(incoming))
+                self.store.recent_conversation_turns, key, _scope(incoming), include_timestamps=True)
         except Exception:
             LOG.exception("Conversation history unavailable; using volatile turns")
             return []
@@ -205,7 +206,9 @@ class MemoryService:
                 message_id=incoming.message_id,
                 user_content=user_content,
                 assistant_content=reply.text,
-                source_author_name=incoming.author)
+                source_author_name=incoming.author,
+                user_observed_at=getattr(incoming, "observed_at", None),
+                assistant_observed_at=getattr(reply, "observed_at", None))
             event("conversation_saved", source_platform=incoming.platform,
                   scope=_scope(incoming), persisted=stored)
             return stored

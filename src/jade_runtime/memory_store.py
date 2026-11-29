@@ -17,8 +17,9 @@ import sqlite3
 import uuid
 
 from .session_logging import event
+from .memory_time import known_timestamp, history_entry
 
-SCHEMA_VERSION = 8
+SCHEMA_VERSION = 9
 CONVERSATION_RETENTION_DAYS = 7
 CONVERSATION_RELOAD_HOURS = 24
 ORDINARY_RETENTION_DAYS = 365
@@ -74,7 +75,7 @@ class MemoryStore:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._db() as db:
             version = db.execute("PRAGMA user_version").fetchone()[0]
-            if version not in (0, 1, 2, 3, 4, 5, 6, 7, SCHEMA_VERSION):
+            if version not in (0, 1, 2, 3, 4, 5, 6, 7, 8, SCHEMA_VERSION):
                 raise RuntimeError("unsupported Jade memory schema; migrate before starting")
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS persons (
@@ -233,6 +234,13 @@ class MemoryStore:
                 if "source_author_name" not in columns:
                     db.execute("ALTER TABLE conversation_turns "
                                "ADD COLUMN source_author_name TEXT NOT NULL DEFAULT ''")
+            if version < 9:
+                # The old created_at is persistence time, not evidence of speech time.
+                columns = {row["name"] for row in db.execute(
+                    "PRAGMA table_info(conversation_turns)").fetchall()}
+                for name in ("user_observed_at", "assistant_observed_at"):
+                    if name not in columns:
+                        db.execute(f"ALTER TABLE conversation_turns ADD COLUMN {name} TEXT")
             db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         # Purge expired rows on open, including DBs created before this policy.
         self.prune_expired()
@@ -620,7 +628,8 @@ class MemoryStore:
                            assistant_content AS summary,
                        '' AS significance, created_at, source_platform,
                        source_account_id, source_author_name,
-                       person_id AS source_person_id
+                       person_id AS source_person_id,
+                       user_observed_at, assistant_observed_at
                 FROM conversation_turns WHERE 1=1
             """ + clause)
             params.extend(values)
@@ -639,7 +648,8 @@ class MemoryStore:
                                 ELSE '3' END AS level,
                        kind, scope, summary, significance, created_at,
                        source_platform, source_account_id,
-                       '' AS source_author_name, person_id AS source_person_id
+                       '' AS source_author_name, person_id AS source_person_id,
+                       NULL AS user_observed_at, NULL AS assistant_observed_at
                 FROM memories WHERE kind IN (""" + placeholders + """)
                   AND (expires_at IS NULL OR expires_at>?)
             """ + clause)
@@ -651,7 +661,8 @@ class MemoryStore:
                 SELECT id, '3' AS level, 'core_self' AS kind,
                        source_scope AS scope, summary, significance,
                        created_at, source_platform, source_account_id,
-                       '' AS source_author_name, '' AS source_person_id
+                       '' AS source_author_name, '' AS source_person_id,
+                       NULL AS user_observed_at, NULL AS assistant_observed_at
                 FROM jade_self_core WHERE 1=1
             """ + clause)
             params.extend(values)
@@ -801,7 +812,9 @@ class MemoryStore:
                                  source_platform: str, message_id: str,
                                  user_content: str, assistant_content: str,
                                  source_author_name: str = "",
-                                 expected_person_id: str | None = None) -> bool:
+                                 expected_person_id: str | None = None,
+                                 user_observed_at: str | None = None,
+                                 assistant_observed_at: str | None = None) -> bool:
         """Persist a complete delivered turn only for an opted-in verified person.
 
         A blank transport message ID is stored as NULL so consecutive local turns
@@ -825,15 +838,17 @@ class MemoryStore:
                 INSERT OR IGNORE INTO conversation_turns
                   (person_id,scope,source_platform,source_message_id,
                    source_account_id,source_author_name,
-                   user_content,assistant_content,created_at)
-                VALUES (?,?,?,?,?,?,?,?,?)
+                   user_content,assistant_content,created_at,user_observed_at,assistant_observed_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?)
             """, (row["person_id"],scope,source_platform,message_id or None,
                   key[1],source_author_name[:120],
-                  user_content,assistant_content,_now().isoformat())).rowcount
+                  user_content,assistant_content,_now().isoformat(),
+                  known_timestamp(user_observed_at), known_timestamp(assistant_observed_at))).rowcount
             return bool(changed)
 
     def recent_conversation_turns(self, key: tuple[str, str], scope: str,
-                                  *, within_hours: int = CONVERSATION_RELOAD_HOURS) -> list[dict]:
+                                  *, within_hours: int = CONVERSATION_RELOAD_HOURS,
+                                  include_timestamps: bool = False) -> list[dict]:
         """Return ALL verified-account turns within a rolling 24h window.
 
         No count-based SQL LIMIT; ordering and channel/identity isolation are
@@ -852,14 +867,18 @@ class MemoryStore:
             if row is None:
                 return []
             turns = db.execute("""
-                SELECT user_content, assistant_content FROM conversation_turns
+                SELECT user_content, assistant_content, created_at,
+                       user_observed_at, assistant_observed_at FROM conversation_turns
                 WHERE person_id=? AND scope=? AND created_at>=?
                 ORDER BY created_at ASC,id ASC
             """, (row["person_id"], scope, cutoff)).fetchall()
         result = []
         for turn in turns:
-            result.append({"role": "user", "content": turn["user_content"]})
-            result.append({"role": "assistant", "content": turn["assistant_content"]})
+            for role in ("user", "assistant"):
+                content = turn[role + "_content"]
+                result.append(history_entry(role, content, turn[role + "_observed_at"],
+                                            saved_at=turn["created_at"])
+                              if include_timestamps else {"role": role, "content": content})
         return result
 
     def begin_link(self, key: tuple[str, str], *, ttl_seconds: int = 300,

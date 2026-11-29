@@ -209,7 +209,7 @@ Le r21 ajoute les groupes `Sad` et `Angry`, avec deux motions chacun, leurs cour
 
 ## 9. Dialogue, historique et participation
 
-Le dialogue utilise par défaut `gpt-6-luna`, effort `low` et plafond de 2 048 tokens de complétion. SQLite v8 conserve les tours bruts 7 jours, les souvenirs ordinaires 365 jours et les Core jusqu’à suppression. `MemoryService` récupère les tours des dernières 24 heures d’un compte et d’un salon. La sélection de contexte tient compte du budget du modèle. La purge s’exécute au lancement puis chaque heure. La curation s’effectue séparément.
+Le dialogue utilise par défaut `gpt-6-luna`, effort `low` et plafond de 2 048 tokens de complétion. SQLite v9 conserve les tours bruts 7 jours, les souvenirs ordinaires 365 jours et les Core jusqu’à suppression. `MemoryService` récupère les tours des dernières 24 heures d’un compte et d’un salon. La sélection de contexte tient compte du budget du modèle. La purge s’exécute au lancement puis chaque heure. La curation s’effectue séparément.
 
 `DiscordTextPolicy` et le vocal utilisent 100 % de réponse en tête-à-tête observé et un tirage à 20 % des tours spontanés admissibles en groupe. `TwitchIRC` ignore les nouveaux messages pendant un tour Twitch en cours, force une réponse si un seul auteur est observé et passe par le dialogue pour les 30 % en groupe ; les spectateurs silencieux ne sont pas comptés.
 
