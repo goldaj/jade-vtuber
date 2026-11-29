@@ -58,7 +58,8 @@ class OutputRouter:
         speaking = (platform in ("console", "microphone", "discord_voice")
                     and any(target in ("local_audio", "discord_voice") for target in destinations))
         return OutputPlan(source, tuple(destinations), console_echo,
-                          bool(avatar and (stream_active if platform in ("discord", "discord_voice") else console_echo)),
+                          bool(avatar and not source.private_channel and (
+                              stream_active if platform in ("discord", "discord_voice") else console_echo)),
                           bool(vts and speaking and (platform != "discord_voice" or stream_active)),
                           bool(platform == "discord_voice" and discord_voice
                                and discord_text and reply.attachments),

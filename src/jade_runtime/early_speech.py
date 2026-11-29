@@ -123,9 +123,10 @@ class EarlySpeechTurn:
                             await asyncio.sleep(0)  # Start, but do not wait for the hotkey.
                     # OBS may read this file from another process at any time.
                     # Publish complete subtitle replacements, never partial writes.
-                    subtitle_tmp = path.with_name(path.name + ".tmp")
-                    subtitle_tmp.write_text(sentence, encoding="utf-8")
-                    subtitle_tmp.replace(path)
+                    if output._subtitles_allowed(source) or not getattr(output, "strict_routes", False):
+                        subtitle_tmp = path.with_name(path.name + ".tmp")
+                        subtitle_tmp.write_text(sentence, encoding="utf-8")
+                        subtitle_tmp.replace(path)
                     stream = (output.services.stream_speech_pcm(sentence, intent=self.intent)
                               if getattr(output, "intent_aware", isinstance(output.services, OpenAIServices))
                               else output.services.stream_speech_pcm(sentence))
@@ -148,7 +149,8 @@ class EarlySpeechTurn:
                 require_session()
                 path.parent.mkdir(parents=True, exist_ok=True)
                 tmp = path.with_name(path.name + ".tmp")
-                tmp.write_text(first, encoding="utf-8")
+                visible = (output._subtitles_allowed(source) or not getattr(output, "strict_routes", False))
+                tmp.write_text(first if visible else "", encoding="utf-8")
                 tmp.replace(path)
                 written = True
                 # One DSP process for the whole reply, not a new process for

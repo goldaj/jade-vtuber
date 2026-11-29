@@ -1,3 +1,8 @@
+## 2026-11-29 — Règle avatar Discord : mode streaming Twitch exclusivement
+
+- Hors Stream, aucun effet Discord sur le renderer PC, les hotkeys ou les sous-titres OBS, y compris dans le chemin anticipé. Les MP restent isolés même si le mode Stream est actif. La voix continue normalement. Raccordement effectif ON à réaliser avec DEV-089/090, sans confondre GPT Live et la diffusion Twitch.
+- CI économique `b87c9f0` : 1090 tests, 14 ignorés, deux erreurs de tests qui attendaient des hotkeys VTS Discord hors Stream ; nouveaux tests de non-déclenchement, le test unitaire du premier callback non bloquant reste inchangé. Ajout d'une preuve de non-publication des sous-titres anticipés. CI HEAD à constater.
+
 ## 2026-11-29 — Avatar Discord conditionné au mode Stream
 
 - Décision propriétaire : aucune animation de l'avatar PC (intentions, lèvres, lecture audio, hotkeys) pour Discord écrit ou vocal hors mode Stream/Live de diffusion, indépendamment du moteur GPT Live. En mode Stream autorisé, réactiver ces effets pour Discord ; ne pas modifier la réponse audio/texte ni les autres canaux. Le raccordement ON doit suivre la session autorisée, jamais la seule disponibilité du fournisseur. OFF raccordé dans main et OutputRouter ; ON prévu par le contrat du routeur, raccordement session et tests d'intégration restant à faire. CI à constater.

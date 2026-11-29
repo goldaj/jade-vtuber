@@ -39,4 +39,6 @@ Le runtime conserve le plan OutputPlan de son tour actif et main le consomme. Le
 
 ## Règle avatar Discord
 
-Décision propriétaire : aucune animation de l'avatar PC (intentions, lèvres, lecture audio, hotkeys) pour Discord écrit ou vocal hors mode Stream/Live de diffusion, indépendamment du moteur GPT Live. En mode Stream autorisé, réactiver ces effets pour Discord ; ne pas modifier la réponse audio/texte ni les autres canaux. Le raccordement ON doit suivre la session autorisée, jamais la seule disponibilité du fournisseur.
+Décision propriétaire : aucune animation de l'avatar PC (intentions, lèvres, lecture audio, hotkeys) pour Discord écrit ou vocal hors mode streaming Twitch, même quand GPT Live Discord est actif. Les conversations privées en MP ne doivent pas déclencher un effet sur le stream public. En mode Stream autorisé, réactiver ces effets pour Discord ; ne pas modifier la réponse audio/texte ni les autres canaux. Le raccordement ON doit suivre la session autorisée, jamais la seule disponibilité du fournisseur.
+
+Le mode streaming Twitch est un état produit explicite, distinct de GPT Live et de la connexion IRC. Le routeur autorise les effets Discord seulement pour l'audience effectivement liée au stream ; aucun MP, autre salon ou session obsolète. La voie de parole anticipée classique ne publie plus de sous-titres Discord en production hors Stream. La réactivation est à raccorder et vérifier avec DEV-089/090 ; les tests unitaires ON de la politique ne prouvent pas le raccordement réel.

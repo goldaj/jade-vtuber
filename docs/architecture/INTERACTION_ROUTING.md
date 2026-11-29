@@ -32,3 +32,5 @@ Un registre de sessions pourra résoudre une clé commune à partir d'une associ
 ## Routeur actuel DEV-087
 
 `OutputRouter.plan` construit un `OutputPlan` immuable avant la diffusion classique. Le Work actif est la seule source du plan pour main. La voix anticipée consulte le routeur et le bridge garde le contrôle de session ; elle n'est pas resynthétisée. Le plan ne confère pas d'autorisation de diffusion dans un autre vocal. En production, la voix console est locale et les sous-titres publics sont uniquement Twitch. Les réponses privées des passerelles et MP ne pilotent pas l'avatar PC. Les diagnostics de handoff restent distincts des preuves effectives. La voie Live native et l'audio mobile restent détenus par leurs adaptateurs.
+
+**Décision avatar :** la diffusion Twitch et GPT Live sont des états distincts. Hors Stream Twitch, aucune intention, lèvres, hotkey ni sous-titre Discord ; l'audio/texte continuent. L'activation future requiert la session de diffusion liée et encore valide, jamais la seule présence d'un connecteur, ni un MP. La voix anticipée classique respecte aussi le masquage OBS dans la composition stricte.

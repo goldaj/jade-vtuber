@@ -255,3 +255,33 @@ class EarlySpeechTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StrictEarlySubtitleTests(unittest.IsolatedAsyncioTestCase):
+    async def test_discord_early_audio_never_publishes_off_stream_subtitles(self):
+        class Services:
+            async def stream_speech_pcm(self, text):
+                yield b"\x00\x00"
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "subtitle.txt"
+            path.write_text("stale", encoding="utf-8")
+            seen = []
+            class Bridge:
+                def reply_authorized(self, source):
+                    return True
+                async def play_pcm_stream_for_reply(self, chunks, source):
+                    async for chunk in chunks:
+                        seen.append(path.read_text(encoding="utf-8"))
+                    return True
+            output = SpeechOutput(Services(), type("Player", (), {"mode": "none"})(),
+                                  path, secondary_player=Bridge(), strict_routes=True)
+            from src.jade_runtime.early_speech import EarlySpeechTurn
+            turn = EarlySpeechTurn(output, Incoming("discord_voice", "Owner", "question"))
+            self.addAsyncCleanup(turn.abort)
+            await turn.emit("Une réponse confidentielle.")
+            await turn.emit("Une seconde phrase.")
+            await turn.finish_input()
+            self.assertTrue(await turn.wait())
+            self.assertEqual(seen, ["", ""])
+            self.assertEqual(path.read_text(encoding="utf-8"), "")

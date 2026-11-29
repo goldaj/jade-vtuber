@@ -25,3 +25,7 @@ DEV-087 à 090 restent à faire. Les 7 idées anciennes transférées ont été 
 ## Décision avatar Discord
 
 Décision propriétaire : aucune animation de l'avatar PC (intentions, lèvres, lecture audio, hotkeys) pour Discord écrit ou vocal hors mode Stream/Live de diffusion, indépendamment du moteur GPT Live. En mode Stream autorisé, réactiver ces effets pour Discord ; ne pas modifier la réponse audio/texte ni les autres canaux. Le raccordement ON doit suivre la session autorisée, jamais la seule disponibilité du fournisseur. OFF raccordé ; ON à intégrer avec DEV-089/090. Vérifier également les tests VTS historiques qui attendaient une animation Discord hors Stream.
+
+## Précision propriétaire : streaming Twitch, pas GPT Live
+
+[CI économique b87c9f0](https://github.com/goldaj/jade-vtuber/actions/runs/46299891661) : 1090 tests, 14 ignorés, deux erreurs sur l'ancien contrat hotkey Discord hors Stream. Tests adaptés à la nouvelle règle OFF ; le test unitaire indépendant du callback de première phrase reste. Fuite OBS sur la parole anticipée corrigée dans la composition stricte ; MP exclu même ON. Pas de changement du comportement vocal. Le contrôle ON de la politique est testé isolément, mais l'activation réelle doit suivre une session Twitch/Discord liée, pas un booléen fournisseur. Suite : DEV-088 (association/révocation), DEV-089 (activation privée, contexte et audio, avatar lié), DEV-090 (Live), puis reste du plan. Pas de recette physique ni fusion.

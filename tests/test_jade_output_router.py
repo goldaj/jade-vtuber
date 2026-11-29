@@ -105,3 +105,9 @@ class DiscordAvatarPolicyTests(unittest.TestCase):
                     discord_voice=True, discord_text=True, stream_active=active)
                 self.assertEqual(plan.avatar_intent, active)
                 self.assertEqual(plan.vts_speaking, active and platform == "discord_voice")
+
+    def test_private_dm_does_not_drive_public_avatar_even_during_stream(self):
+        plan = OutputRouter.plan(Reply(Incoming("discord", "Owner", "privé",
+            private_channel=True), "ok"), avatar=True, discord_text=True, stream_active=True)
+        self.assertFalse(plan.avatar_intent)
+        self.assertFalse(plan.vts_speaking)

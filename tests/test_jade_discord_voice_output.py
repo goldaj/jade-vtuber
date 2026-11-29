@@ -280,7 +280,7 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
             self.assertIs(self.live_adapter_factory.await_args.args[3], self.monthly_policy)
             self.assertTrue(callable(self.live_adapter_factory.await_args.kwargs["publish_reply"]))
 
-    async def test_main_vts_hotkey_starts_with_first_streamed_sentence_once_per_turn(self):
+    async def test_main_discord_early_speech_does_not_trigger_vts_outside_stream(self):
         with tempfile.TemporaryDirectory() as directory:
             submitted, hotkey_started = asyncio.Event(), asyncio.Event()
             speech_calls, runtimes = [], []
@@ -312,8 +312,8 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
                             if not speech_calls and self.on_first_sentence:
                                 self.hotkey_task = asyncio.create_task(self.on_first_sentence())
                             speech_calls.append(sentence)
-                            if len(speech_calls) == 1:
-                                await asyncio.wait_for(hotkey_started.wait(), timeout=3)
+                            # Audio is independent of the optional visual effect.
+                            await asyncio.sleep(0)
 
                         async def finish_input(self):
                             pass
@@ -382,14 +382,14 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
                     await asyncio.wait_for(submitted.wait(), timeout=3)
                     await asyncio.wait_for(runtimes[0].idle(), timeout=3)
                     self.assertEqual(len(speech_calls), 2)
-                    vts.trigger_hotkey.assert_awaited_once_with("speak")
-                    self.assertTrue(hotkey_started.is_set())
+                    vts.trigger_hotkey.assert_not_awaited()
+                    self.assertFalse(hotkey_started.is_set())
                 finally:
                     task.cancel()
                     with self.assertRaises(asyncio.CancelledError):
                         await task
 
-    async def test_nonstreamed_voice_is_not_delayed_by_stuck_vts_hotkey(self):
+    async def test_nonstreamed_discord_voice_does_not_trigger_vts_outside_stream(self):
         with tempfile.TemporaryDirectory() as directory:
             hotkey_started, voice_started, sent = (asyncio.Event() for _ in range(3))
             runtimes = []
@@ -454,9 +454,9 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
                                                         discord=True, discord_voice=True))
                 try:
                     await asyncio.wait_for(sent.wait(), timeout=2)
-                    await asyncio.wait_for(hotkey_started.wait(), timeout=2)
                     await asyncio.wait_for(voice_started.wait(), timeout=2)
                     await asyncio.wait_for(runtimes[0].idle(), timeout=2)
+                    self.assertFalse(hotkey_started.is_set())
                 finally:
                     app.cancel()
                     with self.assertRaises(asyncio.CancelledError):
