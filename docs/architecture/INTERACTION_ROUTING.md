@@ -1,0 +1,29 @@
+# Contrat d'interaction et routage — branche identité
+
+## Incrément effectivement raccordé (DEV-086)
+
+```mermaid
+flowchart TD
+  A[Adaptateur de source et sélection] --> B[Incoming immuable]
+  B --> C[Work : InteractionEvent v1]
+  C --> D[Admission et file par clé conversation]
+  D --> E[Dialogue ou opération interne]
+  E --> F[Reply et sorties actuelles]
+```
+
+Le contrat `interaction_events.py` conserve le payload unique, le transport/canal, la session transport, la clé historique, la réservation classique, la modalité, le numéro de tour local, l'heure observée UTC et le type message/opération. L'audience est un **indice**, jamais une autorisation ; origine inconnue non publique par défaut. Les identifiants vérifiés restent ceux du connecteur, aucune déduction à partir du pseudonyme. Le contexte et les permissions actuels restent intacts. Pas de persistance ni diffusion d'un événement supplémentaire. Pas de normalisation prématurée des buffers audio.
+
+## Cible non livrée
+
+```mermaid
+flowchart TD
+  T[Twitch texte] --> S[Session Stream autorisée]
+  D[Discord voix] --> S
+  S --> J[Arbitrage et dialogue]
+  J --> O[OutputRouter : plan et contrôle]
+  O --> V[Vocal Discord lié]
+  M[Mobile privé] --> P[Session indépendante]
+  P --> Q[Sortie mobile]
+```
+
+Un registre de sessions pourra résoudre une clé commune à partir d'une association propriétaire vérifiée, sans modifier l'origine ou l'identité. Le routeur doit revalider la session avant chaque effet. Le code actuel ne permet pas encore cette association ou cette redirection. Les détails de priorité, fin de lecture, Live, sécurité et tests sont dans le [plan Stream](../backlog/PLAN-STREAM-MULTICANAL.md). Le schéma daté du 16/11 reste historique.

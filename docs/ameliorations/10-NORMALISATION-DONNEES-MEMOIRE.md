@@ -1,6 +1,6 @@
 # Normalisation des données, événements et souvenirs
 
-**Idée du propriétaire — 18 novembre 2026.** Objectif : rendre les **entrées, sorties, échanges entre modules et données mémorisées** de Jade cohérents, typés, facilement traitables et retrouvables, y compris lorsque le contenu entrant est brut/non structuré (parole, texte libre, images, vidéos). Priorité **P2 (chantier structurant)**, à affiner par mesure. **Proposition uniquement : ne pas modifier le runtime ni la base SQLite sans mission distincte.**
+**Idée du propriétaire — 18 novembre 2026.** Objectif : rendre les **entrées, sorties, échanges entre modules et données mémorisées** de Jade cohérents, typés, facilement traitables et retrouvables, y compris lorsque le contenu entrant est brut/non structuré (parole, texte libre, images, vidéos). Priorité **P2 (chantier structurant)**, à affiner par mesure. **Décision du 29/11 :** NRM-01 à 06 transférées dans DEV-086 (P1), début sur PR #60 ; les idées mémoire restantes demeurent prospectives.
 
 ## Intention produit
 
@@ -10,14 +10,7 @@ Jade doit recevoir des contenus hétérogènes, les transformer **une seule fois
 
 ## A. Interactions et événements canoniques
 
-| ID | Priorité / nature | Amélioration proposée / résultat attendu |
-| --- | --- | --- |
-| NRM-01 | P2 / P | **Enveloppe d'événement interne unique et versionnée** : identifiant, type, version du schéma, source/transport, identités vérifiées, conversation/session, canal, audience et permissions, horodatage + ordre, corrélation/causalité, payload typé et références de contenus. À définir précisément avec ARC-03/ARC-04 ; ne pas perdre les spécificités de transport. |
-| NRM-02 | P2 / P | **Adaptateurs d'entrée/sortie responsables de la conversion** : les formats externes Discord/Twitch/PC/PWA, API IA et média deviennent des événements internes cohérents à la frontière ; les sorties sont retransformées uniquement au dernier adaptateur. Aucun module central ne réinterprète des payloads propres à un fournisseur. |
-| NRM-03 | P2 / P | **Payloads multimodaux typés** : texte libre, fragments STT avec indicateur provisoire/final, segments audio, images, frames vidéo horodatées, résultats de vision, intentions, commandes, accusés de réception. Les médias lourds restent référencés par identifiants contrôlés plutôt que copiés dans chaque événement. |
-| NRM-04 | P2 / P | **Normalisation sémantique mesurée** : conventions sur langue, dates UTC/affichage local, unités, rôles, intentions, ID, scopes et statuts ; nettoyage/déduplication là où sûr, préservation des nuances, formulations originales et niveaux d'incertitude. Ne pas traiter une hypothèse STT comme un fait. |
-| NRM-05 | P2 / P | **Validation et compatibilité** : contrats testables/versionnés (schémas et invariants), compatibilité fournisseur, migrations d'événements, gestion des champs inconnus, erreurs explicites, sérialisation efficace et absence de passage répété par LLM pour reformater. |
-| NRM-06 | P2 / C | **Optimisation des parcours** : mesurer nombre de conversions, copies de buffers, tokens envoyés, étapes d'inférence, latence p50/p95, allocations et coûts ; comparer avant/après, éviter les transformations inutiles, préférer le streaming et le traitement incrémental lorsque pertinent. |
+Les six idées NRM-01 à 06 sont désormais suivies uniquement en [DEV-086](../backlog/01-DEVELOPPEMENT.md) ; critères et phasage dans le [plan Stream](../backlog/PLAN-STREAM-MULTICANAL.md).
 
 ## B. Mémoire SQLite : structuration et recherche
 
@@ -69,4 +62,4 @@ Source externe (Discord / Twitch / PC / PWA / image / vidéo / API)
 
 **Liens :** [mémoire et présence](02-MEMOIRE-PRESENCE.md), [architecture modulaire](05-ARCHITECTURE-IA.md), [perception multimodale](09-PERCEPTION-MULTIMODALE.md), [routage de sorties](03-CANAUX-ROUTAGE.md), [documentation technique](../handbook/TECHNICAL.md).
 
-**Statut :** idées restantes non engagées ; le rappel intelligent est désormais suivi par **DEV-022**, qui conserve les critères de filtrage avant classement, recherche, performance et effacement. Pas de modification du code, des secrets ni des données SQLite du poste.
+**Statut :** idées mémoire restantes non engagées ; le rappel intelligent est désormais suivi par **DEV-022**, qui conserve les critères de filtrage avant classement, recherche, performance et effacement. Pas de modification du code, des secrets ni des données SQLite du poste.

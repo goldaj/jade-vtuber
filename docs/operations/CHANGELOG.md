@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-086 : événements internes et réorientation Stream
+
+- Sur la branche identité, `InteractionEvent` v1 référence l'Incoming immuable ; Work, file, clés actives, réservation et métriques utilisent le contrat. Pas de changement de destination ni des droits, aucun stockage supplémentaire, aucun appel IA. Tests de provenance, temps, file, isolation et rejet ajoutés ; CI à constater.
+- DEV-086 à 090 et [plan Stream](../backlog/PLAN-STREAM-MULTICANAL.md) : transfert NRM-01..06 / RTE-01, mode classique puis Live, priorité P1 ; recette matérielle et validation Codex non effectuées.
+
 ## 2026-11-29 — Revue finale des frontières et preuves cognitives
 
 - DEV-082 : filtrage de l'origine HTTP/mobile au point de composition avant exposition à une passerelle injectable ; erreur d'intention du renderer rendue non bloquante pour les livraisons texte. Tests avec passerelles naïves et renderer défaillant, sans transport réel.

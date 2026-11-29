@@ -31,7 +31,8 @@ class ArbitratingQueue(asyncio.Queue):
         keys = set(exclude)
         heads = []
         for item in self._queue:
-            key = item.message.history_key
+            interaction = getattr(item, "interaction", None)
+            key = interaction.conversation_key if interaction is not None else item.message.history_key
             if key not in keys:
                 keys.add(key)
                 heads.append(item)

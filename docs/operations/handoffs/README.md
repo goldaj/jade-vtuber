@@ -6,6 +6,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Refonte et mode Stream multicanal (29/11)](2026-11-29-chatgpt-stream-multicanal.md) · PR #60, DEV-086 premier incrément ; DEV-087 à 090 à faire, plan et limites.
+
 - [Chantier identité et continuité cognitive (29/11)](2026-11-29-chatgpt-identite-continuite-cognitive.md) · Branche dédiée depuis develop, six DEV P1 qualifiées, ARC-13 transférée en DEV-082 P2, plan de réalisation et recette ; aucun développement démarré.
 
 - [Second arbitrage autonomie, identité et incarnation (29/11)](2026-11-29-chatgpt-arbitrage-autonomie-incarnation.md) · 34 évolutions priorisées, 16 nouvelles DEV et trois compléments, 15 P3/P4 ; aucune réalisation engagée.

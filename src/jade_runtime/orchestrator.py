@@ -8,6 +8,7 @@ import time
 from .dialogue import Dialogue
 from .incidents import explain_incident
 from .messages import Incoming, Reply
+from .interaction_events import InteractionEvent, classic_lane
 from .turn_logging import record_input, record_reply, record_outcome, record_delivery
 from .session_logging import bind_turn, reset_turn, event
 from .turn_arbitration import ArbitratingQueue, TurnArbiter, choose_ready
@@ -22,14 +23,9 @@ class BusyTurn(asyncio.QueueFull):
     """An ignored classic turn; never queue, log or infer its content."""
 
 
-def classic_lane(platform, channel):
-    # The Discord room is shared by all speakers and its native text chat.
-    return ("discord-room" if platform in ("discord", "discord_voice") else platform, channel)
-
-
 @dataclass
 class Work:
-    message: Incoming
+    message: Incoming = field(repr=False)
     deadline: float | None = None
     result: asyncio.Future | None = None
     cancelled: bool = False
@@ -43,6 +39,11 @@ class Work:
     # Trusted in-process operation, never supplied by a transport payload.
     # Live delegations use the conversation lane without a second chat/TTS reply.
     operation: Callable | None = field(default=None, repr=False)
+    interaction: InteractionEvent = field(init=False, repr=False)
+
+    def __post_init__(self):
+        self.interaction = InteractionEvent(
+            self.turn, self.message, "operation" if self.operation is not None else "message")
 
     @property
     def voice_lane(self):
@@ -138,7 +139,6 @@ class Runtime:
                      operation=None):
         if self.state != "RUNNING" or self.worker is None or self.worker.done():
             raise RuntimeError("runtime is not running")
-        key = classic_lane(message.platform, message.channel)
         if operation is None and self.classic_busy(message.platform, message.channel):
             self.ignored_classic += 1
             raise BusyTurn("classic conversation busy")
@@ -148,11 +148,10 @@ class Runtime:
                     operation=operation)
         self.queue.put_nowait(item)
         if self.drop_classic_busy and operation is None:
-            self._classic_reservations[key] = item
+            self._classic_reservations[item.interaction.admission_lane] = item
             self._classic_snapshot = frozenset(self._classic_reservations)
-        self.metrics.begin(item.turn, message.platform,
-                           "voice" if message.platform in ("discord_voice", "microphone")
-                           else message.input_modality, item.queued_at)
+        self.metrics.begin(item.turn, item.interaction.origin_key[0],
+                           item.interaction.modality, item.queued_at)
         if message.preprocess_ms is not None:
             self.metrics.duration(item.turn, "stt_duration", message.preprocess_ms)
         if deadline is not None:
@@ -267,7 +266,7 @@ class Runtime:
         return self.drop_classic_busy and classic_lane(platform, channel) in self._classic_snapshot
 
     def _release_classic(self, item):
-        key = classic_lane(item.message.platform, item.message.channel)
+        key = item.interaction.admission_lane
         if self._classic_reservations.get(key) is item:
             del self._classic_reservations[key]
             self._classic_snapshot = frozenset(self._classic_reservations)
@@ -561,7 +560,7 @@ class Runtime:
         self._release_generation(item)
         if self._active.pop(item.turn, None) is not item:
             raise RuntimeError("runtime work accounting mismatch")
-        self._active_keys.discard(item.message.history_key)
+        self._active_keys.discard(item.interaction.conversation_key)
         if item.timer is not None:
             item.timer.cancel()
             item.timer = None
@@ -645,7 +644,7 @@ class Runtime:
         self.queue.choose(chosen)
         item = self.queue.get_nowait()
         self._active[item.turn] = item
-        self._active_keys.add(item.message.history_key)
+        self._active_keys.add(item.interaction.conversation_key)
         item.phase = "generating"
         self._generating += 1
         item.task = asyncio.create_task(self._run_work(item), name=f"jade-turn-{item.turn}")

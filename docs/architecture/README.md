@@ -6,6 +6,8 @@
 
 **Complément de la branche identité (29/11) :** [frontières de composition et continuité cognitive](COGNITIVE_PROVIDER_BOUNDARIES.md), contrats effectivement raccordés, tests et limites. Pas de modification des fournisseurs actuels.
 
+**Refonte 29/11 — branche identité :** [événements et routage](INTERACTION_ROUTING.md) distingue l'enveloppe v1 effectivement raccordée de la cible Stream à réaliser. Le contrat historique ci-dessous reste daté.
+
 ## Nouvelle référence fonctionnelle : atlas du 16 novembre 2026
 
 **Priorité pour la compréhension du comportement sur `develop` :** [Atlas de la boucle fonctionnelle complète](atlas-fonctionnel-2026-11-16/README.md) et [contrat détaillé](atlas-fonctionnel-2026-11-16/CONTRAT_FLUX_COMPLET.md).

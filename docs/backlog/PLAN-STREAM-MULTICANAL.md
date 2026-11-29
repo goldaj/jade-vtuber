@@ -1,0 +1,34 @@
+# Refonte des événements, sorties et session Stream — 29/11/2026
+
+Décision propriétaire : retenir la proposition de session collective Twitch/Discord et lancer les travaux dans l'ordre ci-dessous, sur la branche `feature/identite-continuite-cognitive`, PR #60. Base `bb2f480`, CI économique, reconstruction Linux/Windows et secrets vertes. Les priorités globales P0 sont conservées ; les nouvelles cartes P1 DEV-086 à 090 sont le seul suivi opérationnel.
+
+| Ordre | Carte / chantier | Confiance estimée |
+| --- | --- | --- |
+| 1 | DEV-086 événements canoniques NRM-01..06 | 9/10 |
+| 2 | DEV-087 OutputRouter RTE-01 | 9/10 |
+| 3 | DEV-088 sessions multicanales | 9/10 |
+| 4 | DEV-089 mode Stream classique | 9/10 |
+| 5 | DEV-090 Stream Live Discord | 7/10 |
+| 6 | Modularité des fonctionnalités et adaptateurs (ARC-14/15/16, DEV-082 résiduel) | 8/10 |
+| 7 | Supervision et sécurité transversales (ARC-17, DEV-038/069 et preuves DEV-028) | 8/10 |
+| 8 | Missions/automatismes (DEV-072/073) | 7/10 |
+| 9 | Perception multimodale (DEV-033/034/035, catalogue restant) | 7/10 |
+| 10 | Mémoire structurée (NRM-07/08/11/13) | 7/10 |
+
+Le rang est l'ordre interne du chantier, pas une clôture ni une promotion automatique des idées prospectives suivantes. Le lot actuel engage DEV-086 uniquement ; pas de revue Codex intermédiaire.
+
+## Contrat cible Stream
+
+- Activation explicite par le propriétaire dans Config, OFF par défaut ; session liée à un chat Twitch et à une connexion vocale Discord autorisée du serveur Jade. Pas de présomption de support d'appel MP bot. Identité/consentement vérifiés, destination figée avec génération de connexion ; changement ou perte de destination suspend, pas de redirection vers un autre salon ni de fallback local.
+- Le propriétaire parle sur Discord ; viewers écrivent sur Twitch. Les réponses aux deux sources sortent uniquement dans ce vocal. OBS capte ce vocal par configuration externe ; le flux Discord n'est pas à lui seul une diffusion Twitch. Aucun doublon IRC ou ffplay. Le propriétaire sait que le vocal peut être diffusé publiquement.
+- Une conversation éphémère partagée, provenance et auteur distincts. Aucune fusion des identités, consentements, droits d'écriture/oubli ni des historiques privés ; la politique mémoire globale explicite reste inchangée. Aucun contenu brut d'un autre canal privé injecté dans la session via routage automatique.
+- En classique, une seule réservation commune, depuis le choix du tour jusqu'à la fin de lecture. Priorité à la parole du propriétaire en cas de contention avant admission ; ne pas préempter silencieusement une réponse déjà choisie. Rejeter les messages Twitch et PCM Discord pendant le tour occupé sans arriéré, nouvelle STT, mémoire ou inférence ; reprise des nouvelles entrées seulement. Arrêt explicite et révocation restent disponibles. Les autres sessions avancent indépendamment.
+- Live possède actuellement le verrou de parole Discord. Ne jamais juxtaposer une synthèse classique à une réponse Live. Intégrer le texte Twitch en contexte Live uniquement si le fournisseur/adaptateur le permet sans usurper un locuteur, et respecter la bascule 50/40 EUR. Si Live n'est pas compatible, le mode Stream classique doit rester disponible selon une règle explicite, pas de double émission/facturation. Mobile sans plafond inchangé.
+
+## Tests attendus et frontières
+
+Comparer hors ligne les modes OFF/ON, priorité simultanée, absence d'arriéré, réponse à un spectateur suivie d'une référence orale, provenance et isolation des conversations privées, déconnexion/reconnexion/arrêt, révoquer pendant génération/synthèse/lecture, état Live/classique, pas de double émission, absence d'appel supplémentaire systématique. Mesurer latence et coût sur données synthétiques ; aucune promesse de gain non mesuré. Les tests Twitch/OBS/PC physiques demeurent suspendus, pas d'activation de fournisseurs payants. Ne pas modifier main/develop avant décision.
+
+## Incrément initial DEV-086
+
+`InteractionEvent` v1 est créé dans chaque Work à partir du message Incoming immuable déjà normalisé par le connecteur. La file et l'ensemble des conversations actives utilisent sa clé conversationnelle, les réservations classiques sa lane, les métriques sa modalité. L'origine, la session de transport, la clé de conversation et l'audience descriptive restent séparées ; aucune autorisation dérivée de l'enveloppe. Le numéro de tour est local à l'instance, pas un ID mondial. Timestamp observé UTC ou inconnu, contenu par référence, aucune nouvelle sérialisation ni conservation. Délégation interne distincte. Le routage, la mémoire et le dialogue utilisent toujours le payload d'origine : pas de changement produit. La normalisation des événements de sortie, les formats multimodaux, la corrélation de résultats et les mesures comparatives restent à développer. Voir [architecture](../architecture/INTERACTION_ROUTING.md).

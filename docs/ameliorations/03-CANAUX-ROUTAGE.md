@@ -9,7 +9,7 @@
 | Discord texte salon X | Texte dans le même salon X | TTS, sortie Discord vocal, Twitch, haut-parleur PC, overlay sans audience pertinente |
 | Discord MP | Texte dans ce MP | Aucune sortie publique ni sous-titre/animation de stream |
 | Discord vocal salon X | Audio dans **ce vocal**, session encore autorisée | Son PC, autre vocal, retour texte automatique dans d'autres salons |
-| Twitch écrit | Réponse orale locale pour le stream (décision du 29/11) | Réponse IRC, Discord vocal, arriéré de messages |
+| Twitch écrit (hors mode Stream autorisé) | Réponse orale locale (décision du 29/11) | Réponse IRC, Discord vocal, arriéré de messages |
 | Microphone PC | Voix sur les haut-parleurs PC | Discord/Twitch |
 | PWA mobile texte | Texte dans la session mobile ; audio seulement si option demandée | Audio PC ou Discord |
 | PWA mobile voix | Voix dans la session mobile si demandée, texte de transcription dans l'application | Audio PC ou Discord |
@@ -20,7 +20,6 @@
 
 | ID | Priorité / état | Amélioration proposée / condition de réussite |
 | --- | --- | --- |
-| RTE-01 | P1 / P | Créer **OutputRouter** : décision centralisée avant tout TTS/texte/overlay, à partir du transport, canal, session, modalité et autorisations. Ne pas reproduire des tests de plate-forme épars dans on_reply. |
 | RTE-10 | P2 / E | Garder le partage d'historique entre voix Discord et chat **natif du même vocal** et améliorer les cas de textes reçus pendant STT ; ne pas fusionner automatiquement les autres salons. |
 | RTE-14 | P2 / E | **Limiter l'exposition des conversations privées dans la console et les journaux structurés** : étudier le masquage ou le caviardage des contenus de MP Discord, de l'API locale et des autres conversations propriétaires dans `main.py` (stdout) et `turn_logging.py` (stderr / journaux JSON). Conserver les informations de diagnostic utiles (canal, type d'événement, résultat, durée, identifiants techniques non sensibles) et, si nécessaire, une journalisation détaillée explicitement activée et protégée. Vérifier par tests que les échanges privés ne s'affichent pas lors d'une capture de console ou de journaux, sans empêcher les usages légitimes de débogage. **Amélioration différée, non bloquante, pas de développement avant décision ultérieure.** Voir également QUA-07 pour la gestion des journaux privés. |
 
@@ -30,7 +29,7 @@
 
 ## Travail transféré dans le backlog
 
-**29/11/2026 :** RTE-05/08 → DEV-083 et RTE-06/07 → DEV-084, sur PR #60. DEV-085 porte la règle propriétaire de rejet sans stockage en mode classique et la sortie Twitch orale. GPT Live conserve sa continuité. RTE-01 (routeur général) reste prospectif.
+**29/11/2026 :** RTE-05/08 → DEV-083 et RTE-06/07 → DEV-084, sur PR #60. DEV-085 porte la règle propriétaire de rejet sans stockage en mode classique et la sortie Twitch orale. GPT Live conserve sa continuité. RTE-01 est transférée en DEV-087 ; DEV-088/089/090 couvrent la session multicanale et le mode Stream classique puis Live. Ce mode reste à réaliser ; voir [plan](../backlog/PLAN-STREAM-MULTICANAL.md).
 
 **Promotion du 22/11/2026 :** RTE-12 est retirée des idées actives et suivie exclusivement en [DEV-028](../backlog/01-DEVELOPPEMENT.md), en complétant les journaux préexistants.
 
