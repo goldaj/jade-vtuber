@@ -117,3 +117,58 @@ class FactRecallIntegrationTests(unittest.IsolatedAsyncioTestCase):
             with store._db() as db:
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM jade_preference_observations").fetchone()[0], 1)
             await service.close()
+
+
+    async def test_literal_facts_events_relations_and_historical_backfill(self):
+        from src.jade_runtime.memory_facts import literal_claim
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root).resolve() / "memory.sqlite3"
+            store = MemoryStore(path)
+            store.enable(OWNER)
+            store.enable(OTHER)
+            for summary in ("Goldaj est né le 22 janvier 1992",
+                            "Goldaj habite à Strasbourg",
+                            "Goldaj travaille comme product owner",
+                            "Goldaj est le frère de Laurent",
+                            "Goldaj a visité Tokyo le 2014-05-01",
+                            "Goldaj a visité Tokyo le 2015-05-01"):
+                self.assertTrue(store.put(OWNER, kind="ordinary", scope="person", summary=summary))
+            self.assertTrue(store.put(OTHER, kind="core_relationship", scope="discord:1",
+                                      summary="Goldaj est né le 1993-01-22"))
+            self.assertTrue(store.put_self_core(OWNER, summary="Jade est née le 2025-02-01"))
+            for text in ("Goldaj est né le 31 février 1992", "Goldaj habite à Strasbourg ou Paris",
+                         "Goldaj a visité Tokyo hier", "Goldaj est le frère de Laurent ?"):
+                self.assertIsNone(literal_claim(text))
+            for text in ("Goldaj est né le 22 janvier 1992", "Goldaj habite à Strasbourg",
+                         "Goldaj travaille comme product owner", "Goldaj est le frère de Laurent",
+                         "Goldaj a visité Tokyo le 2014-05-01"):
+                self.assertIsNotNone(literal_claim(text))
+            with store._db() as db:
+                db.execute("DELETE FROM jade_literal_claims")
+                before = db.execute("SELECT id,summary,created_at,expires_at FROM memories ORDER BY id").fetchall()
+            # Simulate unindexed historical records, use small resumable batches.
+            for source in ("memories", "jade_self_core"):
+                after = ""
+                while True:
+                    batch = store.reindex_claims_batch(source=source, after=after, limit=2)
+                    if batch["next_after"] is None:
+                        break
+                    after = batch["next_after"]
+                store.reindex_claims_batch(source=source, limit=2)  # safe replay
+            with store._db() as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM jade_literal_claims").fetchone()[0], 8)
+                self.assertEqual(db.execute("SELECT id,summary,created_at,expires_at FROM memories ORDER BY id").fetchall(), before)
+            result = store.search_structured_global(query="1992", limit=1)
+            birth = result["structured_claims"]["groups"][0]
+            self.assertEqual(birth["status"], "contested")
+            self.assertEqual({x["value"] for x in birth["observations"]}, {"1992-01-22", "1993-01-22"})
+            events = store.search_structured_global(query="Tokyo", limit=15)["structured_claims"]["groups"]
+            self.assertEqual(len(events), 2)
+            self.assertTrue(all(g["status"] == "candidate" for g in events))
+            relation = store.search_structured_global(query="Laurent", limit=15)["structured_claims"]["groups"][0]
+            self.assertEqual(relation["category"], "relation")
+            conflicting = next(x["memory_id"] for x in birth["observations"] if x["value"] == "1993-01-22")
+            self.assertTrue(store.delete_memory(OTHER, conflicting))
+            updated = store.search_structured_global(query="1992", limit=1)["structured_claims"]["groups"][0]
+            self.assertEqual(updated["status"], "candidate")
+            self.assertNotIn(conflicting, str(updated))

@@ -19,7 +19,8 @@ import uuid
 from .session_logging import event
 from .memory_time import known_timestamp, history_entry
 from .autonomous_traits import create_traits_schema, observe_trait
-from .memory_facts import create_preference_schema, index_preference, annotate_indexed_search
+from .memory_facts import (create_preference_schema, create_claim_schema, index_memory_claims,
+                           annotate_indexed_search)
 
 SCHEMA_VERSION = 9
 CONVERSATION_RETENTION_DAYS = 7
@@ -264,6 +265,7 @@ class MemoryStore:
                         db.execute(f"ALTER TABLE conversation_turns ADD COLUMN {name} TEXT")
             create_traits_schema(db)
             create_preference_schema(db)
+            create_claim_schema(db)
             db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         # Purge expired rows on open, including DBs created before this policy.
         self.prune_expired()
@@ -412,7 +414,7 @@ class MemoryStore:
                     key[0], key[1], message_id[:128], when.isoformat(), expires,
                 ))
             if result.rowcount > 0:
-                index_preference(db, summary.strip(), memory_id)
+                index_memory_claims(db, summary.strip(), memory_id)
             if result.rowcount > 0 and kind == "ordinary" and trait_reply is not None:
                 observe_trait(db, summary, memory_id, core=False, created_at=when.isoformat(),
                               reply=trait_reply)
@@ -474,7 +476,7 @@ class MemoryStore:
             """, (memory_id, person["person_id"], "ordinary", scope,
                   summary, "Souvenir conservé à la demande explicite de l'interlocuteur.",
                   fingerprint, *key, message_id[:128], when.isoformat(), expires))
-            index_preference(db, summary, memory_id)
+            index_memory_claims(db, summary, memory_id)
             return "created"
 
     def put_self_core(self, key: tuple[str, str], *, summary: str,
@@ -527,7 +529,7 @@ class MemoryStore:
                     VALUES (?,?,?,?)
                 """, (remembered["id"], key[0], key[1], scope))
             if written.rowcount > 0 and remembered is not None:
-                index_preference(db, summary.strip(), remembered["id"], self_core=True)
+                index_memory_claims(db, summary.strip(), remembered["id"], self_core=True)
                 observe_trait(db, summary, remembered["id"], core=True,
                               created_at=remembered["created_at"])
             return written.rowcount > 0
@@ -607,6 +609,29 @@ class MemoryStore:
             """
             rows = db.execute(sql, (person, scope, _now().isoformat(), limit)).fetchall()
         return [dict(x) for x in rows]
+
+    def reindex_claims_batch(self, *, source="memories", after="", limit=100):
+        """Explicit offline maintenance: index retained summaries, no canonical writes.
+
+        Iterate by primary key, not OFFSET. Caller owns the checkpoint; retry
+        is idempotent and existing new writes are already indexed. Never called
+        by startup, dialogue, a model tool or an autonomous mission.
+        """
+        if (source not in ("memories", "jade_self_core")
+                or not isinstance(after, str) or (after and not re.fullmatch(r"[a-f0-9]{32}", after))
+                or type(limit) is not int or not 1 <= limit <= 500):
+            raise ValueError("invalid derived memory maintenance batch")
+        core = source == "jade_self_core"
+        with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            condition = "" if core else " AND (expires_at IS NULL OR expires_at>?)"
+            parameters = (after, limit + 1) if core else (after, _now().isoformat(), limit + 1)
+            rows = db.execute(f"SELECT id,summary FROM {source} WHERE id>?" + condition +
+                              " ORDER BY id LIMIT ?", parameters).fetchall()
+            for row in rows[:limit]:
+                index_memory_claims(db, row["summary"], row["id"], self_core=core)
+            return {"source": source, "scanned": min(len(rows), limit),
+                    "next_after": rows[limit - 1]["id"] if len(rows) > limit else None}
 
     def search_structured_global(self, **kwargs) -> dict:
         """Explicit recall with bounded indexed history; no new model request."""

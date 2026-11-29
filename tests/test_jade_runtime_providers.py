@@ -70,6 +70,7 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
     async def test_mission_release_lock_leaves_memory_and_dialogue_available(self):
         import main
         import sqlite3
+        from contextlib import closing
         from src.jade_runtime.mission_config import MISSIONS_ENABLED
         from src.jade_runtime.runtime_actions import RUNTIME_TOOL, RUNTIME_PROMPT
         self.assertIs(MISSIONS_ENABLED, False)
@@ -89,7 +90,7 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
                     patch("builtins.input", side_effect=["!jade-mission lancer diagnostic", "!jade-routine activer bilan 1",
                                                         "Bonjour Jade", "/exit"]):
                 await main.console(live=True, providers=RuntimeProviders(chat=lambda _: chat, mission_local=forbidden_local))
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db:
                 tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             self.assertFalse(any(name.startswith(("jade_mission", "jade_routine")) for name in tables))
             self.assertIn("memories", tables)

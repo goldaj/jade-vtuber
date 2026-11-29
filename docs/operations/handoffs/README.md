@@ -6,6 +6,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Finalisation mémoire puis contrats (29/11)](2026-11-29-chatgpt-memoire-contrats-residuels.md) · PR #60, incarnation portable en attente d'arbitrage.
+
 - [Missions/routines dormantes et futur modèle local (29/11)](2026-11-29-chatgpt-missions-locales-en-pause.md) · DEV-072/073, PR #60, préparation hors ligne autorisée, utilisation bloquée jusqu'à décision explicite.
 
 - [Refonte et mode Stream multicanal (29/11)](2026-11-29-chatgpt-stream-multicanal.md) · PR #60, DEV-086 à 089 en cours ; DEV-090 reportée hors périmètre, Stream classique conservé, plan et limites.
