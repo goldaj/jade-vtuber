@@ -420,7 +420,15 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             if components.mobile is not None:
                 raise ValueError("vision requires the native private mobile gateway")
             from src.jade_runtime.perception import PrivatePerception
-            vision = PrivatePerception(provider_scope.make("vision", providers.vision, config, ("describe_png",)))
+            # An optional provider startup failure must not stop unrelated
+            # conversation. A malformed contract (ValueError) is still fatal.
+            try:
+                candidate = provider_scope.construct("vision", providers.vision, ("describe_png",),
+                                                     config, exclusive=True)
+            except (OSError, RuntimeError):
+                LOG.warning("Optional local vision unavailable; conversation preserved")
+            else:
+                vision = PrivatePerception(candidate)
         if live:
             from src.jade_runtime.runtime_actions import RuntimeActions, Capability, HotSetting
             from src.jade_runtime.source_index import SourceIndex
@@ -495,7 +503,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 if live_manager.bridge is not None:
                     scopes.push_async_callback(live_manager.bridge.close)
                 scopes.push_async_callback(live_manager.stop)
-            def build_mobile(factory):
+            def build_mobile(factory, **options):
                 return factory(runtime, voice_services, token=config.mobile_token, port=config.mobile_port,
                 billing_admin_key=config.billing_admin_key if providers is None else "",
                 owner_login=config.mobile_owner_login,
@@ -505,9 +513,10 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 second_model_dir=Path(config.mobile_second_model_dir) if config.mobile_second_model_dir else None,
                 avatar_intent_enabled=config.avatar_intent_enabled,
                 reminder_service=reminders, live_manager=live_manager,
-                **({"vision": vision} if vision is not None else {}))
+                **({"vision": vision} if vision is not None else {}), **options)
             if components.mobile is None:
-                mobile_gateway = build_mobile(MobileGateway)
+                mobile_gateway = build_mobile(MobileGateway,
+                    **({"adapter_mode": True} if providers is not None else {}))
             else:
                 mobile_gateway = provider_scope.construct("mobile", lambda: build_mobile(components.mobile),
                     ("deliver", "serve_forever"))

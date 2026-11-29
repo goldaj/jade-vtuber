@@ -246,9 +246,10 @@ async def _answer(gateway, peer, pcm, session, speak):
                     timing = PCMProgressTiming()
                     first_sent_at = None
                     transfer_completed = False
+                    events = speech_events(gateway.services, reply.text, reply.intent,
+                                           timing=timing, adapter_mode=getattr(gateway, "adapter_mode", False))
                     try:
-                        async for event in speech_events(
-                                gateway.services, reply.text, reply.intent, timing=timing):
+                        async for event in events:
                             await peer.send(event)
                             if event["type"] in ("pcm", "wav"):
                                 audio_sent = True
@@ -260,9 +261,12 @@ async def _answer(gateway, peer, pcm, session, speak):
                     except Exception:
                         await peer.send({"type": "audio_error"})
                     finally:
-                        log_mobile_progress(timing, first_sent_at,
-                                            transfer_completed=transfer_completed,
-                                            transport="websocket")
+                        try:
+                            await events.aclose()
+                        finally:
+                            log_mobile_progress(timing, first_sent_at,
+                                                transfer_completed=transfer_completed,
+                                                transport="websocket")
                 await peer.send({"type": "done"})
                 if audio_sent and transfer_completed:
                     observe_correlated_delivery(sequence, "server_write_completed", "mobile_audio", proof="mobile_writer_drained")

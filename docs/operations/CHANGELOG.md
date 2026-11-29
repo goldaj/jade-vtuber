@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-082 : capacités PCM et cycle de vie mobile
+
+- DEV-082/ARC-16 : la composition explicite du mobile transmet le mode adaptateur au parcours NDJSON et WebSocket ; comme Discord/Stream, la sélection PCM exige une capacité booléenne True et une méthode callable. Le fournisseur WAV reste celui choisi, aucun second appel après échec PCM. La fermeture WebSocket ferme explicitement le générateur audio, y compris interruption, avant preuve audio. La création facultative du moteur vision local peut échouer avec OSError/RuntimeError sans empêcher les conversations ; un contrat invalide reste refusé, aucun autre moteur n'est sélectionné. Tests de capacité et de composition ajoutés. Pas de hot-swap ni fallback automatique, pas de fournisseur réel ni appel facturé. CI à constater.
+- Fichiers : mobile_audio_stream.py, mobile_gateway.py, mobile_duplex.py, main.py et tests.
+
 ## 2026-11-29 — DEV-086/087 : médias et preuves d'écriture
 
 - DEV-086/087, preuves DEV-028 : PNG privé validé/nettoyé une seule fois, payload immuable référencé dans InteractionEvent et métriques image distinctes, sans contenu ni métadonnées privées dans les diagnostics. Le transport mobile HTTP JSON/NDJSON et WebSocket et le HTTP local émettent une preuve server_write_completed corrélée au tour après drain effectif, pas un ACK client, une preuve de lecture/audition ni une réussite de TTS. Audio progressif : preuve seulement après flux complet et au moins un fragment WAV/PCM, pas de preuve audio sur erreur/coupure. Aucune preuve si absence de corrélation ; aucune nouvelle écriture mémoire ni API. Tests intégrés ajoutés ; CI à constater. Les preuves de clients natifs Live, STT partiel/final et mesures comparatives restent à couvrir.

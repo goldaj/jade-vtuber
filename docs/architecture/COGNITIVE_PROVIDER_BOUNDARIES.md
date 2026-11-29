@@ -61,3 +61,8 @@ DEV-082 / ARC-16 : négociation locale de la capacité PCM d'un fournisseur expl
 ## Lot 7 — supervision transversale
 
 Lot 7 / DEV-038/069 et ARC-17 : lecture privée à la demande runtime_health, raccordée au Runtime. Fenêtre locale bornée par groupe, concurrence, mesures observées, tokens déclarés ; projection limitée aux plateformes et phases connues, aucun identifiant, contenu, lecture de logs, appel réseau ni estimation d'audition/coût. Les groupes Live natifs ne sont pas assimilés aux tours classiques. Refus avant consultation pour les identités non autorisées ; revalidation après lecture. La redaction des commandes de confirmation d'action et des formulations explicites de code est étendue aux journaux détaillés et autonomes (best-effort, ne remplace pas la confidentialité du journal ni une politique de conservation). Tests synthétiques ajoutés. CI HEAD à constater ; aucun effet, appel payant ou validation matérielle.
+
+
+## DEV-082 — parité de négociation mobile et isolation de vision
+
+DEV-082/ARC-16 : la composition explicite du mobile transmet le mode adaptateur au parcours NDJSON et WebSocket ; comme Discord/Stream, la sélection PCM exige une capacité booléenne True et une méthode callable. Le fournisseur WAV reste celui choisi, aucun second appel après échec PCM. La fermeture WebSocket ferme explicitement le générateur audio, y compris interruption, avant preuve audio. La création facultative du moteur vision local peut échouer avec OSError/RuntimeError sans empêcher les conversations ; un contrat invalide reste refusé, aucun autre moteur n'est sélectionné. Tests de capacité et de composition ajoutés. Pas de hot-swap ni fallback automatique, pas de fournisseur réel ni appel facturé. CI à constater.

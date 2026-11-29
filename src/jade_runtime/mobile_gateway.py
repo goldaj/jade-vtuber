@@ -116,12 +116,13 @@ class MobileGateway:
                  vendor_dir: Path | None = None, owner_login: str | None = None,
                  public_origin: str | None = None,
                  avatar_intent_enabled: bool = True, billing_admin_key: str = "",
-                 reminder_service=None, live_manager=None, vision=None):
+                 reminder_service=None, live_manager=None, vision=None, adapter_mode=False):
         if not isinstance(token, str) or len(token) < 32 or len(token) > 256:
             raise ValueError("JADE_MOBILE_TOKEN must contain 32-256 characters")
         if type(port) is not int or not 1024 <= port <= 65535:
             raise ValueError("invalid mobile port")
         self.runtime, self.services = runtime, services
+        self.adapter_mode = adapter_mode
         self.document_store = getattr(getattr(runtime, "document_service", None), "store", None)
         self.reminders = reminder_service
         self.live_manager = live_manager
@@ -245,7 +246,7 @@ class MobileGateway:
             first_sent_at = None
             transfer_completed = False
             events = speech_events(self.services, payload["reply"], payload["intent"],
-                                   timing=timing)
+                                   timing=timing, adapter_mode=self.adapter_mode)
             try:
                 async for event in events:
                     await self._stream_event(writer, event)

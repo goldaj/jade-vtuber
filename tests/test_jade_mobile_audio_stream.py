@@ -60,6 +60,29 @@ class MobileAudioStreamTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(services.syntheses, 1)
         self.assertEqual(base64.b64decode(result[0]["audio_wav_b64"]), b"a" * 44)
 
+    async def test_explicit_pcm_requires_real_boolean_and_never_uses_stub(self):
+        class Services:
+            settings = types.SimpleNamespace(tts_pitch_semitones=0)
+            def __init__(self, flag):
+                self.supports_streaming = flag
+                self.streams = self.syntheses = 0
+            def stream_speech_pcm(self, text, *, intent):
+                self.streams += 1
+                async def source():
+                    yield b"\x01\x02"
+                return source()
+            async def synthesize_speech(self, text, *, intent):
+                self.syntheses += 1
+                return types.SimpleNamespace(audio=b"a" * 44)
+        for flag in (False, None, 1, "true", True):
+            with self.subTest(flag=flag):
+                services = Services(flag)
+                rows = [event async for event in speech_events(services, "Bonjour", "neutral",
+                                                               adapter_mode=True)]
+                self.assertEqual(rows[0]["type"], "pcm" if flag is True else "wav")
+                self.assertEqual(services.streams, int(flag is True))
+                self.assertEqual(services.syntheses, int(flag is not True))
+
     async def test_incomplete_pcm_fails(self):
         async def source():
             yield b"\x01"

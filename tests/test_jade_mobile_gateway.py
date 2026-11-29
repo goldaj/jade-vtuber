@@ -156,6 +156,20 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
                             and x["evidence"] == "mobile_writer_drained" for x in evidence))
         self.assertNotIn("Question privée", str(evidence))
 
+    async def test_explicit_provider_declared_without_pcm_is_not_called(self):
+        self.mobile.adapter_mode = True
+        self.fake.supports_streaming = False
+        def unexpected(*args, **kwargs):
+            self.fail("undeclared PCM capability was invoked")
+        self.fake.stream_speech_pcm = unexpected
+        body = json.dumps({"session": "proof-adapter", "text": "Bonjour", "speak": True}).encode()
+        status, response, _ = await self.request("POST", "/api/chat", body=body,
+            headers={**self.headers("application/json"), "X-Jade-Stream": "1"})
+        self.assertEqual(status, 200)
+        self.assertIn(b'"type":"wav"', response)
+        self.assertNotIn(b'"type":"pcm"', response)
+        self.assertEqual(len(self.fake.speeches), 1)
+
     async def test_salon_document_requires_token_but_login_does_not(self):
         status, body, _ = await self.request("GET", "/")
         self.assertEqual(status, 200)

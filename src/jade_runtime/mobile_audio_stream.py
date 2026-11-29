@@ -4,16 +4,17 @@ import base64
 
 from .pitch_shift import shift_pcm, shift_wav
 from .pcm_timing import active_pcm_timing
+from .provider_contracts import explicit_pcm_factory
 
 PCM_RATE = 24_000
 MAX_AUDIO_BYTES = 7_000_000
 PCM_EVENT_BYTES = 8_192
 
 
-async def speech_events(services, text, intent, *, timing=None):
+async def speech_events(services, text, intent, *, timing=None, adapter_mode=False):
     """Bind timing to this synthesis, including its spawned Realtime producer."""
     token = active_pcm_timing.set(timing) if timing is not None else None
-    inner = _speech_events(services, text, intent)
+    inner = _speech_events(services, text, intent, adapter_mode=adapter_mode)
     try:
         async for item in inner:
             yield item
@@ -27,7 +28,7 @@ async def speech_events(services, text, intent, *, timing=None):
                 active_pcm_timing.reset(token)
 
 
-async def _speech_events(services, text, intent):
+async def _speech_events(services, text, intent, *, adapter_mode=False):
     """Stream one synthesis as PCM, or one WAV for non-Realtime models.
 
     Selection is made before synthesis. Once a PCM request has started, an
@@ -36,7 +37,8 @@ async def _speech_events(services, text, intent):
     """
     settings = getattr(services, "settings", None)
     pitch = getattr(settings, "tts_pitch_semitones", 0)
-    factory = getattr(services, "stream_speech_pcm", None)
+    factory = (explicit_pcm_factory(services) if adapter_mode
+               else getattr(services, "stream_speech_pcm", None))
     source = factory(text, intent=intent) if callable(factory) else None
     if source is None:
         speech = await services.synthesize_speech(text, intent=intent)
