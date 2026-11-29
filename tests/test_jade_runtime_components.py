@@ -139,7 +139,9 @@ class ComponentTests(unittest.IsolatedAsyncioTestCase):
                         patch.object(main, "OpenAIServices", side_effect=AssertionError("real LLM")):
                     await main.console(live=True, twitch=platform == "twitch", discord=platform == "discord",
                                        avatar=True, providers=selection)
-                self.assertEqual(renderer.attempted, 1)
+                # A private Discord DM must not reach the public PC renderer.
+                # Twitch still exercises optional renderer failure isolation.
+                self.assertEqual(renderer.attempted, 0 if platform == "discord" else 1)
                 self.assertEqual(len(created), 1)
                 self.assertEqual(created[0].closed, 1)
                 self.assertEqual(chat.closed, 1)

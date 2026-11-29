@@ -196,6 +196,7 @@ class LiveSessionManager:
         self._running, self._stopped = False, False
         self._storage_failed = False
         self._usage_warning = False
+        self._usage_jobs = set()
 
     def _trace(self, session, stage, **numeric):
         """Technical observations only, never SDP, identities or transcripts."""
@@ -333,10 +334,22 @@ class LiveSessionManager:
         """Best-effort telemetry; it never grants or refuses Live work."""
         if self.usage is None:
             return None
+        # A cancelled asyncio.to_thread await does not stop its SQLite worker.
+        # Track the actual worker until completion, including after a timeout.
+        # Bound outstanding jobs so passive accounting cannot flood the pool.
+        if len(self._usage_jobs) >= 8:
+            return None
         try:
-            # Slow optional accounting must not hold the control/provider path.
+            job = asyncio.create_task(asyncio.to_thread(getattr(self.usage, method), *args, **kwargs),
+                                      name="jade-live-usage-io")
+            self._usage_jobs.add(job)
+            def finished(task):
+                self._usage_jobs.discard(task)
+                if not task.cancelled():
+                    task.exception()
+            job.add_done_callback(finished)
             async with asyncio.timeout(1):
-                return await asyncio.to_thread(getattr(self.usage, method), *args, **kwargs)
+                return await asyncio.shield(job)
         except Exception:
             if not self._usage_warning:
                 LOG.warning("Live usage tracking unavailable; mobile Live remains available")
@@ -984,7 +997,7 @@ class LiveSessionManager:
             LOG.error("Live supervisor stopped; Live admission disabled")
 
     async def stop(self):
-        if self._stopped and not self._running:
+        if self._stopped and not self._running and not self._usage_jobs:
             return
         self._stopped = True
         owners = {s.owner for s in self._sessions.values()} | set(self._leases)
@@ -992,6 +1005,8 @@ class LiveSessionManager:
                              return_exceptions=True)
         if self._watchdog:
             self._watchdog.cancel()
+            await asyncio.gather(self._watchdog, return_exceptions=True)
+            self._watchdog = None
         deadline = asyncio.get_running_loop().time() + self.config.opening_timeout_seconds + 2 * self.config.close_timeout_seconds + 1
         while True:
             pending = [t for t in self._tasks if not t.done() and t is not asyncio.current_task()]
@@ -1004,5 +1019,11 @@ class LiveSessionManager:
                 await asyncio.gather(*pending, return_exceptions=True)
                 break
             await asyncio.wait(pending, timeout=remaining, return_when=asyncio.FIRST_COMPLETED)
+        # Closing/reusing the SQLite files while a cancelled to_thread call
+        # still owns a connection is invalid on Windows. Do not cancel these
+        # worker tasks; the ledger itself has bounded SQLite busy timeouts.
+        if self._usage_jobs:
+            await asyncio.gather(*(asyncio.shield(job) for job in tuple(self._usage_jobs)),
+                                 return_exceptions=True)
         self._running = False
         await asyncio.to_thread(self.registry.close)

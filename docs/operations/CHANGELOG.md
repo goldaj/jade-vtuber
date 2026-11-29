@@ -1,3 +1,8 @@
+## 2026-11-29 — Correctifs des contrôles routeur et arrêt Live
+
+- CI économique `4b98fc8` : 1088 tests, 14 ignorés, un échec car le test d'adaptateur attendait encore un avatar PC pour un MP. Assertion de confidentialité explicite pour MP, cas Twitch conserve le contrôle d'échec renderer.
+- Reconstruction Windows `c2eca88` : erreur de suppression usage.sqlite3 (WinError 32). Les appels d'observation SQLite lancés via to_thread continuaient après annulation/timeout de leur await. Suivre les tâches réelles, conserver le timeout passif, borner à huit en vol, vider à l'arrêt et attendre le superviseur annulé. Test de thread bloqué, annulation et arrêt. Aucun seuil financier ni nouvelle admission conditionnée aux dépenses. CI suivante à contrôler.
+
 ## 2026-11-29 — DEV-087 : plan unique de sortie classique
 
 - OutputRouter calcule le plan par tour, main utilise le plan de son Work ; destinations texte, voix, présentation, documents vocal et diagnostics. Contrôle de validité avant effets, vérification native de session avant pièce jointe vocale. Production sans rediffusion console implicite ni sous-titres privés ; suppression de l'écho HTTP et des intentions PC pour mobile/HTTP/MP. Les anciens appels directs SpeechOutput gardent leur comportement de test ; aucun mode Stream ni changement Live/budget.

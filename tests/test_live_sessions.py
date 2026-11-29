@@ -162,6 +162,34 @@ class LiveSessionManagerTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.wait_for(manager.stop(), 5)
         self.temp.cleanup()
 
+    async def test_cancelled_usage_await_is_drained_on_shutdown(self):
+        import threading
+        entered, release, completed = (threading.Event() for _ in range(3))
+
+        class SlowUsage:
+            def snapshot(self):
+                entered.set()
+                if not release.wait(2):
+                    raise TimeoutError("test gate")
+                completed.set()
+                return {}
+
+        self.manager.usage = SlowUsage()
+        observation = asyncio.create_task(self.manager.usage_snapshot())
+        try:
+            await self.until(entered.is_set)
+            observation.cancel()
+            await asyncio.gather(observation, return_exceptions=True)
+            stop = asyncio.create_task(self.manager.stop())
+            await asyncio.sleep(.02)
+            self.assertFalse(stop.done())
+            self.assertFalse(completed.is_set())
+        finally:
+            release.set()
+        await asyncio.wait_for(stop, 2)
+        self.assertTrue(completed.is_set())
+        self.assertEqual(self.manager._usage_jobs, set())
+
     async def until(self, predicate, *, timeout=2):
         deadline = asyncio.get_running_loop().time() + timeout
         while not predicate():
