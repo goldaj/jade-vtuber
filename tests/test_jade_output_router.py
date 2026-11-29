@@ -28,7 +28,7 @@ class RouterMatrixTests(unittest.TestCase):
                 self.assertEqual(decision.destinations, expected)
                 self.assertIs(decision.source, source)
                 self.assertEqual(decision.vts_speaking,
-                                 platform in ("console", "microphone", "discord_voice"))
+                                 platform in ("console", "microphone"))
                 if platform in ("mobile", "local_http", "unknown"):
                     self.assertFalse(decision.avatar_intent)
                     self.assertFalse(decision.console_echo)
@@ -94,3 +94,14 @@ class RouterRuntimeTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(player.text, "")
             bridge.delivery_context.assert_not_called()
             bridge.play_for_context.assert_not_awaited()
+
+
+class DiscordAvatarPolicyTests(unittest.TestCase):
+    def test_discord_avatar_only_during_stream(self):
+        for platform in ("discord", "discord_voice"):
+            reply = Reply(Incoming(platform, "Fixture", "bonjour"), "ok")
+            for active in (False, True):
+                plan = OutputRouter.plan(reply, avatar=True, vts=True, has_speech=True,
+                    discord_voice=True, discord_text=True, stream_active=active)
+                self.assertEqual(plan.avatar_intent, active)
+                self.assertEqual(plan.vts_speaking, active and platform == "discord_voice")

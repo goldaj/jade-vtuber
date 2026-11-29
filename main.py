@@ -332,7 +332,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                                                 discord_voice=discord_voice_bridge is not None):
                 return None
             turn = speech.start_early(source)
-            if turn is not None and vts_client is not None and config.vts_speak_hotkey:
+            if (turn is not None and source.platform != "discord_voice"
+                    and vts_client is not None and config.vts_speak_hotkey):
                 async def trigger_vts():
                     try:
                         await asyncio.wait_for(vts_client.trigger_hotkey(config.vts_speak_hotkey), timeout=20)
@@ -486,8 +487,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             if runtime.runtime_actions is not None:
                 runtime.runtime_actions.register_adapter_settings(discord_voice_bridge)
             speech.secondary_player = discord_voice_bridge
-            if avatar_client is not None:
-                discord_voice_bridge.playback_observer = avatar_client.observer("discord")
+            # Discord avatar playback is disabled until an authorized Stream session exists.
             from src.jade_runtime.global_spend import GlobalSpendCollector
             from src.jade_runtime.discord_live_policy import DiscordLiveSpendPolicy
             from src.jade_runtime.discord_live import create_discord_live
@@ -529,7 +529,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 discord_voice_bridge.live = await create_discord_live(
                     discord_voice_bridge, runtime, config, discord_live_policy,
                     publish_reply=publish_discord_live_reply,
-                    set_avatar_intent=avatar_client.set_intent if avatar_client is not None else None,
+                    set_avatar_intent=None,
                     **discord_options)
                 if discord_voice_bridge.live is not None:
                     scopes.push_async_callback(discord_voice_bridge.live.shutdown)

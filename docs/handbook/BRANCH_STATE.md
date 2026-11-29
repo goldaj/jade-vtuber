@@ -1,3 +1,5 @@
+**Avatar Discord :** désactivé hors Stream dans la composition actuelle ; réactivation conditionnelle à raccorder avec DEV-089/090.
+
 **Branche identité — DEV-087 en cours :** le plan de sortie classique est calculé par OutputRouter, conservé par le Work et consommé par main ; les passerelles, voix et documents gardent leur contrôle d'autorité. Le code de production exclut le secondaire implicite et les sous-titres console/privés. Aucune activation Stream, aucun changement des sessions Live natives. [Architecture](../architecture/INTERACTION_ROUTING.md).
 
 **Branche identité — DEV-086 en cours :** enveloppes locales v1 des interactions, réponses prévues, résultats privés, preuves de transport et événements de transcription/délégation Live raccordées ; provenance, clé historique et lane distinctes, aucune modification du routage ni du stockage. Le mode Stream n'est pas encore raccordé ; le routeur classique est décrit ci-dessus. [Plan Stream](../backlog/PLAN-STREAM-MULTICANAL.md).

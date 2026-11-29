@@ -23,7 +23,7 @@ class OutputRouter:
     def plan(reply: Reply, *, has_speech=False, audio_output="none",
              discord_voice=False, twitch_text=False, twitch_voice=False,
              discord_text=False, local_http=False, mobile=False, avatar=False,
-             vts=False) -> OutputPlan:
+             vts=False, stream_active=False) -> OutputPlan:
         source = reply.source
         platform = source.platform
         destinations = []
@@ -58,7 +58,8 @@ class OutputRouter:
         speaking = (platform in ("console", "microphone", "discord_voice")
                     and any(target in ("local_audio", "discord_voice") for target in destinations))
         return OutputPlan(source, tuple(destinations), console_echo,
-                          bool(avatar and console_echo), bool(vts and speaking),
+                          bool(avatar and (stream_active if platform in ("discord", "discord_voice") else console_echo)),
+                          bool(vts and speaking and (platform != "discord_voice" or stream_active)),
                           bool(platform == "discord_voice" and discord_voice
                                and discord_text and reply.attachments),
                           bool(platform == "twitch" and twitch_voice))

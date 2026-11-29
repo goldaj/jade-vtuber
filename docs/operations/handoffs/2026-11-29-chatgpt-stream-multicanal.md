@@ -21,3 +21,7 @@ DEV-087 à 090 restent à faire. Les 7 idées anciennes transférées ont été 
 ## Contrôles et corrections
 
 [CI économique routeur 4b98fc8](https://github.com/goldaj/jade-vtuber/actions/runs/46299499522) : 1088 tests, 14 ignorés, un échec sur l'ancienne attente d'avatar PC pour un MP Discord. Le test vérifie désormais l'absence de cet effet pour MP, et toujours la tolérance de la panne renderer pour Twitch. [Reconstruction c2eca88](https://github.com/goldaj/jade-vtuber/actions/runs/46298980784) : Linux et les deux exports réussis, job Windows échoué sur usage.sqlite3 encore ouvert. Le manager Live attend les workers SQLite réellement en vol lors de l'arrêt (timeout passif préservé, borne), test déterministe de cancellation et fermeture ajouté. Contrôler le nouveau HEAD. Suite DEV-088 puis DEV-089/090 ; aucune validation matérielle ou Codex.
+
+## Décision avatar Discord
+
+Décision propriétaire : aucune animation de l'avatar PC (intentions, lèvres, lecture audio, hotkeys) pour Discord écrit ou vocal hors mode Stream/Live de diffusion, indépendamment du moteur GPT Live. En mode Stream autorisé, réactiver ces effets pour Discord ; ne pas modifier la réponse audio/texte ni les autres canaux. Le raccordement ON doit suivre la session autorisée, jamais la seule disponibilité du fournisseur. OFF raccordé ; ON à intégrer avec DEV-089/090. Vérifier également les tests VTS historiques qui attendaient une animation Discord hors Stream.

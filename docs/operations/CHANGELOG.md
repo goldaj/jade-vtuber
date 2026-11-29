@@ -1,3 +1,7 @@
+## 2026-11-29 — Avatar Discord conditionné au mode Stream
+
+- Décision propriétaire : aucune animation de l'avatar PC (intentions, lèvres, lecture audio, hotkeys) pour Discord écrit ou vocal hors mode Stream/Live de diffusion, indépendamment du moteur GPT Live. En mode Stream autorisé, réactiver ces effets pour Discord ; ne pas modifier la réponse audio/texte ni les autres canaux. Le raccordement ON doit suivre la session autorisée, jamais la seule disponibilité du fournisseur. OFF raccordé dans main et OutputRouter ; ON prévu par le contrat du routeur, raccordement session et tests d'intégration restant à faire. CI à constater.
+
 ## 2026-11-29 — Correctifs des contrôles routeur et arrêt Live
 
 - CI économique `4b98fc8` : 1088 tests, 14 ignorés, un échec car le test d'adaptateur attendait encore un avatar PC pour un MP. Assertion de confidentialité explicite pour MP, cas Twitch conserve le contrôle d'échec renderer.

@@ -36,3 +36,7 @@ Comparer hors ligne les modes OFF/ON, priorité simultanée, absence d'arriéré
 ## DEV-087 — premier incrément
 
 Le runtime conserve le plan OutputPlan de son tour actif et main le consomme. Le plan décide du texte, de l'audio, des effets avatar/VTS, du document vocal et de l'écho console ; les adaptateurs natifs gardent leurs propres contrôles. Les réponses privées HTTP/mobile/MP ne déclenchent plus l'avatar local ni l'écho de texte. La production interdit la rediffusion Discord implicite des réponses console et réserve les sous-titres publics à Twitch ; le point d'entrée historique direct SpeechOutput conserve sa compatibilité de test. L'audio mobile reste à la passerelle, les délégations et la voix Live native suivent leurs autorisations existantes. Aucun mode Stream activé, ni modification du budget. Tests de matrice, plan identique au callback et non-rediffusion ajoutés. Suite : DEV-088 et droits de la destination Stream.
+
+## Règle avatar Discord
+
+Décision propriétaire : aucune animation de l'avatar PC (intentions, lèvres, lecture audio, hotkeys) pour Discord écrit ou vocal hors mode Stream/Live de diffusion, indépendamment du moteur GPT Live. En mode Stream autorisé, réactiver ces effets pour Discord ; ne pas modifier la réponse audio/texte ni les autres canaux. Le raccordement ON doit suivre la session autorisée, jamais la seule disponibilité du fournisseur.
