@@ -63,3 +63,8 @@ DEV-089 : la sortie liée réutilise le lecteur PCM progressif si le fournisseur
 ## DEV-086/087 — médias privés et preuve d'écriture transport
 
 DEV-086/087, preuves DEV-028 : PNG privé validé/nettoyé une seule fois, payload immuable référencé dans InteractionEvent et métriques image distinctes, sans contenu ni métadonnées privées dans les diagnostics. Le transport mobile HTTP JSON/NDJSON et WebSocket et le HTTP local émettent une preuve server_write_completed corrélée au tour après drain effectif, pas un ACK client, une preuve de lecture/audition ni une réussite de TTS. Audio progressif : preuve seulement après flux complet et au moins un fragment WAV/PCM, pas de preuve audio sur erreur/coupure. Aucune preuve si absence de corrélation ; aucune nouvelle écriture mémoire ni API. Tests intégrés ajoutés ; CI à constater. Les preuves de clients natifs Live, STT partiel/final et mesures comparatives restent à couvrir.
+
+
+## Suspension de la perception — décision propriétaire du 29/11/2026
+
+Le socle d'entrée image décrit plus haut est conservé mais **inactif** : `PRIVATE_VISION_ENABLED = False`, aucun fournisseur vision construit, refus HTTP avant lecture du corps et contrôles PWA inertes. Ne pas poursuivre les travaux médias visuels ni réactiver sans nouvelle demande explicite. Les autres contrats et mesures restent ouverts. [Passation](../operations/handoffs/2026-11-29-chatgpt-suspension-perception.md).

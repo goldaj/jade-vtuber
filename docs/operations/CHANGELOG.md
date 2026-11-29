@@ -1,3 +1,8 @@
+## 2026-11-29 — Suspension de la perception visuelle (DEV-033/034/035)
+
+- Décision propriétaire : DEV-033/034/035 bloquées, perception image suspendue. Verrou code PRIVATE_VISION_ENABLED=False ; composition vision non appelée, refus HTTP 409 perception_paused après authentification et avant lecture du corps (garde aussi dans _perceive), contrôles du compositeur PWA conservés dans un template HTML inerte. Tests du parcours ancien conservés sous activation strictement synthétique ; nouveau test du gel (aucune lecture/validation/appel d'adaptateur ni admission) et test de composition sans construction, conversation ordinaire maintenue. Aucun changement de modèle, d'avatar, de budget ou de canal ; CI à constater. Reprise seulement sur demande propriétaire.
+- [Passation et procédure](handoffs/2026-11-29-chatgpt-suspension-perception.md). PR #60, aucune fusion ni déploiement.
+
 ## 2026-11-29 — NRM-08/11 : historique de préférences indexé
 
 - Extension additive SQLite : index versionné de clés exactes de préférences littérales, liens FK vers les souvenirs canoniques N2/N3 et autobiographiques, écritures transactionnelles, cascade en cas d'effacement, invalidation sur modification de texte, filtrage de péremption. Rappel explicite : jusqu'à 3 sujets de la page, 4 sources retenues par polarité et sujet, historique daté et couverture signalée ; aucune vérité déduite ni préférence écrasée, aucune nouvelle collecte ou lecture automatique. Pas de rétro-indexation du stock ancien ni fusion sémantique. Tests de conflits entre pages, filtres, réouverture et expiration/suppression ; CI à constater.

@@ -165,8 +165,12 @@
       <div class="messages" id="messages" role="log" aria-live="polite" aria-label="Historique de la discussion">
       </div>
       <form id="composer" class="composer">
-        <button type="button" class="text-button" id="vision-pick" aria-label="Joindre ou retirer un PNG privé de 1 Mo maximum" aria-pressed="false">PNG</button>
-        <input id="vision-file" class="visually-hidden" type="file" accept="image/png" tabindex="-1" aria-label="Image PNG privée">
+        <!-- DEV-033/034/035 paused by the owner: keep the original controls
+             inert until explicit reactivation; app.js tolerates their absence. -->
+        <template id="vision-controls-paused">
+          <button type="button" class="text-button" id="vision-pick" aria-label="Joindre ou retirer un PNG privé de 1 Mo maximum" aria-pressed="false">PNG</button>
+          <input id="vision-file" class="visually-hidden" type="file" accept="image/png" tabindex="-1" aria-label="Image PNG privée">
+        </template>
         <label class="visually-hidden" for="message">Ton message</label>
         <textarea id="message" rows="1" maxlength="1200" placeholder="Écris à Jade…" autocomplete="off"></textarea>
         <button type="submit" id="send" class="send" aria-label="Envoyer le message">➤</button>

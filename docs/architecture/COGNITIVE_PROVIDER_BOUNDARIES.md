@@ -71,3 +71,8 @@ DEV-082/ARC-16 : la composition explicite du mobile transmet le mode adaptateur 
 ## DEV-038/069 — observation des missions et routines
 
 DEV-038/069/072/073 : outil de consultation privée automation_status raccordé au registre RuntimeActions et au moteur réellement démarré. Inventaire paginé des missions et routines, échéances et états réellement persistés ; détails bornés de checkpoints validés par SQLite. Autorité propriétaire vérifiée avant accès, dans la transaction et après résultat, aucune action ni nouvelle exécution, ni code de confirmation, identité brute, token ou fingerprint retourné. Lecture seule : pas de purge, d'admission, de LLM de fond ni d'effet externe. Tests de refus, état queued sans résultat et succeeded avec checkpoint. CI à constater. Les autres résultats de fonctions et actions à effets restent ouverts.
+
+
+## Suspension de la perception — décision propriétaire du 29/11/2026
+
+Le socle d'entrée image décrit plus haut est conservé mais **inactif** : `PRIVATE_VISION_ENABLED = False`, aucun fournisseur vision construit, refus HTTP avant lecture du corps et contrôles PWA inertes. Ne pas poursuivre les travaux médias visuels ni réactiver sans nouvelle demande explicite. Les autres contrats et mesures restent ouverts. [Passation](../operations/handoffs/2026-11-29-chatgpt-suspension-perception.md).

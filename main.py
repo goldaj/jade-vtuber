@@ -415,8 +415,9 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                           document_service=documents, reminder_service=reminders,
                           max_generating=config.max_parallel_generations,
                           max_active_turns=config.max_active_turns, drop_classic_busy=True)
+        from src.jade_runtime.perception import PRIVATE_VISION_ENABLED
         vision = None
-        if mobile and providers is not None and providers.vision is not None:
+        if PRIVATE_VISION_ENABLED and mobile and providers is not None and providers.vision is not None:
             if components.mobile is not None:
                 raise ValueError("vision requires the native private mobile gateway")
             from src.jade_runtime.perception import PrivatePerception

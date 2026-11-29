@@ -209,7 +209,10 @@ class ComponentTests(unittest.IsolatedAsyncioTestCase):
                 memory_db_path=str(root / "memory.sqlite3"), document_dir=str(root / "documents"),
                 mobile_enabled=True, mobile_token="x"*40, mobile_owner_login="fixture@example.invalid",
                 mobile_public_origin="https://fixture.ts.net", billing_admin_key="synthetic")
+            def paused_vision(_settings):
+                raise AssertionError("paused vision factory must never be constructed")
             selection = RuntimeProviders(chat=lambda _: chat, stt=lambda _: stt, tts=lambda _: tts,
+                                         vision=paused_vision,
                                          components=RuntimeComponents(mobile=factory))
             with patch.object(main.Settings, "load", return_value=settings), \
                     patch.object(main, "load_prompt", return_value="Jade."), \
@@ -220,6 +223,7 @@ class ComponentTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(created), 1)
             gateway = created[0]
             self.assertIsNone(gateway.kwargs["live_manager"])
+            self.assertNotIn("vision", gateway.kwargs)
             self.assertEqual(gateway.kwargs["billing_admin_key"], "")
             self.assertEqual(gateway.delivered[0].text, "Réponse de test.")
             self.assertEqual(gateway.closed, 1)

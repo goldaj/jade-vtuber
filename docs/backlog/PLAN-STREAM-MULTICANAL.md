@@ -12,10 +12,12 @@ Décision propriétaire : retenir la proposition de session collective Twitch/Di
 | 6 | Modularité des fonctionnalités et adaptateurs (ARC-14/15/16, DEV-082 résiduel) | 8/10 |
 | 7 | Supervision et sécurité transversales (ARC-17, DEV-038/069 et preuves DEV-028) | 8/10 |
 | 8 | Missions/automatismes (DEV-072/073) | 7/10 |
-| 9 | Perception multimodale (DEV-033/034/035, catalogue restant) | 7/10 |
+| 9 | Perception multimodale (DEV-033/034/035, catalogue restant) — suspendue par le propriétaire | 7/10 |
 | 10 | Mémoire structurée (NRM-07/08/11/13) | 7/10 |
 
-Le rang est l'ordre interne du chantier, pas une clôture ni une promotion automatique des idées prospectives suivantes. Le lot actuel engage DEV-086 uniquement ; pas de revue Codex intermédiaire.
+Le rang est l'ordre interne du chantier, pas une clôture ni une promotion automatique des idées prospectives suivantes. Pas de revue Codex intermédiaire.
+
+**Décision propriétaire du 29/11/2026 : suspendre DEV-033/034/035 (réception, lecture/compréhension et réaction aux images).** Fonction désactivée sur la branche identité, code et tests préservés ; aucune poursuite aujourd'hui, ni réactivation automatique. Reprise exclusivement sur nouvelle demande explicite du propriétaire. Ne pas étendre le lot 9, ni traiter sa suspension comme bloquant la validation des autres lots. Les travaux avatar, voix, mémoire, génération de documents et autres canaux ne sont pas suspendus. [Passation](../operations/handoffs/2026-11-29-chatgpt-suspension-perception.md).
 
 ## Contrat cible Stream
 

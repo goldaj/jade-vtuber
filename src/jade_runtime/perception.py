@@ -8,6 +8,10 @@ import zlib
 
 from .interaction_events import PrivateImagePayload
 
+# Owner decision 2026-11-29: pause all image intake/analysis until explicitly
+# reopened. No environment flag, automatic activation, or model/user tool toggle.
+PRIVATE_VISION_ENABLED = False
+
 MAX_PNG = 1_000_000
 MAX_PIXELS = 4_000_000
 MAX_IMAGE_BODY = 1_340_000

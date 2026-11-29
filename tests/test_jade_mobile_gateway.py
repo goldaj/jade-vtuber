@@ -105,6 +105,42 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         return {"Authorization": "Bearer " + "x" * 40,
                 "Content-Type": content_type}
 
+    async def test_paused_perception_rejects_before_body_or_adapter(self):
+        from src.jade_runtime.perception import PRIVATE_VISION_ENABLED
+        self.assertIs(PRIVATE_VISION_ENABLED, False)
+        self.mobile.vision = SimpleNamespace(describe=AsyncMock())
+        route = "/api/perception/image"
+        # Deliberately send headers only. A paused endpoint must not wait
+        # for the declared body, even when a vision adapter was injected.
+        headers = {**self.headers("application/json"), "Content-Length": "100"}
+        with patch("src.jade_runtime.mobile_gateway.private_image",
+                   side_effect=AssertionError("image parser must remain disabled")) as parser:
+            status, payload, _ = await self.request("POST", route, headers=headers)
+            self.assertEqual(status, 409)
+            self.assertEqual(json.loads(payload), {"error": "perception_paused"})
+            parser.assert_not_called()
+        self.mobile.vision.describe.assert_not_awaited()
+        self.assertEqual(self.fake.prompts, [])
+        self.assertEqual(self.reply_log, [])
+        self.assertEqual(self.runtime.metrics.summary(), [])
+        self.assertEqual(self.mobile._classic_sessions, set())
+        status, _, _ = await self.request("POST", route, headers={"Content-Length": "100"})
+        self.assertEqual(status, 401)
+        status, page, _ = await self.request("GET", "/assets/salon.html",
+            headers=self.headers("application/json"))
+        self.assertEqual(status, 200)
+        before, inactive = page.split(b'<template id="vision-controls-paused">', 1)
+        controls, after = inactive.split(b"</template>", 1)
+        for marker in (b'id="vision-pick"', b'id="vision-file"'):
+            self.assertIn(marker, controls)
+            self.assertNotIn(marker, before + after)
+        # Ordinary mobile dialogue remains available.
+        body = json.dumps({"session": "ordinary-test", "text": "Bonjour", "speak": False}).encode()
+        status, _, _ = await self.request("POST", "/api/chat", body=body,
+                                          headers=self.headers("application/json"))
+        self.assertEqual(status, 200)
+
+    @patch("src.jade_runtime.perception.PRIVATE_VISION_ENABLED", True)
     async def test_private_image_requires_local_adapter_and_authorization(self):
         import struct
         import zlib

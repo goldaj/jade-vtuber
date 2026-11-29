@@ -22,6 +22,7 @@ import wave
 import time
 
 from .messages import Incoming
+from . import perception
 from .perception import MAX_IMAGE_BODY, private_image
 from .turn_logging import observe_correlated_delivery
 from .incidents import incident_for_client
@@ -601,6 +602,9 @@ class MobileGateway:
 
     async def _perceive(self, writer, headers, body):
         # Authentication, origin and body limits are checked in _handle.
+        if not perception.PRIVATE_VISION_ENABLED:
+            await self._json(writer, 409, {"error": "perception_paused"})
+            return
         if self.vision is None:
             await self._json(writer, 409, {"error": "local vision unavailable"})
             return
@@ -1078,6 +1082,11 @@ class MobileGateway:
             if not hmac.compare_digest(
                     headers.get("authorization", ""), "Bearer " + self.token):
                 await self._json(writer, 401, {"error": "authentication required"})
+                return
+            # Reject the paused image route after authentication and before
+            # reading, parsing, reserving a turn, or invoking any adapter.
+            if route == "/api/perception/image" and not perception.PRIVATE_VISION_ENABLED:
+                await self._json(writer, 409, {"error": "perception_paused"})
                 return
             size_str = headers.get("content-length", "")
             if not size_str.isascii() or not size_str.isdecimal():
