@@ -163,6 +163,40 @@ class LocalMissionPlanningTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.rows("jade_mission_drafts"), [])
         self.assertEqual(self.rows(), [])
 
+    async def test_planning_serializes_worker_and_is_cancelled_on_shutdown(self):
+        engine = await self.start()
+        entered = asyncio.Event()
+        stopped = asyncio.Event()
+        release = asyncio.Event()
+        async def hold(goal, **options):
+            entered.set()
+            try:
+                await release.wait()
+                return self.backend.recipe
+            finally:
+                stopped.set()
+        self.backend.propose_plan = hold
+        task = asyncio.create_task(engine.propose_custom(owner("Objectif")))
+        try:
+            await asyncio.wait_for(entered.wait(), 2)
+            self.assertEqual((await engine.propose_custom(owner("Autre")))["status"], "occupé")
+            self.assertIn("enregistrée", engine.command(owner("!jade-mission lancer diagnostic")))
+            engine.notify()
+            await asyncio.sleep(.02)
+            self.assertEqual(self.reads, [])
+            self.assertEqual(self.rows()[0]["state"], "queued")
+            await engine.close()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+            self.assertTrue(stopped.is_set())
+            self.assertEqual(self.rows("jade_mission_drafts"), [])
+            self.assertEqual(self.reads, [])
+        finally:
+            release.set()
+            if not task.done():
+                task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
     def test_strict_envelope_canonicalization(self):
         good = recipe(("local.reason", " Résume. "))
         self.assertEqual(parse_recipe(good, {"local.reason"}).steps[0].instruction, "Résume.")

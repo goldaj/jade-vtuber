@@ -150,6 +150,7 @@ class MissionEngine:
         self.local_backend = local_backend
         self.local_revision = local_backend_revision(local_backend) if local_backend is not None else None
         self._planning = False
+        self._planner_task = None
         self._wake = asyncio.Event()
         self.worker = None
         self._current = None
@@ -290,7 +291,7 @@ class MissionEngine:
         key = _owner_key(incoming)
         if key is None or not 1 <= len(goal) <= MAX_GOAL:
             return {"status": "refusé"}
-        if self._planning:
+        if self._planning or self._current is not None:
             return {"status": "occupé"}
         self._planning = True
         try:
@@ -320,9 +321,11 @@ class MissionEngine:
             if local_backend_revision(self.local_backend) != self.local_revision:
                 return {"status": "indisponible"}
             actions = tuple(sorted({*self._native_actions(), LOCAL_REASON}))
+            self._planner_task = asyncio.create_task(self.local_backend.propose_plan(
+                goal, actions=actions, max_steps=MAX_STEPS, max_output_tokens=2048),
+                name="jade-local-mission-planner")
             async with asyncio.timeout(PLAN_TIMEOUT_SECONDS):
-                raw = await self.local_backend.propose_plan(
-                    goal, actions=actions, max_steps=MAX_STEPS, max_output_tokens=2048)
+                raw = await self._planner_task
             identifier = secrets.token_hex(6)
             plan, canonical = self._compile_custom(identifier, goal, raw)
             with self.store.transaction() as db:
@@ -344,7 +347,9 @@ class MissionEngine:
         except (ValueError, TypeError, UnicodeError, OSError, sqlite3.Error, RuntimeError, TimeoutError, RecursionError):
             return {"status": "indisponible"}
         finally:
+            self._planner_task = None
             self._planning = False
+            self.notify()
 
     def _confirm_custom(self, db, incoming, person, key, identifier, *, reject=False):
         if not re.fullmatch(r"[a-f0-9]{12}", identifier):
@@ -555,12 +560,20 @@ class MissionEngine:
 
     def begin_shutdown(self):
         self._closed = True
+        if self._planner_task is not None and not self._planner_task.done():
+            self._planner_task.cancel()
         if self._current is not None and not self._current[1].done():
             self._current[1].cancel()
         self.notify()
 
     async def close(self):
         self.begin_shutdown()
+        planner = self._planner_task
+        if planner is not None:
+            # Await the real provider task, not just the caller's result.
+            # A non-cooperative local adapter is an activation blocker.
+            await asyncio.wait_for(asyncio.shield(
+                asyncio.gather(planner, return_exceptions=True)), timeout=5)
         if self.worker is not None:
             # Await cleanup; never claim stopped if a handler ignores cancellation.
             await asyncio.wait_for(asyncio.shield(self.worker), timeout=5)
@@ -808,7 +821,7 @@ class MissionEngine:
             if self._closed:
                 return None
             self._admit_scheduled(db)
-            if not self.can_start():
+            if self._planning or not self.can_start():
                 return None
             rows = db.execute("""SELECT * FROM jade_missions WHERE state='queued'
                                   ORDER BY created,id LIMIT 16""").fetchall()
