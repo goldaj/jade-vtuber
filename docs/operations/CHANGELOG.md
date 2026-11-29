@@ -1,3 +1,8 @@
+## 2026-11-29 — NRM-08/11 : historique de préférences indexé
+
+- Extension additive SQLite : index versionné de clés exactes de préférences littérales, liens FK vers les souvenirs canoniques N2/N3 et autobiographiques, écritures transactionnelles, cascade en cas d'effacement, invalidation sur modification de texte, filtrage de péremption. Rappel explicite : jusqu'à 3 sujets de la page, 4 sources retenues par polarité et sujet, historique daté et couverture signalée ; aucune vérité déduite ni préférence écrasée, aucune nouvelle collecte ou lecture automatique. Pas de rétro-indexation du stock ancien ni fusion sémantique. Tests de conflits entre pages, filtres, réouverture et expiration/suppression ; CI à constater.
+- Fichiers : memory_facts.py, memory_store.py, memory_service.py, tests/test_jade_memory_facts.py.
+
 ## 2026-11-29 — DEV-072 : bilan local portable
 
 - DEV-072 : nouveau plan natif `bilan_local` à lancer explicitement dans le même worker privé : inventaire agrégé N1/N2/N3, dates connues et stock retenu, version SQLite, inventaire Git HEAD autorisé par catégorie et révision ; aucun contenu, chemin privé, identifiant brut, fournisseur, extraction IA ni modification de données. SQL borné par progress_handler et timeout de mission ; Git argv/allowlist existants. Un résultat indisponible est explicitement distingué d'un audit d'intégrité ou d'un test de rappel réussi. Plan gratuit à deux étapes, observable par automation_status ; test sur Git/SQLite synthétiques. CI à constater. Les missions payantes/générales, actions externes et hébergement restent ouverts.

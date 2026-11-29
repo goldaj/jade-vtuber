@@ -19,6 +19,7 @@ import uuid
 from .session_logging import event
 from .memory_time import known_timestamp, history_entry
 from .autonomous_traits import create_traits_schema, observe_trait
+from .memory_facts import create_preference_schema, index_preference, annotate_indexed_search
 
 SCHEMA_VERSION = 9
 CONVERSATION_RETENTION_DAYS = 7
@@ -262,6 +263,7 @@ class MemoryStore:
                     if name not in columns:
                         db.execute(f"ALTER TABLE conversation_turns ADD COLUMN {name} TEXT")
             create_traits_schema(db)
+            create_preference_schema(db)
             db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         # Purge expired rows on open, including DBs created before this policy.
         self.prune_expired()
@@ -409,6 +411,8 @@ class MemoryStore:
                     summary.strip(), significance.strip(), _fingerprint(summary),
                     key[0], key[1], message_id[:128], when.isoformat(), expires,
                 ))
+            if result.rowcount > 0:
+                index_preference(db, summary.strip(), memory_id)
             if result.rowcount > 0 and kind == "ordinary" and trait_reply is not None:
                 observe_trait(db, summary, memory_id, core=False, created_at=when.isoformat(),
                               reply=trait_reply)
@@ -460,15 +464,17 @@ class MemoryStore:
                 WHERE person_id=? AND kind='ordinary' AND scope=? AND fingerprint=?
             """, (person["person_id"], scope, fingerprint)).fetchone():
                 return "already_exists"
+            memory_id = uuid.uuid4().hex
             db.execute("""
                 INSERT INTO memories
                 (id,person_id,kind,scope,summary,significance,fingerprint,
                  source_platform,source_account_id,source_message_id,
                  created_at,expires_at)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-            """, (uuid.uuid4().hex, person["person_id"], "ordinary", scope,
+            """, (memory_id, person["person_id"], "ordinary", scope,
                   summary, "Souvenir conservé à la demande explicite de l'interlocuteur.",
                   fingerprint, *key, message_id[:128], when.isoformat(), expires))
+            index_preference(db, summary, memory_id)
             return "created"
 
     def put_self_core(self, key: tuple[str, str], *, summary: str,
@@ -521,6 +527,7 @@ class MemoryStore:
                     VALUES (?,?,?,?)
                 """, (remembered["id"], key[0], key[1], scope))
             if written.rowcount > 0 and remembered is not None:
+                index_preference(db, summary.strip(), remembered["id"], self_core=True)
                 observe_trait(db, summary, remembered["id"], core=True,
                               created_at=remembered["created_at"])
             return written.rowcount > 0
@@ -601,9 +608,14 @@ class MemoryStore:
             rows = db.execute(sql, (person, scope, _now().isoformat(), limit)).fetchall()
         return [dict(x) for x in rows]
 
+    def search_structured_global(self, **kwargs) -> dict:
+        """Explicit recall with bounded indexed history; no new model request."""
+        return self.search_global(**kwargs, include_preference_history=True)
+
     def search_global(self, *, query: str = "", level: str = "all",
                       kind: str = "all", cursor: int = 0, limit: int = 10,
-                      include_source_message_id: bool = False) -> dict:
+                      include_source_message_id: bool = False,
+                      include_preference_history: bool = False) -> dict:
         """Search ALL retained memories, without identity, room or audience gates.
 
         Every stored level is accessible from every platform. Page size controls
@@ -711,6 +723,8 @@ class MemoryStore:
         sql = (" UNION ALL ".join(queries) +
                " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?")
         with self._db() as db:
+            if include_preference_history:
+                db.execute("BEGIN")
             rows = db.execute(sql, (*params, limit + 1, cursor)).fetchall()
             items = [dict(row) for row in rows[:limit]]
             autobiographical_ids = [item["id"] for item in items
@@ -739,10 +753,14 @@ class MemoryStore:
                         "account_id": item["source_account_id"],
                         "scope": item["scope"],
                     }]
-        return {
-            "status": "ok", "items": items,
-            "next_cursor": cursor + limit if len(rows) > limit else None,
-        }
+            result = {
+                "status": "ok", "items": items,
+                "next_cursor": cursor + limit if len(rows) > limit else None,
+            }
+            if include_preference_history:
+                return annotate_indexed_search(db, result, level=level, kind=kind,
+                                               now=_now().isoformat())
+            return result
 
     def recent_topic_fragments(self, key, scope, *, cross_scope=False) -> list[str]:
         """Only verified person's bounded recent subjects, for query formulation."""

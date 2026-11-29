@@ -80,3 +80,40 @@ class FactRecallIntegrationTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(group["status"], "candidate")
             self.assertNotIn(foreign["id"], [o["memory_id"] for o in group["observations"]])
             await service.close()
+
+
+    async def test_indexed_conflict_across_pages_retention_and_restart(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root).resolve() / "memory.sqlite3"
+            store = MemoryStore(path)
+            store.enable(OWNER)
+            store.enable(OTHER)
+            self.assertEqual(store.put_requested_ordinary(
+                OWNER, scope="person", summary="Jade aime les pommes"), "created")
+            self.assertEqual(store.put_requested_ordinary(
+                OWNER, scope="person", summary="Jade aime les pommes"), "already_exists")
+            self.assertTrue(store.put_self_core(
+                OTHER, scope="discord:1", summary="Jade déteste les pommes"))
+            store = MemoryStore(path)
+            service = MemoryService(store, None)
+            incoming = Incoming("mobile", "Goldaj", "Les pommes ?")
+            raw = {"query": "pommes", "level": "all", "kind": "all", "cursor": 0, "limit": 1}
+
+            async def recall(**overrides):
+                result = await service._search_memory(incoming, json.dumps({**raw, **overrides}))
+                return result["structured_preferences"]["groups"][0]["indexed_history"]
+
+            history = await recall()
+            self.assertEqual(history["status"], "contested")
+            self.assertEqual({row["level"] for row in history["observations"]}, {"2", "3"})
+            self.assertEqual(len(history["observations"]), 2)
+            self.assertEqual((await recall(level="3"))["status"], "candidate")
+            ordinary = next(row["memory_id"] for row in history["observations"] if row["level"] == "2")
+            with store._db() as db:
+                db.execute("UPDATE memories SET expires_at=? WHERE id=?",
+                           ("2000-01-01T00:00:00+00:00", ordinary))
+            self.assertEqual((await recall())["status"], "candidate")
+            self.assertTrue(store.delete_memory(OWNER, ordinary))
+            with store._db() as db:
+                self.assertEqual(db.execute("SELECT COUNT(*) FROM jade_preference_observations").fetchone()[0], 1)
+            await service.close()

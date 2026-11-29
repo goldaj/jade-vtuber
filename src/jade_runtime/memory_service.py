@@ -434,8 +434,12 @@ class MemoryService:
                 or not 1 <= data["limit"] <= 15):
             return {"status": "refusé", "reason": "invalid_search_fields"}
         try:
+            # Custom stores without the optional derived index retain page-only recall.
+            search = (self.store.search_structured_global
+                      if callable(getattr(type(self.store), "search_structured_global", None))
+                      else self.store.search_global)
             result = await asyncio.to_thread(
-                self.store.search_global, query=data["query"],
+                search, query=data["query"],
                 level=data["level"], kind=data["kind"],
                 cursor=data["cursor"], limit=data["limit"])
         except Exception:
