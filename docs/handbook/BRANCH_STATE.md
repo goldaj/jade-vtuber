@@ -155,7 +155,7 @@ Le contrôleur privé Windows et le superviseur de processus PyCharm Run remplac
 | Domaine | État observé dans le code |
 | --- | --- |
 | Lancement | `main.py --all-channels`, launcher Windows, préflight, tous les connecteurs en une instance, sans choix de plateforme |
-| Orchestration | `ArbitratingQueue`, `TurnArbiter`, file bornée, équité, **un tour principal à la fois** |
+| Orchestration | Dispatcher borné, générations/diffusions séparées, un tour par historique et rejet des nouveaux tours classiques d'un fil réservé |
 | Discord | Texte, MP, vocal Live ou classique PCM/STT/TTS, sessions, anti-écho et reconnexion. Classifieur social hybride facultatif avec budget séparé. L’arrivée au salon vocal conserve la mise à jour de présence et n’envoie plus de salut. |
 | Twitch | IRC entrée/sortie, reconnexion/PING, un seul tour à la fois, solo actif 100 %, groupe 30 % et interpellations directes |
 | Dialogue | `prompt_chat.txt`, backend OpenAI configurable ; reprise SQLite intégrale des **24 dernières heures sans plafond de nombre de tours**, mais composition **sélective du prompt** par pertinence locale et budget caractères (réversible par `JADE_SELECTIVE_CONTEXT_ENABLED=0`) |
@@ -173,7 +173,7 @@ Le contrôleur privé Windows et le superviseur de processus PyCharm Run remplac
 
 ## Limitations fonctionnelles actuelles
 
-1. **Routage :** Discord/Twitch/HTTP écrits ne déclenchent plus de TTS ni de hotkey VTS dans le callback. Le fallback vocal Discord n'utilise plus ffplay local et masque ses sous-titres OBS partagés. MP et sources privées restent exclus des sous-titres OBS. Le routeur central multi-audience et le filtrage du rendu 2D restent à développer ; recette mixage OBS nécessaire.
+1. **Routage :** Discord/HTTP écrits ne déclenchent plus de TTS ni de hotkey VTS. Depuis la décision du 29/11, Twitch écrit répond oralement sur le lecteur local par défaut, sans IRC ni Discord. Le fallback vocal Discord n'utilise plus ffplay local et masque ses sous-titres OBS partagés. MP et sources privées restent exclus des sous-titres OBS. Le routeur central multi-audience et le filtrage du rendu 2D restent à développer ; recette mixage OBS nécessaire.
 2. **Streaming :** Discord vocal utilise le PCM progressif (session autorisée) même si ffplay est disponible pour le micro PC ; le mode phrases reste opt-in, mais le fallback WAV Discord vocal ne joue plus en local. Le hotkey VTS ne retarde plus le début de voix standard.
 3. **Concurrence :** l'orchestrateur attend la fin du tour et de sa diffusion pour avancer, même si la curation et les connecteurs peuvent travailler à côté.
 4. **Mémoire :** rappels par identité/salon et autres portées liées **uniquement en privé** ; sélection lexicale locale et curation groupée intégrées, mais pas encore de préchargement de présence L1/L2, index FTS approfondi ni de recherche sémantique profonde. La fenêtre SQLite 24 h reste intacte.
@@ -207,3 +207,8 @@ Le r21 mobile reçoit les intentions via un contrat sémantique versionné. Les 
 ### Orchestration concurrente (PR #60, branche cognitive)
 
 Le CLI admet par défaut deux générations simultanées et huit tours actifs au total ; un seul tour par fil d'historique, depuis l'admission jusqu'à la confirmation/persistance. Les diffusions ne retiennent plus le quota de génération. Le canal audio physique partagé PC/Discord classique reste sérialisé (sous-titres, lecteur et gate micro partagés) ; au plus deux tours voix actifs. L'arbitrage utilise d'abord commandes locales, échéance, ancienneté et demande directe vérifiée ; le choix sémantique historique demeure seulement lorsque plusieurs têtes de même priorité se disputent réellement un nombre insuffisant de créneaux. Pas d'appel LLM quand toutes les têtes peuvent avancer ou qu'une règle locale décide. Les délais de file commencent dès admission. Les opérations Live conservent leurs sessions et leur propre politique financière. La PWA conserve son pipeline audio côté requête/client. Limites privées : `JADE_MAX_PARALLEL_GENERATIONS=2`, `JADE_MAX_ACTIVE_TURNS=8`, valeurs 1/1 pour repli séquentiel. Les missions durables indépendantes et le routeur général sont des incréments distincts ; aucune nouvelle API ni migration d'hébergement.
+
+
+### Décision 29/11 : pas d'arriéré classique (DEV-085)
+
+Le CLI réserve un fil classique depuis l'admission jusqu'à la fin du tour, ignore les entrées reçues entre-temps (ni inférence, ni contexte, ni mémoire), et reprend avec les entrées nouvelles. Discord texte/vocal d'un même salon partagent la réservation ; le vocal classique invalide les segments PCM de l'intervalle et évite leur STT. Le micro PC attend son tour. Twitch écrit déclenche par défaut une réponse orale sur ffplay local, sans émission IRC ou Discord, et attend sa fin. Le repli texte exige explicitement JADE_TWITCH_VOICE_REPLY=0. Mobile HTTP/duplex réserve le fil jusqu'à la fin du transfert ; la PWA retient ses contrôles jusqu'à la fin des échantillons audio programmés. Pas de preuve d'audition ni de synchronisation des lectures entre deux appareils, distincte du futur routeur. Les opérations GPT Live, commandes d'arrêt explicite et révocations de sessions ne sont pas assimilées à un arriéré classique. Tests simulés, recette physique restante.

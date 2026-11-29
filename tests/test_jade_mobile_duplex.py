@@ -86,6 +86,45 @@ class DuplexProtocol(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"101 Switching Protocols", header)
         return reader, writer
 
+
+
+    async def test_additional_pcm_during_classic_answer_is_discarded(self):
+        started, release = asyncio.Event(), asyncio.Event()
+        async def held(incoming):
+            self.replies.append(incoming)
+            started.set()
+            await release.wait()
+            return Reply(incoming, "Réponse choisie.")
+        self.mobile._conversation = held
+        reader, writer = await self.connect()
+        try:
+            writer.write(masked(json.dumps({
+                "type":"auth", "token":"z"*40, "session":"m-busy1234"
+            }).encode()))
+            await writer.drain()
+            self.assertEqual((await read_event(reader))["type"], "ready")
+            for frame in (masked(b'{"type":"start","speak":false}'),
+                          masked(b"\0\0"*8000, opcode=2), masked(b'{"type":"end"}')):
+                writer.write(frame)
+            await writer.drain()
+            await asyncio.wait_for(started.wait(), 2)
+            for frame in (masked(b'{"type":"start","speak":false}'),
+                          masked(b"\0\0"*8000, opcode=2), masked(b'{"type":"end"}')):
+                writer.write(frame)
+            await writer.drain()
+            await asyncio.sleep(.02)
+            release.set()
+            answer = await read_event(reader)
+            self.assertEqual(answer["type"], "reply")
+            self.assertEqual(answer["reply"], "Réponse choisie.")
+            self.assertEqual((await read_event(reader))["type"], "done")
+            self.assertEqual(len(self.services.transcribed), 1)
+            self.assertEqual(len(self.replies), 1)
+        finally:
+            release.set()
+            writer.close()
+            await writer.wait_closed()
+
     async def test_voice_stream_stays_one_stt_turn_without_tts_when_muted(self):
         reader, writer = await self.connect()
         try:

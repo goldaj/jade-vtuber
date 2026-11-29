@@ -9,7 +9,7 @@
 | Discord texte salon X | Texte dans le même salon X | TTS, sortie Discord vocal, Twitch, haut-parleur PC, overlay sans audience pertinente |
 | Discord MP | Texte dans ce MP | Aucune sortie publique ni sous-titre/animation de stream |
 | Discord vocal salon X | Audio dans **ce vocal**, session encore autorisée | Son PC, autre vocal, retour texte automatique dans d'autres salons |
-| Twitch écrit | Texte dans le même chat | TTS PC ou Discord |
+| Twitch écrit | Réponse orale locale pour le stream (décision du 29/11) | Réponse IRC, Discord vocal, arriéré de messages |
 | Microphone PC | Voix sur les haut-parleurs PC | Discord/Twitch |
 | PWA mobile texte | Texte dans la session mobile ; audio seulement si option demandée | Audio PC ou Discord |
 | PWA mobile voix | Voix dans la session mobile si demandée, texte de transcription dans l'application | Audio PC ou Discord |
@@ -21,10 +21,6 @@
 | ID | Priorité / état | Amélioration proposée / condition de réussite |
 | --- | --- | --- |
 | RTE-01 | P1 / P | Créer **OutputRouter** : décision centralisée avant tout TTS/texte/overlay, à partir du transport, canal, session, modalité et autorisations. Ne pas reproduire des tests de plate-forme épars dans on_reply. |
-| RTE-05 | P1 / P | Séparer **génération du tour**, **diffusion** et **confirmation de lecture**. Une lecture longue ne doit pas monopoliser l'unique worker et retarder une nouvelle question texte sur un autre support. |
-| RTE-06 | P2 / P | Architecture à **tâches par conversation**, file audio par destination, backpressure et quotas globaux ; préserver ordre dans un même fil et équité entre les plateformes, sans priorité Twitch/Discord fixe. |
-| RTE-07 | P2 / E | Optimiser **TurnArbiter** au-delà du cas **déjà codé d'une seule demande en attente**, qui ne déclenche aucun arbitrage LLM : identifier les autres décisions triviales localement, garantir l'équité sous charge et ne jamais facturer un arbitrage pour un arrêt d'urgence. Voir le doublon LAT-12 retiré du catalogue. |
-| RTE-08 | P1 / E | Annulation/coupure : départ du vocal, perte de consentement, stop/reprise, mutation de session et interruption pendant streaming doivent supprimer immédiatement le travail et le son obsolètes. |
 | RTE-10 | P2 / E | Garder le partage d'historique entre voix Discord et chat **natif du même vocal** et améliorer les cas de textes reçus pendant STT ; ne pas fusionner automatiquement les autres salons. |
 | RTE-14 | P2 / E | **Limiter l'exposition des conversations privées dans la console et les journaux structurés** : étudier le masquage ou le caviardage des contenus de MP Discord, de l'API locale et des autres conversations propriétaires dans `main.py` (stdout) et `turn_logging.py` (stderr / journaux JSON). Conserver les informations de diagnostic utiles (canal, type d'événement, résultat, durée, identifiants techniques non sensibles) et, si nécessaire, une journalisation détaillée explicitement activée et protégée. Vérifier par tests que les échanges privés ne s'affichent pas lors d'une capture de console ou de journaux, sans empêcher les usages légitimes de débogage. **Amélioration différée, non bloquante, pas de développement avant décision ultérieure.** Voir également QUA-07 pour la gestion des journaux privés. |
 
@@ -33,6 +29,8 @@
 | RTE-18 | **P3 / D** | **Orchestration conversationnelle intercanaux en langage libre** : étudier la détection d'intentions naturelles au-delà des formulations explicites et bornées de [DEV-021](../backlog/01-DEVELOPPEMENT.md), avec résolution de l'auteur vérifié, de l'audience cible, des droits, du contenu minimal et de l'état d'exécution. **Ne jamais déclencher une action sur une ambiguïté** ; confirmer les actions sensibles ou à effet externe et préserver l'option A (aucun nouveau type d'action externe sans décision produit). Évaluer d'abord taux d'erreur, régressions, coût/latence et valeur réelle avec des jeux de tests hors ligne. Pas d'agent autonome permanent, ni de « transfert magique » de conversations privées. Complément prospectif seulement : ne réimplémente ni la continuité explicite ni [DEV-072](../backlog/01-DEVELOPPEMENT.md) (ancienne NEW-21) sur les tâches longues. |
 
 ## Travail transféré dans le backlog
+
+**29/11/2026 :** RTE-05/08 → DEV-083 et RTE-06/07 → DEV-084, sur PR #60. DEV-085 porte la règle propriétaire de rejet sans stockage en mode classique et la sortie Twitch orale. GPT Live conserve sa continuité. RTE-01 (routeur général) reste prospectif.
 
 **Promotion du 22/11/2026 :** RTE-12 est retirée des idées actives et suivie exclusivement en [DEV-028](../backlog/01-DEVELOPPEMENT.md), en complétant les journaux préexistants.
 

@@ -531,3 +531,45 @@ class MobileAppAssetsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MobileClassicBusyTests(unittest.IsolatedAsyncioTestCase):
+    async def test_same_thread_rejected_before_stt_or_llm_until_transfer_finishes(self):
+        class Writer:
+            def __init__(self):
+                self.data = bytearray()
+            def write(self, data):
+                self.data.extend(data)
+            async def drain(self):
+                pass
+
+        started, release = asyncio.Event(), asyncio.Event()
+        fake = FakeOpenAI()
+        mobile = MobileGateway(SimpleNamespace(), fake, token="x" * 40)
+        calls = []
+        async def conversation(incoming):
+            from src.jade_runtime.messages import Reply
+            calls.append(incoming.text)
+            started.set()
+            await release.wait()
+            return Reply(incoming, "ok")
+        mobile._conversation = conversation
+        first = Writer()
+        request = json.dumps({"text":"first", "session":"m-same123", "speak":False}).encode()
+        work = asyncio.create_task(mobile._post(first, "/api/chat", {"content-type":"application/json"}, request))
+        try:
+            await asyncio.wait_for(started.wait(), 2)
+            second = Writer()
+            await mobile._post(second, "/api/voice",
+                {"content-type":"audio/wav", "x-jade-session":"m-same123"}, wav16())
+            self.assertIn(b"429", second.data)
+            self.assertEqual(fake.transcripts, [])
+            self.assertEqual(calls, ["first"])
+        finally:
+            release.set()
+            await asyncio.wait_for(work, 2)
+        self.assertFalse(mobile.classic_busy("m-same123"))
+        third = Writer()
+        await mobile._post(third, "/api/chat", {"content-type":"application/json"}, request)
+        self.assertIn(b"200", third.data)
+        self.assertEqual(calls, ["first", "first"])

@@ -91,8 +91,14 @@
     return "m-" + Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
   }
 
+  // The HTTP/WS answer can finish before the speaker has played its
+  // final samples. Hold the classic thread until the scheduled audio drains.
+  function classicReplyPlaying() {
+    return replyPlayback !== null;
+  }
+
   function setStatus(message, working = false) {
-    working = working || modelChanging;
+    working = working || modelChanging || classicReplyPlaying();
     status.textContent = message;
     send.disabled = working;
     newChat.disabled = working;
@@ -239,7 +245,7 @@
         mic.setAttribute("aria-label", "Vérification du mode vocal");
       }
     } else if (!enabled) {
-      mic.disabled = modelChanging || (busy && !micPress && !voicePending);
+      mic.disabled = modelChanging || ((busy || classicReplyPlaying()) && !micPress && !voicePending);
     } else {
       const draining = liveState.lease_state === "draining";
       const canCheckClose = !liveState.active && liveState.supported && liveState.waiting_for_close &&
@@ -314,7 +320,7 @@
     }
     if (value.loaded && value.mode !== "live" && (wasLive || !hadPreference)) {
       resetMicButton();
-      mic.disabled = modelChanging || (busy && !micPress && !voicePending);
+      mic.disabled = modelChanging || ((busy || classicReplyPlaying()) && !micPress && !voicePending);
     }
     renderLiveAvailability();
     scheduleLiveCloseCheck();
@@ -593,6 +599,7 @@
     nextAudioTime = 0;
     if (hadAudio) avatar().setSpeaking(false);
     avatar().finishReply?.(hadAudio);
+    if (!busy) setStatus(status.textContent);
   }
 
   function sealReplyAudio() {
@@ -860,7 +867,7 @@
 
   async function submitText(event) {
     event.preventDefault();
-    if (modelChanging || busy || recording || starting) return;
+    if (modelChanging || busy || classicReplyPlaying() || recording || starting) return;
     if (!token) { authorizeAgain(); return; }
     const text = input.value.trim();
     if (!text) return;
@@ -954,7 +961,7 @@
   }
 
   async function startRecording(press) {
-    if (modelChanging || document.hidden || micPress || recording || starting || (busy && !voicePending)) return;
+    if (modelChanging || document.hidden || micPress || recording || starting || ((busy || classicReplyPlaying()) && !voicePending)) return;
     if (!token) { authorizeAgain(); return; }
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!voicePending && (!navigator.mediaDevices?.getUserMedia || !Ctx)) {
@@ -1744,7 +1751,7 @@
     if (liveState) renderLiveState(liveState);
   });
   newChat.addEventListener("click", () => {
-    if (modelChanging || busy || recording || starting) return;
+    if (modelChanging || busy || classicReplyPlaying() || recording || starting) return;
     cancelConversation("new_thread");
     thread = newThread();
     stopPlayback();

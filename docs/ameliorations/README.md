@@ -6,7 +6,9 @@
 
 La revue du 22 novembre a retiré les idées déjà livrées ou transférées au backlog. Les décisions et les anciens totaux restent dans la passation d’origine. Le nettoyage du 27 novembre retire MEM-17, couvert par la lecture globale de la mémoire. Les ID retirés se retrouvent dans l’historique Git. [Dédoublonnage du 22 novembre](../operations/handoffs/2026-11-22-catalogue-dedoublonnage.md) · [Mémoire actuelle](../operations/handoffs/2026-11-22-jade-global-memory.md)
 
-**Chantier identité et continuité cognitive (29/11) :** ARC-13 est transférée en [DEV-082](../backlog/01-DEVELOPPEMENT.md) (P2), sans doublon ; 116 idées restent actives. ARC-14/15/16/17 et les autres P3/P4 ne sont pas promues. [Plan](../backlog/PLAN-IDENTITE-CONTINUITE-COGNITIVE.md).
+**Orchestration (29/11) :** RTE-05/08 et RTE-06/07 sont transférés en DEV-083/084 ; 112 idées restent actives. DEV-085 est une nouvelle décision opérationnelle, non une ancienne idée.
+
+**Chantier identité et continuité cognitive (29/11, avant transfert orchestration) :** ARC-13 est transférée en [DEV-082](../backlog/01-DEVELOPPEMENT.md) (P2), sans doublon ; 116 idées restent actives. ARC-14/15/16/17 et les autres P3/P4 ne sont pas promues. [Plan](../backlog/PLAN-IDENTITE-CONTINUITE-COGNITIVE.md).
 
 ## Idées encore actives par thème
 
@@ -14,7 +16,7 @@ La revue du 22 novembre a retiré les idées déjà livrées ou transférées au
 | --- | --- | ---: | --- |
 | Latence, voix | [01-LATENCE-VOIX.md](01-LATENCE-VOIX.md) | 12 | VAD Discord/PC, cache de prompt, qualité TTS, mesures côté lecteur et rapprochement des coûts, moteur vocal alternatif |
 | Mémoire et présence | [02-MEMOIRE-PRESENCE.md](02-MEMOIRE-PRESENCE.md) | 6 | Personnes annoncées, présence serveur à arbitrer, mémoire partagée, curation qualitative et contrôles avancés |
-| Canaux, concurrence | [03-CANAUX-ROUTAGE.md](03-CANAUX-ROUTAGE.md) | 10 | Routeur de sortie, tour non bloquant, annulation étendue, livraison, extensions Discord et intentions intercanaux avancées |
+| Canaux, concurrence | [03-CANAUX-ROUTAGE.md](03-CANAUX-ROUTAGE.md) | 6 | Routeur de sortie général, continuité texte/vocal, confidentialité des logs, extensions Discord et intentions intercanaux avancées |
 | Avatar, visibilité | [04-AVATAR-VISIBILITE.md](04-AVATAR-VISIBILITE.md) | 8 | Rendu conditionnel à la visibilité, filtrage par audience et économies GPU |
 | Architecture IA | [05-ARCHITECTURE-IA.md](05-ARCHITECTURE-IA.md) | 6 | Moteurs/fournisseurs échangeables, contrats de modules, tests et comparaison de modèles |
 | Produit, mobile | [06-PRODUIT-MOBILE.md](06-PRODUIT-MOBILE.md) | 3 | Reconnexion, Authenticator et solde prépayé. UX-14 est suivie en DEV-044 et UX-20 en REC-043. |
@@ -25,7 +27,7 @@ La revue du 22 novembre a retiré les idées déjà livrées ou transférées au
 | Capacités et comportement | [11-CAPACITES-COMPORTEMENT-CONTROLE.md](11-CAPACITES-COMPORTEMENT-CONTROLE.md) | 22 | Sécurité, outils et interactions sociales ; NEW-06/08/18/21/29/37/38 sont en backlog |
 | Personnalisation et histoire commune | [12-PERSONNALISATION-HISTOIRE-COMMUNE.md](12-PERSONNALISATION-HISTOIRE-COMMUNE.md) | 11 | Dix P3 et une P4, arbitrées le 29/11/2026 |
 | Autonomie et incarnation futures | [13-AUTONOMIE-ET-INCARNATION-FUTURES.md](13-AUTONOMIE-ET-INCARNATION-FUTURES.md) | 15 | Neuf P3 et six P4, second arbitrage du 29/11/2026 |
-| **Total** | | **116** | |
+| **Total** | | **112** | |
 
 **Décision supplémentaire du 22/11/2026 :** NEW-20 est transférée dans [DEV-031](../backlog/01-DEVELOPPEMENT.md) (explications d'indisponibilité), tandis que NEW-25 (proposition multilingue) a été **abandonnée** à la demande du propriétaire. Une recherche sur les 11 thèmes n'a trouvé aucune autre proposition de fonctionnalité multilingue à retirer. Les fonctions et contenus existants ne sont pas modifiés par cette décision.
 

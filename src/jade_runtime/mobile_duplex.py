@@ -118,6 +118,8 @@ async def duplex_session(gateway, reader, writer, headers):
     work = None
     pcm = bytearray()
     receiving = False
+    dropping = False
+    dropped_other_connection = False
     session = ""
     speak = True
     try:
@@ -136,6 +138,8 @@ async def duplex_session(gateway, reader, writer, headers):
             if frame is None:
                 return
             if isinstance(frame, bytes):
+                if dropping:
+                    continue  # Do not keep PCM arriving during another answer.
                 if not receiving or len(pcm) + len(frame) > _MAX_PCM:
                     raise ValueError("unexpected or oversized audio")
                 pcm.extend(frame)
@@ -144,23 +148,34 @@ async def duplex_session(gateway, reader, writer, headers):
             if cmd == "cancel":
                 pcm.clear()
                 receiving = False
+                dropping = False
+                dropped_other_connection = False
                 if work is not None and not work.done():
                     work.cancel()
                     await asyncio.gather(work, return_exceptions=True)
                 work = None
                 await peer.send({"type": "cancelled"})
             elif cmd == "start":
-                if getattr(gateway, "live_manager", None) is not None:
-                    await gateway.live_manager.stop_owner("Goldaj", "classic_voice")
-                if frame.get("speak") not in (True, False):
+                if type(frame.get("speak")) is not bool:
                     raise ValueError("invalid speech flag")
-                if work is not None and not work.done():
-                    work.cancel()
-                    await asyncio.gather(work, return_exceptions=True)
+                own_answer = work is not None and not work.done()
+                if own_answer or gateway.classic_busy(session):
+                    pcm.clear()
+                    receiving = False
+                    dropping = True
+                    dropped_other_connection = not own_answer
+                    continue
                 work = None
+                dropping = False
+                dropped_other_connection = False
                 pcm.clear()
                 receiving = True
                 speak = frame["speak"]
+            elif cmd == "end" and dropping:
+                dropping = False
+                if dropped_other_connection:
+                    await peer.send({"type": "error", "error": "Jade busy"})
+                dropped_other_connection = False
             elif cmd == "end" and receiving:
                 receiving = False
                 if not 8000 <= len(pcm) <= _MAX_PCM:
@@ -195,8 +210,13 @@ async def duplex_session(gateway, reader, writer, headers):
 
 
 async def _answer(gateway, peer, pcm, session, speak):
+    if not gateway.reserve_classic(session):
+        await peer.send({"type": "error", "error": "Jade busy"})
+        return
     try:
         async with gateway.semaphore:
+            if getattr(gateway, "live_manager", None) is not None:
+                await gateway.live_manager.stop_owner("Goldaj", "classic_voice")
             async with asyncio.timeout(gateway.request_timeout):
                 output = BytesIO()
                 with wave.open(output, "wb") as wav:
@@ -247,3 +267,5 @@ async def _answer(gateway, peer, pcm, session, speak):
             await peer.send({"type": "error", "error": "Jade unavailable"})
         except Exception:
             pass
+    finally:
+        gateway.release_classic(session)

@@ -151,6 +151,7 @@ class MobileGateway:
         self.active_connections = 0
         self.max_connections = 10
         self.semaphore = asyncio.Semaphore(2)
+        self._classic_sessions = set()
         self.request_timeout = 75
         from .billing import BillingCosts
         self.billing = BillingCosts(billing_admin_key)
@@ -502,6 +503,21 @@ class MobileGateway:
             return
         await self._send(writer, 200, data, mime)
 
+    def classic_busy(self, session):
+        check = getattr(type(self.runtime), "classic_busy", None)
+        return session in self._classic_sessions or (
+            callable(check) and check(self.runtime, "mobile", session))
+
+    def reserve_classic(self, session):
+        """One request per classic thread; never await a busy thread."""
+        if self.classic_busy(session) or self.semaphore.locked():
+            return False
+        self._classic_sessions.add(session)
+        return True
+
+    def release_classic(self, session):
+        self._classic_sessions.discard(session)
+
     async def _conversation(self, incoming: Incoming):
         loop = asyncio.get_running_loop()
         reply_future = loop.create_future()
@@ -787,79 +803,82 @@ class MobileGateway:
         if not isinstance(session, str) or not SESSION.fullmatch(session):
             await self._json(writer, 400, {"error": "invalid session"})
             return
-        if self.live_manager is not None:
-            await self.live_manager.stop_owner("Goldaj", "text" if modality == "text" else "classic_voice")
-        if self.semaphore.locked():
+        if not self.reserve_classic(session):
             await self._json(writer, 429, {"error": "Jade est occupée",
                                           **incident_for_client(asyncio.QueueFull())})
             return
-        async with self.semaphore:
-            stream_started = False
-            try:
-                async with asyncio.timeout(self.request_timeout):
-                    stt_duration_ms = None
-                    if modality == "voice":
-                        stt_started_at = time.monotonic()
-                        text = (await self.services.transcribe_wav(body)).strip()
-                        stt_duration_ms = round(
-                            (time.monotonic() - stt_started_at) * 1000, 1)
-                        if not text or len(text) > 1200:
-                            await self._json(writer, 400, {"error": "transcription unavailable"})
+        try:
+            async with self.semaphore:
+                stream_started = False
+                try:
+                    if self.live_manager is not None:
+                        await self.live_manager.stop_owner("Goldaj", "text" if modality == "text" else "classic_voice")
+                    async with asyncio.timeout(self.request_timeout):
+                        stt_duration_ms = None
+                        if modality == "voice":
+                            stt_started_at = time.monotonic()
+                            text = (await self.services.transcribe_wav(body)).strip()
+                            stt_duration_ms = round(
+                                (time.monotonic() - stt_started_at) * 1000, 1)
+                            if not text or len(text) > 1200:
+                                await self._json(writer, 400, {"error": "transcription unavailable"})
+                                return
+                        source = Incoming(
+                            platform="mobile", author="Goldaj",
+                            channel=session, message_id=secrets.token_hex(16),
+                            text=text, force_reply=True,
+                            input_modality=modality,
+                            preprocess_ms=stt_duration_ms,
+                            requested_speech=(speak_header == "1" if modality == "voice"
+                                              else request["speak"]),
+                        )
+                        reply = await self._conversation(source)
+                        payload = {"reply": reply.text, "intent": reply.intent,
+                                   "attachments": [item.public() for item in getattr(reply, "attachments", ())],
+                                   "transcript": text if modality == "voice" else None,
+                                   "audio_wav_b64": None, "audio_unavailable": False}
+                        speak = source.requested_speech
+                        if streaming:
+                            stream_started = True
+                            await self._stream_reply(writer, payload, speak)
                             return
-                    source = Incoming(
-                        platform="mobile", author="Goldaj",
-                        channel=session, message_id=secrets.token_hex(16),
-                        text=text, force_reply=True,
-                        input_modality=modality,
-                        preprocess_ms=stt_duration_ms,
-                        requested_speech=(speak_header == "1" if modality == "voice"
-                                          else request["speak"]),
-                    )
-                    reply = await self._conversation(source)
-                    payload = {"reply": reply.text, "intent": reply.intent,
-                               "attachments": [item.public() for item in getattr(reply, "attachments", ())],
-                               "transcript": text if modality == "voice" else None,
-                               "audio_wav_b64": None, "audio_unavailable": False}
-                    speak = source.requested_speech
-                    if streaming:
-                        stream_started = True
-                        await self._stream_reply(writer, payload, speak)
-                        return
-                    if speak:
-                        try:
-                            speech = await self.services.synthesize_speech(
-                                reply.text, intent=reply.intent)
-                            audio = speech.audio
-                            if not isinstance(audio, bytes) or not 44 <= len(audio) <= MAX_RESPONSE_AUDIO:
-                                raise ValueError("invalid synthesized WAV")
-                            # Apply the same voice/pitch profile as desktop speech
-                            # when supported. Missing FFmpeg is a neutral fallback.
-                            settings = getattr(self.services, "settings", None)
-                            pitch = getattr(settings, "tts_pitch_semitones", 0)
-                            if pitch:
-                                from .pitch_shift import shift_wav
-                                audio = await shift_wav(audio, pitch)
-                            payload["audio_wav_b64"] = base64.b64encode(audio).decode("ascii")
-                        except asyncio.CancelledError:
-                            raise
-                        except Exception as exc:
-                            LOG.warning("Mobile voice unavailable; text answer preserved")
-                            payload["audio_unavailable"] = True
-                            payload["audio_unavailable_reason"] = incident_for_client(exc)
-                    await self._json(writer, 200, payload)
-            except asyncio.TimeoutError as exc:
-                if not stream_started:
-                    await self._json(writer, 504, {"error": "Jade n'a pas répondu à temps",
-                                                  **incident_for_client(exc)})
-            except asyncio.QueueFull as exc:
-                if not stream_started:
-                    await self._json(writer, 429, {"error": "Jade est occupée",
-                                                  **incident_for_client(exc)})
-            except Exception as exc:
-                LOG.warning("Mobile turn failed; no transcript/secret logged")
-                if not stream_started:
-                    await self._json(writer, 503, {"error": "Jade indisponible",
-                                                  **incident_for_client(exc)})
+                        if speak:
+                            try:
+                                speech = await self.services.synthesize_speech(
+                                    reply.text, intent=reply.intent)
+                                audio = speech.audio
+                                if not isinstance(audio, bytes) or not 44 <= len(audio) <= MAX_RESPONSE_AUDIO:
+                                    raise ValueError("invalid synthesized WAV")
+                                # Apply the same voice/pitch profile as desktop speech
+                                # when supported. Missing FFmpeg is a neutral fallback.
+                                settings = getattr(self.services, "settings", None)
+                                pitch = getattr(settings, "tts_pitch_semitones", 0)
+                                if pitch:
+                                    from .pitch_shift import shift_wav
+                                    audio = await shift_wav(audio, pitch)
+                                payload["audio_wav_b64"] = base64.b64encode(audio).decode("ascii")
+                            except asyncio.CancelledError:
+                                raise
+                            except Exception as exc:
+                                LOG.warning("Mobile voice unavailable; text answer preserved")
+                                payload["audio_unavailable"] = True
+                                payload["audio_unavailable_reason"] = incident_for_client(exc)
+                        await self._json(writer, 200, payload)
+                except asyncio.TimeoutError as exc:
+                    if not stream_started:
+                        await self._json(writer, 504, {"error": "Jade n'a pas répondu à temps",
+                                                      **incident_for_client(exc)})
+                except asyncio.QueueFull as exc:
+                    if not stream_started:
+                        await self._json(writer, 429, {"error": "Jade est occupée",
+                                                      **incident_for_client(exc)})
+                except Exception as exc:
+                    LOG.warning("Mobile turn failed; no transcript/secret logged")
+                    if not stream_started:
+                        await self._json(writer, 503, {"error": "Jade indisponible",
+                                                      **incident_for_client(exc)})
+        finally:
+            self.release_classic(session)
 
     async def _handle(self, reader, writer):
         try:
