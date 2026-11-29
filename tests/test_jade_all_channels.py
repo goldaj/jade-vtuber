@@ -152,7 +152,7 @@ class AllChannelsCLITests(unittest.TestCase):
 
     def test_twitch_must_send_when_all_channels_are_enabled(self):
         from src.jade_runtime.diagnostics import inspect_environment
-        checks = inspect_environment(Settings(), live=True, twitch=True,
+        checks = inspect_environment(Settings(twitch_voice_reply=False), live=True, twitch=True,
                                      all_channels=True)
         item = next(check for check in checks if check.name == "Twitch réponses activées")
         self.assertFalse(item.ok)

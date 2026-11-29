@@ -21,7 +21,7 @@ import wave
 from .messages import Incoming
 from .discord_pcm import DiscordPCMBuffer, make_discord_source
 from .pcm_timing import PCMProgressTiming, active_pcm_timing
-from .orchestrator import Work
+from .orchestrator import Work, BusyTurn
 from .voice_turns import PcmTurnSegmenter
 from .voice_decision import ConversationTurnDecider
 from .turn_logging import observe_delivery
@@ -107,6 +107,7 @@ class DiscordVoiceBridge:
         self._transcribing_generation = None
         self._transcribing_during_playback = False
         self._submitted = []
+        self._classic_discarding = False
         self._playback_active = False
         # Optional non-blocking observer for downstream avatar animation.
         self.playback_observer = None
@@ -526,7 +527,26 @@ class DiscordVoiceBridge:
             for item in ready:
                 self._accept(item)
 
+    def _classic_busy(self):
+        check = getattr(type(self.runtime), "classic_busy", None)
+        return callable(check) and check(self.runtime, "discord_voice", str(self.channel_id))
+
+    def _discard_classic_capture_locked(self):
+        # Called under buffers_lock, including from the native receive thread.
+        # Bump the epoch once per gap to invalidate scheduled chunks and STT
+        # already underway; keep the chosen turn's delivery acknowledgement.
+        if not self._classic_discarding:
+            self._audio_epoch += 1
+            self._segmenter.revoke()
+            self._assemblies.clear()
+            self._authors.clear()
+            self._playback_turns.clear()
+            self._discard_turns.clear()
+            self._classic_discarding = True
+
     def _accept(self, item):
+        if self._classic_busy():
+            return
         epoch = None if self._open_voice and item.during_playback else item.audio_epoch
         if (not self._capture_authorized(item.user_id, item.generation, item.session_id, epoch)
                 or self.worker is None or self.worker.done()):
@@ -554,6 +574,10 @@ class DiscordVoiceBridge:
                 or not isinstance(pcm, bytes) or len(pcm) % 4):
             return
         with self.buffers_lock:
+            if self._classic_busy():
+                self._discard_classic_capture_locked()
+                return
+            self._classic_discarding = False
             observed_generation = self.generation
             observed_session = self.session_id
             observed_audio_epoch = self._audio_epoch
@@ -561,6 +585,9 @@ class DiscordVoiceBridge:
                                         observed_session, observed_audio_epoch):
             return
         with self.buffers_lock:
+            if self._classic_busy():
+                self._discard_classic_capture_locked()
+                return
             if (not self.consent_confirmed or (self._playback_active and not self._open_voice)
                     or self.generation != observed_generation
                     or self.session_id != observed_session
@@ -598,7 +625,7 @@ class DiscordVoiceBridge:
         # after task creation but before the coroutine gets CPU time.
         epoch = None if self._open_voice and (item.during_playback or
                                                self._transcribing_during_playback) else item.audio_epoch
-        if not self._capture_authorized(item.user_id, item.generation, item.session_id, epoch):
+        if self._classic_busy() or not self._capture_authorized(item.user_id, item.generation, item.session_id, epoch):
             return None
         return await self.services.transcribe_wav(pcm_48k_stereo_wav(item.pcm))
 
@@ -608,7 +635,7 @@ class DiscordVoiceBridge:
             try:
                 if item is None:
                     return
-                if (not isinstance(item, _VoiceChunk)
+                if (self._classic_busy() or not isinstance(item, _VoiceChunk)
                         or not self._capture_authorized(item.user_id, item.generation, item.session_id,
                             None if self._open_voice and item.during_playback else item.audio_epoch)):
                     continue
@@ -633,7 +660,7 @@ class DiscordVoiceBridge:
                     self._transcribing_generation = None
                     self._transcribing_during_playback = False
                 epoch = None if during_playback else item.audio_epoch
-                if value and self._capture_authorized(item.user_id, item.generation, item.session_id, epoch):
+                if value and not self._classic_busy() and self._capture_authorized(item.user_id, item.generation, item.session_id, epoch):
                     if self._open_voice:
                         # Read-only Discord membership snapshot for solo-vs-group
                         # replies; this never excludes anyone from voice capture.
@@ -721,8 +748,24 @@ class DiscordVoiceBridge:
         """Submit one already admitted turn, retaining transport cancellation."""
         if not self._allowed(incoming.speaker_id, generation, incoming.voice_session_id):
             return
-        work = await self.runtime.submit(incoming)
+        if self._classic_busy():
+            return
+        try:
+            work = await self.runtime.submit(incoming)
+        except BusyTurn:
+            return
         if isinstance(work, Work):
+            if self._classic_busy():
+                with self.buffers_lock:
+                    self._classic_discarding = False
+                    self._discard_classic_capture_locked()
+                # Drop pending audio of the gap immediately, without STT.
+                while not self.pending.empty():
+                    pending = self.pending.get_nowait()
+                    self.pending.task_done()
+                    if pending is None:
+                        self.pending.put_nowait(None)
+                        break
             self._submitted = [(old_generation, previous) for old_generation, previous in self._submitted
                                if not previous.cancelled and (previous.task is None or not previous.task.done())]
             self._submitted.append((generation, work))

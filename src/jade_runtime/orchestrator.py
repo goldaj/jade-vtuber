@@ -15,7 +15,16 @@ from .turn_metrics import TurnMetrics, bind_metrics, reset_metrics
 
 
 _CURRENT_WORK = ContextVar("jade_runtime_current_work", default=None)
-_SHARED_VOICE = frozenset({"microphone", "discord_voice", "console"})
+_SHARED_VOICE = frozenset({"microphone", "discord_voice", "console", "twitch"})
+
+
+class BusyTurn(asyncio.QueueFull):
+    """An ignored classic turn; never queue, log or infer its content."""
+
+
+def classic_lane(platform, channel):
+    # The Discord room is shared by all speakers and its native text chat.
+    return ("discord-room" if platform in ("discord", "discord_voice") else platform, channel)
 
 
 @dataclass
@@ -69,12 +78,20 @@ class Runtime:
                  max_queue: int = 64, on_stream_start=None, delivery_plan=None,
                  memory_service=None, cross_channel=None, web_service=None,
                  on_incident=None, document_service=None, reminder_service=None,
-                 *, max_generating=1, max_active_turns=8):
+                 *, max_generating=1, max_active_turns=8, drop_classic_busy=False):
         if not 1 <= max_queue <= 1024:
             raise ValueError("invalid queue limit")
         if (type(max_generating) is not int or type(max_active_turns) is not int
                 or not 1 <= max_generating <= 4 or not max_generating <= max_active_turns <= 16):
             raise ValueError("invalid runtime concurrency limits")
+        if type(drop_classic_busy) is not bool:
+            raise ValueError("invalid busy policy")
+        self.drop_classic_busy = drop_classic_busy
+        self._classic_reservations = {}
+        # Immutable published snapshot: the Discord receive thread reads only
+        # this reference, never an event-loop-owned mutable dictionary.
+        self._classic_snapshot = frozenset()
+        self.ignored_classic = 0
         self.max_generating = max_generating
         self.max_active_turns = max_active_turns
         # Reserve at least one active slot for a non-voice turn when possible.
@@ -120,11 +137,18 @@ class Runtime:
                      operation=None):
         if self.state != "RUNNING" or self.worker is None or self.worker.done():
             raise RuntimeError("runtime is not running")
+        key = classic_lane(message.platform, message.channel)
+        if operation is None and self.classic_busy(message.platform, message.channel):
+            self.ignored_classic += 1
+            raise BusyTurn("classic conversation busy")
         self._turn_sequence += 1
         item = Work(message, deadline, result, turn=self._turn_sequence,
                     finished=asyncio.get_running_loop().create_future(),
                     operation=operation)
         self.queue.put_nowait(item)
+        if self.drop_classic_busy and operation is None:
+            self._classic_reservations[key] = item
+            self._classic_snapshot = frozenset(self._classic_reservations)
         self.metrics.begin(item.turn, message.platform,
                            "voice" if message.platform in ("discord_voice", "microphone")
                            else message.input_modality, item.queued_at)
@@ -227,11 +251,22 @@ class Runtime:
             reset_metrics(metrics_token)
             reset_turn(context_token)
 
+    def classic_busy(self, platform, channel):
+        """Check admission through final delivery, not merely LLM completion."""
+        return self.drop_classic_busy and classic_lane(platform, channel) in self._classic_snapshot
+
+    def _release_classic(self, item):
+        key = classic_lane(item.message.platform, item.message.channel)
+        if self._classic_reservations.get(key) is item:
+            del self._classic_reservations[key]
+            self._classic_snapshot = frozenset(self._classic_reservations)
+
     def _finish_pending(self, item, outcome):
         if item.timer is not None:
             item.timer.cancel()
             item.timer = None
         item.phase = "finished"
+        self._release_classic(item)
         self.metrics.end(item.turn, outcome)
         if item.finished is not None and not item.finished.done():
             item.finished.set_result(None)
@@ -302,6 +337,7 @@ class Runtime:
     def concurrency_status(self):
         """Aggregate operational counts only, no text, IDs or channel names."""
         return {"queued": self.queue.qsize(), "active": len(self._active),
+                "ignored_classic": self.ignored_classic,
                 "generating": self._generating,
                 "delivery_or_commit": len(self._active) - self._generating,
                 "generation_limit": self.max_generating,
@@ -525,6 +561,7 @@ class Runtime:
         elif item.result is not None and not item.result.done():
             item.result.cancel()
         item.phase = "finished"
+        self._release_classic(item)
         self.metrics.end(item.turn, "cancelled" if item.cancelled or task.cancelled() else "complete")
         self.queue.task_done()
         if item.finished is not None and not item.finished.done():
@@ -620,18 +657,32 @@ class Runtime:
                     # local commands bypass a slow semantic choice.
                     self._wake.clear()
                     decision = asyncio.create_task(self.arbiter.choose(tied))
-                    wake = asyncio.create_task(self._wake.wait())
+                    wake = None
+                    signature = tuple(item.turn for item in tied)
                     try:
-                        done, _ = await asyncio.wait((decision, wake), return_when=asyncio.FIRST_COMPLETED)
-                        if decision in done:
-                            chosen = decision.result()
-                        else:
-                            chosen = None
+                        while True:
+                            wake = asyncio.create_task(self._wake.wait())
+                            done, _ = await asyncio.wait((decision, wake), return_when=asyncio.FIRST_COMPLETED)
+                            if decision in done:
+                                chosen = decision.result()
+                                break
+                            current = self._ready_candidates()
+                            current_slots = min(self.max_generating - self._generating,
+                                                self.max_active_turns - len(self._active))
+                            current_tied = semantic_candidates(current, slots=current_slots)
+                            # Completion of a delivery can wake the dispatcher
+                            # without changing the genuinely contested heads.
+                            # Keep that already-running choice, don't pay twice.
+                            if tuple(item.turn for item in current_tied) != signature:
+                                chosen = None
+                                break
+                            self._wake.clear()
                     finally:
-                        for task in (decision, wake):
+                        tasks = tuple(task for task in (decision, wake) if task is not None)
+                        for task in tasks:
                             if not task.done():
                                 task.cancel()
-                        await asyncio.gather(decision, wake, return_exceptions=True)
+                        await asyncio.gather(*tasks, return_exceptions=True)
                     current = self._ready_candidates()
                     if not current:
                         break

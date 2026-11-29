@@ -99,10 +99,13 @@ def inspect_environment(settings, *, live=False, voice=False, mic=False,
                                 settings.audio_output == "ffplay" and which("ffplay") is not None,
                                 "Pour la voix locale : JADE_AUDIO_OUTPUT=ffplay et ffplay sur PATH"))
     if twitch:
-        if all_channels:
+        if settings.twitch_voice_reply:
+            checks.append(Check("Twitch réponses orales", settings.audio_output == "ffplay" and which("ffplay") is not None,
+                                "Twitch écrit vers audio local ffplay, sans réponse IRC"))
+        elif all_channels:
             checks.append(Check(
                 "Twitch réponses activées", settings.twitch_send,
-                "Activer JADE_TWITCH_SEND=1 dans la configuration privée pour répondre dans le chat"))
+                "Activer JADE_TWITCH_SEND=1 pour le repli texte explicitement sélectionné"))
         checks.append(Check(
             "Twitch activé", settings.twitch_enabled
             and all((settings.twitch_oauth, settings.channel)),

@@ -72,6 +72,7 @@ class Settings:
     twitch_login: str = ""
     twitch_enabled: bool = False
     twitch_send: bool = False
+    twitch_voice_reply: bool = True  # Stream chat -> local oral reply, no IRC reply.
     twitch_auto_refresh: bool = False
     discord_token: str = ""
     # A single code switch controls every Discord connection and its Live policy.
@@ -163,6 +164,7 @@ class Settings:
             twitch_login=str(environ("TWITCH_BOT_LOGIN", "")),
             twitch_enabled=_enabled(str(environ("JADE_TWITCH_ENABLED", "0")).lower()),
             twitch_send=_enabled(str(environ("JADE_TWITCH_SEND", "0")).lower()),
+            twitch_voice_reply=_enabled(str(environ("JADE_TWITCH_VOICE_REPLY", "1")).lower()),
             twitch_auto_refresh=_enabled(str(environ("JADE_TWITCH_AUTO_REFRESH", "0")).lower()),
             discord_token=str(environ("DISCORD_TOKEN", "")),
             # The code switch is authoritative; historical private activation,

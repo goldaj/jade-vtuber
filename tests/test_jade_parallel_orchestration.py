@@ -211,3 +211,69 @@ class ParallelRuntimeTests(unittest.IsolatedAsyncioTestCase):
         command = Work(source("c", "!jade-action confirmer 12345678"), turn=3)
         self.assertEqual(choose_ready([*items, command]), 3)
         self.assertEqual(semantic_candidates([*items, command], slots=1), ())
+
+
+    async def test_classic_busy_discards_instead_of_queueing_and_live_remains_available(self):
+        from src.jade_runtime.orchestrator import BusyTurn
+        speaking, release, other_delivered = asyncio.Event(), asyncio.Event(), asyncio.Event()
+        seen = []
+        class Backend:
+            async def complete(self, messages):
+                seen.append(messages[-1]["content"])
+                return "ok"
+
+        async def deliver(reply):
+            if reply.source.platform == "twitch":
+                speaking.set()
+                await release.wait()
+            else:
+                other_delivered.set()
+
+        runtime = Runtime(Dialogue(Backend(), "Jade"), deliver,
+                          max_generating=2, drop_classic_busy=True)
+        await runtime.start()
+        self.addAsyncCleanup(runtime.stop, graceful=False)
+        turn = await runtime.submit(source("chat", "chosen", platform="twitch"))
+        await signal(speaking)
+        self.assertTrue(runtime.classic_busy("twitch", "chat"))
+        for text in ("ignored one", "ignored two", "ignored three"):
+            with self.assertRaises(BusyTurn):
+                await runtime.submit(source("chat", text, platform="twitch"))
+        self.assertEqual(runtime.queue.qsize(), 0)
+        self.assertEqual(runtime.ignored_classic, 3)
+        other = await runtime.submit(source("mobile", "independent"))
+        await asyncio.wait_for(other.finished, 2)
+        self.assertTrue(other_delivered.is_set())
+        self.assertFalse(turn.finished.done())
+        release.set()
+        await asyncio.wait_for(turn.finished, 2)
+        self.assertFalse(runtime.classic_busy("twitch", "chat"))
+        next_turn = await runtime.submit(source("chat", "new", platform="twitch"))
+        await asyncio.wait_for(next_turn.finished, 2)
+        self.assertEqual(len(seen), 3)
+        self.assertFalse(any("ignored" in line for line in seen))
+
+    async def test_discord_classic_room_is_shared_but_live_operation_not_dropped(self):
+        from src.jade_runtime.orchestrator import BusyTurn
+        gate, entered = asyncio.Event(), asyncio.Event()
+        class Backend:
+            async def complete(self, messages):
+                entered.set()
+                await gate.wait()
+                return "ok"
+        runtime = Runtime(Dialogue(Backend(), "Jade"), lambda reply: asyncio.sleep(0),
+                          max_generating=2, drop_classic_busy=True)
+        await runtime.start()
+        self.addAsyncCleanup(runtime.stop, graceful=False)
+        voice = await runtime.submit(source("room", "first", platform="discord_voice"))
+        await signal(entered)
+        with self.assertRaises(BusyTurn):
+            await runtime.submit(source("room", "not read", platform="discord"))
+        live_result = asyncio.get_running_loop().create_future()
+        operation = await runtime.submit_operation(source("private", "native live"), 
+            lambda item: asyncio.sleep(0, result="ok"), result=live_result)
+        self.assertEqual(await asyncio.wait_for(live_result, 2), "ok")
+        await asyncio.wait_for(operation.finished, 2)
+        runtime.cancel_work(voice)
+        await asyncio.wait_for(voice.finished, 2)
+        self.assertFalse(runtime.classic_busy("discord", "room"))

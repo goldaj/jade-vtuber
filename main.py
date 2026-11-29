@@ -69,6 +69,12 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
           max_completion_tokens=config.max_completion_tokens)
     if (voice or mic or twitch or discord or vts or discord_voice or http or mobile) and not live:
         raise ValueError("external services require --live; demo never bills OpenAI")
+    twitch_voice = bool(twitch and config.twitch_voice_reply)
+    if twitch_voice:
+        voice = True
+        if config.audio_output != "ffplay":
+            raise ValueError("Twitch oral requires JADE_AUDIO_OUTPUT=ffplay; no silent IRC fallback")
+    twitch_text_enabled = config.twitch_send and not twitch_voice
     speech_required = voice or mic or mobile or discord_voice
     if providers is not None:
         if not live:
@@ -79,7 +85,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         config.require_openai()
     if voice and config.audio_output == "none" and not discord_voice:
         raise ValueError("set JADE_AUDIO_OUTPUT=ffplay before enabling billed TTS")
-    if all_channels and not config.twitch_send:
+    if all_channels and not twitch_voice and not config.twitch_send:
         raise ValueError("JADE_TWITCH_SEND=1 is required so Twitch can reply in all-channel mode")
     if all_channels and config.audio_output != "ffplay":
         raise ValueError("JADE_AUDIO_OUTPUT=ffplay is required for private local microphone replies")
@@ -269,7 +275,17 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     LOG.warning("Jade optional output failed: %s", label)
 
             if reply.source.platform == "twitch" and twitch_client is not None:
-                await optional("twitch", lambda: twitch_client.send_chat(reply.text))
+                if twitch_voice:
+                    # Only the local stream audio device; never Discord/IRC.
+                    # Work.finished follows actual playback completion.
+                    if speech is None or not runtime.current_valid():
+                        raise RuntimeError("Twitch oral delivery unavailable")
+                    async with asyncio.timeout(min(180, config.timeout_seconds + 120)):
+                        played = await speech.speak(reply)
+                    if played is not True:
+                        raise RuntimeError("Twitch oral delivery not confirmed")
+                else:
+                    await optional("twitch", lambda: twitch_client.send_chat(reply.text))
             if reply.source.platform == "discord" and discord_client is not None:
                 # Delivery is REQUIRED for a Discord reply, not an optional
                 # decoration: an undelivered DM must not be stored as "sent"
@@ -335,7 +351,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 reply, has_speech=speech is not None,
                 audio_output=config.audio_output,
                 discord_voice=discord_voice_bridge is not None,
-                twitch_text=twitch_client is not None and config.twitch_send,
+                twitch_text=twitch_client is not None and not twitch_voice and config.twitch_send,
+                twitch_voice=twitch_client is not None and twitch_voice,
                 discord_text=discord_client is not None,
                 local_http=local_api is not None,
                 mobile=mobile_gateway is not None)
@@ -361,7 +378,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                           cross_channel=cross_channel, web_service=web_service,
                           document_service=documents, reminder_service=reminders,
                           max_generating=config.max_parallel_generations,
-                          max_active_turns=config.max_active_turns)
+                          max_active_turns=config.max_active_turns, drop_classic_busy=True)
         if live:
             from src.jade_runtime.runtime_actions import RuntimeActions, Capability, HotSetting
             from src.jade_runtime.source_index import SourceIndex
@@ -518,14 +535,14 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     twitch_client = provider_scope.construct("twitch", components.twitch,
                         ("connect_forever", "send_chat"), login=config.twitch_login,
                         token=config.twitch_oauth, channel=config.channel, on_message=accept,
-                        send_enabled=config.twitch_send)
+                        send_enabled=twitch_text_enabled)
                 elif config.twitch_auto_refresh:
                     from src.jade_runtime.private_backup import sync_private_backup
                     from src.jade_runtime.twitch_rotation import TwitchTokenManager
                     from src.utility.private_config import secrets_file
                     twitch_manager = TwitchTokenManager(
                         secrets_file(), sync_backup=sync_private_backup,
-                        login=config.twitch_login, send_enabled=config.twitch_send)
+                        login=config.twitch_login, send_enabled=twitch_text_enabled)
                     identity = await asyncio.to_thread(twitch_manager.check)
                     if identity.backup_pending:
                         LOG.error("Sauvegarde privée Twitch non synchronisée ; intervention nécessaire")
@@ -534,13 +551,13 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 else:
                     identity = await asyncio.to_thread(
                         validate_twitch_token, config.twitch_oauth,
-                        login=config.twitch_login, send_enabled=config.twitch_send)
+                        login=config.twitch_login, send_enabled=twitch_text_enabled)
                     token = config.twitch_oauth
                 if components.twitch is None:
                     twitch_client = TwitchIRC(
                         login=identity.login, token=token,
                         channel=config.channel, on_message=accept,
-                        send_enabled=config.twitch_send)
+                        send_enabled=twitch_text_enabled)
             if discord:
                 from src.jade_runtime.discord_text import DiscordText
                 def build_discord(factory):
@@ -555,6 +572,9 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 else:
                     discord_client = provider_scope.construct("discord", lambda: build_discord(components.discord),
                         ("connect_forever", "send_chat"))
+                set_busy = getattr(type(discord_client), "set_classic_busy_check", None)
+                if callable(set_busy):
+                    set_busy(discord_client, runtime.classic_busy)
                 if runtime.runtime_actions is not None:
                     runtime.runtime_actions.register_adapter_settings(discord_client)
 

@@ -116,7 +116,7 @@ class SpeechOutput:
 
     def _delivery_context(self, source=None):
         """Take a playback snapshot, never promoting a private Discord DM to voice."""
-        if getattr(source, "platform", None) in ("microphone", "local_http", "mobile"):
+        if getattr(source, "platform", None) in ("microphone", "local_http", "mobile", "twitch"):
             # Local/owner input must not be broadcast into a public Discord
             # voice channel merely because the connector is also running.
             return None
@@ -260,6 +260,8 @@ class SpeechOutput:
     async def speak(self, reply: Reply):
         async with self.lock:
             discord_voice = reply.source.platform == "discord_voice"
+            if reply.source.platform == "twitch" and getattr(self.player, "mode", None) != "ffplay":
+                raise RuntimeError("Twitch voice requires local audio output")
             context = None if discord_voice else self._delivery_context(reply.source)
             # A Discord DM may be answered in text (and locally if configured),
             # but never broadcast into a potentially unrelated public voice call.

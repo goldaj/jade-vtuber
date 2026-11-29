@@ -12,7 +12,7 @@ from src.jade_runtime.messages import Incoming
 
 class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
     async def test_twitch_automatic_mode_uses_managed_connector(self):
-        config = Settings(api_key="test", twitch_enabled=True, twitch_oauth="test",
+        config = Settings(api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_oauth="test",
                           channel="test", twitch_auto_refresh=True)
         state = SimpleNamespace(login="derived", access_token="synthetic-access", backup_pending=False)
         manager = SimpleNamespace(check=lambda: state, login="")
@@ -38,7 +38,7 @@ class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
         client.close.assert_awaited_once()
 
     async def test_twitch_derives_login_from_verified_token_before_connecting(self):
-        config = Settings(api_key="test", twitch_enabled=True, twitch_oauth="test", channel="test")
+        config = Settings(api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_oauth="test", channel="test")
         seen = []
         class Connector:
             def __init__(self, **kwargs):
@@ -57,7 +57,7 @@ class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
         client.close.assert_awaited_once()
 
     async def test_twitch_text_reply_never_invokes_billed_voice_output(self):
-        config = Settings(api_key="test", twitch_enabled=True, twitch_login="jade",
+        config = Settings(api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_login="jade",
                           twitch_oauth="test", channel="test", audio_output="ffplay")
         sent_event = asyncio.Event()
         sent, runtimes = [], []
@@ -111,7 +111,7 @@ class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
                              for t in asyncio.all_tasks()))
 
     async def test_shutdown_signal_precedes_connector_cleanup(self):
-        config = Settings(api_key="test", twitch_enabled=True, twitch_login="jade",
+        config = Settings(api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_login="jade",
                           twitch_oauth="test", channel="test")
         started, cleaned = asyncio.Event(), asyncio.Event()
         client = SimpleNamespace(close=AsyncMock())
@@ -195,3 +195,50 @@ class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
         speech.speak.assert_not_awaited()
         vts.trigger_hotkey.assert_not_awaited()
         service.close.assert_awaited_once()
+
+
+class TwitchOralRoutingTests(unittest.IsolatedAsyncioTestCase):
+    async def test_stream_chat_uses_only_audio_and_holds_work_until_played(self):
+        config = Settings(api_key="test", twitch_enabled=True, twitch_login="jade",
+                          twitch_oauth="test", channel="test", audio_output="ffplay",
+                          memory_enabled=False, memory_curator_enabled=False)
+        speaking, release = asyncio.Event(), asyncio.Event()
+        works = []
+        service = SimpleNamespace(client=SimpleNamespace(close=AsyncMock()),
+                                  complete=AsyncMock(return_value="synthetic"))
+
+        class Connector:
+            def __init__(self, **kwargs):
+                self.on_message = kwargs["on_message"]
+            async def connect_forever(self):
+                works.append(await self.on_message(Incoming("twitch", "someone", "Jade",
+                                      channel="test", force_reply=True)))
+                await speaking.wait()
+                await asyncio.Event().wait()
+            async def send_chat(self, text):
+                raise AssertionError("Twitch oral must not send IRC text")
+
+        class Speech:
+            def __init__(self, *args, **kwargs):
+                pass
+            async def speak(self, reply):
+                self.source = reply.source
+                speaking.set()
+                await release.wait()
+                return True
+
+        with patch.object(main.Settings, "load", return_value=config), \
+             patch.object(main, "OpenAIServices", return_value=service), \
+             patch.object(main, "SpeechOutput", Speech), \
+             patch.object(main, "validate_twitch_token", return_value=SimpleNamespace(login="jade")), \
+             patch("src.jade_runtime.twitch_irc.TwitchIRC", Connector):
+            task = asyncio.create_task(main.console(live=True, twitch=True))
+            try:
+                await asyncio.wait_for(speaking.wait(), 2)
+                self.assertFalse(works[0].finished.done())
+                release.set()
+                await asyncio.wait_for(works[0].finished, 2)
+                self.assertEqual(service.complete.await_count, 1)
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)

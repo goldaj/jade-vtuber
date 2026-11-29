@@ -11,6 +11,7 @@ from dataclasses import replace
 from .session_logging import event
 from .incidents import explain_incident
 from .messages import Incoming
+from .orchestrator import BusyTurn
 from .discord_text_policy import DiscordTextPolicy
 
 LOG = logging.getLogger("jade.discord")
@@ -50,11 +51,20 @@ class DiscordText:
         self.document_store = document_store
         self._expiry_task = None
         self.dropped = 0
+        self._classic_busy = None
+        self._selecting_channels = set()
+        self.skipped_while_replying = 0
         # A real inbound DM provides an authenticated reply destination.
         # Cache only verified DM channels and bound the reference count.
         self._dm_channels = OrderedDict()
         self.policy = DiscordTextPolicy(bot_name=bot_name, auto_rate=auto_rate,
                                         cooldown_seconds=cooldown_seconds)
+
+    def set_classic_busy_check(self, check):
+        self._classic_busy = check
+
+    def _busy(self, incoming):
+        return self._classic_busy is not None and self._classic_busy(incoming.platform, incoming.channel)
 
     def hot_settings(self):
         from .runtime_actions import HotSetting
@@ -153,61 +163,76 @@ class DiscordText:
                 if getattr(message.author, "bot", False) is True:
                     return
                 if incoming is not None:
-                    event("discord_transport_input", source_platform="discord",
-                          source_modality="text",
-                          source_channel="[privé]" if incoming.private_channel else incoming.channel,
-                          private_channel=incoming.private_channel, input_text=incoming.text)
-                    parent._remember_dm_channel(incoming, message.channel)
-                    selected = parent.policy.observe(
-                        message, incoming, own_user_id=self.user.id if self.user else None)
-                    event("discord_policy_decision", source_platform="discord",
-                          source_channel="[privé]" if incoming.private_channel else incoming.channel,
-                          selected=selected is not None)
-                    # Native text chat of the current voice channel has the
-                    # same Discord permissions as that voice channel. We never
-                    # merge a different channel, even within the same guild.
-                    linked = None
-                    bridge = parent.voice_bridge
-                    if (bridge is not None and getattr(message.author, "bot", True) is False
-                            and incoming.account_id and getattr(message, "guild", None) is not None):
-                        guild_id = getattr(message.guild, "id", None)
-                        if type(guild_id) is int and type(message.channel.id) is int:
-                            linked = bridge.linked_text_conversation_id(
-                                guild_id, message.channel.id, message.author.id)
-                    if selected is not None and parent.social_policy is not None:
-                        state = parent.policy.channels.get(incoming.channel)
-                        count = len(state.participants) if state is not None else 0
-                        if not await parent.social_policy.allow(
-                                message, selected,
-                                own_user_id=self.user.id if self.user else None,
-                                active_participants=count):
-                            parent.policy.forget_pending(selected.channel, selected.message_id)
-                            selected = None
-                    if selected is not None:
-                        if linked:
-                            selected = replace(selected, conversation_id=linked)
-                        try:
-                            await parent.on_message(selected)
-                        except (asyncio.QueueFull, RuntimeError) as exc:
-                            parent.dropped += 1
-                            parent.policy.forget_pending(selected.channel, selected.message_id)
-                            # A full queue or stopped worker never reaches Runtime.
-                            # Only an explicitly addressed user may be notified.
-                            if selected.direct_request:
-                                try:
-                                    await asyncio.wait_for(parent.send_chat(
-                                        selected.channel, explain_incident(exc).message,
-                                        source_message_id=selected.message_id), timeout=3.0)
-                                except asyncio.CancelledError:
-                                    raise
-                                except Exception:
-                                    LOG.warning("Optional Discord incident notice unavailable")
-                    elif (linked and incoming.message_id and len(incoming.text) <= 1200
-                          and not incoming.text.lstrip().startswith(("!", "/", "."))):
-                        # No LLM call for passive text. Its owner can resume
-                        # verbally moments later without Jade losing the detail.
-                        await bridge.runtime.dialogue.observe_linked_text(
-                            replace(incoming, conversation_id=linked))
+                    if parent._busy(incoming) or incoming.channel in parent._selecting_channels:
+                        parent.skipped_while_replying += 1
+                        return
+                    parent._selecting_channels.add(incoming.channel)
+                    try:
+                        event("discord_transport_input", source_platform="discord",
+                              source_modality="text",
+                              source_channel="[privé]" if incoming.private_channel else incoming.channel,
+                              private_channel=incoming.private_channel, input_text=incoming.text)
+                        parent._remember_dm_channel(incoming, message.channel)
+                        selected = parent.policy.observe(
+                            message, incoming, own_user_id=self.user.id if self.user else None)
+                        event("discord_policy_decision", source_platform="discord",
+                              source_channel="[privé]" if incoming.private_channel else incoming.channel,
+                              selected=selected is not None)
+                        # Native text chat of the current voice channel has the
+                        # same Discord permissions as that voice channel. We never
+                        # merge a different channel, even within the same guild.
+                        linked = None
+                        bridge = parent.voice_bridge
+                        if (bridge is not None and getattr(message.author, "bot", True) is False
+                                and incoming.account_id and getattr(message, "guild", None) is not None):
+                            guild_id = getattr(message.guild, "id", None)
+                            if type(guild_id) is int and type(message.channel.id) is int:
+                                linked = bridge.linked_text_conversation_id(
+                                    guild_id, message.channel.id, message.author.id)
+                        if selected is not None and parent.social_policy is not None:
+                            state = parent.policy.channels.get(incoming.channel)
+                            count = len(state.participants) if state is not None else 0
+                            if not await parent.social_policy.allow(
+                                    message, selected,
+                                    own_user_id=self.user.id if self.user else None,
+                                    active_participants=count):
+                                parent.policy.forget_pending(selected.channel, selected.message_id)
+                                selected = None
+                        if parent._busy(incoming):
+                            if selected is not None:
+                                parent.policy.forget_pending(selected.channel, selected.message_id)
+                            parent.skipped_while_replying += 1
+                            return
+                        if selected is not None:
+                            if linked:
+                                selected = replace(selected, conversation_id=linked)
+                            try:
+                                await parent.on_message(selected)
+                            except BusyTurn:
+                                parent.skipped_while_replying += 1
+                                parent.policy.forget_pending(selected.channel, selected.message_id)
+                            except (asyncio.QueueFull, RuntimeError) as exc:
+                                parent.dropped += 1
+                                parent.policy.forget_pending(selected.channel, selected.message_id)
+                                # A full queue or stopped worker never reaches Runtime.
+                                # Only an explicitly addressed user may be notified.
+                                if selected.direct_request:
+                                    try:
+                                        await asyncio.wait_for(parent.send_chat(
+                                            selected.channel, explain_incident(exc).message,
+                                            source_message_id=selected.message_id), timeout=3.0)
+                                    except asyncio.CancelledError:
+                                        raise
+                                    except Exception:
+                                        LOG.warning("Optional Discord incident notice unavailable")
+                        elif (linked and incoming.message_id and len(incoming.text) <= 1200
+                              and not incoming.text.lstrip().startswith(("!", "/", "."))):
+                            # No LLM call for passive text. Its owner can resume
+                            # verbally moments later without Jade losing the detail.
+                            await bridge.runtime.dialogue.observe_linked_text(
+                                replace(incoming, conversation_id=linked))
+                    finally:
+                        parent._selecting_channels.discard(incoming.channel)
 
             async def on_voice_state_update(self, member, before, after):
                 bridge = parent.voice_bridge

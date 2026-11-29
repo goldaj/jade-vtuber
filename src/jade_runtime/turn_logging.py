@@ -79,12 +79,15 @@ def record_input(turn: int, incoming) -> None:
 
 
 def planned_destinations(reply, *, has_speech=False, audio_output="none",
-                         discord_voice=False, twitch_text=False,
+                         discord_voice=False, twitch_text=False, twitch_voice=False,
                          discord_text=False, local_http=False, mobile=False) -> tuple[str, ...]:
     destinations = []
     platform = reply.source.platform
-    if platform == "twitch" and twitch_text:
-        destinations.append("twitch_text")
+    if platform == "twitch":
+        if twitch_voice and has_speech and audio_output == "ffplay":
+            destinations.append("local_audio")
+        elif twitch_text and not twitch_voice:
+            destinations.append("twitch_text")
     if platform == "discord" and discord_text:
         destinations.append("discord_text")
     if platform == "local_http" and local_http:

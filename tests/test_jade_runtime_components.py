@@ -124,7 +124,7 @@ class ComponentTests(unittest.IsolatedAsyncioTestCase):
                     memory_enabled=False, memory_curator_enabled=False,
                     memory_db_path=str(root / "memory.sqlite3"),
                     document_dir=str(root / "documents"),
-                    twitch_enabled=platform == "twitch", twitch_send=platform == "twitch",
+                    twitch_enabled=platform == "twitch", twitch_send=platform == "twitch", twitch_voice_reply=False,
                     twitch_oauth="synthetic", twitch_login="fixture", channel="fixture",
                     discord_enabled=True, discord_token="synthetic")
                 renderer = Renderer()

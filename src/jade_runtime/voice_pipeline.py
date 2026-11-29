@@ -3,7 +3,7 @@ import asyncio
 import secrets
 
 from .messages import Incoming
-from .orchestrator import Runtime
+from .orchestrator import Runtime, BusyTurn
 from .provider_contracts import TranscriptionBackend
 
 
@@ -32,10 +32,13 @@ class VoiceInput:
         if self.audio_gate is not None and not await self.audio_gate.valid(generation):
             return False
         self.segment += 1
-        work = await self.runtime.submit(Incoming(
-            platform="microphone", author="Goldaj",
-            channel="mic", message_id=f"mic-{self.session_token}-{self.segment}",
-            text=text, force_reply=True))
+        try:
+            work = await self.runtime.submit(Incoming(
+                platform="microphone", author="Goldaj",
+                channel="mic", message_id=f"mic-{self.session_token}-{self.segment}",
+                text=text, force_reply=True))
+        except BusyTurn:
+            return False
         # Await only this microphone turn, including its playback, rather than
         # waiting for unrelated Twitch/Discord/mobile messages queued later.
         # This preserves echo protection without giving any source priority.
