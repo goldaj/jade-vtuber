@@ -11,7 +11,9 @@ from src.jade_runtime.mission_engine import MissionEngine, MissionPlan, MissionS
 
 
 def owner(text, message_id=""):
-    return Incoming("mobile", "Goldaj", text, channel="private", message_id=message_id)
+    # Match MobileGateway: a private mobile turn always requests a reply.
+    return Incoming("mobile", "Goldaj", text, channel="private",
+                    message_id=message_id, force_reply=True)
 
 
 class MissionEngineTests(unittest.IsolatedAsyncioTestCase):
