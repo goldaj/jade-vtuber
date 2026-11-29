@@ -97,3 +97,8 @@ DEV-073 : premier incrément exécutable limité aux étapes du plan diagnostic 
 ### Reprise lot 9 — première perception privée
 
 DEV-033/034 : contrat VisionBackend local explicite et route mobile privée /api/perception/image, PNG RGB(A) non entrelacé 1 Mo / 4 Mpx, validation des chunks et des lignes, retrait des métadonnées, réponse HTTP privée bornée via submit_operation. Aucun modèle réel sélectionné, aucune conservation ni exposition à la mémoire ou autres canaux, aucune réaction automatique. DEV-035 reste à engager (question/réponse dans le vrai dialogue, plusieurs images, UI). Tests hors ligne, CI à contrôler. Lot 8 CI économique et secrets verts sur aae2c4b ; reconstruction à vérifier. Suite : mémoire structurée, puis reste des lots 8/9 et revue Codex. Pas de fusion.
+
+
+### Reprise lot 10 — audit mémoire NRM-07
+
+Premier résultat concret : optimisation du contrôle d'existence N1 via clé primaire, benchmark SQLite synthétique 100 000 lignes / 8 références / 25 répétitions : SCAN 8,4561 ms médian → SEARCH INTEGER PRIMARY KEY 0,0068 ms médian. Aucun gain global revendiqué, aucun changement de rétention, d'accès ou de schéma. Test hors ligne ajouté, CI à contrôler. Lot 9 c6034f6 CI économique et secrets verts ; reconstruction en cours au dernier relevé. Correction du cycle de fin d'opération visuelle. Restent audit plus large, NRM-08/11/13, calendrier/événements routines, intégration complète dialogue visuel et UI, résidu modularité/supervision. DEV-090 conditionné à la preuve fournisseur ; recette physique suspendue. Reprendre ici, conserver PR #60 et ne pas fusionner ; revue Codex après les développements.

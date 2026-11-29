@@ -613,6 +613,7 @@ class MobileGateway:
             await self._json(writer, 429, {"error": "Jade est occupée"})
             return
         work = None
+        completed = False
         result = asyncio.get_running_loop().create_future()
         try:
             async with self.semaphore:
@@ -627,6 +628,7 @@ class MobileGateway:
                 deadline = asyncio.get_running_loop().time() + 50
                 work = await self.runtime.submit_operation(source, observe, deadline=deadline, result=result)
                 answer = await asyncio.wait_for(result, 55)
+                completed = True
                 await self._json(writer, 200, {"observation": answer, "source": "local_vision"})
         except asyncio.QueueFull:
             await self._json(writer, 429, {"error": "Jade est occupée"})
@@ -638,7 +640,7 @@ class MobileGateway:
             LOG.warning("Private vision operation failed; no image or question logged")
             await self._json(writer, 503, {"error": "vision unavailable"})
         finally:
-            if work is not None and not work.finished.done():
+            if not completed and work is not None and not work.finished.done():
                 self.runtime.cancel_work(work)
             if not result.done():
                 result.cancel()

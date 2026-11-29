@@ -765,15 +765,27 @@ class MemoryStore:
         if len(ids) > 24 or any(not isinstance(ident, str) or len(ident) > 128 for ident in ids):
             raise ValueError("invalid memory ID selection")
         markers = ",".join("?" for _ in ids)
+        # Match the exact canonical string emitted by search_global. Parse only
+        # bounded SQLite integer keys; do not make a leading-zero alias valid.
+        turn_ids = []
+        for ident in ids:
+            if re.fullmatch(r"turn:[1-9][0-9]{0,18}", ident):
+                number = int(ident[5:])
+                if number <= 2**63 - 1:
+                    turn_ids.append(number)
+        now = _now()
+        sql = ("SELECT id FROM memories WHERE id IN (" + markers + ") "
+               "AND (expires_at IS NULL OR expires_at>?) UNION ALL "
+               "SELECT id FROM jade_self_core WHERE id IN (" + markers + ")")
+        params = (*ids, now.isoformat(), *ids)
+        if turn_ids:
+            # Search the integer primary key instead of casting every retained
+            # conversation row to a string. Same global scope and TTL.
+            sql += (" UNION ALL SELECT 'turn:' || CAST(id AS TEXT) FROM conversation_turns "
+                    "WHERE id IN (" + ",".join("?" for _ in turn_ids) + ") AND created_at>?")
+            params += (*turn_ids, (now - timedelta(days=CONVERSATION_RETENTION_DAYS)).isoformat())
         with self._db() as db:
-            rows = db.execute(
-                "SELECT id FROM memories WHERE id IN (" + markers + ") "
-                "AND (expires_at IS NULL OR expires_at>?) UNION ALL "
-                "SELECT id FROM jade_self_core WHERE id IN (" + markers + ") UNION ALL "
-                "SELECT 'turn:' || CAST(id AS TEXT) FROM conversation_turns "
-                "WHERE ('turn:' || CAST(id AS TEXT)) IN (" + markers + ") AND created_at>?",
-                (*ids, _now().isoformat(), *ids, *ids,
-                 (_now() - timedelta(days=CONVERSATION_RETENTION_DAYS)).isoformat())).fetchall()
+            rows = db.execute(sql, params).fetchall()
             return {row[0] for row in rows}
 
     def recall(self, key: tuple[str, str], scope: str, *, limit: int = 8) -> list[dict]:

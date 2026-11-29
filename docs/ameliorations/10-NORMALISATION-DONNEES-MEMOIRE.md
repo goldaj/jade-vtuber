@@ -63,3 +63,8 @@ Source externe (Discord / Twitch / PC / PWA / image / vidéo / API)
 **Liens :** [mémoire et présence](02-MEMOIRE-PRESENCE.md), [architecture modulaire](05-ARCHITECTURE-IA.md), [perception multimodale](09-PERCEPTION-MULTIMODALE.md), [routage de sorties](03-CANAUX-ROUTAGE.md), [documentation technique](../handbook/TECHNICAL.md).
 
 **Statut :** idées mémoire restantes non engagées ; le rappel intelligent est désormais suivi par **DEV-022**, qui conserve les critères de filtrage avant classement, recherche, performance et effacement. Pas de modification du code, des secrets ni des données SQLite du poste.
+
+
+### NRM-07 — premier résultat mesuré, 29/11/2026 (branche identité)
+
+Audit ciblé de `retained_memory_ids` : la vérification des références N1 utilisait `('turn:' || CAST(id AS TEXT)) IN (...)`, empêchant l'utilisation directe de la clé primaire. Mesure reproductible hors ligne sur SQLite en mémoire, table synthétique de 100 000 tours (ID INTEGER PRIMARY KEY, created_at), 8 références, 25 répétitions chaudes : ancien plan `SCAN conversation_turns`, médiane 8,4561 ms ; nouveau plan `SEARCH conversation_turns USING INTEGER PRIMARY KEY (rowid=?)`, médiane 0,0068 ms. Résultats identiques sur ce scénario. Ces chiffres concernent seulement cette requête et cette fixture, pas le runtime ou la base réelle. La nouvelle vérification conserve les ID canoniques, l'expiration et l'accès global ; aucun index supplémentaire ni migration. Test de régression et EXPLAIN ajoutés. Audit des autres requêtes, structuration/versionnage NRM-08/11 et protocole complet de sauvegarde/migration NRM-13 restent ouverts.

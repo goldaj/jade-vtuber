@@ -1,3 +1,8 @@
+## 2026-11-29 — Optimisation ciblée du rappel N1 (NRM-07)
+
+- Vérification des références conversationnelles par clé primaire SQLite, sans cast de chaque ligne, avec validation exacte de l'identifiant et TTL inchangé. Benchmark synthétique 100 000 lignes et EXPLAIN documentés dans le catalogue NRM. Aucun changement de schéma ni écriture de souvenirs. Test ajouté.
+- Perception privée : ne pas annuler une opération après réception d'un résultat réussi pendant la finalisation du worker.
+
 ## 2026-11-29 — Perception privée locale (DEV-033/034)
 
 - Première route de vision mobile optionnelle, authentifiée, PNG RGB(A) borné/validé, métadonnées retirées, aucune conservation de l'image. Adaptateur local déclaré et injecté par composition explicite ; opération bornée dans l'arbitre, résultat uniquement HTTP privé, aucun LLM conversationnel, avatar, routage public, STT ou TTS supplémentaire. Sans adaptateur : indisponible. Test HTTP et de nettoyage hors ligne. UI, formats supplémentaires, fournisseur réel, dialogue multimodal et Live non livrés.
