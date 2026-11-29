@@ -566,34 +566,79 @@ class Runtime:
         finally:
             _CURRENT_WORK.reset(token)
 
-    def _dispatch_ready(self):
-        if self._abort:
-            return
-        while self._generating < self.max_generating and len(self._active) < self.max_active_turns:
-            voices = sum(item.voice_lane for item in self._active.values())
-            candidates = self.queue.heads(limit=self.queue.maxsize, exclude=self._active_keys)
-            for item in candidates:
-                if not item.valid():
-                    self._expire_work(item)
-            candidates = tuple(item for item in candidates if item.valid() and
-                               (not item.voice_lane or voices < self.max_voice_turns))
-            if not candidates:
-                return
+    def _ready_candidates(self):
+        if (self._abort or self._generating >= self.max_generating
+                or len(self._active) >= self.max_active_turns):
+            return ()
+        voices = sum(item.voice_lane for item in self._active.values())
+        candidates = self.queue.heads(limit=self.queue.maxsize, exclude=self._active_keys)
+        for item in candidates:
+            if not item.valid():
+                self._expire_work(item)
+        return tuple(item for item in candidates if item.valid() and
+                     (not item.voice_lane or voices < self.max_voice_turns))
+
+    def _admit(self, chosen):
+        # Revalidate against current eligible heads: cancellation, new work,
+        # or shutdown may occur while the semantic arbiter awaits a response.
+        candidates = self._ready_candidates()
+        if not candidates:
+            return False
+        if not any(item.turn == chosen for item in candidates):
             chosen = choose_ready(candidates)
-            self.queue.choose(chosen)
-            item = self.queue.get_nowait()
-            self._active[item.turn] = item
-            self._active_keys.add(item.message.history_key)
-            item.phase = "generating"
-            self._generating += 1
-            item.task = asyncio.create_task(self._run_work(item), name=f"jade-turn-{item.turn}")
-            item.task.add_done_callback(lambda task, item=item: self._finish_active(item, task))
+        self.queue.choose(chosen)
+        item = self.queue.get_nowait()
+        self._active[item.turn] = item
+        self._active_keys.add(item.message.history_key)
+        item.phase = "generating"
+        self._generating += 1
+        item.task = asyncio.create_task(self._run_work(item), name=f"jade-turn-{item.turn}")
+        item.task.add_done_callback(lambda task, item=item: self._finish_active(item, task))
+        return True
+
+    def _dispatch_ready(self):
+        """Local-only admission helper; no inference when all heads fit."""
+        while candidates := self._ready_candidates():
+            if not self._admit(choose_ready(candidates)):
+                break
 
     async def _process(self):
-        # No model call to arbitrate ordinary contention: deterministic FIFO
-        # among equally eligible heads, bounded direct/deadline priority.
-        # New admission, released generation permits and completed tasks wake us.
+        # Only a genuinely contested free generation slot may need semantic
+        # arbitration. Local priorities, aged/deadline work and stop/control
+        # commands never wait for an arbitration request.
         while True:
             self._wake.clear()
-            self._dispatch_ready()
+            while candidates := self._ready_candidates():
+                slots = min(self.max_generating - self._generating,
+                            self.max_active_turns - len(self._active))
+                chosen = choose_ready(candidates)
+                from .turn_arbitration import semantic_candidates
+                tied = semantic_candidates(candidates, slots=slots)
+                if self.arbiter is not None and tied:
+                    # No retry of a billable decision if the queue changes.
+                    # Waking on new admission/cancellation also lets urgent
+                    # local commands bypass a slow semantic choice.
+                    self._wake.clear()
+                    decision = asyncio.create_task(self.arbiter.choose(tied))
+                    wake = asyncio.create_task(self._wake.wait())
+                    try:
+                        done, _ = await asyncio.wait((decision, wake), return_when=asyncio.FIRST_COMPLETED)
+                        if decision in done:
+                            chosen = decision.result()
+                        else:
+                            chosen = None
+                    finally:
+                        for task in (decision, wake):
+                            if not task.done():
+                                task.cancel()
+                        await asyncio.gather(decision, wake, return_exceptions=True)
+                    current = self._ready_candidates()
+                    if not current:
+                        break
+                    if chosen is None or not semantic_candidates(current, slots=min(
+                            self.max_generating - self._generating,
+                            self.max_active_turns - len(self._active))):
+                        chosen = choose_ready(current)
+                if not self._admit(chosen):
+                    break
             await self._wake.wait()

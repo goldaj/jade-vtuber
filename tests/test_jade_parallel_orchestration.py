@@ -196,3 +196,18 @@ class ParallelRuntimeTests(unittest.IsolatedAsyncioTestCase):
         hold.set()
         self.assertEqual(await asyncio.wait_for(future, 2), "private result")
         await asyncio.wait_for(private.finished, 2)
+
+
+    async def test_no_semantic_call_when_heads_fit_and_local_priority_is_clear(self):
+        from src.jade_runtime.orchestrator import Work
+        from src.jade_runtime.turn_arbitration import choose_ready, semantic_candidates
+        items = [Work(source("a", "ordinary", direct=False), turn=1),
+                 Work(source("b", "direct", direct=True), turn=2)]
+        self.assertEqual(choose_ready(items), 2)
+        self.assertEqual(semantic_candidates(items, slots=1), ())
+        items = [Work(source("a", "first"), turn=1), Work(source("b", "second"), turn=2)]
+        self.assertEqual(semantic_candidates(items, slots=2), ())
+        self.assertEqual(len(semantic_candidates(items, slots=1)), 2)
+        command = Work(source("c", "!jade-action confirmer 12345678"), turn=3)
+        self.assertEqual(choose_ready([*items, command]), 3)
+        self.assertEqual(semantic_candidates([*items, command], slots=1), ())

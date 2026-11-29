@@ -9,3 +9,5 @@ Dispatcher borné, un tour actif par `history_key`, quotas distincts, file retir
 ## Suite
 
 Contrôler le HEAD, corriger les régressions et qualifier les cartes RTE transférées sans doublons. Développer un moteur de missions durable distinct, avec admission explicite, limites et absence de relance d'un effet inconnu. Ne pas engager la normalisation générale, le routeur de sortie ou les autres chantiers sans nouvel arbitrage ; leurs prérequis minimaux ne sont pas leur réalisation. Aucun appel payant ni donnée privée.
+
+- CI économique `cb8b772` : 1061 tests, 14 ignorés, un échec sur le choix historique du modèle en contention ([run](https://github.com/goldaj/jade-vtuber/actions/runs/46294093033)). RTE-07 optimise, ne supprime pas cette capacité : maintien du choix sémantique sur contention réelle à priorité égale, arbitrage local sinon, commandes et vieillissement prioritaires. Pas de modification de l'assertion historique. Le choix n'est pas une nouvelle génération de réponse ni une autorisation ; annuler et recalculer localement si une admission change.

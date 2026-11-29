@@ -65,6 +65,13 @@ class ArbitratingQueue(asyncio.Queue):
         return self._queue.popleft()
 
 
+def _control_command(item):
+    text = item.message.text.strip().casefold()
+    return (text.startswith(("!jade-", "!response", "!rsp"))
+            or bool(re.match(r"^(?:jade[,\s]+)?(?:confirme|annule)\s+l[’\']action\b", text))
+            or text in ("silence", "stop", "chut", "tais-toi", "arrête de parler"))
+
+
 def choose_ready(candidates, *, maximum_wait=15.0):
     """Deterministic priority among distinct, eligible conversation heads.
 
@@ -74,6 +81,9 @@ def choose_ready(candidates, *, maximum_wait=15.0):
     if not candidates:
         return None
     oldest = min(candidates, key=lambda item: (item.queued_at, item.turn))
+    controls = [item for item in candidates if _control_command(item)]
+    if controls:
+        return min(controls, key=lambda item: (item.queued_at, item.turn)).turn
     if time.monotonic() - oldest.queued_at >= maximum_wait:
         return oldest.turn
     now = asyncio.get_running_loop().time()
@@ -84,6 +94,24 @@ def choose_ready(candidates, *, maximum_wait=15.0):
     return min(candidates, key=lambda item: (
         not (item.message.direct_request and item.message.force_reply),
         item.queued_at, item.turn)).turn
+
+
+def semantic_candidates(candidates, *, slots, maximum_wait=15.0):
+    """Only ask for semantic arbitration where local rules cannot decide."""
+    if len(candidates) <= slots or len(candidates) < 2:
+        return ()
+    oldest = min(candidates, key=lambda item: (item.queued_at, item.turn))
+    now = asyncio.get_running_loop().time()
+    if (time.monotonic() - oldest.queued_at >= maximum_wait
+            or any(_control_command(item) or (item.deadline is not None and item.deadline - now <= 3)
+                   for item in candidates)):
+        return ()
+    # Priority for direct requests is a local decision; don't spend a model
+    # round on choosing between a direct and unsolicited request.
+    if len({bool(item.message.direct_request and item.message.force_reply)
+            for item in candidates}) > 1:
+        return ()
+    return tuple(candidates[:6])
 
 
 class TurnArbiter:
