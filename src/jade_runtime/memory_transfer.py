@@ -12,6 +12,7 @@ from contextlib import closing
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -21,6 +22,16 @@ ARCHIVE_VERSION = 1
 DB_NAME = "jade-memory.sqlite3"
 MANIFEST_NAME = "manifest.json"
 MAX_ARCHIVE_BYTES = 256 * 1024 * 1024
+
+
+def _fresh_database_target(target: Path) -> None:
+    # A previous SQLite file's WAL/journal is not part of this snapshot. Never
+    # publish a restored database beside an existing sidecar, even if the main
+    # file is absent. Restore is an exclusive, offline operation.
+    for suffix in ("", "-wal", "-shm", "-journal"):
+        candidate = target.with_name(target.name + suffix)
+        if candidate.exists() or candidate.is_symlink():
+            raise FileExistsError("destination or SQLite sidecar already exists")
 
 
 def _check(path: Path) -> int:
@@ -54,6 +65,8 @@ def export_memory(db_path: str | Path, archive_path: str | Path) -> Path:
         with closing(sqlite3.connect(str(source))) as src, closing(sqlite3.connect(str(temporary))) as dst:
             src.backup(dst)
         version = _check(temporary)
+        if temporary.stat().st_size > MAX_ARCHIVE_BYTES:
+            raise ValueError("memory database exceeds portable archive limit")
         raw = temporary.read_bytes()
         if len(raw) > MAX_ARCHIVE_BYTES:
             raise ValueError("memory database exceeds portable archive limit")
@@ -88,8 +101,7 @@ def import_memory(archive_path: str | Path, db_path: str | Path) -> Path:
     archive, target = Path(archive_path), Path(db_path)
     if not archive.is_file() or archive.is_symlink() or target.is_symlink():
         raise ValueError("invalid archive or destination path")
-    if target.exists():
-        raise FileExistsError("destination already exists, refusing to overwrite")
+    _fresh_database_target(target)
     target.parent.mkdir(parents=True, exist_ok=True)
     if archive.stat().st_size > MAX_ARCHIVE_BYTES:
         raise ValueError("archive too large")
@@ -99,12 +111,18 @@ def import_memory(archive_path: str | Path, db_path: str | Path) -> Path:
         if bundle.getinfo(MANIFEST_NAME).file_size > 8192:
             raise ValueError("manifest exceeds size limit")
         meta = json.loads(bundle.read(MANIFEST_NAME))
-        if (meta.get("format") != "jade-memory-backup"
+        if (type(meta) is not dict
+                or set(meta) != {"format", "archive_version", "schema_version", "database", "size", "sha256"}
+                or meta.get("format") != "jade-memory-backup"
+                or type(meta.get("archive_version")) is not int
                 or meta.get("archive_version") != ARCHIVE_VERSION
                 or meta.get("database") != DB_NAME
+                or type(meta.get("schema_version")) is not int
                 or meta.get("schema_version") not in (1, 2, 3, 4, 5, 6, 7, 8, 9)
-                or not isinstance(meta.get("size"), int)
-                or not 0 < meta["size"] <= MAX_ARCHIVE_BYTES):
+                or type(meta.get("size")) is not int
+                or not 0 < meta["size"] <= MAX_ARCHIVE_BYTES
+                or not isinstance(meta.get("sha256"), str)
+                or not re.fullmatch(r"[a-f0-9]{64}", meta["sha256"])):
             raise ValueError("unsupported archive manifest")
         if bundle.getinfo(DB_NAME).file_size != meta["size"]:
             raise ValueError("incorrect backup length")
@@ -123,8 +141,7 @@ def import_memory(archive_path: str | Path, db_path: str | Path) -> Path:
             os.fsync(temp.fileno())
         if _check(temp_path) != meta["schema_version"]:
             raise ValueError("backup schema mismatch")
-        if target.exists() or target.is_symlink():
-            raise FileExistsError("destination appeared during restore")
+        _fresh_database_target(target)
         os.link(temp_path, target)
         try:
             target.chmod(0o600)

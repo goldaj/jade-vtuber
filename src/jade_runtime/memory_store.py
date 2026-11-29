@@ -358,6 +358,8 @@ class MemoryStore:
         if key[0] != "discord":
             return False
         with self._db() as db:
+            # Pin identity/consent and the mutation in one write transaction.
+            db.execute("BEGIN IMMEDIATE")
             if db.execute(
                 "SELECT 1 FROM identities WHERE platform=? AND account_id=?", key
             ).fetchone():
@@ -373,6 +375,8 @@ class MemoryStore:
         """Explicit activation for authenticated accounts."""
         _validate_key(key)
         with self._db() as db:
+            # Pin identity/consent and the mutation in one write transaction.
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT person_id FROM identities WHERE platform=? AND account_id=?", key
             ).fetchone()
@@ -404,6 +408,8 @@ class MemoryStore:
         when = _now()
         expires = (when + timedelta(days=ordinary_days)).isoformat() if kind == "ordinary" else None
         with self._db() as db:
+            # Pin identity/consent and the mutation in one write transaction.
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT person_id FROM identities WHERE platform=? AND account_id=?", key
             ).fetchone()
@@ -568,6 +574,8 @@ class MemoryStore:
         if not isinstance(memory_id, str) or not re.fullmatch(r"[0-9a-f]{32}", memory_id):
             raise ValueError("invalid autobiographical memory identifier")
         with self._db() as db:
+            # Pin identity/consent and the mutation in one write transaction.
+            db.execute("BEGIN IMMEDIATE")
             if not db.execute(
                     "SELECT 1 FROM identities WHERE platform=? AND account_id=?", key
             ).fetchone():
@@ -982,6 +990,8 @@ class MemoryStore:
                 or not isinstance(assistant_content, str) or not 1 <= len(assistant_content) <= 5000):
             raise ValueError("invalid conversation turn")
         with self._db() as db:
+            # Pin identity/consent and the mutation in one write transaction.
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT person_id FROM identities WHERE platform=? AND account_id=?", key
             ).fetchone()
@@ -1056,6 +1066,8 @@ class MemoryStore:
             token = f"v1.{target[0]}.{target[1]}.{token}"
         digest = hashlib.sha256(token.encode()).hexdigest()
         with self._db() as db:
+            # Pin identity/consent and the mutation in one write transaction.
+            db.execute("BEGIN IMMEDIATE")
             if not db.execute(
                 "SELECT 1 FROM identities WHERE platform=? AND account_id=?", key
             ).fetchone():
@@ -1087,6 +1099,8 @@ class MemoryStore:
                 return False
         digest = hashlib.sha256(token.encode()).hexdigest()
         with self._db() as db:
+            # Pin identity/consent and the mutation in one write transaction.
+            db.execute("BEGIN IMMEDIATE")
             challenge = db.execute(
                 "SELECT platform,account_id FROM link_challenges "
                 "WHERE token_hash=? AND expires_at>?",
@@ -1122,6 +1136,8 @@ class MemoryStore:
         """Detach a platform, preserving only memories sourced by that account."""
         _validate_key(key)
         with self._db() as db:
+            # Pin identity/consent and the mutation in one write transaction.
+            db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT person_id FROM identities WHERE platform=? AND account_id=?", key
             ).fetchone()
