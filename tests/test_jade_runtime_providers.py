@@ -97,6 +97,81 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(adapter.closed, 1)
         self.assertEqual(invalid.closed, 1)
 
+    async def test_scope_rejects_mixed_lifecycle_ownership(self):
+        for managed in (True, False):
+            adapter = FakeChat()
+            async with AsyncExitStack() as stack:
+                scope = ProviderScope(stack)
+                scope.construct("first", lambda: adapter, ("complete",),
+                                register_close=managed)
+                with self.assertRaisesRegex(ValueError, "lifecycle ownership"):
+                    scope.construct("second", lambda: adapter, ("complete",),
+                                    register_close=not managed)
+            self.assertEqual(adapter.closed, int(managed))
+
+    async def test_scope_exclusive_release_never_closes_shared_adapters(self):
+        exclusive, shared = FakeChat(), FakeChat()
+        async with AsyncExitStack() as stack:
+            scope = ProviderScope(stack)
+            scope.construct("chat", lambda: shared, ("complete",))
+            with self.assertRaisesRegex(ValueError, "lifecycle ownership"):
+                scope.construct("renderer", lambda: shared, ("complete",), exclusive=True)
+            with self.assertRaisesRegex(ValueError, "not exclusively"):
+                await scope.release(shared)
+            scope.construct("renderer", lambda: exclusive, ("complete",), exclusive=True)
+            with self.assertRaisesRegex(ValueError, "lifecycle ownership"):
+                scope.construct("alias", lambda: exclusive, ("complete",))
+            await scope.release(exclusive)
+            await scope.release(exclusive)
+            self.assertEqual(exclusive.closed, 1)
+            self.assertEqual(shared.closed, 0)
+        self.assertEqual(exclusive.closed, 1)
+        self.assertEqual(shared.closed, 1)
+
+    async def test_optional_renderer_start_failure_preserves_dialogue(self):
+        import main
+
+        class BrokenRenderer:
+            def __init__(self):
+                self.started = self.closed = 0
+            async def start(self):
+                self.started += 1
+                raise OSError("private diagnostic")
+            async def close(self):
+                self.closed += 1
+            def observer(self, source):
+                raise AssertionError("renderer not started")
+            def set_intent(self, label):
+                raise AssertionError("renderer not started")
+
+        settings = Settings(memory_enabled=False, memory_curator_enabled=False, web_enabled=False)
+        for explicit in (True, False):
+            renderer = BrokenRenderer()
+
+            class Chat(FakeChat):
+                async def complete(self, messages):
+                    if renderer.closed != 1:
+                        raise AssertionError("renderer must be released before dialogue")
+                    return await super().complete(messages)
+
+            chat = Chat()
+            components = RuntimeComponents(renderer=(lambda **_: renderer) if explicit else None)
+            native = (AssertionError("implicit renderer fallback") if explicit
+                      else None)
+            with patch.object(main.Settings, "load", return_value=settings), \
+                    patch.object(main, "OpenAIServices", side_effect=AssertionError("network fallback")), \
+                    patch.object(main, "load_prompt", return_value="Tu es Jade."), \
+                    patch("src.jade_runtime.avatar.Avatar", return_value=renderer, side_effect=native), \
+                    patch("builtins.input", side_effect=["Bonjour Jade", "/exit"]):
+                with self.assertLogs("jade.main", level="WARNING") as logged:
+                    await main.console(live=True, avatar=True, providers=RuntimeProviders(
+                        chat=lambda _: chat, components=components))
+            self.assertEqual(renderer.started, 1)
+            self.assertEqual(renderer.closed, 1)
+            self.assertEqual(len(chat.calls), 1)
+            self.assertEqual(chat.closed, 1)
+            self.assertNotIn("private diagnostic", "\n".join(logged.output))
+
     async def test_intent_aware_speech_and_explicit_search(self):
         from dataclasses import replace
         with tempfile.TemporaryDirectory() as tmp:

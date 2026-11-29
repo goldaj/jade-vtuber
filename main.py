@@ -198,18 +198,32 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 # memory and transport connectors from starting.
                 LOG.warning("Optional cross-channel continuity unavailable")
         avatar_client = None
+        avatar_observer = None
         if avatar:
             from src.jade_runtime.avatar import Avatar
-            if components.renderer is None:
-                avatar_client = await Avatar(intent_enabled=config.avatar_intent_enabled).start()
-                scopes.push_async_callback(avatar_client.close)
-            else:
-                avatar_client = provider_scope.construct("renderer", components.renderer,
-                    ("start", "close", "set_intent", "observer"), intent_enabled=config.avatar_intent_enabled)
-                await avatar_client.start()
+            candidate = None
+            try:
+                factory = Avatar if components.renderer is None else components.renderer
+                candidate = provider_scope.construct("renderer", factory,
+                    ("start", "close", "set_intent", "observer"), exclusive=True,
+                    intent_enabled=config.avatar_intent_enabled)
+                await candidate.start()
+                avatar_observer = candidate.observer("local")
+                if not callable(avatar_observer):
+                    raise ValueError("renderer must provide a playback observer")
+                avatar_client = candidate
+            except (OSError, RuntimeError):
+                # The renderer is optional; do not retry an explicit adapter
+                # with another implementation or disable any conversational route.
+                if candidate is not None:
+                    try:
+                        await provider_scope.release(candidate)
+                    except (OSError, RuntimeError):
+                        LOG.warning("Optional renderer cleanup failed")
+                LOG.warning("Optional renderer unavailable; conversation preserved")
         player = AudioOutput(config.audio_output)
         if avatar_client is not None:
-            player.playback_observer = avatar_client.observer("local")
+            player.playback_observer = avatar_observer
         speech = (SpeechOutput(voice_services, player,
                                config.subtitle_path, audio_gate=audio_gate, strict_routes=True,
                                early_timeout_seconds=min(180, config.timeout_seconds + 120),

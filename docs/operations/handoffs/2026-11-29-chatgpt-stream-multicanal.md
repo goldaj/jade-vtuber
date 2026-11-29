@@ -62,3 +62,10 @@ Contrôler les workflows du nouveau HEAD et les observations de trames réelles 
 ## DEV-089 — preuve et contexte du lecteur
 
 DEV-089 : déplacer la preuve de lecture après fermeture PCM/libération du gate et nouvelle vérification de l'association. Test de révocation pendant la libération ; test lecteur Discord sur vrai thread d'exécuteur, contexte de tour conservé et observateur par tour (le double précédent lisait sur la boucle). CI HEAD à constater ; aucun test matériel. Suite : lot 6 du plan, modularité résiduelle ARC-14/15/16 et DEV-082, puis supervision et missions ; ne pas fermer les DEV tant que leurs critères résiduels restent ouverts.
+
+
+## Lot 6 — premier incrément de modularité résiduelle
+
+DEV-082 / lot 6 (ARC-14/15/16 résiduels) : isolation du démarrage renderer natif ou injecté. ProviderScope refuse une même instance sous deux autorités de fermeture incompatibles et interdit l'alias d'un module à libération indépendante. Un renderer indisponible (OSError/RuntimeError) est libéré avant dialogue, sans fallback vers un autre renderer, sans changer les canaux, sans afficher le détail de panne ; un contrat invalide reste refusé. Tests de double propriété, libération exclusive et continuité de conversation avec renderer natif/injecté défaillant. Pas de hot-swap, ni migration, ni validation matérielle. CI du HEAD à constater ; ARC-14/15/16 restent ouverts.
+
+Suite : contrôler les trois workflows du HEAD, puis poursuivre les frontières de composants et la négociation des capacités sans changement de fournisseur automatique. Lots 7 à 10 encore ouverts. Les trois workflows du checkpoint df6e20c sont verts ; CI économique et secrets de 08d0416 verts, reconstruction en cours au dernier constat. Aucun appel payant, fusion ou validation Codex intermédiaire.

@@ -157,17 +157,41 @@ class SpeechPair:
         return (await self.synthesize_speech(text)).audio
 
 
+@dataclass
+class _AdapterLease:
+    adapter: object
+    managed: bool
+    exclusive: bool
+    close: Callable | None
+    released: bool = False
+
+
 class ProviderScope:
-    """Register each explicitly constructed adapter once, including on failure."""
+    """Register each constructed adapter once, including on failure.
+
+    Shared adapters must agree on who owns their shutdown. Optional modules
+    with independent release own an exclusive lease, never a shared adapter.
+    """
 
     def __init__(self, exit_stack):
         self._exit_stack = exit_stack
-        self._owned = []
+        self._owned: list[_AdapterLease] = []
 
-    async def _close(self, close):
-        result = close()
-        if inspect.isawaitable(result):
-            await result
+    async def _close(self, lease):
+        if lease.released:
+            return
+        lease.released = True
+        if lease.close is not None:
+            result = lease.close()
+            if inspect.isawaitable(result):
+                await result
+
+    async def release(self, adapter):
+        """Dispose an exclusive optional module without stopping the runtime."""
+        lease = next((item for item in self._owned if item.adapter is adapter), None)
+        if lease is None or not lease.managed or not lease.exclusive:
+            raise ValueError("adapter is not exclusively scope-owned")
+        await self._close(lease)
 
     def speech_for(self, selection: RuntimeProviders, settings: Settings):
         if selection.speech is not None:
@@ -179,17 +203,27 @@ class ProviderScope:
     def make(self, family, factory, settings, methods):
         return self.construct(family, factory, methods, settings)
 
-    def construct(self, family, factory, methods, *args, register_close=True, **kwargs):
+    def construct(self, family, factory, methods, *args, register_close=True,
+                  exclusive=False, **kwargs):
         if not callable(factory):
             raise ValueError(f"no explicit provider for {family}")
+        if exclusive and not register_close:
+            raise ValueError("exclusive adapter must be scope-owned")
         adapter = factory(*args, **kwargs)
         if adapter is None:
             raise ValueError(f"explicit provider unavailable: {family}")
-        if not any(adapter is item for item in self._owned):
-            self._owned.append(adapter)
+        lease = next((item for item in self._owned if item.adapter is adapter), None)
+        if lease is not None:
+            if (lease.managed != register_close or lease.exclusive or exclusive
+                    or lease.released):
+                raise ValueError(f"incompatible adapter lifecycle ownership: {family}")
+        else:
             close = getattr(adapter, "close", None)
-            if register_close and callable(close):
-                self._exit_stack.push_async_callback(self._close, close)
+            lease = _AdapterLease(adapter, register_close, exclusive,
+                                  close if callable(close) else None)
+            self._owned.append(lease)
+            if register_close:
+                self._exit_stack.push_async_callback(self._close, lease)
         if not all(callable(getattr(adapter, method, None)) for method in methods):
             raise ValueError(f"explicit provider missing required capabilities: {family}")
         return adapter

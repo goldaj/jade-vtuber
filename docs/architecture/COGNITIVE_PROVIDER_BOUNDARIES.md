@@ -48,3 +48,8 @@ flowchart TD
 | Observabilité | journal/mesures locaux, SpendBackend isolé | tests de métriques, dépenses et confidentialité ; pas de fournisseur distant de logs ajouté |
 
 La suite CI doit être vérifiée sur le SHA courant. Les doubles vérifient la composition, le contrat et les erreurs, pas la similitude de personnalité générée ni la qualité vocale/visuelle réelle. Les tests de droits existants sont conservés sans assouplissement.
+
+
+## Lot 6 — cycle de vie d'un module visuel optionnel
+
+DEV-082 / lot 6 (ARC-14/15/16 résiduels) : isolation du démarrage renderer natif ou injecté. ProviderScope refuse une même instance sous deux autorités de fermeture incompatibles et interdit l'alias d'un module à libération indépendante. Un renderer indisponible (OSError/RuntimeError) est libéré avant dialogue, sans fallback vers un autre renderer, sans changer les canaux, sans afficher le détail de panne ; un contrat invalide reste refusé. Tests de double propriété, libération exclusive et continuité de conversation avec renderer natif/injecté défaillant. Pas de hot-swap, ni migration, ni validation matérielle. CI du HEAD à constater ; ARC-14/15/16 restent ouverts.
