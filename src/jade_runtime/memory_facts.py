@@ -335,7 +335,7 @@ def _literal_status(observations, predicate):
     return "candidate"
 
 
-def _literal_rows(db, claim, level, kind, now, value_key=None, *, limit=5):
+def _literal_rows(db, claim, level, kind, now, value_key=None, *, different=False, limit=5):
     query = """
         SELECT COALESCE(m.id,c.id) AS memory_id,
                CASE WHEN m.kind='ordinary' THEN '2' ELSE '3' END AS level,
@@ -355,7 +355,7 @@ def _literal_rows(db, claim, level, kind, now, value_key=None, *, limit=5):
     """
     args = [CLAIM_VERSION, claim.key, now, level, level, kind, kind]
     if value_key is not None:
-        query += " AND p.value_key=?"
+        query += " AND p.value_key<>?" if different else " AND p.value_key=?"
         args.append(value_key)
     return db.execute(query + " ORDER BY p.id DESC LIMIT ?", (*args, limit)).fetchall()
 
@@ -383,22 +383,19 @@ def annotate_claim_search(db, result, *, level, kind, now):
         # Exact birth date conflicts: find a different indexed value via bounded
         # SQL. For other claims check only opposite polarity for the same value.
         if claim.predicate == "birth_date":
-            other = db.execute("""SELECT value_key FROM jade_literal_claims
-                                  WHERE schema_version=? AND fact_key=? AND value_key<>?
-                                  ORDER BY value_key LIMIT 8""",
-                               (CLAIM_VERSION, claim.key, claim.value_key)).fetchall()
-            keys = list(dict.fromkeys(r[0] for r in other))
+            # Apply retention/type/level before limiting, not after fetching
+            # a key that may refer only to expired or excluded observations.
+            extra = _literal_rows(db, claim, level, kind, now,
+                                  claim.value_key, different=True, limit=1)
         elif claim.category != "event":
             opposite = LiteralClaim(claim.category, claim.subject, claim.predicate,
                                     claim.value, "negative" if claim.polarity == "positive" else "positive",
                                     claim.event_date)
-            keys = [opposite.value_key]
+            extra = _literal_rows(db, claim, level, kind, now, opposite.value_key, limit=1)
         else:
-            keys = []
-        for key in keys[:4]:
-            extra = _literal_rows(db, claim, level, kind, now, key, limit=1)
-            if extra and all(r["memory_id"] != extra[0]["memory_id"] for r in selected):
-                selected.extend(extra)
+            extra = []
+        if extra and all(r["memory_id"] != extra[0]["memory_id"] for r in selected):
+            selected.extend(extra)
         observations = {r["memory_id"]: r for r in page}
         for row in selected[:8]:
             record = dict(row)

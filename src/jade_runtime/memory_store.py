@@ -266,6 +266,14 @@ class MemoryStore:
             create_traits_schema(db)
             create_preference_schema(db)
             create_claim_schema(db)
+            # Match the existing canonical string ordering, including ties.
+            # No change to global access, term matching, TTL or pagination.
+            db.execute("""CREATE INDEX IF NOT EXISTS idx_conversation_global_recent
+                ON conversation_turns(created_at DESC, ('turn:' || CAST(id AS TEXT)) DESC)""")
+            db.execute("""CREATE INDEX IF NOT EXISTS idx_memories_global_recent
+                ON memories(created_at DESC,id DESC)""")
+            db.execute("""CREATE INDEX IF NOT EXISTS idx_self_core_global_recent
+                ON jade_self_core(created_at DESC,id DESC)""")
             db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         # Purge expired rows on open, including DBs created before this policy.
         self.prune_expired()
