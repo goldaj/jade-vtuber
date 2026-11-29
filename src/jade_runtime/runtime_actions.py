@@ -57,6 +57,8 @@ RUNTIME_PROMPT = (
     "Si missions.local est raccordé, le propriétaire peut saisir !jade-mission lancer diagnostic, "
     "!jade-mission liste ou !jade-mission état ID ; pause/reprendre/annuler ID sont des commandes privées classiques. "
     "Routines privées : !jade-routine simuler NOM ETAPES, proposer NOM ETAPES, activer NOM VERSION, liste, lancer NOM, pause NOM. "
+    "Pour une routine planifiée, ajouter une date ISO avec fuseau, puis quotidien ou hebdomadaire optionnel (cadence UTC). "
+    "À la place de la date, diagnostic_reussi déclenche sur un nouveau diagnostic manuel réussi, sans cascade. "
     "ETAPES = orchestration,capabilities,local_state (sous-ensemble ordonné sans répétition). "
     "Seul le texte humain réellement reçu déclenche ces missions et routines. Aucun plan payant ou arbitraire."
 )

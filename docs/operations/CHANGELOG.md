@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-073 : récurrence et événement local confirmé
+
+- DEV-073 : récurrence quotidienne/hebdomadaire UTC explicite (pas de réinterprétation DST), migration additive transactionnelle des tables routines, prochaine échéance calculée sans rattrapage en O(1), dernier état visible et révocation. Déclencheur local diagnostic_reussi : uniquement après checkpoint final d'un diagnostic natif manuel réussi, confirmation privée, même transaction d'admission, limite 5 min et aucun chevauchement ni cascade d'une routine vers elle-même. Pas d'événement arbitraire, de plan payant, d'envoi automatique ou d'agent en veille. Observations privées actualisées, deux tests synthétiques ajoutés. CI à constater ; reste l'extension des plans autorisés, conditions/paramètres généraux et interface.
+- Fichiers : mission_engine.py, runtime_actions.py, tests/test_jade_routine_calendar.py et documentation impactée.
+
 ## 2026-11-29 — DEV-038/069 : observation des missions et routines
 
 - DEV-038/069/072/073 : outil de consultation privée automation_status raccordé au registre RuntimeActions et au moteur réellement démarré. Inventaire paginé des missions et routines, échéances et états réellement persistés ; détails bornés de checkpoints validés par SQLite. Autorité propriétaire vérifiée avant accès, dans la transaction et après résultat, aucune action ni nouvelle exécution, ni code de confirmation, identité brute, token ou fingerprint retourné. Lecture seule : pas de purge, d'admission, de LLM de fond ni d'effet externe. Tests de refus, état queued sans résultat et succeeded avec checkpoint. CI à constater. Les autres résultats de fonctions et actions à effets restent ouverts.

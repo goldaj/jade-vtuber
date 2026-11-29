@@ -122,3 +122,52 @@ class CalendarTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.schedules()[0]["reason"], "overlap")
         self.assertEqual(len(self.missions()), 1)
         self.assertEqual(self.calls, [])
+
+    async def test_daily_schedule_advances_without_replaying_missed_occurrences(self):
+        engine = await self.start()
+        self.assertIn("Brouillon", engine.command(owner("proposer bilan read " + self.when() + " quotidien")))
+        self.assertIn("récurrence UTC", engine.command(owner("activer bilan 1")))
+        due = self.now + 30
+        self.now = due
+        engine.notify()
+        await self.until(lambda: bool(self.missions()) and self.missions()[0]["state"] == "succeeded")
+        row = self.schedules()[0]
+        self.assertEqual((row["state"], row["last_state"], row["due"]), ("armed", "queued", due + 86400))
+        self.assertEqual(len(self.calls), 1)
+        await engine.close()
+        self.now = due + 86400 * 3 + 10
+        engine = await self.start()
+        row = self.schedules()[0]
+        self.assertEqual((row["state"], row["last_state"], row["due"]), ("armed", "missed", due + 86400 * 4))
+        self.assertEqual(row["reason"], "offline_restart")
+        self.assertEqual(len(self.calls), 1)
+        self.now = row["due"]
+        engine.notify()
+        await self.until(lambda: len(self.missions()) == 2 and len(self.calls) == 2)
+        engine.command(owner("pause bilan"))
+        self.assertEqual(self.schedules()[0]["state"], "revoked")
+
+    async def test_event_requires_confirmation_and_native_success_no_cascade(self):
+        engine = await self.start()
+        def events():
+            with self.store.transaction() as db:
+                return [dict(r) for r in db.execute("SELECT * FROM jade_routine_events")]
+        self.assertIn("Brouillon", engine.command(owner("proposer bilan read diagnostic_reussi")))
+        self.assertEqual(events()[0]["state"], "draft")
+        engine.command(Incoming("mobile", "Goldaj", "!jade-mission lancer diagnostic", force_reply=True))
+        await self.until(lambda: len(self.calls) == 1 and self.missions()[0]["state"] == "succeeded")
+        self.assertEqual(len(self.missions()), 1)
+        self.assertIn("événement", engine.command(owner("activer bilan 1")))
+        self.now += 1
+        engine.command(Incoming("mobile", "Goldaj", "!jade-mission lancer diagnostic", force_reply=True))
+        await self.until(lambda: len(self.missions()) == 3 and len(self.calls) == 3
+                         and all(r["state"] == "succeeded" for r in self.missions()))
+        self.assertEqual(events()[0]["last_state"], "queued")
+        self.now += 1
+        engine.command(Incoming("mobile", "Goldaj", "!jade-mission lancer diagnostic", force_reply=True))
+        await self.until(lambda: len(self.calls) == 4 and len(self.missions()) == 4)
+        await asyncio.sleep(.02)
+        self.assertEqual(len(self.missions()), 4)
+        engine.command(owner("pause bilan"))
+        self.assertEqual(events()[0]["state"], "revoked")
+

@@ -28,6 +28,9 @@ _ROUTINE_NAME = re.compile(r"[a-z][a-z0-9_-]{1,23}")
 _MAX_LIVE = 16
 _MAX_RESULT_BYTES = 2200
 _SCHEDULE_GRACE = 60
+_CADENCES = {"quotidien": 86400, "hebdomadaire": 604800}
+_EVENT_NAME = "diagnostic_reussi"
+_EVENT_COOLDOWN = 300
 _SCHEDULE_TIME = re.compile(
     r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)")
 
@@ -44,6 +47,11 @@ def _schedule_due(value, now):
 
 def _schedule_label(due):
     return datetime.fromtimestamp(due, timezone.utc).isoformat(timespec="seconds")
+
+
+def _next_occurrence(due, interval, now):
+    """Preserve UTC cadence and skip elapsed occurrences in O(1)."""
+    return due + (int((now - due) // interval) + 1) * interval
 
 
 
@@ -133,6 +141,7 @@ class MissionEngine:
         self._current = None
         self._closed = False
         with store.transaction() as db:
+            db.execute("BEGIN IMMEDIATE")
             db.execute("""CREATE TABLE IF NOT EXISTS jade_missions (
                 id TEXT PRIMARY KEY, request_key TEXT UNIQUE,
                 owner_person TEXT NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
@@ -169,8 +178,24 @@ class MissionEngine:
                 FOREIGN KEY(owner_person,name) REFERENCES jade_routines(owner_person,name)
                     ON DELETE CASCADE
             )""")
+            columns = {r["name"] for r in db.execute("PRAGMA table_info(jade_routine_schedules)")}
+            for name, declaration in (
+                    ("interval_seconds", "INTEGER NOT NULL DEFAULT 0 CHECK(interval_seconds IN (0,86400,604800))"),
+                    ("last_due", "REAL"), ("last_state", "TEXT")):
+                if name not in columns:
+                    db.execute(f"ALTER TABLE jade_routine_schedules ADD COLUMN {name} {declaration}")
             db.execute("""CREATE INDEX IF NOT EXISTS idx_routine_schedule_due
                 ON jade_routine_schedules(state,due)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS jade_routine_events (
+                owner_person TEXT NOT NULL, name TEXT NOT NULL, version INTEGER NOT NULL,
+                actor_platform TEXT NOT NULL, actor_id TEXT NOT NULL,
+                event_type TEXT NOT NULL CHECK(event_type='diagnostic_reussi'),
+                state TEXT NOT NULL CHECK(state IN ('draft','armed','revoked')),
+                last_at REAL, last_state TEXT, reason TEXT, mission_id TEXT,
+                PRIMARY KEY(owner_person,name),
+                FOREIGN KEY(owner_person,name) REFERENCES jade_routines(owner_person,name)
+                    ON DELETE CASCADE
+            )""")
 
     def _routine_plan(self, name, version, steps, fingerprint):
         base = self.plans.get("diagnostic")
@@ -201,14 +226,22 @@ class MissionEngine:
         op = parts[1].casefold() if len(parts) >= 2 else ""
         if op == "liste" and len(parts) == 2:
             rows = db.execute("""SELECT r.name,r.version,r.state,r.steps,
-                    s.state AS schedule_state,s.due,s.reason
+                    s.state AS schedule_state,s.due,s.reason,s.interval_seconds,s.last_state,
+                    e.event_type,e.state AS event_state,e.last_state AS event_last_state
                 FROM jade_routines r LEFT JOIN jade_routine_schedules s
                 ON s.owner_person=r.owner_person AND s.name=r.name AND s.version=r.version
+                LEFT JOIN jade_routine_events e
+                ON e.owner_person=r.owner_person AND e.name=r.name AND e.version=r.version
                 WHERE r.owner_person=? ORDER BY r.name LIMIT 16""", (person,)).fetchall()
             return ("\n".join(f"{r['name']} v{r['version']} : {r['state']} {r['steps']}"
                               + (f" ; calendrier {_schedule_label(r['due'])} : {r['schedule_state']}"
+                                 + (f" ; période {r['interval_seconds']} s UTC ; dernier {r['last_state']}"
+                                    if r['interval_seconds'] else "")
                                  + (f" ({r['reason']})" if r['reason'] else "")
                                  if r['due'] is not None else "")
+                              + (f" ; événement {r['event_type']} : {r['event_state']}"
+                                 + (f" ; dernier {r['event_last_state']}" if r['event_last_state'] else "")
+                                 if r["event_type"] else "")
                               for r in rows) or "Aucune routine.")
         name = parts[2].casefold() if len(parts) >= 3 else ""
         if not _ROUTINE_NAME.fullmatch(name):
@@ -216,10 +249,12 @@ class MissionEngine:
         row = db.execute("SELECT * FROM jade_routines WHERE owner_person=? AND name=?",
                          (person, name)).fetchone()
         scope = _scope(incoming, key)
-        if op in ("simuler", "proposer") and len(parts) in (4, 5):
-            due = _schedule_due(parts[4], self.clock()) if len(parts) == 5 else None
-            if len(parts) == 5 and due is None:
-                return "Routine refusée : date future ISO 8601 avec fuseau, entre 5 secondes et 365 jours."
+        if op in ("simuler", "proposer") and len(parts) in (4, 5, 6):
+            event_type = _EVENT_NAME if len(parts) == 5 and parts[4] == _EVENT_NAME else None
+            due = _schedule_due(parts[4], self.clock()) if len(parts) >= 5 and event_type is None else None
+            interval = _CADENCES.get(parts[5], -1) if len(parts) == 6 else 0
+            if (len(parts) >= 5 and event_type is None and due is None) or interval < 0:
+                return "Routine refusée : date future ISO 8601 avec fuseau, 5 s à 365 j, puis quotidien/hebdomadaire optionnel ; ou diagnostic_reussi."
             base = self.plans.get("diagnostic")
             steps = parts[3].casefold().split(",")
             version = 1 if row is None else row["version"] + 1
@@ -228,7 +263,12 @@ class MissionEngine:
                 return "Routine refusée : étapes locales invalides, payantes ou répétées."
             preview = f"{name} v{version} : " + " puis ".join(steps) + " ; 0 appel, 0 coût."
             if due is not None:
-                preview += " Une fois le " + _schedule_label(due) + " (UTC) ; aucune reprise rétroactive."
+                preview += ((" À partir du " if interval else " Une fois le ") + _schedule_label(due)
+                            + (" (UTC), toutes les 24 h." if interval == 86400 else
+                               " (UTC), tous les 7 jours." if interval == 604800 else " (UTC).")
+                            + " Aucune reprise rétroactive.")
+            elif event_type:
+                preview += " Après un nouveau diagnostic manuel réussi ; délai minimal 5 min, aucune cascade."
             if op == "simuler":
                 return "Simulation sans exécution : " + preview
             if row is not None and row["state"] == "active":
@@ -243,10 +283,15 @@ class MissionEngine:
                 (person, name, version, json.dumps(steps), base.fingerprint, scope))
             db.execute("DELETE FROM jade_routine_schedules WHERE owner_person=? AND name=?",
                        (person, name))
+            db.execute("DELETE FROM jade_routine_events WHERE owner_person=? AND name=?", (person, name))
             if due is not None:
                 db.execute("""INSERT INTO jade_routine_schedules
-                    (owner_person,name,version,actor_platform,actor_id,due,state)
-                    VALUES(?,?,?,?,?,?,'draft')""", (person, name, version, *key, due))
+                    (owner_person,name,version,actor_platform,actor_id,due,interval_seconds,state)
+                    VALUES(?,?,?,?,?,?,?,'draft')""", (person, name, version, *key, due, interval))
+            elif event_type:
+                db.execute("""INSERT INTO jade_routine_events
+                    (owner_person,name,version,actor_platform,actor_id,event_type,state)
+                    VALUES(?,?,?,?,?,?,'draft')""", (person, name, version, *key, event_type))
             return "Brouillon : " + preview + f" Confirmer : !jade-routine activer {name} {version}"
         if row is None:
             return "Routine inconnue."
@@ -262,13 +307,23 @@ class MissionEngine:
                     or schedule["version"] != row["version"] or schedule["due"] <= self.clock()
                     or (schedule["actor_platform"], schedule["actor_id"]) != key):
                 return "Activation refusée : échéance, version ou autorité du calendrier."
+            event = db.execute("SELECT * FROM jade_routine_events WHERE owner_person=? AND name=?",
+                               (person, name)).fetchone()
+            if event is not None and (event["state"] != "draft" or event["version"] != row["version"]
+                    or (event["actor_platform"], event["actor_id"]) != key):
+                return "Activation refusée : événement, version ou autorité incompatible."
             db.execute("UPDATE jade_routines SET state='active' WHERE owner_person=? AND name=?",
                        (person, name))
+            if event is not None:
+                db.execute("UPDATE jade_routine_events SET state='armed' WHERE owner_person=? AND name=?",
+                           (person, name))
+                return f"Routine {name} v{row['version']} active ; événement diagnostic manuel réussi."
             if schedule is not None:
                 db.execute("""UPDATE jade_routine_schedules SET state='armed'
                     WHERE owner_person=? AND name=?""", (person, name))
                 self.notify()
-                return f"Routine {name} v{row['version']} active ; lancement unique prévu le {_schedule_label(schedule['due'])} (UTC)."
+                mode = "récurrence UTC" if schedule["interval_seconds"] else "lancement unique"
+                return f"Routine {name} v{row['version']} active ; {mode} prévu le {_schedule_label(schedule['due'])} (UTC)."
             return f"Routine {name} v{row['version']} active ; aucun lancement automatique."
         if op == "lancer" and len(parts) == 3:
             return self._launch(db, incoming, person, key, "routine." + name)
@@ -278,6 +333,8 @@ class MissionEngine:
             db.execute("""UPDATE jade_routine_schedules SET state='revoked',reason='routine_paused'
                 WHERE owner_person=? AND name=? AND state IN ('draft','armed')""",
                        (person, name))
+            db.execute("""UPDATE jade_routine_events SET state='revoked',reason='routine_paused'
+                WHERE owner_person=? AND name=? AND state IN ('draft','armed')""", (person, name))
             db.execute("""UPDATE jade_missions SET state='cancelled',reason='routine_paused',updated=?
                 WHERE owner_person=? AND plan=? AND state IN ('queued','paused','waiting_approval')""",
                        (self.clock(), person, "routine." + name))
@@ -313,8 +370,8 @@ class MissionEngine:
             db.execute("""UPDATE jade_missions SET state='paused', reason='restart_requires_resume', updated=?
                        WHERE state='queued'""", (now,))
             # No catch-up after downtime, even within the running grace period.
-            db.execute("""UPDATE jade_routine_schedules SET state='missed',reason='offline_restart'
-                WHERE state='armed' AND due<=?""", (now,))
+            for row in db.execute("SELECT * FROM jade_routine_schedules WHERE state='armed' AND due<=?", (now,)).fetchall():
+                self._settle_schedule(db, row, "missed", "offline_restart", None, now)
             self._expire(db)
         self._closed = False
         self.worker = asyncio.create_task(self._run(), name="jade-mission-worker")
@@ -373,38 +430,66 @@ class MissionEngine:
             return "Limite de missions atteinte ; aucune nouvelle mission lancée."
         return f"Mission {identifier} enregistrée ({name}). En attente, résultat non encore disponible."
 
+    def _settle_schedule(self, db, row, state, reason, identifier, now):
+        interval = row["interval_seconds"]
+        next_due = row["due"]
+        next_state = state
+        if interval and state != "revoked":
+            next_due = _next_occurrence(row["due"], interval, now)
+            next_state = "armed"
+        db.execute("""UPDATE jade_routine_schedules
+            SET state=?,due=?,last_due=?,last_state=?,reason=?,mission_id=?
+            WHERE owner_person=? AND name=? AND state='armed'""",
+            (next_state, next_due, row["due"], state, reason, identifier,
+             row["owner_person"], row["name"]))
+
+    def _automatic_admission(self, db, row, request):
+        person, name = row["owner_person"], row["name"]
+        key = (row["actor_platform"], row["actor_id"])
+        plan = self._plan(db, person, "routine." + name)
+        if _person(db, key) != person:
+            return "revoked", "authority_revoked", None
+        if plan is None or plan.version != row["version"]:
+            return "revoked", "plan_changed", None
+        if db.execute("""SELECT 1 FROM jade_missions WHERE owner_person=? AND plan=?
+                AND state IN ('queued','running','paused','waiting_approval','unknown') LIMIT 1""",
+                (person, plan.identifier)).fetchone():
+            return "skipped", "overlap", None
+        outcome, identifier, _ = self._enqueue(db, person, key, plan, request)
+        return ("queued", None, identifier) if outcome in ("queued", "duplicate") else ("skipped", outcome, None)
+
+    def _diagnostic_event(self, db, person, mission_id, now):
+        """One trusted event: a committed native diagnostic, never a routine.
+
+        No event history is replayed. A rate limit and overlap guard bound work.
+        """
+        for row in db.execute("""SELECT * FROM jade_routine_events WHERE owner_person=?
+                AND state='armed' AND event_type=? ORDER BY name LIMIT 16""",
+                (person, _EVENT_NAME)).fetchall():
+            if row["last_at"] is not None and now - row["last_at"] < _EVENT_COOLDOWN:
+                continue
+            request = hashlib.sha256(json.dumps(
+                ["event", mission_id, person, row["name"], row["version"]],
+                separators=(",", ":")).encode()).hexdigest()
+            state, reason, identifier = self._automatic_admission(db, row, request)
+            db.execute("""UPDATE jade_routine_events SET state=?,last_at=?,last_state=?,reason=?,mission_id=?
+                WHERE owner_person=? AND name=? AND state='armed'""",
+                ("revoked" if state == "revoked" else "armed", now, state, reason, identifier, person, row["name"]))
+
     def _admit_scheduled(self, db):
         """One durable admission per approved occurrence, no retry/backlog."""
         now = self.clock()
         rows = db.execute("""SELECT * FROM jade_routine_schedules
             WHERE state='armed' AND due<=? ORDER BY due,owner_person,name LIMIT 16""", (now,)).fetchall()
         for row in rows:
-            person, name = row["owner_person"], row["name"]
-            key = (row["actor_platform"], row["actor_id"])
-            plan = self._plan(db, person, "routine." + name)
-            state, reason, identifier = "skipped", None, None
             if now - row["due"] > _SCHEDULE_GRACE:
-                state, reason = "missed", "late"
-            elif _person(db, key) != person:
-                state, reason = "revoked", "authority_revoked"
-            elif plan is None or plan.version != row["version"]:
-                state, reason = "revoked", "plan_changed"
-            elif db.execute("""SELECT 1 FROM jade_missions WHERE owner_person=? AND plan=?
-                    AND state IN ('queued','running','paused','waiting_approval','unknown') LIMIT 1""",
-                    (person, plan.identifier)).fetchone():
-                reason = "overlap"
+                state, reason, identifier = "missed", "late", None
             else:
                 request = hashlib.sha256(json.dumps(
-                    ["schedule", person, name, row["version"], row["due"]],
+                    ["schedule", row["owner_person"], row["name"], row["version"], row["due"]],
                     separators=(",", ":")).encode()).hexdigest()
-                outcome, identifier, _ = self._enqueue(db, person, key, plan, request)
-                if outcome in ("queued", "duplicate"):
-                    state = "queued"
-                else:
-                    reason = outcome
-            db.execute("""UPDATE jade_routine_schedules SET state=?,reason=?,mission_id=?
-                WHERE owner_person=? AND name=? AND state='armed'""",
-                (state, reason, identifier, person, name))
+                state, reason, identifier = self._automatic_admission(db, row, request)
+            self._settle_schedule(db, row, state, reason, identifier, now)
 
     def observations(self, incoming, target="", offset=0):
         """Bounded, private read of committed checkpoints and schedule state.
@@ -426,9 +511,13 @@ class MissionEngine:
                     FROM jade_missions WHERE owner_person=? ORDER BY created DESC,id DESC
                     LIMIT 11 OFFSET ?""", (person, offset)).fetchall()
                 routines = db.execute("""SELECT r.name,r.version,r.state,s.state AS schedule_state,
-                        s.due,s.reason AS schedule_reason,s.mission_id
+                        s.due,s.reason AS schedule_reason,s.mission_id,s.interval_seconds,s.last_due,s.last_state,
+                        e.event_type,e.state AS event_state,e.last_at AS event_last_at,
+                        e.last_state AS event_last_state,e.reason AS event_reason,e.mission_id AS event_mission_id
                     FROM jade_routines r LEFT JOIN jade_routine_schedules s
                     ON s.owner_person=r.owner_person AND s.name=r.name AND s.version=r.version
+                    LEFT JOIN jade_routine_events e
+                    ON e.owner_person=r.owner_person AND e.name=r.name AND e.version=r.version
                     WHERE r.owner_person=? ORDER BY r.name LIMIT 16""", (person,)).fetchall()
                 return {"status": "ok", "source": "committed_local_state",
                         "missions": [dict(row) for row in rows[:10]],
@@ -611,6 +700,8 @@ class MissionEngine:
                 reason = None
             db.execute("""UPDATE jade_missions SET state=?,reason=?,updated=?,inflight_token=NULL,
                           stop_request=NULL WHERE id=?""", (state, reason, now, identifier))
+            if state == "succeeded" and row["plan"] == "diagnostic":
+                self._diagnostic_event(db, row["owner_person"], identifier, now)
 
     async def _step(self, claimed):
         _id, _token, _plan, step, context, timeout = claimed
