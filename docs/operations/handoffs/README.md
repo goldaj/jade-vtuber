@@ -6,6 +6,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Second arbitrage autonomie, identité et incarnation (29/11)](2026-11-29-chatgpt-arbitrage-autonomie-incarnation.md) · 34 évolutions priorisées, 16 nouvelles DEV et trois compléments, 15 P3/P4 ; aucune réalisation engagée.
+
 - [Arbitrage personnalisation de Jade (29/11)](2026-11-29-chatgpt-brainstorm-personnalisation-jade.md) · Huit DEV P1/P2 à qualifier, onze P3/P4 au catalogue ; trois idées écartées. Aucun développement ni appel API engagé.
 
 - [Clôture de dix-neuf cartes et Surprise en P0 (29/11)](2026-11-29-chatgpt-validations-recettes-surprise.md) · Dix-sept validations propriétaire et deux campagnes annulées avec statut Done demandé ; DEV-057/ART-016 ajoutées en P0 / À faire. Huit REC restent ouvertes.

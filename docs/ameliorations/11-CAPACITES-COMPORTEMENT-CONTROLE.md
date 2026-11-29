@@ -13,16 +13,13 @@
 | NEW-03 | P2 / P | **Protection anti-abus multicanal** : quotas et temporisations par identité vérifiée, salon, serveur, source et période, détection de rafales/robots/sollicitations répétées ; dégradation contrôlée sans bloquer les échanges légitimes. Complète les files bornées et les cooldowns existants. |
 | NEW-04 | **P1 / P** | **Contrôle des réponses publiques avant diffusion** : contrôler les phrases/segments avant texte publié ou audio prononcé afin d'éviter les fuites d'informations privées, accusations infondées, dérives graves ou provocations inadaptées. Règles configurables par contexte et canal, audit des refus, latence mesurée, compatibilité streaming, personnalité et humour préservés. Ne pas déclencher nécessairement un second appel LLM pour chaque réponse. |
 | NEW-05 | P2 / P | **Défense transversale contre les injections de prompt et la manipulation de mémoire** : distinguer directives du propriétaire, messages publics, observations, résultats externes et souvenirs ; marquer la confiance/provenance et tester les scénarios adversariaux. Prolonge les protections déjà en place dans le dialogue et la curation. |
-| NEW-06 | P2 / P | **Permissions centralisées et rôles** : propriétaire, modérateur/administrateur explicitement autorisé, utilisateur, invité ; actions et scopes déclarés, refus systématique hors droits, identité transport vérifiée. Réunir à terme les gardes aujourd'hui spécifiques à la mémoire/PWA/Discord. |
 | NEW-07 | P2 / P | **Tests adversariaux reproductibles** : scénarios simulés de spam, usurpation, attaques par contenu, tentatives de fuite, épuisement d'API, manipulations de souvenirs et dérives publiques ; contrôles automatiques des garde-fous sans exposer de secrets ni effectuer d'appels payants. Distinct de la recette E2E générale. |
-| NEW-08 | P2 / P | **Approbation humaine des actions sensibles** : cadre générique de confirmation à portée limitée, expiration et journalisation avant suppression de fichiers, envoi privé ou action externe à conséquences. **Condition bloquante avant l'activation de telles actions**, sans exiger de développer immédiatement ces fonctionnalités. |
 | NEW-09 | P2 / P | **Cockpit de pilotage live** : interface privée montrant sessions, connexions, consommation, réponses en cours, modules activés et contrôles propriétaire pour suspendre/relancer. Distinct du tableau de mesures passif QUA-11 ; accès strictement authentifié. |
 
 ## B. Comportement social, apprentissage et continuité conversationnelle
 
 | ID | Priorité / nature | Proposition et critères de réussite |
 | --- | --- | --- |
-| NEW-18 | **P1 / P** | **Apprentissage supervisé par retours humains** : accepter notes/retours du propriétaire ou participants autorisés sur réponses utiles, erronées, mal placées ou inadaptées ; rattacher chaque retour à son contexte, analyser les motifs récurrents, proposer des ajustements de comportement/prompts. Pas de mise à jour automatique irréversible du modèle, des permissions ou de la personnalité ; évaluer avant/après et respecter le droit à l'effacement. |
 | NEW-32 | P2 / P | **Direction vocale expressive affinée** : rythme, pauses, emphase, nuances émotionnelles et prosodie au-delà des neuf intentions, compatibles avec les capacités réelles des différents fournisseurs TTS. |
 
 ## C. Connaissances, autonomie et tâches
@@ -30,7 +27,6 @@
 | ID | Priorité / nature | Proposition et critères de réussite |
 | --- | --- | --- |
 | NEW-13 | P2 / P | **Bibliothèque documentaire choisie** : consultation/recherche sur fichiers Markdown, PDF, dépôts ou documents explicitement accessibles, indexation, provenance, contrôle d'accès, données temporaires séparées de la mémoire personnelle. |
-| NEW-21 | P2 / P | **Gestion de tâches longues** : objectifs, étapes, états d'attente, reprise après interruption, rapports d'avancement exacts, journal des actions réalisées et autorisations par étape. Aucun travail autonome persistant implicite sans exécuteur/ordonnanceur explicite. |
 | NEW-35 | P3 / D | **Laboratoire d'expérimentation conversationnelle** : scénarios reproductibles et jeux d'évaluation pour comparer prompts, modèles, routage et taux d'intervention, avec mesures de coût, latence, qualité et stabilité. Distinct du banc d'attaques NEW-07. |
 
 ## D. Twitch, Discord, stream et interaction collective
@@ -64,10 +60,12 @@
 
 - [Catalogue central](README.md) ; [architecture modulaire](05-ARCHITECTURE-IA.md) ; [routage](03-CANAUX-ROUTAGE.md) ; [qualité/exploitation](07-QUALITE-EXPLOITATION.md).
 - [Mémoire et présence](02-MEMOIRE-PRESENCE.md) ; [perception multimodale](09-PERCEPTION-MULTIMODALE.md) ; [normalisation](10-NORMALISATION-DONNEES-MEMOIRE.md) ; [avatar](04-AVATAR-VISIBILITE.md).
-- **Priorité est une décision du propriétaire, pas une permission d'implémentation**. Pour NEW-08, les validations préalables à des actions sensibles restent un prérequis de sécurité lorsque ces actions seront développées, même si l'idée est classée P2.
+- **Priorité est une décision du propriétaire, pas une permission d'implémentation**. Pour l’ancienne NEW-08, désormais DEV-069, les validations préalables à des actions sensibles restent un prérequis de sécurité lorsque ces actions seront développées, même si l'idée est classée P2.
 - **Ne pas dupliquer les fondations déjà codées** : vérifier le code de `develop` avant la conception. Compléter plutôt que recréer.
 - Aucune action externe, surveillance, connexion, nouvelle dépense API, modification de permissions ou déploiement n'est autorisé par cette seule liste.
 
 **Contrôle de cohérence au 23/11/2026 : 27 idées actives (3 P1 : NEW-04/18/24 ; 21 P2 ; 3 P3 : NEW-34/35/37).** NEW-12, NEW-19, NEW-20 et NEW-25 sont absentes du tableau actif. Les décisions et correspondances sont consignées dans la [passation de tri](../operations/handoffs/2026-11-22-chatgpt-ux19-perceptions-catalogue.md).
 
 **Mise à jour du 29/11/2026 :** NEW-37 est transférée en [DEV-060](../backlog/01-DEVELOPPEMENT.md), P1 / À qualifier, sur décision du propriétaire. La proposition ne figure plus parmi les entrées actives ; les compteurs historiques au 23/11 restent historiques. Le catalogue de personnalisation contient les autres idées différées.
+
+**Second arbitrage du 29/11/2026 :** NEW-06 → [DEV-069](../backlog/01-DEVELOPPEMENT.md) ; NEW-08 → [DEV-069](../backlog/01-DEVELOPPEMENT.md) ; NEW-18 → [DEV-067](../backlog/01-DEVELOPPEMENT.md) ; NEW-21 → [DEV-072](../backlog/01-DEVELOPPEMENT.md). Les anciennes lignes sont retirées des entrées actives (22 propositions restent dans ce thème, contre 26 avant ce transfert). Les autres propositions restent inchangées. [Arbitrage du 29/11](../operations/handoffs/2026-11-29-chatgpt-arbitrage-autonomie-incarnation.md).
