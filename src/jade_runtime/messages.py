@@ -33,6 +33,8 @@ class Incoming:
     # Set by a trusted transport policy, never inferred from public text in Runtime.
     direct_request: bool = field(default=False, repr=False)
     observed_at: str | None = field(default_factory=utc_now, repr=False, compare=False)
+    # Assigned only by Runtime after explicit local Stream association.
+    stream_session_id: str = field(default="", repr=False)
 
     def __post_init__(self):
         if (not self.platform.strip() or not self.author.strip()
@@ -63,12 +65,18 @@ class Incoming:
         if self.conversation_id and (self.platform not in ("discord", "discord_voice")
                 or not re.fullmatch(r"dc-[0-9a-f]{32}", self.conversation_id)):
             raise ValueError("invalid conversation routing key")
+        if self.stream_session_id and (self.platform not in ("twitch", "discord_voice", "discord")
+                or self.private_channel or self.system_initiative
+                or not re.fullmatch(r"stream-[0-9a-f]{32}", self.stream_session_id)):
+            raise ValueError("invalid stream session identifier")
         if self.voice_session_id and (self.platform != "discord_voice" or not re.fullmatch(
                 r"[A-Za-z0-9_-]{16,128}", self.voice_session_id)):
             raise ValueError("invalid voice session identifier")
 
     @property
     def history_key(self) -> tuple[str, str]:
+        if self.stream_session_id and self.platform in ("twitch", "discord_voice"):
+            return ("stream", self.stream_session_id)
         return ("discord_conversation", self.conversation_id) if self.conversation_id else self.session
 
     @property

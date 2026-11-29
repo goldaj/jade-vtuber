@@ -263,7 +263,7 @@ class StrictEarlySubtitleTests(unittest.IsolatedAsyncioTestCase):
             async def stream_speech_pcm(self, text):
                 yield b"\x00\x00"
 
-        with tempfile.TemporaryDirectory() as folder:
+        with TemporaryDirectory() as folder:
             path = Path(folder) / "subtitle.txt"
             path.write_text("stale", encoding="utf-8")
             seen = []

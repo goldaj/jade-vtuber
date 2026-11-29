@@ -10,6 +10,7 @@ from .incidents import explain_incident
 from .messages import Incoming, Reply
 from .interaction_events import InteractionEvent, ReplyEvent, OperationResultEvent, classic_lane
 from .output_router import OutputPlan
+from .stream_sessions import StreamSessions, StreamBinding, StreamUnavailable
 from .turn_logging import record_input, record_reply, record_outcome, record_delivery
 from .session_logging import bind_turn, reset_turn, event
 from .turn_arbitration import ArbitratingQueue, TurnArbiter, choose_ready
@@ -42,6 +43,8 @@ class Work:
     operation: Callable | None = field(default=None, repr=False)
     interaction: InteractionEvent = field(init=False, repr=False)
     output_plan: OutputPlan | None = field(default=None, init=False, repr=False)
+    stream_binding: StreamBinding | None = field(default=None, repr=False)
+    stream_valid: Callable[[], bool] | None = field(default=None, repr=False)
 
     def __post_init__(self):
         self.interaction = InteractionEvent(
@@ -52,8 +55,9 @@ class Work:
         return self.operation is None and self.message.platform in _SHARED_VOICE
 
     def valid(self):
-        return not self.cancelled and self.phase != "finished" and (self.deadline is None or
-            asyncio.get_running_loop().time() < self.deadline)
+        return (not self.cancelled and self.phase != "finished"
+                and (self.deadline is None or asyncio.get_running_loop().time() < self.deadline)
+                and (self.stream_valid is None or self.stream_valid()))
 
 
 @dataclass
@@ -90,6 +94,7 @@ class Runtime:
         if type(drop_classic_busy) is not bool:
             raise ValueError("invalid busy policy")
         self.drop_classic_busy = drop_classic_busy
+        self.stream_sessions = StreamSessions()
         self._classic_reservations = {}
         # Immutable published snapshot: the Discord receive thread reads only
         # this reference, never an event-loop-owned mutable dictionary.
@@ -141,15 +146,31 @@ class Runtime:
                      operation=None):
         if self.state != "RUNNING" or self.worker is None or self.worker.done():
             raise RuntimeError("runtime is not running")
-        if operation is None and self.classic_busy(message.platform, message.channel):
-            self.ignored_classic += 1
-            raise BusyTurn("classic conversation busy")
+        if message.stream_session_id:
+            raise ValueError("stream identity must be assigned by Runtime")
+        binding = None
+        if operation is None:
+            if self.classic_busy(message.platform, message.channel):
+                self.ignored_classic += 1
+                raise BusyTurn("classic conversation busy")
+            try:
+                binding = self.stream_sessions.admit(message)
+            except StreamUnavailable as exc:
+                self.ignored_classic += 1
+                raise BusyTurn("stream unavailable") from exc
+            if binding is not None:
+                message = replace(message, stream_session_id=binding.identifier)
+        elif self.stream_sessions.match(message.platform, message.channel) is not None:
+            # Until native Stream Live is integrated, no parallel native
+            # delegation may claim the explicitly classical Stream lane.
+            raise BusyTurn("classic stream owns conversation")
         self._turn_sequence += 1
         item = Work(message, deadline, result, turn=self._turn_sequence,
                     finished=asyncio.get_running_loop().create_future(),
-                    operation=operation)
+                    operation=operation, stream_binding=binding,
+                    stream_valid=(lambda: self.stream_sessions.valid(binding)) if binding else None)
         self.queue.put_nowait(item)
-        if self.drop_classic_busy and operation is None:
+        if (self.drop_classic_busy or binding is not None) and operation is None:
             self._classic_reservations[item.interaction.admission_lane] = item
             self._classic_snapshot = frozenset(self._classic_reservations)
         self.metrics.begin(item.turn, item.interaction.origin_key[0],
@@ -221,7 +242,7 @@ class Runtime:
                 prepare = getattr(self.memory_service, "prepare_memory_action", None)
                 if callable(prepare):
                     prepared.memory_action = await prepare(incoming)
-                if isinstance(self.dialogue, Dialogue):
+                if isinstance(self.dialogue, Dialogue) and not incoming.stream_session_id:
                     async def load_history():
                         return await self.memory_service.history_for(incoming)
                     prepared.history_loader = load_history
@@ -229,7 +250,8 @@ class Runtime:
                   memory_tool_available=prepared.memory_action is not None)
             if on_timing:
                 on_timing("memory_end")
-        if prepared.command_reply is None and self.cross_channel is not None:
+        if (prepared.command_reply is None and self.cross_channel is not None
+                and not incoming.stream_session_id):
             resumed = await self.cross_channel.context_for(incoming)
             if resumed:
                 prepared.memory_context = (prepared.memory_context + "\n" + resumed).strip()
@@ -264,8 +286,40 @@ class Runtime:
             reset_turn(context_token)
 
     def classic_busy(self, platform, channel):
-        """Check admission through final delivery, not merely LLM completion."""
+        """Thread-safe snapshot read; never call a voice transport under its lock."""
+        binding = self.stream_sessions.match(platform, channel)
+        if binding is not None:
+            return binding.lane in self._classic_snapshot
         return self.drop_classic_busy and classic_lane(platform, channel) in self._classic_snapshot
+
+    def activate_stream(self, **association):
+        """Trusted composition only; never called from a message or model tool."""
+        if self.state != "RUNNING":
+            raise StreamUnavailable("runtime not running")
+        twitch = association["twitch_channel"].casefold()
+        discord = association["discord_channel"]
+        def affected(item):
+            source = item.message
+            return ((source.platform == "twitch" and source.channel.casefold() == twitch)
+                    or (source.platform in ("discord", "discord_voice") and source.channel == discord))
+        if any(affected(item) for item in (*self._active.values(), *self.queue.pending())):
+            raise StreamUnavailable("previous conversation still active")
+        return self.stream_sessions.activate(**association)
+
+    async def disable_stream(self):
+        binding = self.stream_sessions.disable()
+        if binding is None:
+            return
+        affected = [item for item in (*self._active.values(), *self.queue.pending())
+                    if item.stream_binding is binding]
+        for item in affected:
+            self.cancel_work(item)
+        if affected:
+            await asyncio.gather(*(item.finished for item in affected), return_exceptions=True)
+
+    def current_stream_binding(self):
+        item = self._current_item()
+        return item.stream_binding if item is not None and self.current_valid() else None
 
     def _release_classic(self, item):
         key = item.interaction.admission_lane
@@ -449,6 +503,7 @@ class Runtime:
             reminder_action = prepared.reminder_action
             if (command_reply is None and self.on_stream_start is not None
                     and item.message.platform == "discord_voice"
+                    and item.stream_binding is None
                     and callable(getattr(self.dialogue.backend, "complete_stream", None))
                     and not self._voice_delivery.locked()):
                 # One progressive turn owns the physical voice lane. When it

@@ -47,6 +47,8 @@ class InteractionEvent:
 
     @property
     def admission_lane(self) -> ConversationKey:
+        if self.payload.stream_session_id:
+            return ("stream", self.payload.stream_session_id)
         return classic_lane(*self.origin_key)
 
     @property

@@ -1,3 +1,5 @@
+**Branche identité — DEV-088 en cours :** registre Stream éphémère et admission du Runtime raccordés ; association explicite, clé de conversation partagée Twitch/voix Discord, réservation commune et annulation. Aucun contrôle Config ou transport Stream réel encore activé. [Plan](../backlog/PLAN-STREAM-MULTICANAL.md).
+
 **Avatar Discord :** désactivé hors Stream dans la composition actuelle ; réactivation conditionnelle à raccorder avec DEV-089/090.
 
 **Branche identité — DEV-087 en cours :** le plan de sortie classique est calculé par OutputRouter, conservé par le Work et consommé par main ; les passerelles, voix et documents gardent leur contrôle d'autorité. Le code de production exclut le secondaire implicite et les sous-titres console/privés. Aucune activation Stream, aucun changement des sessions Live natives. [Architecture](../architecture/INTERACTION_ROUTING.md).

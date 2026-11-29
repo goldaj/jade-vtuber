@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-088 : association et réservation de Stream
+
+- StreamSessions/Runtime : association explicite éphémère, clé d'historique RAM commune Twitch/vocal, provenance d'origine préservée, admission commune et contrôle de génération/annulation. Aucun ancien historique durable de conversation ni reprise intercanaux automatique injecté dans le Stream. Tests de priorité de parole déjà détectée, réservation jusqu'à lecture, indépendance mobile et refus de marquage externe.
+- Pas de contrôle privé Config ou de transport Stream raccordé à cette étape. DEV-089 doit intégrer ces éléments ensemble, sans fallback ni Native Live concurrent. Correction du montage du nouveau test OBS (TemporaryDirectory déjà importé). CI économique `b5cde6d` : 1092 tests, 14 ignorés, 1 erreur de fixture NameError ; nouveau HEAD à vérifier.
+
 ## 2026-11-29 — Règle avatar Discord : mode streaming Twitch exclusivement
 
 - Hors Stream, aucun effet Discord sur le renderer PC, les hotkeys ou les sous-titres OBS, y compris dans le chemin anticipé. Les MP restent isolés même si le mode Stream est actif. La voix continue normalement. Raccordement effectif ON à réaliser avec DEV-089/090, sans confondre GPT Live et la diffusion Twitch.
