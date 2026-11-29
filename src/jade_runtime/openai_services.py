@@ -4,6 +4,7 @@ from contextlib import aclosing
 
 
 from .config import Settings
+from .voice_identity import classic_voice
 from .responses_chat import ResponsesChat
 from .openai_client import isolated_openai_client
 from .realtime_tts import RealtimeTTS, SpokenAudio, RealtimeConnectionPool
@@ -75,22 +76,23 @@ class OpenAIServices:
         """Return the audio and spoken text without issuing a second request."""
         if not isinstance(text, str) or not 1 <= len(text) <= 4096:
             raise ValueError("invalid OpenAI TTS length")
+        mapping = classic_voice(self.settings)
         if self.settings.tts_model.startswith(("gpt-realtime", "gpt-4o-realtime")):
             # Preserve legacy mock/caller behavior when intent is neutral.
             intent_options = {"intent": intent} if intent != "neutral" else {}
             return await RealtimeTTS(
-                self.client, model=self.settings.tts_model, voice=self.settings.voice,
-                speed=self.settings.tts_speed,
+                self.client, model=self.settings.tts_model, voice=mapping.voice,
+                speed=mapping.speed,
                 timeout_seconds=self.settings.timeout_seconds, verify_transcript=False,
                 connection_pool=self._stream_pool, **intent_options,
             ).synthesize(text)
         # WAV output permits decoding/playing with no additional TTS engine.
         response = await self.client.audio.speech.create(
             model=self.settings.tts_model,
-            voice=self.settings.voice,
+            voice=mapping.voice,
             input=text,
             response_format="wav",
-            speed=self.settings.tts_speed,
+            speed=mapping.speed,
         )
         data = response.content
         if not isinstance(data, bytes) or not data:
@@ -108,10 +110,11 @@ class OpenAIServices:
             raise ValueError("invalid OpenAI TTS length")
         if not self.settings.tts_model.startswith(("gpt-realtime", "gpt-4o-realtime")):
             return None
+        mapping = classic_voice(self.settings)
         intent_options = {"intent": intent} if intent != "neutral" else {}
         return RealtimeTTS(
-            self.client, model=self.settings.tts_model, voice=self.settings.voice,
-            speed=self.settings.tts_speed,
+            self.client, model=self.settings.tts_model, voice=mapping.voice,
+            speed=mapping.speed,
             timeout_seconds=self.settings.timeout_seconds, verify_transcript=False,
             connection_pool=self._stream_pool, **intent_options,
         ).stream_pcm(text)

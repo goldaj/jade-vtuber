@@ -938,3 +938,9 @@ Ce document est **la seule pièce documentaire systématiquement exigée en CI**
 - Fichiers : `runtime_actions.py`, `source_index.py`, intégration `main.py`, `orchestrator.py`, `dialogue.py`, `web_search.py`, `responses_chat.py`, `live_bridge.py`, tests `test_jade_runtime_actions.py`. Les contrôles CI restent à observer ; pas de fournisseur réel, matériel, base privée ou appel payant. Réglages initiaux : probabilité générique, politiques Discord natives ; aucune modification des budgets, des secrets ou des droits.
 
 - CI économique du premier incrément `5be9291` : 1050 tests recensés, 14 ignorés, quatre erreurs sur des doubles Discord dépourvus de `_decider`/`policy`. Les adaptateurs natifs déclarent maintenant explicitement `hot_settings()` ; les doubles et autres adaptateurs sans contrat ne sont pas introspectés. Une tentative de modification échouée est marquée non rejouable ou le réglage est désactivé si l'audit échoue. Nouvelle CI nécessaire.
+
+
+## 29/11/2026 — incarnation portable (PR #60)
+
+- DEV-078 : `body_contract.py`, contrat de commandes sémantiques et états distincts ; r21 mobile réutilise l'arbitre de motions existant via `applyBodyCommand`, signalement borné des transitions du navigateur via POST privé `/api/body-state`. Aucun polling, aucune nouvelle animation ni modification r20. `accepted` n'est pas une lecture effectivement démarrée ; `started` dépend du retour de l'adaptateur, état expirant. Commandes indépendantes de regard/posture/gestes/déplacement restent indisponibles sur r21. Tests synthétiques faux renderer et états. DEV-001/L2D-01 restent ouverts.
+- DEV-079 : profil vocal sémantique v1 séparé des voix, IDs et paramètres fournisseurs ; mappings classique/Live et direction d'intention Live centralisés. Valeurs et prompts historiques conservés, aucune synthèse payante ni migration. `voice_identity` rend le profil cible consultable ; pas une preuve de qualité acoustique. CI à vérifier.

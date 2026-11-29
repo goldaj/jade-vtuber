@@ -7,7 +7,8 @@ import os
 from pathlib import Path
 from typing import Callable
 
-from .live_voice import FRIPONNE_PACE_PROMPT, LIVE_DELIVERY_PROMPT, LIVE_VOICE_STYLE_PROMPTS, LiveVoice
+from .live_voice import LIVE_VOICE_STYLE_PROMPTS, LiveVoice
+from .voice_identity import live_voice
 from .discord_config import is_discord_enabled
 
 
@@ -150,9 +151,10 @@ class LiveConfig:
     def session_config(self, *, instructions: str = "", input: list | None = None) -> dict:
         """Trusted server configuration; the mobile never chooses these settings."""
         self.validate()
+        mapping = live_voice(self.voice, self.voice_id, self.voice_style)
         session = {
             "model": self.model,
-            "audio": {"output": {"voice": LiveVoice(self.voice, self.voice_id).api_value()}},
+            "audio": {"output": {"voice": mapping.api_voice()}},
             "delegation": {"type": "client", "acknowledgement_delay_ms": 800},
             "store": False,
             "wake_policy": {"type": "speech"},
@@ -167,10 +169,7 @@ class LiveConfig:
             "input": input if input is not None else [],
         }
         sections = [instructions] if instructions else []
-        if self.voice_style:
-            sections.append(f"Direction vocale\n{LIVE_VOICE_STYLE_PROMPTS[self.voice_style]}")
-        delivery = FRIPONNE_PACE_PROMPT if self.voice_style == "friponne" else LIVE_DELIVERY_PROMPT
-        sections.append(f"Jeu et débit\n{delivery}")
+        sections.extend(mapping.instruction_sections())
         session["instructions"] = "\n\n".join(sections)
         if len(session["instructions"].encode("utf-8")) > 16384:
             raise ValueError("Live instructions and vocal delivery exceed the conservative instruction budget")

@@ -30,6 +30,7 @@
   let palette = null;
   let pendingIntent = "neutral";
   let r21Reply = null;
+  let bodyState = Object.freeze({version:1, model:"unavailable", phase:"unavailable", intent:"neutral", visible:false});
   let releaseMotionBindings = null;
   let observer = null;
   let visibilityObserver = null;
@@ -192,8 +193,31 @@
   const SHAKE_DURATION = 1.05;
 
   function playMotion(group, index, priority) {
-    try { model?.motion?.(group, index, priority)?.catch?.(() => {}); }
-    catch (_) { /* The avatar remains usable if an optional motion fails. */ }
+    try {
+      const result = model?.motion?.(group, index, priority);
+      return result?.catch?.(() => false) ?? result;
+    } catch (_) { return false; /* Optional motion failure must not block chat. */ }
+  }
+
+  function publishBody(phase = bodyState.phase, intent = bodyState.intent) {
+    const ready = Boolean(model && activeProfile?.id === "next" && rendererState.status === "ready");
+    const next = Object.freeze({version:1, model:ready ? "r21" : "unavailable",
+      phase:ready ? (phase === "unavailable" ? "idle" : phase) : "unavailable",
+      intent:ready && Object.hasOwn(R21_MOTIONS, intent) ? intent : "neutral",
+      visible:Boolean(ready && renderRunning && !document.hidden && onScreen && isMounted())});
+    if (JSON.stringify(next) === JSON.stringify(bodyState)) return;
+    bodyState = next;
+    if (typeof Event === "function") document.dispatchEvent?.(new Event("jade-body-state"));
+  }
+
+  function playObservedReply(reply) {
+    const result = playMotion(reply.group, reply.index, FORCE_MOTION);
+    Promise.resolve(result).then(started => {
+      if (r21Reply === reply && reply.fadeAt === null)
+        publishBody(started === true ? "started" : "not_confirmed", reply.intent);
+    }).catch(() => {
+      if (r21Reply === reply && reply.fadeAt === null) publishBody("not_confirmed", reply.intent);
+    });
   }
 
   function loadMotion(group, index) {
@@ -438,6 +462,7 @@
     r21Reply = null;
     mood.textContent = "Jade est attentive.";
     applyExpression("Neutral");
+    publishBody("idle", "neutral");
   }
 
   function stopReplyMotion() {
@@ -458,11 +483,12 @@
         // Reserving a motion in the SDK before its download ends can leave
         // a delayed gesture queued behind an Idle that is already playing.
         void reply.motionReady.then(motion => {
-          if (motion && r21Reply === reply && reply.fadeAt === null)
-            playMotion(reply.group, reply.index, FORCE_MOTION);
+          if (r21Reply !== reply || reply.fadeAt !== null) return;
+          if (motion) playObservedReply(reply);
+          else publishBody("not_confirmed", reply.intent);
         });
       } else {
-        playMotion(reply.group, reply.index, FORCE_MOTION);
+        playObservedReply(reply);
       }
     };
     if (delayMs > 0) motionTimer = setTimeout(start, delayMs);
@@ -504,6 +530,7 @@
       resumeFromPause = hasStartedRendering;
     }
     if (model && typeof model.autoUpdate === "boolean") model.autoUpdate = false;
+    publishBody();
   }
 
   function syncRenderVisibility() {
@@ -512,6 +539,7 @@
     // detached/hidden surfaces should never spend GPU time during the grace period.
     const hardHidden = document.hidden || !isMounted();
     const visible = Boolean(model && !hardHidden && onScreen);
+    publishBody();
     if (visible) {
       cancelPendingVisibilityPause();
       if (renderRunning) return;
@@ -523,6 +551,7 @@
       renderRunning = true;
       hasStartedRendering = true;
       pixi.ticker.start();
+      publishBody();
       return;
     }
     if (hardHidden || !renderRunning || !model) {
@@ -556,6 +585,8 @@
     getTouchFrame, isModelAt, moveView, zoomView, resetView,
     nudgeFromShake, stopShake,
     get state() { return rendererState; },
+    get bodyState() { return bodyState; },
+    get bodyCapabilities() { return bodyState.model === "r21" ? ["intent", "reset"] : []; },
     get ready() { return Boolean(model); },
     get usesSeatedBody() { return Boolean(model && activeProfile?.presentation === "seated"); },
     get canIsolateHead() { return Boolean(headIsolation); },
@@ -655,6 +686,19 @@
       }
     },
     startReplyMotion, finishReply,
+    applyBodyCommand(command, options = {}) {
+      if (!command || command.version !== 1 || typeof command.kind !== "string")
+        return {status:"refused"};
+      if (bodyState.model !== "r21") return {status:"unavailable"};
+      if (command.kind === "reset" && command.value === "neutral") {
+        this.resetIntent();
+        return {status:"accepted"};
+      }
+      if (command.kind !== "intent") return {status:"unavailable"};
+      if (typeof command.value !== "string" || !Object.hasOwn(R21_MOTIONS, command.value))
+        return {status:"refused"};
+      return {status:this.setIntent(command.value, options) ? "accepted" : "unavailable"};
+    },
     resetIntent() {
       stopReplyMotion();
       returnToIdle();
@@ -673,10 +717,11 @@
       clearReplyTimers();
       if (r21) {
         const pose = R21_FACES[key], group = R21_MOTIONS[key];
-        r21Reply = {pose, group, index, acting:R21_ACTING[key], ears:R21_EAR_GESTURES[key],
+        r21Reply = {pose, group, index, intent:key, acting:R21_ACTING[key], ears:R21_EAR_GESTURES[key],
           preparedAt:performance.now(), fadeAt:null, motionStarted:false,
           motionReady:loadMotion(group, index)};
         mood.textContent = pose.caption;
+        publishBody("accepted", key);
         if (!deferMotion) startReplyMotion();
         return true;
       }
@@ -963,6 +1008,7 @@
     rendererState = Object.freeze({status:nextStatus, modelId:activeProfile?.id || null,
       requestedId:desiredProfile?.id || "classic", message});
     if (typeof Event === "function") room?.dispatchEvent?.(new Event("jade-avatar-state"));
+    publishBody(nextStatus === "ready" && !r21Reply ? "idle" : bodyState.phase, pendingIntent);
   }
 
   function profileFor(id) {

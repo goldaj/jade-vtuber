@@ -63,3 +63,5 @@ Les deux PNG sont ajoutés tels que fournis, sans retouche. Aucun secret ni donn
 - Sur le GPT-Live natif, Jade parle directement et l’avatar estime le geste à partir des premiers mots de sa réponse. En délégation, le pont transmet l’intention du dialogue. [Architecture Live mobile](LIVE_MOBILE.md)
 - Discord Live partage le contexte de Jade et utilise son propre transport audio, avec repli vers le moteur vocal classique selon les réglages et la disponibilité. [Architecture Discord Live](DISCORD_LIVE.md)
 - Le r21 mobile dispose de neuf intentions et dix-huit mouvements. DEV-001 suit l’autonomie du r21 au démarrage Windows. Les schémas ci-dessus restent des repères datés. [État courant](../handbook/BRANCH_STATE.md)
+
+- [Incarnation portable : contrats du corps et de la voix (DEV-078/079)](INCARNATION_PORTABLE.md)

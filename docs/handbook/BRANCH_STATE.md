@@ -197,3 +197,8 @@ Le moteur partagé propose une création de fichier réelle, ouverte **par défa
 ### Incrément conscience et contrôle sur PR #60 (branche dédiée)
 
 Inventaire à la demande des composants raccordés, sans prétendre qu'ils sont connectés ou qu'une livraison a réussi. Le nouvel outil `jade_runtime_action` propose des réglages autorisés et lit le code versionné en canal propriétaire ; seule une confirmation humaine privée et exacte déclenche la modification persistante. L'état réel est relu. Les opérations sensibles, les fournisseurs, les droits et les budgets restent hors registre d'écriture. La lecture source est bornée au HEAD Git, pas au disque privé ni aux modifications non commitées. Validation CI et recette distinctes à venir.
+
+
+### Incrément incarnation portable sur PR #60
+
+Le r21 mobile reçoit les intentions via un contrat sémantique versionné. Les commandes de regard/posture/geste/déplacement indépendantes sont explicitement indisponibles ; le r20 est conservé sans maintenance ni recette. Le dernier état signalé par le navigateur privé est consultable sur demande et expire sans polling. Un démarrage de motion confirmé par le SDK n'est pas une preuve de rendu physique. L'identité vocale v1 décrit la cible indépendante des moteurs ; les mappings OpenAI classique et Live conservent réglages et directions actuels. Aucune identité acoustique identique ni migration locale n'est revendiquée.

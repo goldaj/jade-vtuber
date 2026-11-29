@@ -383,6 +383,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 ("twitch", "Transport Twitch", lambda: twitch_client is not None),
                 ("http", "Passerelle HTTP locale", lambda: local_api is not None),
                 ("avatar.windows", "Renderer Windows existant", lambda: avatar_client is not None),
+                ("avatar.mobile", "Contrat r21 mobile ; état du client à consulter séparément", lambda: mobile_gateway is not None),
             ):
                 actions.register_capability(Capability(name, description,
                     lambda probe=probe: "raccordé" if probe() else "indisponible"))

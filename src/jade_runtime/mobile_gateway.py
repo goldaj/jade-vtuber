@@ -668,6 +668,21 @@ class MobileGateway:
                 return
             await self._json(writer, 200, {"status": "ok"})
             return
+        if route == "/api/body-state":
+            actions = getattr(self.runtime, "runtime_actions", None)
+            if actions is None:
+                await self._json(writer, 503, {"error": "body observations unavailable"})
+                return
+            if headers.get("content-type", "").split(";")[0].strip() != "application/json":
+                await self._json(writer, 400, {"error": "expected JSON"})
+                return
+            try:
+                accepted = actions.body.report(json.loads(body))
+            except (ValueError, TypeError, UnicodeDecodeError):
+                await self._json(writer, 400, {"error": "invalid body observation"})
+                return
+            await self._json(writer, 200, {"status": "accepted" if accepted else "ignored"})
+            return
         if route == "/api/metrics":
             if (headers.get("content-type", "").split(";")[0].strip() != "application/json"
                     or body.strip() != b"{}"):
@@ -932,7 +947,7 @@ class MobileGateway:
                 await self._static(writer, route)
                 return
             if route not in ("/api/chat", "/api/voice", "/api/link", "/api/billing", "/api/metrics",
-                              "/api/push", "/api/reminders", "/api/auth", DISCORD_LIVE_ROUTE) and route not in LIVE_POST_ROUTES:
+                              "/api/push", "/api/reminders", "/api/auth", "/api/body-state", DISCORD_LIVE_ROUTE) and route not in LIVE_POST_ROUTES:
                 await self._json(writer, 404, {"error": "unknown route"})
                 return
             if (headers.get("transfer-encoding") or not self._origin_allowed(headers)

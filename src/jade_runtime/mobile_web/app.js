@@ -469,8 +469,43 @@
     return liveClient.setMode(mode);
   });
 
+  // A single, low-frequency observational channel. No audio, transcript,
+  // identity data, capture, polling, inference or commands come from it.
+  const bodyInstance = ("body_" + (window.crypto?.randomUUID?.() ||
+    (Date.now().toString(36) + Math.random().toString(36).slice(2)))).replace(/[^A-Za-z0-9_-]/g, "");
+  let bodySequence = 0, bodyTimer = null, bodySending = false, bodyDirty = false;
+  function queueBodyReport() {
+    bodyDirty = true;
+    if (!token || bodyTimer !== null || bodySending) return;
+    bodyTimer = setTimeout(async () => {
+      bodyTimer = null;
+      if (!token || !bodyDirty) return;
+      const state = avatar().bodyState;
+      if (!state) return;
+      bodyDirty = false;
+      bodySending = true;
+      const credential = token;
+      try {
+        await fetch("/api/body-state", {method:"POST", mode:"same-origin", credentials:"omit",
+          cache:"no-store", headers:{"Authorization":"Bearer " + credential, "Content-Type":"application/json"},
+          body:JSON.stringify({...state, instance:bodyInstance, sequence:++bodySequence})});
+      } catch (_) { /* Observations cannot delay a conversation or force reauthentication. */ }
+      finally {
+        bodySending = false;
+        if (bodyDirty && token === credential) queueBodyReport();
+      }
+    }, 250);
+  }
+  document.addEventListener?.("jade-body-state", queueBodyReport);
+
   function applyAvatarIntent(intent, deferMotion) {
-    return avatar().setIntent(intent || "neutral", {deferMotion});
+    const target = avatar();
+    // r21 owns motion arbitration, lip-sync and the existing animation path.
+    // The archived renderer retains its old compatibility path, unmaintained.
+    if (target.bodyState?.model === "r21" && typeof target.applyBodyCommand === "function")
+      return target.applyBodyCommand({version:1, kind:"intent", value:intent || "neutral"},
+        {deferMotion}).status === "accepted";
+    return target.setIntent(intent || "neutral", {deferMotion});
   }
 
   function setReplyIntent(intent) {
@@ -1835,6 +1870,7 @@
     login(value) {
       resetLiveAuthentication("auth_changed");
       token = value;
+      queueBodyReport();
       authInput.value = "";
       authFeedback.textContent = "";
       modal.classList.add("hidden");

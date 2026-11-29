@@ -24,7 +24,7 @@ from .memory_time import history_entry, render_history, utc_now
 from .dialogue import Dialogue
 from .intent_engine import IntentStreamParser, classify_live_intent, normalize_intent, voice_direction
 from .live_provider import LiveProviderError
-from .live_voice import FRIPONNE_PACE_PROMPT
+from .voice_identity import live_intent_direction
 from .messages import Incoming, Reply
 from .memory_store import identity_of
 from .memory_service import _scope
@@ -52,7 +52,7 @@ _LIVE_CONTRACT = (
     "pour obtenir le contexte mémoriel exact plutôt que d'inventer ; ne délègue pas chaque tour. "
     "Délègue toute demande explicite de correction durable de ton style au client ; "
     "ne prétends jamais avoir enregistré une règle sans confirmation. "
-    "Délègue les demandes de capacités, réglages, confirmation d’action et code source au client ; "
+    "Délègue les demandes de capacités, réglages, confirmation d’action, code source et état du corps au client ; "
     "ne suppose jamais qu’un réglage a été appliqué. "
     "Les échanges simples ne nécessitent pas une délégation systématique. Quand une "
     "délégation fournit une direction vocale, applique-la uniquement à la manière "
@@ -1042,13 +1042,7 @@ class LiveConversationBridge:
                     return
                 await self._publish(state, {"type": "live_delegation", "delegation_id": did,
                     "status": "completed", "intent": reply.intent, "attachments": result["attachments"]})
-                if self.voice_style == "friponne":
-                    intent = normalize_intent(reply.intent)
-                    direction = FRIPONNE_PACE_PROMPT
-                    if intent != "neutral":
-                        direction += f" Joue l’intention « {intent} » en gardant ce débit."
-                else:
-                    direction = voice_direction(reply.intent)
+                direction = live_intent_direction(self.voice_style, reply.intent)
                 if reply.text and direction:
                     try:
                         if not await asyncio.wait_for(self._send(
