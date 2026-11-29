@@ -50,6 +50,7 @@ class StreamSessions:
     def __init__(self):
         # Published immutable reference; connector threads only read matches.
         self._binding = None
+        self._invalid_binding = None
 
     @property
     def binding(self):
@@ -77,20 +78,33 @@ class StreamSessions:
             available = False
         if not available:
             raise StreamUnavailable("stream voice destination unavailable or busy")
+        self._invalid_binding = None
         self._binding = binding
         return binding
 
     def disable(self):
         previous, self._binding = self._binding, None
+        self._invalid_binding = None
         return previous
 
+    def invalidate(self, binding):
+        if binding is not None and binding is self._binding:
+            self._invalid_binding = binding
+
+    def suspended(self, binding):
+        # Read-only snapshot for capture threads; no SQLite or network here.
+        return binding is None or binding is not self._binding or binding is self._invalid_binding
+
     def valid(self, binding):
-        if binding is None or binding is not self._binding:
+        if self.suspended(binding):
             return False
         try:
-            return bool(binding.transport_valid())
+            available = bool(binding.transport_valid())
         except Exception:
-            return False
+            available = False
+        if not available:
+            self.invalidate(binding)
+        return available
 
     def match(self, platform, channel):
         binding = self._binding

@@ -1208,6 +1208,8 @@ class OpenVoiceBridge(DiscordVoiceBridge):
         self._decider = ConversationTurnDecider(group_reply_probability=group_reply_rate)
         self._awaiting_channel_update = False
         self.live = None
+        self._stream_transition = False
+        self.stream_capture_epoch = 0
 
     def hot_settings(self):
         from .runtime_actions import HotSetting
@@ -1215,9 +1217,66 @@ class OpenVoiceBridge(DiscordVoiceBridge):
                            lambda: self._decider.group_reply_probability,
                            lambda value: setattr(self._decider, "group_reply_probability", value)),)
 
+    def active_stream_binding(self):
+        # Some offline/legacy callers use a minimal Runtime double.
+        if not callable(getattr(type(self.runtime), "activate_stream", None)):
+            return None
+        return self.runtime.stream_sessions.binding
+
+    def stream_blocks_live(self):
+        return self._stream_transition or self.active_stream_binding() is not None
+
+    def set_stream_transition(self, enabled):
+        # Publish the gate to the Discord receiver before any async close.
+        with self.buffers_lock:
+            self._stream_transition = bool(enabled)
+            self.stream_capture_epoch += 1
+
+    def stream_voice_pending(self):
+        with self.buffers_lock:
+            return bool(self._segmenter.active_users or self._assemblies or self._scheduled
+                        or self.pending._unfinished_tasks or self._transcribing is not None
+                        or self._playback_active)
+
+    def stream_owner_candidate(self, context):
+        if not self.delivery_context_valid(context):
+            return None
+        members = getattr(getattr(context.connection, "channel", None), "members", None)
+        if not isinstance(members, (list, tuple)):
+            return None
+        humans = [member.id for member in members
+                  if getattr(member, "bot", None) is False
+                  and type(getattr(member, "id", None)) is int and member.id > 0]
+        # Only the owner may be captured for a potentially public broadcast.
+        if len(humans) != 1 or any(getattr(member, "bot", None) is not True
+                and getattr(member, "bot", None) is not False for member in members):
+            return None
+        return humans[0]
+
+    def discard_stream_capture(self):
+        with self.buffers_lock:
+            self._audio_epoch += 1
+            self._clear_turns_locked()
+        if self._transcribing is not None:
+            self._transcribing.cancel()
+        while not self.pending.empty():
+            item = self.pending.get_nowait()
+            self.pending.task_done()
+            if item is None:
+                self.pending.put_nowait(None)
+                break
+
     def receive_pcm(self, user_id, author, pcm):
-        # The adapter takes only verified solo streaming. Group audio follows
-        # the existing STT/participation gate before handle_turn above.
+        if self._stream_transition:
+            return
+        binding = self.active_stream_binding()
+        if binding is not None:
+            if (self.runtime.stream_sessions.suspended(binding)
+                    or user_id != binding.owner_speaker or str(self.channel_id) != binding.discord_channel
+                    or self.session_id != binding.voice_session):
+                return
+            return super().receive_pcm(user_id, author, pcm)
+        # Native Live cannot claim the classical Stream lane.
         if self.live is not None and self.live.offer_pcm(user_id, author, pcm):
             return
         return super().receive_pcm(user_id, author, pcm)
@@ -1238,6 +1297,13 @@ class OpenVoiceBridge(DiscordVoiceBridge):
 
     def _speaker_allowed_locked(self, user_id):
         # This is only the self-echo guard, not a filter on other bot accounts.
+        if self._stream_transition:
+            return False
+        binding = self.active_stream_binding()
+        if binding is not None and (self.runtime.stream_sessions.suspended(binding)
+                or user_id != binding.owner_speaker or str(self.channel_id) != binding.discord_channel
+                or self.session_id != binding.voice_session):
+            return False
         return (type(user_id) is int and user_id > 0 and type(self.own_bot_id) is int
                 and user_id != self.own_bot_id)
 
@@ -1469,6 +1535,11 @@ class OpenVoiceBridge(DiscordVoiceBridge):
     async def voice_state_changed(self, member, before, after, *, own_bot_id=None):
         before_id = getattr(getattr(before, "channel", None), "id", None)
         after_id = getattr(getattr(after, "channel", None), "id", None)
+        binding = self.active_stream_binding()
+        if (binding is not None and before_id != after_id
+                and binding.discord_channel in (str(before_id), str(after_id))):
+            self.runtime.stream_sessions.invalidate(binding)
+            self.discard_stream_capture()
         if (self.live is not None and before_id != after_id
                 and self.channel_id in (before_id, after_id)):
             await self.live.transport_changed()

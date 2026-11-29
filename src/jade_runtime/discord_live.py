@@ -223,8 +223,12 @@ class DiscordLiveAdapter:
                   and getattr(m, "bot", None) is False and m.id != self.bridge.own_bot_id}
         return humans == {user_id}
 
+    def _stream_blocked(self):
+        check = getattr(type(self.bridge), "stream_blocks_live", None)
+        return callable(check) and check(self.bridge)
+
     def _valid(self, state):
-        return (self._running and state.active and self._current is state
+        return (not self._stream_blocked() and self._running and state.active and self._current is state
                 and self.bridge.delivery_context_valid(state.transport)
                 and self.bridge.reply_authorized(state.source)
                 and (state.mode != "solo" or self._solo(state.source.speaker_id)))
@@ -385,7 +389,7 @@ class DiscordLiveAdapter:
 
     def offer_pcm(self, user_id, author, pcm):
         """Called from Discord's capture thread; admission never performs I/O."""
-        if (not self._running or self._loop is None or type(user_id) is not int
+        if (self._stream_blocked() or not self._running or self._loop is None or type(user_id) is not int
                 or user_id <= 0 or not isinstance(pcm, bytes) or not pcm or len(pcm) % 4
                 or len(pcm) > _RATE * 2 or not author):
             return False
@@ -416,8 +420,9 @@ class DiscordLiveAdapter:
                 return True
             self._scheduled_bytes += len(pcm)
         generation, session_id = self.bridge.generation, self.bridge.session_id
+        epoch = getattr(self.bridge, "stream_capture_epoch", 0)
         try:
-            self._loop.call_soon_threadsafe(self._receive_solo, user_id, author, pcm, generation, session_id)
+            self._loop.call_soon_threadsafe(self._receive_solo, user_id, author, pcm, generation, session_id, epoch)
         except RuntimeError:
             with self._capture_lock:
                 self._scheduled_bytes -= len(pcm)
@@ -439,6 +444,8 @@ class DiscordLiveAdapter:
                         input_modality="voice", requested_speech=False, direct_request=True)
 
     def _new(self, source, mode):
+        if self._stream_blocked():
+            return None
         transport = self.bridge.delivery_context()
         if transport is None:
             return None
@@ -452,10 +459,12 @@ class DiscordLiveAdapter:
         self._current = state
         return state
 
-    def _receive_solo(self, user_id, author, pcm, generation, session_id):
+    def _receive_solo(self, user_id, author, pcm, generation, session_id, epoch=None):
         with self._capture_lock:
             self._scheduled_bytes -= len(pcm)
-        if (not self._running or not self._allow_live or not self._solo(user_id)
+        if (self._stream_blocked()
+                or (epoch is not None and epoch != getattr(self.bridge, "stream_capture_epoch", 0))
+                or not self._running or not self._allow_live or not self._solo(user_id)
                 or not self.bridge._capture_authorized(user_id, generation, session_id)):
             return
         current = self._current
@@ -530,7 +539,8 @@ class DiscordLiveAdapter:
         False means no provider operation started and classic may process it.
         Once accepted, errors never cause an automatic classic replay.
         """
-        if not self._running or not await self._decision() or not self.bridge.reply_authorized(source):
+        if (self._stream_blocked() or not self._running or not await self._decision()
+                or self._stream_blocked() or not self.bridge.reply_authorized(source)):
             return False
         if self._classic_output_busy():
             return False
@@ -550,7 +560,7 @@ class DiscordLiveAdapter:
             await self._close_session(previous, "next_admitted_turn")
         if valid is not None and not valid():
             return True
-        if (self._blocked or not self._allow_live or self._classic_output_busy()
+        if (self._stream_blocked() or self._blocked or not self._allow_live or self._classic_output_busy()
                 or not self.bridge.reply_authorized(source)):
             return False
         state = self._new(source, "group")
@@ -981,6 +991,13 @@ class DiscordLiveAdapter:
     async def transport_changed(self):
         if self._current is not None:
             await self._close_session(self._current, "voice_transport_changed")
+
+    async def suspend_for_stream(self):
+        """Temporary local gate, not a financial or persisted preference."""
+        if self._current is not None:
+            await self._close_session(self._current, "classic_stream")
+        self._preroll.clear()
+        self._candidate = 0
 
     def notify_transport_changed(self):
         if self._loop is not None:

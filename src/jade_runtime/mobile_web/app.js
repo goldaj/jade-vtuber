@@ -77,6 +77,7 @@
       refreshNotificationChoice();
       liveClient?.refresh();
       if (discordLivePanel?.open) refreshDiscordLive();
+      refreshStreamMode();
     }
   }
   navItems.forEach(button => button.addEventListener("click", () =>
@@ -118,6 +119,7 @@
     clearLiveCloseChecks();
     if (liveModeToggle) liveModeToggle.disabled = true;
     resetDiscordLivePanel();
+    resetStreamMode();
   }
 
   function authorizeAgain() {
@@ -1324,6 +1326,54 @@
   deploymentRun.addEventListener("click", () => submitDeployment("update"));
   deploymentRestart.addEventListener("click", () => submitDeployment("restart"));
 
+  const streamModeToggle = $("stream-mode-enabled"), streamModeStatus = $("stream-mode-status");
+  let streamModeRequest = null, streamModeEnabled = null, streamModeAvailable = false;
+  function resetStreamMode() {
+    streamModeRequest?.abort();
+    streamModeRequest = streamModeEnabled = null;
+    streamModeAvailable = false;
+    if (!streamModeToggle) return;
+    streamModeToggle.checked = false;
+    streamModeToggle.disabled = true;
+    streamModeStatus.textContent = "";
+  }
+  async function refreshStreamMode(enabled) {
+    if (!token || !streamModeToggle || streamModeRequest) return;
+    const controller = new AbortController();
+    streamModeRequest = controller;
+    streamModeToggle.disabled = true;
+    try {
+      const body = enabled === undefined ? undefined : JSON.stringify({enabled});
+      const result = await makeRequest("/api/stream", body,
+        body === undefined ? undefined : {"Content-Type":"application/json"}, controller.signal);
+      if (controller.signal.aborted) return;
+      if (typeof result?.enabled !== "boolean" || typeof result.available !== "boolean")
+        throw new Error("État Stream indisponible.");
+      streamModeEnabled = result.enabled;
+      streamModeAvailable = result.available;
+      const reasons = {
+        twitch_unavailable:"Connecte le chat Twitch.",
+        discord_unavailable:"Rejoins le vocal Discord de Jade.",
+        owner_voice_required:"Le compte Discord lié doit être seul avec Jade dans le vocal.",
+        voice_busy:"Jade est occupée. Réessaie après la réponse.",
+        destination_lost:"Stream suspendu. Désactive puis réactive le mode.",
+        unavailable:"Mode Stream indisponible."
+      };
+      streamModeStatus.textContent = reasons[result.reason] ||
+        (result.state === "active" ? "Stream actif : réponse vocale sur Discord." : "Stream désactivé.");
+    } catch (_) {
+      if (controller.signal.aborted) return;
+      streamModeStatus.textContent = "Impossible de confirmer l’état du Stream.";
+    } finally {
+      if (streamModeRequest === controller) {
+        streamModeRequest = null;
+        streamModeToggle.checked = streamModeEnabled ?? false;
+        streamModeToggle.disabled = !streamModeAvailable;
+      }
+    }
+  }
+  streamModeToggle?.addEventListener("change", () => refreshStreamMode(streamModeToggle.checked));
+
   const discordLivePanel = $("discord-live-panel"), discordLiveToggle = $("discord-live-enabled");
   const discordLiveMinutes = $("discord-live-minutes"), discordLiveStatus = $("discord-live-status");
   const discordMinutesFormat = new Intl.NumberFormat("fr-FR", {maximumFractionDigits:2});
@@ -1738,6 +1788,7 @@
     } else {
       scheduleLiveCloseCheck();
       if (token && shell.dataset.view === "reminders") loadReminders();
+      if (token && shell.dataset.view === "profile") refreshStreamMode();
     }
   });
   window.addEventListener("pagehide", cancelConversation);
@@ -1898,6 +1949,7 @@
       if (shell.dataset.view === "profile") {
         refreshNotificationChoice();
         if (discordLivePanel?.open) refreshDiscordLive();
+        refreshStreamMode();
       }
     }
   };

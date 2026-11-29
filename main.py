@@ -120,6 +120,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
     mobile_gateway = None
     live_manager = None
     discord_live_policy = None
+    stream_control = None
     reminders = None
     shutdown_deadline = None
 
@@ -328,7 +329,6 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 async with asyncio.timeout(min(180, config.timeout_seconds + 120)):
                     await speech.speak_stream(reply, stream_binding,
                         valid=runtime.current_valid, observer=observer)
-                observe_delivery("playback_completed", "discord_voice", proof="discord_audio_consumer")
                 return
             if (speech is not None and not reply.spoken and not route.twitch_oral_required
                     and (route.includes("local_audio") or route.includes("discord_voice"))):
@@ -611,6 +611,18 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     set_busy(discord_client, runtime.classic_busy)
                 if runtime.runtime_actions is not None:
                     runtime.runtime_actions.register_adapter_settings(discord_client)
+                set_stream_input = getattr(type(discord_client), "set_stream_input_check", None)
+                if callable(set_stream_input):
+                    set_stream_input(discord_client, runtime.stream_input_allowed)
+
+            if (mobile_gateway is not None and twitch_client is not None and discord_voice_bridge is not None
+                    and speech is not None and memory is not None
+                    and callable(getattr(memory.store, "is_goldaj", None))):
+                from src.jade_runtime.stream_control import StreamControl
+                stream_control = StreamControl(runtime, discord_voice_bridge,
+                    twitch_client=lambda: twitch_client, twitch_channel=config.channel.casefold(),
+                    is_owner=lambda speaker: memory.store.is_goldaj(("discord", str(speaker))))
+                mobile_gateway.stream_control = stream_control
 
             if twitch or discord or mic or http or mobile:
                 print("Jade connecteurs activés. Quitter avec Ctrl+C.")

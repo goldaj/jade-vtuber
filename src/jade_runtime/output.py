@@ -312,10 +312,13 @@ class SpeechOutput:
                     wav, binding.transport, **options))
                 if played is not True:
                     raise RuntimeError("Stream Discord playback not confirmed")
+                recorded = False
                 if reply.source.platform == "discord_voice":
                     acknowledge = getattr(bridge, "mark_voice_reply_played", None)
                     if callable(acknowledge):
-                        acknowledge(reply.source)
+                        recorded = acknowledge(reply.source) is True
+                if not recorded:
+                    observe_delivery("playback_completed", "discord_voice", proof="discord_audio_consumer")
                 return True
             finally:
                 if gated:

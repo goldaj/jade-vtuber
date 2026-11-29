@@ -185,6 +185,31 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         policy.mobile_settings.assert_any_await(False)
         adapter.apply_owner_preference.assert_awaited_once_with(False)
 
+    async def test_stream_settings_require_owner_auth_and_strict_boolean(self):
+        route = "/api/stream"
+        self.mobile.owner_login = "local-owner"
+        headers = dict(self.headers("application/json"), **{"Tailscale-User-Login": "local-owner"})
+        owner = {"Tailscale-User-Login": "local-owner", "Content-Type": "application/json"}
+        self.assertEqual((await self.request("GET", route, headers=self.headers("application/json")))[0], 403)
+        self.assertEqual((await self.request("GET", route, headers=owner))[0], 401)
+        self.assertEqual((await self.request("POST", route, body=b'{"enabled":true}', headers=owner))[0], 401)
+        status, body, _ = await self.request("GET", route, headers=headers)
+        self.assertEqual((status, json.loads(body)["available"]), (200, False))
+        control = AsyncMock()
+        from unittest.mock import Mock
+        summary = {"available": True, "enabled": True, "state": "active", "reason": ""}
+        control.status = Mock(return_value=summary)
+        control.set_enabled.return_value = summary
+        self.mobile.stream_control = control
+        for payload in (b'{"enabled":"true"}', b'{"enabled":1}', b'{"enabled":true,"speaker":42}'):
+            self.assertEqual((await self.request("POST", route, body=payload, headers=headers))[0], 400)
+        control.set_enabled.assert_not_awaited()
+        status, body, _ = await self.request("GET", route, headers=headers)
+        self.assertEqual((status, json.loads(body)), (200, summary))
+        status, body, _ = await self.request("POST", route, body=b'{"enabled":true}', headers=headers)
+        self.assertEqual((status, json.loads(body)), (200, summary))
+        control.set_enabled.assert_awaited_once_with(True)
+
     async def test_owner_link_endpoint_binds_target_without_public_token_issuance(self):
         store = MemoryStore(Path(self.temp.name) / "linked.sqlite3")
         owner, target = ("microphone", "goldaj"), ("twitch", "6001")

@@ -28,6 +28,7 @@ from .mobile_live import LIVE_GET_ROUTES, LIVE_POST_ROUTES, LIVE_SDP_BODY_LIMIT
 
 LOG = logging.getLogger("jade.mobile")
 DISCORD_LIVE_ROUTE = "/api/discord/live"
+STREAM_ROUTE = "/api/stream"
 HERE = Path(__file__).resolve().parent
 WEB_ROOT = HERE / "mobile_web"
 ROOT = HERE.parents[1]
@@ -124,6 +125,7 @@ class MobileGateway:
         self.live_manager = live_manager
         self.discord_live_policy = None
         self.discord_live_adapter = None
+        self.stream_control = None
         self._discord_live_settings_lock = asyncio.Lock()
         if owner_login is not None and (not isinstance(owner_login, str)
                                          or not 3 <= len(owner_login.strip()) <= 256
@@ -577,7 +579,29 @@ class MobileGateway:
                     status["partial"] = True
         await self._json(writer, 200, status)
 
+    async def _stream_settings(self, writer, enabled=None):
+        if self.stream_control is None:
+            await self._json(writer, 200, {"available": False, "enabled": False,
+                                          "state": "unavailable", "reason": "unavailable"})
+            return
+        status = (self.stream_control.status() if enabled is None
+                  else await self.stream_control.set_enabled(enabled))
+        await self._json(writer, 200, status)
+
     async def _post(self, writer, route: str, headers: dict, body: bytes, *, streaming=False):
+        if route == STREAM_ROUTE:
+            if headers.get("content-type", "").split(";")[0].strip() != "application/json":
+                await self._json(writer, 400, {"error": "expected JSON"})
+                return
+            try:
+                request = json.loads(body)
+            except (UnicodeDecodeError, ValueError):
+                request = None
+            if not isinstance(request, dict) or set(request) != {"enabled"} or type(request["enabled"]) is not bool:
+                await self._json(writer, 400, {"error": "invalid Stream setting"})
+                return
+            await self._stream_settings(writer, request["enabled"])
+            return
         if route in LIVE_POST_ROUTES:
             from .mobile_live import live_http
             await live_http(self, writer, "POST", route, headers, body)
@@ -927,7 +951,7 @@ class MobileGateway:
                 await self._json(writer, 403, {"error": "private owner required"})
                 return
             if method == "GET":
-                if route in LIVE_GET_ROUTES or route in ("/api/live/control", DISCORD_LIVE_ROUTE):
+                if route in LIVE_GET_ROUTES or route in ("/api/live/control", DISCORD_LIVE_ROUTE, STREAM_ROUTE):
                     if not self._origin_allowed(headers) or not headers.get("host"):
                         await self._json(writer, 403, {"error": "invalid_origin"})
                         return
@@ -938,6 +962,8 @@ class MobileGateway:
                         await self._json(writer, 401, {"error": "authentication_required"})
                     elif route == DISCORD_LIVE_ROUTE:
                         await self._discord_live_settings(writer)
+                    elif route == STREAM_ROUTE:
+                        await self._stream_settings(writer)
                     else:
                         from .mobile_live import live_http
                         await live_http(self, writer, "GET", route, headers)
@@ -968,7 +994,7 @@ class MobileGateway:
                 await self._static(writer, route)
                 return
             if route not in ("/api/chat", "/api/voice", "/api/link", "/api/billing", "/api/metrics",
-                              "/api/push", "/api/reminders", "/api/auth", "/api/body-state", DISCORD_LIVE_ROUTE) and route not in LIVE_POST_ROUTES:
+                              "/api/push", "/api/reminders", "/api/auth", "/api/body-state", DISCORD_LIVE_ROUTE, STREAM_ROUTE) and route not in LIVE_POST_ROUTES:
                 await self._json(writer, 404, {"error": "unknown route"})
                 return
             if (headers.get("transfer-encoding") or not self._origin_allowed(headers)

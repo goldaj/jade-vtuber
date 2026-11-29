@@ -292,6 +292,14 @@ class Runtime:
             return binding.lane in self._classic_snapshot
         return self.drop_classic_busy and classic_lane(platform, channel) in self._classic_snapshot
 
+    def stream_input_allowed(self, source):
+        # Transport-side prefilter before social inference or passive history.
+        try:
+            self.stream_sessions.admit(source)
+            return True
+        except StreamUnavailable:
+            return False
+
     def activate_stream(self, **association):
         """Trusted composition only; never called from a message or model tool."""
         if self.state != "RUNNING":

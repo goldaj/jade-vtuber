@@ -52,6 +52,7 @@ class DiscordText:
         self._expiry_task = None
         self.dropped = 0
         self._classic_busy = None
+        self._stream_input_check = None
         self._selecting_channels = set()
         self.skipped_while_replying = 0
         # A real inbound DM provides an authenticated reply destination.
@@ -63,8 +64,12 @@ class DiscordText:
     def set_classic_busy_check(self, check):
         self._classic_busy = check
 
+    def set_stream_input_check(self, check):
+        self._stream_input_check = check
+
     def _busy(self, incoming):
-        return self._classic_busy is not None and self._classic_busy(incoming.platform, incoming.channel)
+        return ((self._classic_busy is not None and self._classic_busy(incoming.platform, incoming.channel))
+                or (self._stream_input_check is not None and not self._stream_input_check(incoming)))
 
     def hot_settings(self):
         from .runtime_actions import HotSetting
