@@ -10,7 +10,8 @@ from src.jade_runtime.config import Settings
 from src.jade_runtime.runtime_providers import RuntimeProviders, ProviderScope
 from src.jade_runtime.output import AudioOutput, SpeechOutput
 from src.jade_runtime.messages import Incoming, Reply
-from src.jade_runtime.web_search import build_web_search_service
+from src.jade_runtime.web_search import build_web_search_service, SearchHit, SearchResponse
+from src.jade_runtime.live_config import LiveConfig
 
 
 class FakeChat:
@@ -39,8 +40,17 @@ class FakeSpeech:
 
 
 class FakeSearch:
+    name = "synthetic"
+
+    def __init__(self):
+        self.calls = 0
+        self.fail = False
+
     async def search(self, query, *, max_results, timeout):
-        raise AssertionError("construction must not call search")
+        self.calls += 1
+        if self.fail:
+            raise OSError("synthetic unavailable")
+        return SearchResponse((SearchHit("Exemple", "https://example.invalid", "Résultat"),))
 
 
 class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
@@ -50,6 +60,7 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
         settings = Settings(memory_enabled=False, web_enabled=False)
         with patch.object(main.Settings, "load", return_value=settings), \
                 patch.object(main, "OpenAIServices", side_effect=AssertionError("network fallback")), \
+                patch.object(main, "load_prompt", return_value="Tu es Jade."), \
                 patch("builtins.input", side_effect=["Bonjour Jade", "/exit"]):
             await main.console(live=True, providers=RuntimeProviders(chat=lambda _: chat))
         self.assertEqual(len(chat.calls), 1)
@@ -93,11 +104,96 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
             output = SpeechOutput(speech, AudioOutput("none"), Path(tmp) / "subtitle.txt",
                                   adapter_mode=True)
             await output.speak(Reply(Incoming("console", "test", "Bonjour"), "Salut",
-                                     intent="joy"))
-            self.assertEqual(speech.intents, ["joy"])
+                                     intent="excited"))
+            self.assertEqual(speech.intents, ["excited"])
             search = FakeSearch()
-            settings = replace(Settings(), web_enabled=True, web_log_dir=tmp)
+            settings = replace(Settings(), web_enabled=True, web_log_dir=tmp, web_max_per_turn=2)
+            settings.validate(require_web_key=False)
+            with self.assertRaisesRegex(ValueError, "TAVILY_API_KEY"):
+                settings.validate()
             service = build_web_search_service(settings, provider=search)
             self.assertIs(service.provider, search)
+            self.assertEqual(search.calls, 0)
+            invoke = service.for_turn(Incoming("console", "test", "Recherche"), 1)
+            payload = '{"query":"test","reason":"test"}'
+            self.assertEqual((await invoke(payload))["status"], "ok")
+            search.fail = True
+            self.assertEqual((await invoke(payload))["status"], "indisponible")
+            self.assertEqual((await invoke(payload))["status"], "limite_atteinte")
+            self.assertEqual(search.calls, 2)
             self.assertIsNone(build_web_search_service(replace(settings, web_enabled=False),
                                                         provider=search))
+
+    async def test_live_namespace_separates_provider_ids_and_spend(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            settings = Settings(live=LiveConfig(usage_db_path=str(root / "usage.sqlite3"),
+                session_db_path=str(root / "sessions.sqlite3")))
+            selection = RuntimeProviders(chat=lambda _: FakeChat(), mobile_live=lambda _: object(),
+                                         live_namespace="offline-test")
+            selection.validate(speech_required=False, web_required=False)
+            isolated = selection.isolate_live_state(settings)
+            self.assertEqual(Path(isolated.live.usage_db_path).parent,
+                             root / "jade-provider-offline-test")
+            self.assertNotEqual(isolated.live.session_db_path, settings.live.session_db_path)
+            selection.validate_spend_path(isolated,
+                Path(isolated.live.usage_db_path).with_name("spend.sqlite3"))
+            with self.assertRaisesRegex(ValueError, "namespace"):
+                selection.validate_spend_path(isolated, root / "spend.sqlite3")
+            with self.assertRaisesRegex(ValueError, "namespace"):
+                RuntimeProviders(chat=lambda _: FakeChat(), mobile_live=lambda _: object()
+                    ).validate(speech_required=False, web_required=False)
+
+    async def test_discord_live_explicit_adapter_without_openai_key(self):
+        from src.jade_runtime.dialogue import Dialogue
+        from src.jade_runtime.orchestrator import Runtime
+        from src.jade_runtime.discord_live import create_discord_live
+        class DiscordProvider:
+            def __bool__(self):
+                return False
+            async def open(self, config):
+                raise AssertionError("must not open on startup")
+            async def reconcile_close(self, session_id):
+                raise AssertionError("fresh isolated state must not reconcile old IDs")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            settings = Settings(discord_enabled=True, live=LiveConfig(
+                usage_db_path=str(root / "usage.sqlite3"),
+                session_db_path=str(root / "sessions.sqlite3")))
+            provider = DiscordProvider()
+            async def on_reply(reply):
+                pass
+            runtime = Runtime(Dialogue(FakeChat(), "Tu es Jade."), on_reply)
+            with patch("src.jade_runtime.discord_live.DiscordLiveProvider",
+                       side_effect=AssertionError("implicit provider fallback")):
+                adapter = await create_discord_live(object(), runtime, settings, object(),
+                    provider=provider, provider_authorized=True)
+                self.assertIsNotNone(adapter)
+                self.assertIs(adapter.provider, provider)
+                await adapter.shutdown()
+
+    async def test_pcm_activity_is_shared_and_failure_never_admits_live(self):
+        from src.jade_runtime.voice_turns import PcmTurnSegmenter
+        from src.jade_runtime.discord_live import DiscordLiveAdapter
+        class Activity:
+            fail = False
+            def rms(self, data):
+                if self.fail:
+                    raise RuntimeError("unavailable")
+                return 1200
+            def voiced(self, data, threshold):
+                if self.fail:
+                    raise RuntimeError("unavailable")
+                return True
+        activity = Activity()
+        segmenter = PcmTurnSegmenter(activity_detector=activity)
+        segmenter.feed("1", bytes(3840), now=1)
+        self.assertIn("1", segmenter.active_users)
+        adapter = DiscordLiveAdapter(SimpleNamespace(activity_detector=activity, threshold=550),
+            None, None, None, None, None)
+        self.assertTrue(adapter._is_voiced(bytes(3840)))
+        activity.fail = True
+        self.assertFalse(adapter._is_voiced(bytes(3840)))
+        with self.assertRaisesRegex(ValueError, "activity unavailable"):
+            segmenter.feed("1", bytes(3840), now=2)
+        self.assertNotIn("1", segmenter.active_users)

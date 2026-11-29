@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-082 : garde de substitution et activité PCM locale
+
+- Un fournisseur Live explicitement injecté exige un namespace d'état distinct : registre des sessions, journal et usage sont isolés du défaut, le collecteur injecté doit écrire dans ce périmètre. Aucun changement de chemin pour la CLI normale. Le web injecté conserve son journal et ses limites sans exiger la clé Tavily ; le défaut exige toujours ses identifiants.
+- Contrat PCMActivityBackend local pour les mesures d'activité classique et Live Discord, sans capture ni réseau. Défaut RMS inchangé ; échec du détecteur explicite traité sans admission Live nouvelle et avec abandon du tampon classique. Le segmenter expose ses utilisateurs actifs au lieu d'imposer son dictionnaire interne. Tests synthétiques de sélection, erreurs, namespace et Live ajoutés/étendus ; CI à confirmer.
+
 ## 2026-11-29 — DEV-082 : composition explicite des fournisseurs (branche de travail)
 
 - Contrats de voix, Live Discord et dépenses complétant les Protocols dialogue, recherche et Live mobile ; `RuntimeProviders` injecte des fabriques séparées dans `main.console`, avec validation des capacités requises et fermeture unique via AsyncExitStack. Les fournisseurs optionnels non fournis restent indisponibles, jamais remplacés implicitement par OpenAI/Tavily. Le mode démo refuse la sélection explicite.

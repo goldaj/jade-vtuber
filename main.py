@@ -44,21 +44,24 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                   discord=False, vts=False, discord_voice=False, http=False,
                   avatar=False, mobile=False, all_channels=False,
                   providers: RuntimeProviders | None = None):
-    config = Settings.load()
-    config.validate()
+    config = Settings.load() if providers is None else Settings.load(require_web_key=False)
+    if providers is None:
+        config.validate()
+    else:
+        config.validate(require_web_key=False)
     discord, discord_voice = selected_discord_channels(
         config.discord_enabled, discord, discord_voice)
     enable_console_logs(enable_latency=config.latency_logging)
     summary("runtime_configuration", live=live, discord=discord, discord_voice=discord_voice,
             mobile=mobile, microphone=mic, twitch=twitch, memory=config.memory_enabled,
             web_search=bool(live and config.web_enabled),
-            web_provider=config.web_provider if config.web_enabled else None,
+            web_provider=("explicit" if providers is not None else config.web_provider) if config.web_enabled else None,
             early_voice=config.early_voice, llm_model=config.model,
             max_completion_tokens=config.max_completion_tokens)
     event("runtime_configuration", live=live, discord=discord, discord_voice=discord_voice,
           mobile=mobile, microphone=mic, twitch=twitch, memory=config.memory_enabled,
           web_search=bool(live and config.web_enabled),
-          web_provider=config.web_provider if config.web_enabled else None,
+          web_provider=("explicit" if providers is not None else config.web_provider) if config.web_enabled else None,
           memory_curator=config.memory_curator_enabled,
           early_voice=config.early_voice, llm_model=config.model,
           reasoning_effort=config.reasoning_effort, tts_model=config.tts_model,
@@ -70,6 +73,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         if not live:
             raise ValueError("explicit providers require live runtime; demo remains offline")
         providers.validate(speech_required=speech_required, web_required=config.web_enabled)
+        config = providers.isolate_live_state(config)
     elif live:
         config.require_openai()
     if voice and config.audio_output == "none" and not discord_voice:
@@ -378,9 +382,13 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 monthly_usd=config.social_budget_monthly_usd)
         if discord_voice:
             from src.jade_runtime.discord_voice import OpenVoiceBridge
+            activity_options = {}
+            if providers is not None and providers.pcm_activity is not None:
+                activity_options["activity_detector"] = provider_scope.make("pcm_activity",
+                    providers.pcm_activity, config, ("rms", "voiced"))
             discord_voice_bridge = OpenVoiceBridge(
                 voice_services, runtime, config.discord_voice_channel,
-                group_reply_rate=config.discord_voice_auto_rate)
+                group_reply_rate=config.discord_voice_auto_rate, **activity_options)
             speech.secondary_player = discord_voice_bridge
             if avatar_client is not None:
                 discord_voice_bridge.playback_observer = avatar_client.observer("discord")
@@ -409,8 +417,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     else:
                         spend_collector = provider_scope.make("spend", providers.spend,
                             config, ("collect",))
-                        if not getattr(spend_collector, "db_path", None):
-                            raise ValueError("spend adapter requires a database path")
+                        providers.validate_spend_path(config, getattr(spend_collector, "db_path", None))
                     discord_live_policy = DiscordLiveSpendPolicy(spend_collector)
                     await discord_live_policy.start()
                     scopes.push_async_callback(discord_live_policy.close)

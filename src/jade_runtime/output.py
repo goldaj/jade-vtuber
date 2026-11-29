@@ -287,7 +287,10 @@ class SpeechOutput:
             # New adapters can report the words actually spoken; legacy service
             # doubles still provide synthesize_wav only.
             rich_synthesis = getattr(type(self.services), "synthesize_speech", None)
-            if callable(rich_synthesis):
+            if self.adapter_mode:
+                spoken = await self.services.synthesize_speech(reply.text, intent=reply.intent)
+                wav, spoken_text = spoken.audio, spoken.transcript
+            elif callable(rich_synthesis):
                 spoken = await rich_synthesis(
                     self.services, reply.text, intent=reply.intent
                 ) if self.intent_aware else await rich_synthesis(

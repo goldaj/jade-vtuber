@@ -81,12 +81,13 @@ class DiscordVoiceBridge:
     _open_voice = False
 
     def __init__(self, services, runtime, channel_id: int, *, threshold=550,
-                 authorized_user_ids=(), consent_confirmed=False):
+                 authorized_user_ids=(), consent_confirmed=False, activity_detector=None):
         if type(channel_id) is not int or channel_id <= 0:
             raise ValueError("Discord voice channel must be positive")
         self.services, self.runtime = services, runtime
         self.channel_id = channel_id
         self.threshold = threshold
+        self.activity_detector = activity_detector
         self.buffers = {}
         self.buffer_updated = {}
         self.buffers_lock = threading.Lock()
@@ -111,7 +112,8 @@ class DiscordVoiceBridge:
         self.playback_observer = None
         self.last_pcm_metrics = None  # Last turn only; numeric, no user/audio data.
         self._audio_epoch = 0
-        self._segmenter = PcmTurnSegmenter(max_users=MAX_PENDING_USERS, rms_threshold=threshold)
+        self._segmenter = PcmTurnSegmenter(max_users=MAX_PENDING_USERS, rms_threshold=threshold,
+                                           activity_detector=activity_detector)
         self._decider = ConversationTurnDecider()
         self._assemblies = {}
         self._playback_turns = set()
@@ -498,7 +500,7 @@ class DiscordVoiceBridge:
                                              self._playback_active or uid in self._playback_turns))
         for turn in turns:
             uid = int(turn.user_id)
-            if (turn.user_id not in self._segmenter._users and uid not in self._assemblies
+            if (turn.user_id not in self._segmenter.active_users and uid not in self._assemblies
                     and uid not in self._discard_turns):
                 self._authors.pop(uid, None)
                 self._playback_turns.discard(uid)
@@ -508,7 +510,7 @@ class DiscordVoiceBridge:
         while True:
             await asyncio.sleep(.1)
             with self.buffers_lock:
-                users = list(self._segmenter._users)
+                users = list(self._segmenter.active_users)
                 generation, session_id, epoch = self.generation, self.session_id, self._audio_epoch
             if not users or not all(self._capture_authorized(int(uid), generation, session_id, epoch)
                                     for uid in users):
@@ -519,7 +521,7 @@ class DiscordVoiceBridge:
                     continue
                 ready = self._collect_turns_locked(self._segmenter.poll(), time.monotonic())
                 for uid in users:
-                    if uid not in self._segmenter._users and int(uid) not in self._assemblies:
+                    if uid not in self._segmenter.active_users and int(uid) not in self._assemblies:
                         self._authors.pop(int(uid), None)
             for item in ready:
                 self._accept(item)
@@ -575,7 +577,7 @@ class DiscordVoiceBridge:
                 self._authors.pop(user_id, None)
                 return
             ready = self._collect_turns_locked(turns, now)
-            if str(user_id) not in self._segmenter._users and user_id not in self._assemblies:
+            if str(user_id) not in self._segmenter.active_users and user_id not in self._assemblies:
                 self._authors.pop(user_id, None)
                 self._playback_turns.discard(user_id)
             loop = self.loop
@@ -861,7 +863,7 @@ class DiscordVoiceBridge:
             if self._open_voice:
                 # Mark any overlapping turn for discard, even if STT finishes
                 # after playback or another streaming phrase starts.
-                self._playback_turns.update(int(uid) for uid in self._segmenter._users)
+                self._playback_turns.update(int(uid) for uid in self._segmenter.active_users)
                 self._playback_turns.update(self._assemblies)
             else:
                 self._segmenter.revoke()
@@ -1157,8 +1159,9 @@ class OpenVoiceBridge(DiscordVoiceBridge):
     _open_voice = True
 
     def __init__(self, services, runtime, channel_id, *, threshold=550,
-                 group_reply_rate=0.20):
-        super().__init__(services, runtime, channel_id, threshold=threshold)
+                 group_reply_rate=0.20, activity_detector=None):
+        super().__init__(services, runtime, channel_id, threshold=threshold,
+                         activity_detector=activity_detector)
         self._decider = ConversationTurnDecider(group_reply_probability=group_reply_rate)
         self._awaiting_channel_update = False
         self.live = None

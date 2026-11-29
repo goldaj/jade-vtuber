@@ -204,6 +204,16 @@ class DiscordLiveAdapter:
         task.add_done_callback(_consume)
         return task
 
+    def _is_voiced(self, pcm):
+        detector = getattr(self.bridge, "activity_detector", None)
+        if detector is None:
+            return _voiced(pcm, self.bridge.threshold)
+        try:
+            return detector.voiced(pcm, self.bridge.threshold) is True
+        except Exception:
+            # Never initiate a provider session because a local detector failed.
+            return False
+
     def _solo(self, user_id):
         channel = getattr(self.bridge.connection, "channel", None)
         members = getattr(channel, "members", None)
@@ -387,7 +397,7 @@ class DiscordLiveAdapter:
             if self._current is not None and self._current.fallback_classic:
                 return False
             if user_id in self._suppressed:
-                quiet = 0 if _voiced(pcm, self.bridge.threshold) else self._suppressed[user_id] + len(pcm)
+                quiet = 0 if self._is_voiced(pcm) else self._suppressed[user_id] + len(pcm)
                 if quiet >= int(_RATE * .65):
                     self._suppressed.pop(user_id, None)
                 else:
@@ -453,7 +463,7 @@ class DiscordLiveAdapter:
                         or not self._valid(current)):
             self._task(self._close_session(current, "speaker_changed"), "jade-discord-live-speaker")
             return
-        voiced = _voiced(pcm, self.bridge.threshold)
+        voiced = self._is_voiced(pcm)
         now = self.clock()
         if current is None:
             # Playback can start between the capture thread's admission check
@@ -679,7 +689,7 @@ class DiscordLiveAdapter:
                     state.input_pcm.clear()
                 else:
                     pcm = _SILENCE
-                if _voiced(pcm, self.bridge.threshold):
+                if self._is_voiced(pcm):
                     state.last_input = self.clock()
                 await state.remote.send_audio(state.converter.feed(pcm))
                 state.sent_audio = True

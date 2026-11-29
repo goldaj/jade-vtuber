@@ -55,7 +55,7 @@ class PcmTurnSegmenter:
     def __init__(self, *, end_silence_s: float = 0.5,
                  min_speech_s: float = 0.12, max_turn_s: float = 12.0,
                  rms_threshold: float = 350.0, max_users: int = 16,
-                 clock: Callable[[], float] = time.monotonic) -> None:
+                 clock: Callable[[], float] = time.monotonic, activity_detector=None) -> None:
         if not (0.04 <= end_silence_s <= 3.0 and
                 0.04 <= min_speech_s <= max_turn_s and
                 0.5 <= max_turn_s <= 30.0 and
@@ -69,9 +69,14 @@ class PcmTurnSegmenter:
         self._threshold = rms_threshold
         self._max_users = max_users
         self._clock = clock
+        self._activity_detector = activity_detector
         self._users: dict[str, _UserAudio] = {}
         # Short-lived per-speaker background estimates, never persisted.
         self._ambient: dict[str, tuple[float, float]] = {}
+
+    @property
+    def active_users(self) -> tuple[str, ...]:
+        return tuple(self._users)
 
     @staticmethod
     def _rms(data: memoryview) -> float:
@@ -123,7 +128,17 @@ class PcmTurnSegmenter:
             available = self._max_bytes - len(state.data)
             n = min(_WINDOW_BYTES, len(view) - offset, available)
             chunk = view[offset:offset + n]
-            level = self._rms(chunk)
+            if self._activity_detector is None:
+                level = self._rms(chunk)
+            else:
+                try:
+                    level = self._activity_detector.rms(chunk)
+                    if (isinstance(level, bool) or not isinstance(level, (int, float))
+                            or not math.isfinite(level) or not 0 <= level <= 32768):
+                        raise ValueError("invalid local activity level")
+                except Exception:
+                    self.revoke(user_id)
+                    raise ValueError("local PCM activity unavailable") from None
             # A fan/open microphone can exceed the fixed threshold forever.
             # Once clearly louder speech is present, compare the remaining
             # energy to a slowly decaying peak as well as the fixed minimum.

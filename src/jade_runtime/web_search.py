@@ -271,6 +271,8 @@ def build_web_search_service(settings, *, provider: SearchProvider | None = None
             provider = TavilyProvider(settings.tavily_api_key)
         else:
             raise ValueError("unsupported JADE_WEB_PROVIDER")
+    if not isinstance(getattr(provider, "name", None), str) or not provider.name.strip():
+        raise ValueError("search provider requires a stable name")
     journal = SearchJournal.start_session(settings.web_log_dir)
     from .session_logging import event, summary
     summary("web_search_journal_started", log_file=str(journal.path))

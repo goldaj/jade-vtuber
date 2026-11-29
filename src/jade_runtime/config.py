@@ -133,7 +133,7 @@ class Settings:
     live: LiveConfig = field(default_factory=LiveConfig)
 
     @classmethod
-    def load(cls) -> "Settings":
+    def load(cls, *, require_web_key=True) -> "Settings":
         """The project-private dotenv is preferred over a tracked file."""
         cfg = cls(
             live=LiveConfig.from_env(environ),
@@ -213,10 +213,10 @@ class Settings:
             document_allowed_discord_ids=_voice_users(str(
                 environ("JADE_DOCUMENT_ALLOWED_DISCORD_IDS", ""))),
         )
-        cfg.validate()
+        cfg.validate(require_web_key=require_web_key)
         return cfg
 
-    def validate(self):
+    def validate(self, *, require_web_key=True):
         if type(self.discord_enabled) is not bool:
             raise ValueError("Discord enable switch must be boolean")
         self.live.validate()
@@ -242,7 +242,7 @@ class Settings:
                 or not Path(self.web_log_dir).is_absolute()
                 or Path(self.web_log_dir).suffix.lower() == ".jsonl"):
             raise ValueError("invalid web search configuration")
-        if self.web_enabled and not self.tavily_api_key:
+        if require_web_key and self.web_enabled and not self.tavily_api_key:
             raise ValueError("JADE_WEB_ENABLED needs TAVILY_API_KEY")
         if (self.document_access_mode not in ("owner", "allowlist", "all")
                 or not Path(self.document_dir).is_absolute()

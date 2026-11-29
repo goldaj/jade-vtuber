@@ -126,7 +126,7 @@ class LiveRuntimeIntegrationTests(unittest.IsolatedAsyncioTestCase):
             close_timeout_seconds=1)
         self.provider = FakeProvider()
         self.manager = await create_mobile_live(self.runtime,
-            SimpleNamespace(live=config, api_key="offline-test-key"), provider=self.provider)
+            SimpleNamespace(live=config, api_key=""), provider=self.provider, provider_authorized=True)
         self.ledger = self.manager.usage
         self.bridge = self.manager.bridge
         self.bridge.fragment_wait_seconds = 0
