@@ -26,16 +26,13 @@ from .intent_engine import IntentStreamParser, classify_live_intent, normalize_i
 from .live_provider import LiveProviderError
 from .voice_identity import live_intent_direction
 from .messages import Incoming, Reply
+from .interaction_events import NativeLiveEvent
 from .memory_store import identity_of
 from .memory_service import _scope
 
 
 _ID = re.compile(r"[A-Za-z0-9_.:-]{1,256}\Z")
 _THREAD = re.compile(r"[A-Za-z0-9_-]{8,96}\Z")
-_TRANSCRIPTS = {
-    "session.input_transcript.delta": "user",
-    "session.output_transcript.delta": "assistant",
-}
 _MAX_EVENTS = 12000
 _MAX_TEXT = 160000
 _LIVE_CONTRACT = (
@@ -292,9 +289,9 @@ class LiveJournal:
             db.execute("DELETE FROM live_curations WHERE session_key=?", (key,))
 
     def event(self, context, event, *, retain, remaining_text=_MAX_TEXT, observed_at=None):
-        key, eid = _key(context), event.get("event_id")
-        if not isinstance(eid, str) or not 1 <= len(eid) <= 256:
-            raise ValueError("Live provider event_id required")
+        native = event if isinstance(event, NativeLiveEvent) else NativeLiveEvent(event)
+        event = native.payload
+        key, eid = _key(context), native.event_id
         fingerprint = _digest(_json(event))
         with self._db() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -307,7 +304,7 @@ class LiveJournal:
             count = db.execute("SELECT COUNT(*) FROM live_events WHERE session_key=?", (key,)).fetchone()[0]
             if count >= _MAX_EVENTS:
                 raise ValueError("Live event limit reached")
-            role = _TRANSCRIPTS.get(event["type"], "")
+            role = native.role
             if role and len(event.get("delta", "")) > remaining_text:
                 raise ValueError("Live transcript budget exceeded")
             db.execute("""INSERT INTO live_events
@@ -775,39 +772,22 @@ class LiveConversationBridge:
             state = self.sessions[_key(context)]
         if not state.valid():
             return
-        if not isinstance(event, dict):
-            raise ValueError("invalid Live event")
-        kind = event.get("type")
-        if kind not in (*_TRANSCRIPTS, "session.delegation.created"):
+        native = NativeLiveEvent.from_provider(event)
+        if native is None:
             return
-        if kind in _TRANSCRIPTS:
-            if (not isinstance(event.get("delta"), str) or len(event["delta"]) > 16000
-                    or type(event.get("start_ms")) is not int
-                    or type(event.get("end_ms")) is not int
-                    or not 0 <= event["start_ms"] <= event["end_ms"] <= 86400000):
-                raise ValueError("invalid Live transcript interval")
-        else:
-            delegation = event.get("delegation")
-            if (not isinstance(delegation, dict) or delegation.get("target") != "client"
-                    or not isinstance(delegation.get("id"), str)
-                    or not _ID.fullmatch(delegation["id"])
-                    or type(event.get("offset_ms")) is not int
-                    or not 0 <= event["offset_ms"] <= 86400000):
-                raise ValueError("invalid Live delegation")
         async with state.lock:
             if not state.valid():
                 return
             await self._check_retention(state)
             observed_at = utc_now()
-            if not await asyncio.to_thread(self.journal.event, state.context, event,
+            if not await asyncio.to_thread(self.journal.event, state.context, native,
                     retain=state.retain, remaining_text=_MAX_TEXT - state.text_length,
                     observed_at=observed_at):
                 return
-            if kind in _TRANSCRIPTS:
+            if native.role:
                 state.text_length += len(event["delta"])
-                state.chunks.append({"event_id": event["event_id"], "role": _TRANSCRIPTS[kind],
-                    "delta": event["delta"], "start_ms": event["start_ms"],
-                    "end_ms": event["end_ms"], "seq": len(state.chunks), "created_at": observed_at})
+                state.chunks.append(native.transcript_chunk(
+                    sequence=len(state.chunks), observed_at=observed_at))
                 state.revision += 1
                 state.changed.set()
             else:
@@ -821,8 +801,8 @@ class LiveConversationBridge:
                                            name="jade-live-delegation")
                 state.tasks[did] = task
                 task.add_done_callback(lambda done, d=did: self._delegation_done(state, d, done))
-        if kind in _TRANSCRIPTS:
-            await self._projection(state, choose_intent=_TRANSCRIPTS[kind] == "assistant")
+        if native.role:
+            await self._projection(state, choose_intent=native.role == "assistant")
 
     def _delegation_done(self, state, delegation_id, task):
         if state.tasks.get(delegation_id) is task:

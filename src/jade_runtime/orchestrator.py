@@ -8,7 +8,7 @@ import time
 from .dialogue import Dialogue
 from .incidents import explain_incident
 from .messages import Incoming, Reply
-from .interaction_events import InteractionEvent, ReplyEvent, classic_lane
+from .interaction_events import InteractionEvent, ReplyEvent, OperationResultEvent, classic_lane
 from .turn_logging import record_input, record_reply, record_outcome, record_delivery
 from .session_logging import bind_turn, reset_turn, event
 from .turn_arbitration import ArbitratingQueue, TurnArbiter, choose_ready
@@ -246,11 +246,11 @@ class Runtime:
         try:
             if not item.valid():
                 raise TimeoutError("message expired")
-            result = await item.operation(item)
+            result = OperationResultEvent(item.interaction, await item.operation(item))
             if not item.valid():
                 raise TimeoutError("message expired")
             if item.result is not None and not item.result.done():
-                item.result.set_result(result)
+                item.result.set_result(result.payload)
             self.mark_timing("turn_complete")
             event("external_operation_complete")
         except BaseException as exc:

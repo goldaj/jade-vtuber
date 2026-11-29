@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-086 : preuves et événements natifs Live
+
+- Typage et corrélation des trois preuves de livraison effectivement observables et des résultats privés d'opérations ; aucun changement de politique ni d'accusé inventé. NativeLiveEvent valide et partage le payload de transcription/délégation au pont et au journal sans modifier les fingerprints ni la rétention. Les médias bruts, la projection multimodale et les mesures comparatives restent ouverts.
+- CI économique du checkpoint `93db912` verte ; tests supplémentaires d'événements invalides, confidentialité et preuve ajoutés. CI du nouveau HEAD à constater.
+
 ## 2026-11-29 — DEV-086 : corrélation des réponses classiques
 
 - ReplyEvent v1 conserve le Reply par référence et sa corrélation avec l'InteractionEvent, ainsi que les destinations prévues en tuple. Les traces utilisent ce plan, jamais une preuve de livraison ; le callback réel, l'audio anticipé et les droits restent identiques. Test de validation, corrélation, représentation non bavarde et calcul unique du plan ajouté.

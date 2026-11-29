@@ -7,6 +7,7 @@ import re
 import sys
 
 from .session_logging import current_turn_id, event, session_file, summary
+from .interaction_events import DeliveryEvidence
 
 LOG = logging.getLogger("jade.conversation")
 _VOICE_INPUTS = frozenset(("discord_voice", "microphone"))
@@ -149,13 +150,6 @@ def record_delivery(turn: int, status: str, *, destinations=(), reason="") -> No
     _emit_delivery_diagnostic("delivery_outcome", data)
 
 
-_DELIVERY_PROOFS = {
-    ("transport_accepted", "discord_text"): "discord_api",
-    ("playback_completed", "discord_voice"): "discord_audio_consumer",
-    ("playback_completed", "local_audio"): "ffplay_exit_zero",
-}
-
-
 def observe_delivery(stage: str, destination: str, *, proof: str) -> None:
     """Passive, best-effort observation after a transport's real success.
 
@@ -164,17 +158,11 @@ def observe_delivery(stage: str, destination: str, *, proof: str) -> None:
     discarded rather than being assigned to the wrong conversation.
     """
     try:
-        if _DELIVERY_PROOFS.get((stage, destination)) != proof:
-            return
         turn = current_turn_id()
         if turn is None:
             return
-        _emit_delivery_diagnostic("delivery_evidence", {
-            "turn": turn,
-            "destination": destination,
-            "delivery_stage": stage,
-            "evidence": proof,
-        })
+        evidence = DeliveryEvidence(turn, stage, destination, proof)
+        _emit_delivery_diagnostic("delivery_evidence", evidence.diagnostic_fields())
     except Exception:
         # Even unexpected instrumentation defects cannot break delivery.
         pass

@@ -5,6 +5,7 @@ Source metadata describes provenance, not permission to deliver or execute.
 Keep the immutable Incoming payload by reference; no additional durable store.
 """
 from dataclasses import dataclass, field
+import re
 from typing import ClassVar, Literal
 
 from .memory_time import known_timestamp
@@ -104,3 +105,120 @@ class ReplyEvent:
     @property
     def status(self) -> Literal["planned_not_confirmed"]:
         return "planned_not_confirmed"
+
+
+# Observations are intentionally a smaller contract than delivery plans.
+# Handoff, human audition and a provider-side generation are not receipts.
+_DELIVERY_PROOFS = {
+    ("transport_accepted", "discord_text"): "discord_api",
+    ("playback_completed", "discord_voice"): "discord_audio_consumer",
+    ("playback_completed", "local_audio"): "ffplay_exit_zero",
+}
+
+
+@dataclass(frozen=True)
+class DeliveryEvidence:
+    schema_version: ClassVar[int] = 1
+    sequence: int
+    stage: str
+    destination: str
+    proof: str
+
+    def __post_init__(self):
+        if (type(self.sequence) is not int or self.sequence < 0
+                or _DELIVERY_PROOFS.get((self.stage, self.destination)) != self.proof
+                or not isinstance(self.proof, str)):
+            raise ValueError("unrecognized delivery evidence")
+
+    def diagnostic_fields(self):
+        # Keep the existing logging interface and disclose no private payload.
+        return {"turn": self.sequence, "destination": self.destination,
+                "delivery_stage": self.stage, "evidence": self.proof}
+
+
+@dataclass(frozen=True)
+class OperationResultEvent:
+    schema_version: ClassVar[int] = 1
+    interaction: InteractionEvent = field(repr=False)
+    payload: object = field(repr=False)
+
+    def __post_init__(self):
+        if not isinstance(self.interaction, InteractionEvent) or self.interaction.kind != "operation":
+            raise ValueError("operation correlation required")
+
+    @property
+    def sequence(self):
+        return self.interaction.sequence
+
+
+LIVE_TRANSCRIPT_ROLES = {
+    "session.input_transcript.delta": "user",
+    "session.output_transcript.delta": "assistant",
+}
+_LIVE_DELEGATION = "session.delegation.created"
+_LIVE_ID = re.compile(r"[A-Za-z0-9_.:-]{1,256}\Z")
+
+
+@dataclass(frozen=True)
+class NativeLiveEvent:
+    """Validated existing Live adapter event, not an instruction or receipt.
+
+    Its original provider payload is retained by reference for the existing
+    idempotency fingerprint. The bridge owns session identity, permission and
+    observation time. No change of provider protocol or journal format.
+    """
+    schema_version: ClassVar[int] = 1
+    payload: dict = field(repr=False)
+
+    def __post_init__(self):
+        event = self.payload
+        if not isinstance(event, dict):
+            raise ValueError("invalid Live event")
+        kind = event.get("type")
+        eid = event.get("event_id")
+        if not isinstance(eid, str) or not 1 <= len(eid) <= 256:
+            raise ValueError("Live provider event_id required")
+        if kind in LIVE_TRANSCRIPT_ROLES:
+            if (not isinstance(event.get("delta"), str) or len(event["delta"]) > 16000
+                    or type(event.get("start_ms")) is not int
+                    or type(event.get("end_ms")) is not int
+                    or not 0 <= event["start_ms"] <= event["end_ms"] <= 86400000):
+                raise ValueError("invalid Live transcript interval")
+        elif kind == _LIVE_DELEGATION:
+            delegation = event.get("delegation")
+            if (not isinstance(delegation, dict) or delegation.get("target") != "client"
+                    or not isinstance(delegation.get("id"), str)
+                    or not _LIVE_ID.fullmatch(delegation["id"])
+                    or type(event.get("offset_ms")) is not int
+                    or not 0 <= event["offset_ms"] <= 86400000):
+                raise ValueError("invalid Live delegation")
+        else:
+            raise ValueError("unsupported Live event")
+
+    @classmethod
+    def from_provider(cls, event):
+        if not isinstance(event, dict):
+            raise ValueError("invalid Live event")
+        if event.get("type") not in (*LIVE_TRANSCRIPT_ROLES, _LIVE_DELEGATION):
+            return None
+        return cls(event)
+
+    @property
+    def event_id(self):
+        return self.payload["event_id"]
+
+    @property
+    def kind(self):
+        return self.payload["type"]
+
+    @property
+    def role(self):
+        return LIVE_TRANSCRIPT_ROLES.get(self.kind, "")
+
+    def transcript_chunk(self, *, sequence, observed_at):
+        if not self.role:
+            raise ValueError("transcript required")
+        return {"event_id": self.event_id, "role": self.role,
+                "delta": self.payload["delta"], "start_ms": self.payload["start_ms"],
+                "end_ms": self.payload["end_ms"], "seq": sequence,
+                "created_at": observed_at}

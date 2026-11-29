@@ -4,7 +4,9 @@ from dataclasses import FrozenInstanceError
 import unittest
 
 from src.jade_runtime.dialogue import Dialogue
-from src.jade_runtime.interaction_events import InteractionEvent, ReplyEvent
+from src.jade_runtime.interaction_events import (
+    DeliveryEvidence, InteractionEvent, NativeLiveEvent, OperationResultEvent, ReplyEvent,
+)
 from src.jade_runtime.messages import Incoming, Reply
 from src.jade_runtime.orchestrator import BusyTurn, Runtime, Work
 from src.jade_runtime.turn_arbitration import ArbitratingQueue
@@ -68,6 +70,51 @@ class InteractionEventTests(unittest.TestCase):
             ReplyEvent(InteractionEvent(11, message, "operation"), reply, ("mobile_text",))
         with self.assertRaises(ValueError):
             ReplyEvent(interaction, reply, ["mobile_text"])
+
+    def test_delivery_evidence_cannot_be_inferred_from_a_plan(self):
+        evidence = DeliveryEvidence(3, "playback_completed", "discord_voice", "discord_audio_consumer")
+        self.assertEqual(evidence.diagnostic_fields(), {
+            "turn": 3, "destination": "discord_voice",
+            "delivery_stage": "playback_completed", "evidence": "discord_audio_consumer"})
+        for stage, destination, proof in (
+            ("handoff_completed", "discord_voice", "discord_audio_consumer"),
+            ("playback_completed", "mobile_audio", "discord_audio_consumer"),
+            ("transport_accepted", "discord_text", "ffplay_exit_zero"),
+        ):
+            with self.assertRaises(ValueError):
+                DeliveryEvidence(3, stage, destination, proof)
+
+    def test_native_live_normalization_preserves_payload_and_rejects_bad_intervals(self):
+        raw = {"type": "session.input_transcript.delta", "event_id": "one",
+               "delta": "secret-transcript", "start_ms": 3, "end_ms": 5}
+        native = NativeLiveEvent.from_provider(raw)
+        self.assertIs(native.payload, raw)
+        self.assertEqual(native.role, "user")
+        self.assertNotIn(raw["delta"], repr(native))
+        self.assertEqual(native.transcript_chunk(sequence=4, observed_at="stamp"), {
+            "event_id": "one", "role": "user", "delta": raw["delta"],
+            "start_ms": 3, "end_ms": 5, "seq": 4, "created_at": "stamp"})
+        self.assertIsNone(NativeLiveEvent.from_provider({"type": "unknown"}))
+        for bad in (dict(raw, end_ms=2), dict(raw, event_id=""), dict(raw, start_ms=True)):
+            with self.assertRaises(ValueError):
+                NativeLiveEvent.from_provider(bad)
+        delegation = NativeLiveEvent.from_provider({
+            "type": "session.delegation.created", "event_id": "two",
+            "delegation": {"target": "client", "id": "safe"}, "offset_ms": 5})
+        self.assertEqual(delegation.role, "")
+        with self.assertRaises(ValueError):
+            delegation.transcript_chunk(sequence=2, observed_at="stamp")
+
+    def test_operation_result_stays_private_and_correlated(self):
+        source = Incoming("mobile", "Owner", "demande")
+        incoming = InteractionEvent(9, source, "operation")
+        value = {"private": "do-not-log"}
+        result = OperationResultEvent(incoming, value)
+        self.assertIs(result.payload, value)
+        self.assertEqual(result.sequence, 9)
+        self.assertNotIn("do-not-log", repr(result))
+        with self.assertRaises(ValueError):
+            OperationResultEvent(InteractionEvent(9, source), value)
 
     def test_queue_keeps_independent_origins_and_shared_discord_history(self):
         queue = ArbitratingQueue()
