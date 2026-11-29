@@ -1,3 +1,8 @@
+## 2026-11-29 — NRM-08/11 : projection typée et conflits explicites
+
+- NRM-08/11 : projection typée v1 des préférences simples et explicites (Jade/Goldaj) sur la page déjà retournée par l'outil de recherche mémorielle volontaire N2/N3. Les sources restent distinctes, regroupement exact du sujet littéral/prédicat/objet, polarités contradictoires signalées `contested`, aucune affirmation de vérité, remplacement, suppression ou résolution d'identité. Le texte et la provenance canoniques restent dans les éléments originaux ; lecture globale inchangée. Aucun stockage dupliqué, aucune migration, aucun appel d'inférence, aucun changement de rappel automatique. Quatre tests ajoutés (dont recherche SQLite et effacement). Portée explicitement limitée à la page courante ; pas de garantie d'exhaustivité, de versionnage durable, de rapprochement sémantique ou de gain de latence. CI à constater.
+- Fichiers : memory_facts.py, memory_service.py, tests/test_jade_memory_facts.py.
+
 ## 2026-11-29 — NRM-13 : atomicité des migrations mémoire
 
 - NRM-13 : rendre la migration SQLite atomique : `BEGIN IMMEDIATE` avant lecture de version, exécution des DDL et triggers par instructions complètes sans commit implicite, puis migrations et version dans la même transaction. Aucun changement de version ou de rétention. Trois tests synthétiques : échec après création des tables et ALTER v8→v9 avec rollback puis reprise, échec de création à neuf, sauvegarde/restauration v8 sur copie puis migration v9 sans modifier l'original. CI à constater ; aucune base personnelle ni validation Codex.

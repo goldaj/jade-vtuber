@@ -20,6 +20,7 @@ from .personality_evolution import personality_cues
 from .presence_memory import PresenceMemoryCache
 from .memory_associations import retrieve
 from .memory_time import memory_timestamp_note
+from .memory_facts import annotate_search
 
 LOG = logging.getLogger("jade.memory")
 COMMAND = re.compile(
@@ -445,7 +446,7 @@ class MemoryService:
               result_count=len(result["items"]),
               has_more=result["next_cursor"] is not None,
               status=result["status"])
-        return result
+        return annotate_search(result)
 
     async def _execute_memory_action(self, key, pinned_person, incoming, raw):
         """Server-owned policy: validate, write and report only a committed outcome."""

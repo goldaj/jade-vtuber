@@ -75,3 +75,10 @@ Audit ciblé de `retained_memory_ids` : la vérification des références N1 uti
 NRM-13 : rendre la migration SQLite atomique : `BEGIN IMMEDIATE` avant lecture de version, exécution des DDL et triggers par instructions complètes sans commit implicite, puis migrations et version dans la même transaction. Aucun changement de version ou de rétention. Trois tests synthétiques : échec après création des tables et ALTER v8→v9 avec rollback puis reprise, échec de création à neuf, sauvegarde/restauration v8 sur copie puis migration v9 sans modifier l'original. CI à constater ; aucune base personnelle ni validation Codex.
 
 La migration ne doit être testée sur la base réelle qu'après sauvegarde autorisée ; les tests de copie ne prouvent pas la compatibilité de toutes les anciennes bases ni un rollback après mise en production.
+
+
+### NRM-08/11 — projection expérimentale sur la recherche explicite
+
+NRM-08/11 : projection typée v1 des préférences simples et explicites (Jade/Goldaj) sur la page déjà retournée par l'outil de recherche mémorielle volontaire N2/N3. Les sources restent distinctes, regroupement exact du sujet littéral/prédicat/objet, polarités contradictoires signalées `contested`, aucune affirmation de vérité, remplacement, suppression ou résolution d'identité. Le texte et la provenance canoniques restent dans les éléments originaux ; lecture globale inchangée. Aucun stockage dupliqué, aucune migration, aucun appel d'inférence, aucun changement de rappel automatique. Quatre tests ajoutés (dont recherche SQLite et effacement). Portée explicitement limitée à la page courante ; pas de garantie d'exhaustivité, de versionnage durable, de rapprochement sémantique ou de gain de latence. CI à constater.
+
+Le modèle de données relationnel versionné à long terme reste à évaluer avec un corpus représentatif et une mesure comparative ; aucun changement irréversible du stock. Les contradictions de pages distinctes ne sont pas détectées par ce premier incrément.
