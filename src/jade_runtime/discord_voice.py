@@ -1076,7 +1076,7 @@ class DiscordVoiceBridge:
                     # or Discord's own cleanup raises during cancellation.
                     self._end_playback()
 
-    async def play(self, wav: bytes, *, expected_session=None, expected_speaker=None):
+    async def play(self, wav: bytes, *, expected_session=None, expected_speaker=None, observer=None):
         """Optional playback of OpenAI-generated WAV, never a TTS engine."""
         connection = self.connection
         if connection is None:
@@ -1092,7 +1092,7 @@ class DiscordVoiceBridge:
         self._begin_playback(connection, generation, session_id)
         path = None
         source = None
-        observer = self.playback_observer
+        observer = self.playback_observer if observer is None else observer
         started = False
         try:
             with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as fp:
@@ -1267,10 +1267,11 @@ class OpenVoiceBridge(DiscordVoiceBridge):
             return (self.connection is context.connection and self.channel_id == context.channel_id
                     and self.generation == context.generation and self.session_id == context.session_id)
 
-    async def play_for_context(self, wav, context):
+    async def play_for_context(self, wav, context, *, observer=None):
         if not self.delivery_context_valid(context):
             raise PermissionError("Discord voice destination changed")
-        return await self.play(wav, expected_session=context.session_id)
+        options = {} if observer is None else {"observer": observer}
+        return await self.play(wav, expected_session=context.session_id, **options)
 
     async def play_pcm_stream_for_context(self, chunks, context):
         if not self.delivery_context_valid(context):

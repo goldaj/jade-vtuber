@@ -268,6 +268,78 @@ class SpeechOutput:
                 acknowledge(reply.source)
         return True
 
+    async def speak_stream(self, reply: Reply, binding, *, valid, observer=None):
+        """One buffered synthesis and one explicitly bound Discord destination.
+
+        No local/IRC fallback, and no fabricated Discord speaker for Twitch.
+        The caller retains its Runtime Work and shared audio lane.
+        """
+        bridge = self.secondary_player
+
+        def require():
+            if (bridge is None or not valid()
+                    or reply.source.stream_session_id != binding.identifier
+                    or not binding.accepts(reply.source)
+                    or reply.source.platform not in ("twitch", "discord_voice")
+                    or not bridge.delivery_context_valid(binding.transport)):
+                raise PermissionError("Stream voice association expired")
+
+        async def guarded(action):
+            require()
+            task = asyncio.create_task(action())
+            try:
+                while not task.done():
+                    require()
+                    await asyncio.wait({task}, timeout=.05)
+                require()
+                return task.result()
+            finally:
+                if not task.done():
+                    task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+
+        async with self.lock:
+            require()
+            wav, _ = await guarded(lambda: self._synthesize_wav(reply))
+            gated = False
+            try:
+                if self.audio_gate is not None:
+                    await self.audio_gate.begin_speech()
+                    gated = True
+                require()
+                options = {} if observer is None else {"observer": observer}
+                played = await guarded(lambda: bridge.play_for_context(
+                    wav, binding.transport, **options))
+                if played is not True:
+                    raise RuntimeError("Stream Discord playback not confirmed")
+                if reply.source.platform == "discord_voice":
+                    acknowledge = getattr(bridge, "mark_voice_reply_played", None)
+                    if callable(acknowledge):
+                        acknowledge(reply.source)
+                return True
+            finally:
+                if gated:
+                    await self.audio_gate.end_speech()
+
+    async def _synthesize_wav(self, reply):
+        rich_synthesis = getattr(type(self.services), "synthesize_speech", None)
+        if self.adapter_mode:
+            spoken = await self.services.synthesize_speech(reply.text, intent=reply.intent)
+            wav, spoken_text = spoken.audio, spoken.transcript
+        elif callable(rich_synthesis):
+            spoken = await rich_synthesis(
+                self.services, reply.text, intent=reply.intent
+            ) if self.intent_aware else await rich_synthesis(
+                self.services, reply.text
+            )
+            wav, spoken_text = spoken.audio, spoken.transcript
+        else:
+            wav = await self.services.synthesize_wav(reply.text)
+            spoken_text = reply.text
+        if self.pitch_semitones:
+            wav = await shift_wav(wav, self.pitch_semitones)
+        return wav, spoken_text
+
     async def speak(self, reply: Reply):
         async with self.lock:
             discord_voice = reply.source.platform == "discord_voice"
@@ -299,22 +371,7 @@ class SpeechOutput:
                 return
             # New adapters can report the words actually spoken; legacy service
             # doubles still provide synthesize_wav only.
-            rich_synthesis = getattr(type(self.services), "synthesize_speech", None)
-            if self.adapter_mode:
-                spoken = await self.services.synthesize_speech(reply.text, intent=reply.intent)
-                wav, spoken_text = spoken.audio, spoken.transcript
-            elif callable(rich_synthesis):
-                spoken = await rich_synthesis(
-                    self.services, reply.text, intent=reply.intent
-                ) if self.intent_aware else await rich_synthesis(
-                    self.services, reply.text
-                )
-                wav, spoken_text = spoken.audio, spoken.transcript
-            else:
-                wav = await self.services.synthesize_wav(reply.text)
-                spoken_text = reply.text
-            if self.pitch_semitones:
-                wav = await shift_wav(wav, self.pitch_semitones)
+            wav, spoken_text = await self._synthesize_wav(reply)
             if discord_voice:
                 require_session()
             # OBS text source shows the whole phrase while the WAV plays.

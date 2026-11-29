@@ -248,6 +248,11 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             route = runtime.current_output_plan()
             if route is None or route.source != reply.source:
                 raise PermissionError("missing or stale reply output plan")
+            stream_binding = runtime.current_stream_binding() if reply.source.stream_session_id else None
+            if reply.source.stream_session_id and stream_binding is None:
+                raise PermissionError("Stream association expired")
+            if route.stream_voice_required and (not route.includes("discord_voice") or speech is None):
+                raise RuntimeError("Stream Discord voice unavailable")
             if route.includes("local_http_text") and local_api is not None and runtime.current_valid():
                 local_api.deliver(reply)
             if route.includes("mobile_text") and mobile_gateway is not None and runtime.current_valid():
@@ -310,6 +315,21 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     optional("vts", lambda: vts_client.trigger_hotkey(config.vts_speak_hotkey)))
                 vts_tasks.add(vts_task)
                 vts_task.add_done_callback(vts_tasks.discard)
+            if route.stream_voice_required:
+                observer = None
+                if avatar_client is not None and runtime.current_valid():
+                    try:
+                        render = avatar_client.observer("discord")
+                        def observer(event, value):
+                            if event in ("end", "pcm_end") or runtime.current_valid():
+                                render(event, value)
+                    except Exception:
+                        LOG.warning("Jade optional output failed: stream observer")
+                async with asyncio.timeout(min(180, config.timeout_seconds + 120)):
+                    await speech.speak_stream(reply, stream_binding,
+                        valid=runtime.current_valid, observer=observer)
+                observe_delivery("playback_completed", "discord_voice", proof="discord_audio_consumer")
+                return
             if (speech is not None and not reply.spoken and not route.twitch_oral_required
                     and (route.includes("local_audio") or route.includes("discord_voice"))):
                 # TTS and the ensuing playback share this deadline. The old
@@ -356,7 +376,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 discord_text=discord_client is not None,
                 local_http=local_api is not None,
                 mobile=mobile_gateway is not None, avatar=avatar_client is not None,
-                vts=vts_client is not None and bool(config.vts_speak_hotkey))
+                vts=vts_client is not None and bool(config.vts_speak_hotkey),
+                stream_binding=runtime.current_stream_binding())
 
         from src.jade_runtime.web_search import build_web_search_service
         if providers is not None and config.web_enabled:

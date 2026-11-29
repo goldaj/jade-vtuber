@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-089 : sortie vocale liée
+
+- DEV-089 — premier incrément : OutputRouter exige la liaison du Work pour une origine marquée. Les deux entrées principales ont une sortie Discord exclusive, sans réécriture du locuteur Twitch, ni IRC/ffplay. SpeechOutput réalise une synthèse WAV unique, revalide pendant synthèse et lecture, annule sur révocation et confirme uniquement la lecture du transport. Intention/hotkey et observateur de lecture par tour autorisés pour la session liée. Historique RAM des réponses vocales Stream confirmé après livraison. Discord écrit lié conserve sa réponse texte. Pas encore d'activation Config ni de neutralisation Live ; ne pas activer Stream avant le prochain incrément. PCM progressif et sous-titres Stream restent à évaluer. Tests synthétiques ajoutés, CI du nouveau HEAD à constater.
+- CI de `037e923` : [économique](https://github.com/goldaj/jade-vtuber/actions/runs/46300701581), [reconstruction quatre jobs](https://github.com/goldaj/jade-vtuber/actions/runs/46300701603), [secrets](https://github.com/goldaj/jade-vtuber/actions/runs/46300701614) tous réussis.
+
 ## 2026-11-29 — DEV-088 : association et réservation de Stream
 
 - StreamSessions/Runtime : association explicite éphémère, clé d'historique RAM commune Twitch/vocal, provenance d'origine préservée, admission commune et contrôle de génération/annulation. Aucun ancien historique durable de conversation ni reprise intercanaux automatique injecté dans le Stream. Tests de priorité de parole déjà détectée, réservation jusqu'à lecture, indépendance mobile et refus de marquage externe.

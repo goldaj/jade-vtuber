@@ -522,6 +522,7 @@ class Runtime:
             elif turn is None:
                 if isinstance(self.dialogue, Dialogue):
                     reply = await self.dialogue.respond(item.message, valid=item.valid,
+                                                        defer_history=(item.stream_binding is not None and item.message.platform in ("twitch", "discord_voice")),
                                                         on_timing=self.mark_timing,
                                                         memory_context=memory_context,
                                                         history_messages=history_messages,
@@ -597,6 +598,11 @@ class Runtime:
                 await self.dialogue.commit_stream_response(item.message,
                                                            reply.text if played else None)
                 committed = True
+            if (turn is None and reply is not None and command_reply is None
+                    and item.stream_binding is not None
+                    and item.message.platform in ("twitch", "discord_voice")
+                    and isinstance(self.dialogue, Dialogue) and item.valid()):
+                await self.dialogue.commit_stream_response(item.message, reply.text)
             if owns_voice:
                 self._voice_delivery.release()
                 owns_voice = False

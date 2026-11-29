@@ -13,6 +13,7 @@ class OutputPlan:
     vts_speaking: bool = False
     voice_document: bool = False
     twitch_oral_required: bool = False
+    stream_voice_required: bool = False
 
     def includes(self, destination: str) -> bool:
         return destination in self.destinations
@@ -23,10 +24,27 @@ class OutputRouter:
     def plan(reply: Reply, *, has_speech=False, audio_output="none",
              discord_voice=False, twitch_text=False, twitch_voice=False,
              discord_text=False, local_http=False, mobile=False, avatar=False,
-             vts=False, stream_active=False) -> OutputPlan:
+             vts=False, stream_active=False, stream_binding=None) -> OutputPlan:
         source = reply.source
         platform = source.platform
         destinations = []
+        if source.stream_session_id:
+            # The marker is not authority: require the current Work's binding.
+            bound = (stream_binding is not None
+                     and stream_binding.identifier == source.stream_session_id
+                     and stream_binding.accepts(source))
+            if not bound:
+                return OutputPlan(source, ())
+            stream_active = True
+            if platform in ("twitch", "discord_voice"):
+                available = bool(has_speech and discord_voice)
+                return OutputPlan(
+                    source, ("discord_voice",) if available else (),
+                    avatar_intent=bool(avatar and available),
+                    vts_speaking=bool(vts and available),
+                    voice_document=bool(platform == "discord_voice" and available
+                                        and discord_text and reply.attachments),
+                    stream_voice_required=True)
         # Never turn an unavailable remote private destination into console output.
         console_echo = platform in ("console", "microphone", "twitch", "discord_voice") or (
             platform == "discord" and not source.private_channel)
