@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-082 : STT/TTS indépendants et preuves de composition
+
+- Deux fabriques indépendantes de transcription et synthèse sont désormais possibles, ou une fabrique combinée compatible ; paire incomplète/ambiguë refusée. Le runtime conserve la façade voix classique, chaque adaptateur est fermé séparément, sans synthèse de secours ni changement de défaut. La validation loopback des hotkeys s'applique aussi aux fabriques explicites.
+- Tests hors réseau des composants texte Discord/Twitch, passerelle mobile, microphone, contexte hotkeys, paire de voix et garde dépenses avec collecteur substitué. Documentation de l'architecture et matrice des contrats/limites ; CI à confirmer sur cette révision.
+
 ## 2026-11-29 — DEV-082 : frontières locales de stockage, transports et rendu
 
 - Contrats locaux `RecallBackend`, `MemoryRepository` et `IdentityTransactions`, transaction publique conservant la sémantique SQLite privée ; le noyau cognitif et la continuité intercanal ne dépendent plus de la méthode privée `_db`. Injection explicite d'un repository compatible avec le **même chemin SQLite canonique**, sans nouvelle base ni changement d'autorité/rétention. La migration vers un autre dialecte ou stockage distant n'est pas livrée.

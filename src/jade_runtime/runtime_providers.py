@@ -12,7 +12,7 @@ from pathlib import Path
 import re
 from typing import Callable, TYPE_CHECKING
 
-from .provider_contracts import (ChatBackend, SpeechBackend, DiscordLiveBackend,
+from .provider_contracts import (ChatBackend, SpeechBackend, TranscriptionBackend, SynthesisBackend, DiscordLiveBackend,
                                  SpendBackend, PCMActivityBackend, MemoryRepository,
                                  RendererBackend, HotkeyBackend, GatewayBackend,
                                  DiscordTextBackend, TwitchTextBackend, MicrophoneBackend)
@@ -49,7 +49,10 @@ class RuntimeComponents:
 
     @staticmethod
     def validate_memory_path(store, path: Path) -> None:
-        selected = Path(getattr(store, "path", ""))
+        raw = getattr(store, "path", None)
+        if not isinstance(raw, (str, Path)):
+            raise ValueError("memory adapter must use the configured private SQLite path")
+        selected = Path(raw)
         if (not selected.is_absolute() or selected.is_symlink() or path.is_symlink()
                 or selected.resolve() != path.resolve()):
             raise ValueError("memory adapter must use the configured private SQLite path")
@@ -66,6 +69,8 @@ class RuntimeProviders:
     pcm_activity: Callable[[Settings], PCMActivityBackend] | None = None
     live_namespace: str | None = None
     components: RuntimeComponents = field(default_factory=RuntimeComponents)
+    stt: Callable[[Settings], TranscriptionBackend] | None = None
+    tts: Callable[[Settings], SynthesisBackend] | None = None
 
     def validate(self, *, speech_required: bool, web_required: bool) -> None:
         if not isinstance(self.components, RuntimeComponents):
@@ -73,7 +78,10 @@ class RuntimeProviders:
         self.components.validate()
         if not callable(self.chat):
             raise ValueError("explicit chat factory required")
-        if speech_required and not callable(self.speech):
+        separate = self.stt is not None or self.tts is not None
+        if separate and (self.speech is not None or not callable(self.stt) or not callable(self.tts)):
+            raise ValueError("choose a combined speech factory OR both explicit STT and TTS factories")
+        if speech_required and not (callable(self.speech) or separate):
             raise ValueError("explicit speech factory required for active voice routes")
         if web_required and not callable(self.web):
             raise ValueError("explicit web factory required for enabled search")
@@ -84,7 +92,7 @@ class RuntimeProviders:
                 raise ValueError("explicit Live providers require a separate state namespace")
         elif self.live_namespace is not None:
             raise ValueError("Live namespace without an explicit Live provider")
-        for family in ("speech", "web", "mobile_live", "discord_live", "spend", "pcm_activity"):
+        for family in ("speech", "web", "mobile_live", "discord_live", "spend", "pcm_activity", "stt", "tts"):
             factory = getattr(self, family)
             if factory is not None and not callable(factory):
                 raise ValueError(f"invalid explicit provider factory: {family}")
@@ -117,6 +125,38 @@ class RuntimeProviders:
             raise ValueError("explicit spend database must stay in the Live namespace")
 
 
+class SpeechPair:
+    """Combine independently selected STT/TTS for existing voice callers.
+
+    This facade owns neither adapter; ProviderScope closes them exactly once.
+    No cross-provider retry or second synthesis is introduced.
+    """
+    def __init__(self, stt: TranscriptionBackend, tts: SynthesisBackend):
+        self.stt, self.tts = stt, tts
+
+    @property
+    def settings(self):
+        return getattr(self.tts, "settings", None)
+
+    @property
+    def supports_streaming(self):
+        return (getattr(self.tts, "supports_streaming", False) is True
+                and callable(getattr(self.tts, "stream_speech_pcm", None)))
+
+    async def transcribe_wav(self, audio):
+        return await self.stt.transcribe_wav(audio)
+
+    async def synthesize_speech(self, text, *, intent="neutral"):
+        return await self.tts.synthesize_speech(text, intent=intent)
+
+    def stream_speech_pcm(self, text, *, intent="neutral"):
+        stream = getattr(self.tts, "stream_speech_pcm", None)
+        return stream(text, intent=intent) if callable(stream) else None
+
+    async def synthesize_wav(self, text):
+        return (await self.synthesize_speech(text)).audio
+
+
 class ProviderScope:
     """Register each explicitly constructed adapter once, including on failure."""
 
@@ -128,6 +168,13 @@ class ProviderScope:
         result = close()
         if inspect.isawaitable(result):
             await result
+
+    def speech_for(self, selection: RuntimeProviders, settings: Settings):
+        if selection.speech is not None:
+            return self.make("speech", selection.speech, settings, ("transcribe_wav", "synthesize_speech"))
+        stt = self.make("stt", selection.stt, settings, ("transcribe_wav",))
+        tts = self.make("tts", selection.tts, settings, ("synthesize_speech",))
+        return SpeechPair(stt, tts)
 
     def make(self, family, factory, settings, methods):
         return self.construct(family, factory, methods, settings)

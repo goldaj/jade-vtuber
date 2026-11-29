@@ -2,7 +2,7 @@
 from dataclasses import dataclass
 from typing import AsyncIterator, Callable, ContextManager, Protocol
 from sqlite3 import Connection
-from .messages import Incoming, Reply
+from .messages import Reply
 from pathlib import Path
 
 
@@ -37,12 +37,20 @@ class SpeechResult(Protocol):
     def transcript(self) -> str: ...
 
 
-class SpeechBackend(Protocol):
+class TranscriptionBackend(Protocol):
     async def transcribe_wav(self, audio: bytes) -> str: ...
+
+
+class SynthesisBackend(Protocol):
     async def synthesize_speech(self, text: str, *, intent: str = "neutral") -> SpeechResult: ...
 
 
-class StreamingSpeechBackend(SpeechBackend, Protocol):
+class SpeechBackend(TranscriptionBackend, SynthesisBackend, Protocol):
+    """Compatibility facade for callers using both STT and TTS."""
+
+
+class StreamingSpeechBackend(SynthesisBackend, Protocol):
+    supports_streaming: bool
     def stream_speech_pcm(self, text: str, *, intent: str = "neutral") -> AsyncIterator[bytes] | None: ...
 
 

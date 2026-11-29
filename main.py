@@ -120,8 +120,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         provider_scope = ProviderScope(scopes)
         if providers is not None:
             chat = provider_scope.make("chat", providers.chat, config, ("complete",))
-            voice_services = (provider_scope.make("speech", providers.speech, config,
-                ("transcribe_wav", "synthesize_speech")) if speech_required else None)
+            voice_services = provider_scope.speech_for(providers, config) if speech_required else None
         else:
             chat = OpenAIServices(config) if live else DemoChat()
             voice_services = chat
@@ -208,10 +207,11 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                                early_timeout_seconds=min(180, config.timeout_seconds + 120),
                                **({"adapter_mode": True} if providers is not None else {})) if voice else None)
         if vts:
-            from src.jade_runtime.vtube_studio import VTubeStudio
+            from src.jade_runtime.vtube_studio import VTubeStudio, _validate_url
             if components.hotkeys is None:
                 hotkeys = VTubeStudio(config.vts_token, url=config.vts_url)
             else:
+                _validate_url(config.vts_url)  # Keep the loopback-only boundary for explicit adapters.
                 hotkeys = provider_scope.construct("hotkeys", components.hotkeys,
                     ("__aenter__", "__aexit__", "trigger_hotkey"), config.vts_token,
                     url=config.vts_url, register_close=False)

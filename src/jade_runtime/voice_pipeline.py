@@ -1,13 +1,14 @@
-"""OpenAI STT microphone bridge, serialized against Jade speech playback."""
+"""STT microphone bridge, serialized against Jade speech playback."""
 import asyncio
 import secrets
 
 from .messages import Incoming
 from .orchestrator import Runtime
+from .provider_contracts import TranscriptionBackend
 
 
 class VoiceInput:
-    def __init__(self, services, runtime: Runtime, *, capture=None, audio_gate=None):
+    def __init__(self, services: TranscriptionBackend, runtime: Runtime, *, capture=None, audio_gate=None):
         from .microphone import MicrophoneCapture
         self.capture = capture or MicrophoneCapture()
         self.audio_gate = audio_gate
@@ -52,5 +53,5 @@ class VoiceInput:
                 # Never log raw microphone audio / transcript / API response body.
                 import logging
                 logging.getLogger("jade.microphone").warning(
-                    "Microphone / OpenAI transcription step failed")
+                    "Microphone / transcription step failed")
                 await asyncio.sleep(2)

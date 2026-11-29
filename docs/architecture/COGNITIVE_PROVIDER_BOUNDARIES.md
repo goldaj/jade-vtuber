@@ -1,0 +1,50 @@
+# Jade — frontières de composition et continuité cognitive
+
+**Branche dédiée `feature/identite-continuite-cognitive`, DEV-056/060/066/067/070/071/082.**
+Cette vue complète les atlas historiques ; elle décrit les interfaces codées sur la branche, pas une migration réelle vers un fournisseur local. [Plan](../backlog/PLAN-IDENTITE-CONTINUITE-COGNITIVE.md) · [Passation](../operations/handoffs/2026-11-29-chatgpt-identite-continuite-cognitive.md).
+
+```mermaid
+flowchart TD
+  T[Transports et autorisation existants] --> R[Runtime et arbitre]
+  R --> D[Dialogue / préparation Live]
+  M[MemoryRepository / SQLite canonique] --> I[Identité versionnée, règles, traits]
+  M --> Q[Rappel local et provenance]
+  I --> D
+  Q --> D
+  D --> C[ChatBackend]
+  D --> LM[LiveProvider mobile]
+  D --> LD[DiscordLiveBackend]
+  R --> W[SearchProvider / outils]
+  C --> O[Reply normalisée et audience]
+  O --> S[SynthesisBackend]
+  ST[TranscriptionBackend] --> T
+  O --> A[RendererBackend / GatewayBackend]
+  P[SpendBackend et politique Discord] --> LD
+```
+
+## Interfaces et cycle de vie
+
+- **CLI actuelle :** mêmes fournisseurs et mêmes chemins, règles d'autorisation, budgets, options, rétention, historique et rendu. Aucun fournisseur nouveau ni bascule automatique. Les drapeaux et secrets privés continuent de contrôler les transports réels.
+- **Composition explicite locale :** `RuntimeProviders` injecte des fabriques de confiance dans `main.console` ; `RuntimeComponents` déclare les points de substitution locaux. Ces fabriques ne sont pas un paramètre utilisateur public, une action du modèle, un mécanisme de plugin téléchargé ni un sélecteur de production. Une factory fournie invalide est refusée ; aucun repli sur OpenAI/Tavily ou un vrai connecteur après échec. Les composants locaux non substitués conservent leur chemin normal et leurs permissions explicites. `ProviderScope` possède les instances construites et ferme les ressources une fois ; le contexte async hotkeys garde son propre cycle de vie.
+- **Voix classique :** soit un `SpeechBackend` combiné, soit une paire STT/TTS explicite. `SpeechPair` ne relance jamais une synthèse ou une transcription chez un autre fournisseur. Les intentions et le rendu audio existants restent en place. `PCMActivityBackend` est une mesure locale bornée, pas un nouveau VAD sémantique.
+- **Live :** contrat de session et événements compatible avec l'adaptateur actuel. Les identifiants distants, registres de sessions et dépenses explicitement substitués utilisent un namespace dédié. Aucun accès aux journaux du fournisseur précédent. Discord reste soumis à sa politique de dépenses, au consentement et aux états de session ; le mobile n'a aucun plafond financier. Une implémentation réelle d'un autre protocole doit traduire les événements et démontrer ses propres garanties, sans repli facturé implicite.
+- **Stockage :** `RecallBackend` et `MemoryRepository` exposent les opérations de domaine ; `IdentityTransactions` préserve les transactions SQLite nécessaires aux révisions et droits. Le repository substitué utilise le même chemin privé canonique ; il n'est pas un moteur de données distant. L'autorité mémoire, la purge, les FK et le rollback ne sont pas délégués au LLM. Toute migration vers un dialecte différent est un travail distinct avec migration transactionnelle, export/import, restauration et recette.
+- **Transports/rendu :** l'injection porte sur les connecteurs texte et les passerelles, le microphone, le renderer et le contrôle de hotkeys. L'adaptateur vocal Discord demeure le bridge d'autorisation/segmentation/transport existant, non remplacé par un modèle ; ses fournisseurs STT/TTS, Live et mesure PCM sont remplaçables. Pas de nouvelle abstraction corporelle ou vocale complète DEV-078/079, pas de modification des modèles r21/r20. La rotation native des identifiants Twitch exige le connecteur natif ; une factory Twitch explicite ne peut activer cette rotation. Hotkeys restent loopback uniquement.
+
+## Matrice des preuves hors réseau
+
+| Famille | Contrat / raccordement | Tests de référence |
+| --- | --- | --- |
+| Dialogue, identité | ChatBackend ; CognitiveIdentity et snapshot commun | test_jade_cognitive_identity, test_jade_cognitive_corpus, test_jade_runtime_providers |
+| STT et TTS | TranscriptionBackend / SynthesisBackend / SpeechPair | test_jade_runtime_components, tests audio classiques et mobile existants |
+| Recherche et outils | SearchProvider / ToolActions ; services locaux documents/rappels inchangés | test_jade_runtime_providers (limite/panne), tests de recherche/outils existants |
+| Live mobile | LiveProvider / LiveChannel | test_live_runtime, test_live_bridge, tests de sessions/récupération |
+| Live Discord / coût | DiscordLiveBackend / SpendBackend | test_jade_runtime_components, test_discord_live, test_discord_live_policy |
+| Activité PCM | PCMActivityBackend, PcmTurnSegmenter | test_jade_runtime_providers, tests de segmentation/Discord Live |
+| Mémoire | RecallBackend / MemoryRepository / IdentityTransactions | test_jade_runtime_providers, test_jade_cognitive_corpus et tests d'autorité, purge, effacement et transfert |
+| Transport | GatewayBackend / DiscordTextBackend / TwitchTextBackend / MicrophoneBackend | test_jade_runtime_components, test_jade_runtime_providers, tests des connecteurs réels hors réseau |
+| Renderer / hotkeys | RendererBackend / HotkeyBackend | test_jade_runtime_providers, test_jade_runtime_components ; aucun rendu physique prétendu |
+| Vision / fournisseur externe de modération | non raccordés | sans objet : aucun fournisseur fictif présenté comme réel |
+| Observabilité | journal/mesures locaux, SpendBackend isolé | tests de métriques, dépenses et confidentialité ; pas de fournisseur distant de logs ajouté |
+
+La suite CI doit être vérifiée sur le SHA courant. Les doubles vérifient la composition, le contrat et les erreurs, pas la similitude de personnalité générée ni la qualité vocale/visuelle réelle. Les tests de droits existants sont conservés sans assouplissement.
