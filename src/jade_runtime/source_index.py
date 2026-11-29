@@ -64,6 +64,19 @@ class SourceIndex:
                 paths.append(path)
         return sha, tuple(sorted(paths)[:_MAX_PATHS])
 
+    def inventory_summary(self):
+        """Bounded, committed-source inventory; no paths or file contents."""
+        try:
+            sha, paths = self._snapshot()
+            return {"status": "ok", "revision": sha, "source": "committed_HEAD",
+                    "allowlisted_paths": len(paths), "path_limit": _MAX_PATHS,
+                    "possibly_truncated": len(paths) == _MAX_PATHS,
+                    "python_files": sum(p.endswith(".py") for p in paths),
+                    "documentation_files": sum(p.endswith(".md") for p in paths),
+                    "limite": "Inventaire des fichiers autorisés, pas preuve d'activation."}
+        except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):
+            return {"status": "indisponible", "reason": "committed_source_unavailable"}
+
     def query(self, operation, target="", offset=0):
         """One committed revision per lookup. Text returned is untrusted data."""
         if type(offset) is not int or not 0 <= offset < 10000:

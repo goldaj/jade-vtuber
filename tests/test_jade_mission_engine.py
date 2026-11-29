@@ -99,6 +99,45 @@ class MissionEngineTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(details["checkpoints"][0]["result"], {"local_report": True})
         self.assertEqual(len(self.rows()), 1)
 
+    async def test_local_inventory_is_real_read_only_report(self):
+        import subprocess
+        import shutil
+        from src.jade_runtime.mission_engine import local_inventory_plan
+        from src.jade_runtime.source_index import SourceIndex
+        if not shutil.which("git"):
+            self.skipTest("Git required for synthetic source fixture")
+        repo = Path(self.tmp.name).resolve() / "repo"
+        repo.mkdir()
+        (repo / "src/jade_runtime").mkdir(parents=True)
+        (repo / "src/jade_runtime/runtime.py").write_text("print('synthetic')", encoding="utf-8")
+        (repo / "src/jade_runtime/private.py").write_text("secret = 'do-not-return'", encoding="utf-8")
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)
+        subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+        subprocess.run(["git", "-C", str(repo), "-c", "user.email=fixture@example.invalid",
+                        "-c", "user.name=Fixture", "commit", "-qm", "synthetic"], check=True)
+        key = ("microphone", "goldaj")
+        self.store.put(key, kind="ordinary", scope="person", summary="Synthetic private fact")
+        self.store.append_conversation_turn(key, "person", source_platform="mobile",
+                    message_id="fixture", user_content="Synthetic private question", assistant_content="Synthetic reply")
+        engine = MissionEngine(self.store, (local_inventory_plan(self.store, SourceIndex(repo)),))
+        await engine.start()
+        self.addAsyncCleanup(engine.close)
+        self.assertIn("enregistrée", engine.command(owner("!jade-mission lancer bilan_local")))
+        row = await self.state("succeeded")
+        result = engine.observations(owner("bilan"), row["id"])
+        checkpoints = result["checkpoints"]
+        self.assertEqual(len(checkpoints), 2)
+        memory, code = (item["result"] for item in checkpoints)
+        self.assertEqual(memory["n1"]["retained"], 1)
+        self.assertEqual(memory["n2"]["retained"], 1)
+        self.assertEqual(code["python_files"], 1)
+        self.assertNotIn("Synthetic private", str(result))
+        self.assertNotIn("do-not-return", str(result))
+        self.assertEqual(row["reserved_calls"], 0)
+        self.assertEqual(row["reserved_cost"], 0)
+        self.assertEqual(self.store.search_global(query="Synthetic private fact", level="2")["items"][0]["summary"],
+                         "Synthetic private fact")
+
     async def test_pause_resume_reuses_safe_step_id_and_checkpoints(self):
         started = asyncio.Event()
         release = asyncio.Event()

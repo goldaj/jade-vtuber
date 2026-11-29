@@ -54,7 +54,7 @@ RUNTIME_PROMPT = (
     "du propriétaire, puis indique le code de confirmation retourné ; aucune modification n'a encore eu lieu. "
     "Le propriétaire peut confirmer par !jade-action confirmer CODE ou dire « Jade, confirme l'action CODE ». "
     "Ne génère jamais toi-même une confirmation et ne prétends pas avoir agi sans résultat. "
-    "Si missions.local est raccordé, le propriétaire peut saisir !jade-mission lancer diagnostic, "
+    "Si missions.local est raccordé, le propriétaire peut saisir !jade-mission lancer diagnostic ou !jade-mission lancer bilan_local (inventaire mémoire/code), "
     "!jade-mission liste ou !jade-mission état ID ; pause/reprendre/annuler ID sont des commandes privées classiques. "
     "Routines privées : !jade-routine simuler NOM ETAPES, proposer NOM ETAPES, activer NOM VERSION, liste, lancer NOM, pause NOM. "
     "Pour une routine planifiée, ajouter une date ISO avec fuseau, puis quotidien ou hebdomadaire optionnel (cadence UTC). "

@@ -7,12 +7,13 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import logging
 import re
 import secrets
+import sqlite3
 import time
 from typing import Awaitable, Callable
 
@@ -779,3 +780,56 @@ def diagnostic_plan(runtime, actions):
         MissionStep("capabilities", capabilities),
         MissionStep("local_state", local_state),
     ), MissionLimits(8, 300, 0, 0))
+
+
+def _memory_inventory(store):
+    """Read-only aggregate on a private SQLite snapshot, with a CPU deadline.
+
+    Never open the database by path, return text, identifiers, or mutate TTL.
+    A timed-out or unavailable query is not reported as a successful audit.
+    """
+    from .memory_store import CONVERSATION_RETENTION_DAYS
+    cutoff = time.monotonic() + 2.0
+    now = datetime.now(timezone.utc)
+    expiry = now.isoformat()
+    recent = (now - timedelta(days=CONVERSATION_RETENTION_DAYS)).isoformat()
+    try:
+        with store.transaction() as db:
+            db.execute("BEGIN")
+            db.set_progress_handler(lambda: int(time.monotonic() >= cutoff), 1000)
+            try:
+                version = db.execute("PRAGMA user_version").fetchone()[0]
+                turns = db.execute("""SELECT count(*) AS stored,
+                    coalesce(sum(created_at>?),0) AS retained,
+                    coalesce(sum(user_observed_at IS NOT NULL AND assistant_observed_at IS NOT NULL),0)
+                    AS both_timestamps FROM conversation_turns""", (recent,)).fetchone()
+                memory = db.execute("""SELECT
+                    coalesce(sum(kind='ordinary'),0) AS ordinary_stored,
+                    coalesce(sum(kind='ordinary' AND expires_at>?),0) AS ordinary_retained,
+                    coalesce(sum(kind!='ordinary'),0) AS relation_core
+                    FROM memories""", (expiry,)).fetchone()
+                core = db.execute("SELECT count(*) FROM jade_self_core").fetchone()[0]
+                return {"status": "ok", "schema_version": version, "observed_at": expiry,
+                        "n1": {"stored": turns["stored"], "retained": turns["retained"],
+                               "both_timestamps_present": turns["both_timestamps"]},
+                        "n2": {"stored": memory["ordinary_stored"], "retained": memory["ordinary_retained"]},
+                        "n3": {"person_bound": memory["relation_core"], "autobiography": core},
+                        "scope": "aggregate_counts_only_not_integrity_or_recall_proof"}
+            finally:
+                db.set_progress_handler(None, 0)
+    except (OSError, sqlite3.Error, RuntimeError, ValueError):
+        return {"status": "indisponible", "reason": "aggregate_query_unavailable"}
+
+
+def local_inventory_plan(store, source):
+    """A useful portable report, independently runnable with no model or I/O outside local Git/SQLite."""
+    async def memory(_context):
+        return await asyncio.to_thread(_memory_inventory, store)
+
+    async def code(_context):
+        return await asyncio.to_thread(source.inventory_summary)
+
+    return MissionPlan("bilan_local", 1, (
+        MissionStep("memory_inventory", memory, timeout_seconds=15),
+        MissionStep("code_inventory", code, timeout_seconds=15),
+    ), MissionLimits(4, 60, 0, 0))

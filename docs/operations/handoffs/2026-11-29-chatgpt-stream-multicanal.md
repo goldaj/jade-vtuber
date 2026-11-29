@@ -158,3 +158,10 @@ CI économique et secrets de 89bb975 réussies ; reconstruction en cours au cons
 DEV-073 : récurrence quotidienne/hebdomadaire UTC explicite (pas de réinterprétation DST), migration additive transactionnelle des tables routines, prochaine échéance calculée sans rattrapage en O(1), dernier état visible et révocation. Déclencheur local diagnostic_reussi : uniquement après checkpoint final d'un diagnostic natif manuel réussi, confirmation privée, même transaction d'admission, limite 5 min et aucun chevauchement ni cascade d'une routine vers elle-même. Pas d'événement arbitraire, de plan payant, d'envoi automatique ou d'agent en veille. Observations privées actualisées, deux tests synthétiques ajoutés. CI à constater ; reste l'extension des plans autorisés, conditions/paramètres généraux et interface.
 
 CI économique et secrets de 800b020 réussies ; reconstruction intermédiaire annulée. Recontrôler 2108011 et nouveau HEAD. Suite : plans utiles DEV-072, index/versionnage mémoire, contexte visuel et abstractions corporelles/vocales. Aucun appel payant, validation Codex intermédiaire ni fusion.
+
+
+### Finalisation DEV-072 — bilan local
+
+DEV-072 : nouveau plan natif `bilan_local` à lancer explicitement dans le même worker privé : inventaire agrégé N1/N2/N3, dates connues et stock retenu, version SQLite, inventaire Git HEAD autorisé par catégorie et révision ; aucun contenu, chemin privé, identifiant brut, fournisseur, extraction IA ni modification de données. SQL borné par progress_handler et timeout de mission ; Git argv/allowlist existants. Un résultat indisponible est explicitement distingué d'un audit d'intégrité ou d'un test de rappel réussi. Plan gratuit à deux étapes, observable par automation_status ; test sur Git/SQLite synthétiques. CI à constater. Les missions payantes/générales, actions externes et hébergement restent ouverts.
+
+CI économique et secrets de 2108011 réussies ; reconstruction intermédiaire annulée. Recontrôler le calendrier et le HEAD. Suite : mémoire structurée/versionnée, contexte visuel, résidus incarnation et audit global. Les missions payantes ne sont pas activées. Pas de validation Codex intermédiaire ni fusion.

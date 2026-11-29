@@ -467,16 +467,17 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             await runtime.stop(graceful=False, timeout=remaining)
         scopes.push_async_callback(stop_runtime)
         if live and memory is not None:
-            from src.jade_runtime.mission_engine import MissionEngine, diagnostic_plan
+            from src.jade_runtime.mission_engine import MissionEngine, diagnostic_plan, local_inventory_plan
             try:
-                engine = MissionEngine(memory.store, (diagnostic_plan(runtime, actions),),
+                engine = MissionEngine(memory.store, (diagnostic_plan(runtime, actions),
+                    local_inventory_plan(memory.store, actions.source)),
                     can_start=lambda: runtime.state == "RUNNING" and runtime.queue.empty()
                         and runtime.concurrency_status()["generating"] < runtime.max_generating)
                 await engine.start()
                 runtime.missions = engine
                 scopes.push_async_callback(engine.close)
                 actions.register_automation_reader(engine.observations)
-                actions.register_capability(Capability("missions.local", "Missions locales privées, diagnostic sans API",
+                actions.register_capability(Capability("missions.local", "Missions locales privées, diagnostic et bilan local sans API",
                     lambda: "raccordé" if engine.running else "indisponible"))
             except (OSError, sqlite3.Error, ValueError, RuntimeError):
                 LOG.warning("Local mission engine unavailable; conversation preserved")
