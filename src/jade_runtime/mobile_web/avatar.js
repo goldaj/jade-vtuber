@@ -687,16 +687,22 @@
     },
     startReplyMotion, finishReply,
     applyBodyCommand(command, options = {}) {
-      if (!command || command.version !== 1 || typeof command.kind !== "string")
-        return {status:"refused"};
+      if (!command || command.version !== 1 || typeof command.kind !== "string" ||
+          typeof command.value !== "string") return {status:"refused"};
+      // Match the portable vocabulary. Unsupported valid commands and
+      // malformed commands are different; neither may trigger an animation.
+      const values = {reset:["neutral"], gaze:["left","right","center"],
+        gesture:["wave","nod","shake_head"], posture:["sit","stand","rest"],
+        movement:["approach","step_back","stop"]};
+      const valid = command.kind === "intent" ? Object.hasOwn(R21_MOTIONS, command.value)
+        : Object.hasOwn(values, command.kind) && values[command.kind].includes(command.value);
+      if (!valid) return {status:"refused"};
       if (bodyState.model !== "r21") return {status:"unavailable"};
-      if (command.kind === "reset" && command.value === "neutral") {
+      if (command.kind === "reset") {
         this.resetIntent();
         return {status:"accepted"};
       }
       if (command.kind !== "intent") return {status:"unavailable"};
-      if (typeof command.value !== "string" || !Object.hasOwn(R21_MOTIONS, command.value))
-        return {status:"refused"};
       return {status:this.setIntent(command.value, options) ? "accepted" : "unavailable"};
     },
     resetIntent() {

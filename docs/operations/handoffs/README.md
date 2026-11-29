@@ -6,7 +6,9 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
-- [Finalisation mémoire puis contrats (29/11)](2026-11-29-chatgpt-memoire-contrats-residuels.md) · PR #60, incarnation portable en attente d'arbitrage.
+- [Finalisation de l'incarnation portable (29/11)](2026-11-29-chatgpt-incarnation-portable.md) · PR #60, DEV-078/079 autorisés ; CI à constater, aucune fusion.
+
+- [Finalisation mémoire puis contrats (29/11)](2026-11-29-chatgpt-memoire-contrats-residuels.md) · PR #60, développement terminé, CI verte ; décision incarnation remplacée par la mission ci-dessus.
 
 - [Missions/routines dormantes et futur modèle local (29/11)](2026-11-29-chatgpt-missions-locales-en-pause.md) · DEV-072/073, PR #60, préparation hors ligne autorisée, utilisation bloquée jusqu'à décision explicite.
 

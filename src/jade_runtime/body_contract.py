@@ -57,16 +57,31 @@ class BodyResult:
 
 class BodyBackend(Protocol):
     @property
+    def body_version(self) -> int: ...
+    @property
     def capabilities(self) -> frozenset[str]: ...
     async def dispatch(self, command: BodyCommand) -> BodyResult: ...
 
 
 async def dispatch_body(backend: BodyBackend, command: BodyCommand):
     """Fail closed for unsupported gestures; never infer successful playback."""
-    if command.kind not in backend.capabilities:
+    if type(command) is not BodyCommand:
+        return BodyResult("refused", "invalid_command")
+    version = getattr(backend, "body_version", None)
+    capabilities = getattr(backend, "capabilities", None)
+    if (type(version) is not int or version != BODY_VERSION
+            or type(capabilities) is not frozenset or not capabilities <= _VALUES.keys()
+            or not callable(getattr(backend, "dispatch", None))):
+        return BodyResult("refused", "incompatible_adapter")
+    if command.kind not in capabilities:
         return BodyResult("unavailable", "unsupported_capability")
-    result = await backend.dispatch(command)
-    if not isinstance(result, BodyResult):
+    try:
+        result = await backend.dispatch(command)
+    except (OSError, RuntimeError):
+        # The renderer may already have acted; never retry or switch bodies.
+        # Cancellation is intentionally not swallowed.
+        return BodyResult("unknown", "adapter_failure")
+    if type(result) is not BodyResult:
         return BodyResult("unknown", "invalid_adapter_result")
     return result
 
@@ -109,13 +124,24 @@ class BodyObservations:
         return True
 
     def snapshot(self):
-        base = {"version": BODY_VERSION, "capabilities": sorted(R21_CAPABILITIES),
+        base = {"version": BODY_VERSION, "capabilities": [],
+                "supported_capabilities": sorted(R21_CAPABILITIES),
                 "source": "client_reported_r21", "unsupported": sorted(set(_VALUES) - R21_CAPABILITIES)}
         if not self.entries:
-            return {**base, "status": "inconnu"}
-        at, last = next(reversed(self.entries.values()))
-        age = max(0, self.clock() - at)
-        if age > self.ttl:
-            return {**base, "status": "périmé", "age_seconds": round(age)}
-        return {**base, "status": "rapporté", "age_seconds": round(age),
+            return {**base, "status": "inconnu", "fresh_instances": 0}
+        now = self.clock()
+        fresh = [(at, item) for at, item in self.entries.values() if now - at <= self.ttl]
+        if not fresh:
+            at, _ = next(reversed(self.entries.values()))
+            return {**base, "status": "périmé", "age_seconds": round(max(0, now - at)),
+                    "fresh_instances": 0}
+        # Concurrent browser tabs/devices do not imply one global body state.
+        # Expose only aggregate counts, never browser IDs or a selected device.
+        if len(fresh) > 1:
+            return {**base, "status": "ambigu", "fresh_instances": len(fresh),
+                    "visible_instances": sum(item["visible"] for _, item in fresh)}
+        at, last = fresh[0]
+        return {**base, "status": "rapporté", "age_seconds": round(max(0, now - at)),
+                "fresh_instances": 1,
+                "capabilities": sorted(R21_CAPABILITIES) if last["model"] == "r21" else [],
                 **{k: last[k] for k in ("model", "phase", "intent", "visible")}}

@@ -199,6 +199,22 @@ async function client({enabled=true} = {}) {
   assert.equal(model.frame().ParamMouthForm,.06,"an unknown intention falls back to neutral");
   avatar.resetIntent();
 
+  // Portable commands use the same r21 arbiter and reject unknown vocabulary.
+  assert.equal(avatar.applyBodyCommand({version:2,kind:"intent",value:"angry"}).status,"refused");
+  assert.equal(avatar.applyBodyCommand({version:1,kind:"reset",value:"angry"}).status,"refused");
+  assert.equal(avatar.applyBodyCommand({version:1,kind:"gaze",value:"invalid"}).status,"refused");
+  assert.equal(avatar.applyBodyCommand({version:1,kind:"invented",value:"neutral"}).status,"refused");
+  const motionCount=model.motions.length;
+  for(const [kind,value] of [["gaze","left"],["gesture","wave"],["posture","sit"],["movement","stop"]])
+    assert.equal(avatar.applyBodyCommand({version:1,kind,value}).status,"unavailable");
+  assert.equal(model.motions.length,motionCount);
+  for(const group of groups) {
+    assert.equal(avatar.applyBodyCommand({version:1,kind:"intent",value:group.toLowerCase()},
+      {deferMotion:true}).status,"accepted");
+    assert.equal(avatar.bodyState.intent,group.toLowerCase());
+    assert.equal(avatar.bodyState.phase,"accepted");
+  }
+  assert.equal(avatar.applyBodyCommand({version:1,kind:"reset",value:"neutral"}).status,"accepted");
   const disabled=await client({enabled:false});
   for(const intent of groups.map(group=>group.toLowerCase()))disabled.avatar.setIntent(intent);
   await flush();
