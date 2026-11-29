@@ -1,6 +1,7 @@
 """Minimal provider-neutral dialogue contract, with explicit optional capabilities."""
 from dataclasses import dataclass
-from typing import Protocol
+from typing import AsyncIterator, Protocol
+from pathlib import Path
 
 
 class ChatBackend(Protocol):
@@ -25,3 +26,36 @@ def describe_chat(backend) -> ChatCapabilities:
         tools=callable(getattr(type(backend), "complete_with_tools", None)),
         streaming_tools=callable(getattr(type(backend), "complete_stream_with_tools", None)),
     )
+
+
+class SpeechResult(Protocol):
+    @property
+    def audio(self) -> bytes: ...
+    @property
+    def transcript(self) -> str: ...
+
+
+class SpeechBackend(Protocol):
+    async def transcribe_wav(self, audio: bytes) -> str: ...
+    async def synthesize_speech(self, text: str, *, intent: str = "neutral") -> SpeechResult: ...
+
+
+class StreamingSpeechBackend(SpeechBackend, Protocol):
+    def stream_speech_pcm(self, text: str, *, intent: str = "neutral") -> AsyncIterator[bytes] | None: ...
+
+
+class DiscordLiveChannel(Protocol):
+    async def send_audio(self, pcm: bytes) -> None: ...
+    async def send(self, event: dict) -> None: ...
+    def __aiter__(self) -> AsyncIterator[dict]: ...
+    async def close(self) -> None: ...
+
+
+class DiscordLiveBackend(Protocol):
+    async def open(self, session_config: dict) -> DiscordLiveChannel: ...
+    async def reconcile_close(self, session_id: str): ...
+
+
+class SpendBackend(Protocol):
+    db_path: str | Path
+    async def collect(self) -> dict: ...

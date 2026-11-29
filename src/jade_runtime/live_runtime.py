@@ -13,7 +13,7 @@ from .live_sessions import LiveSessionManager
 LOG = logging.getLogger("jade.live.runtime")
 
 
-async def create_mobile_live(runtime, settings, *, provider=None):
+async def create_mobile_live(runtime, settings, *, provider=None, provider_authorized=False):
     """No creation/capture on startup; recover old known IDs by closing them.
 
     Usage is optional observability. The session registry and conversation
@@ -29,7 +29,8 @@ async def create_mobile_live(runtime, settings, *, provider=None):
         manager = LiveSessionManager(
             config, provider if provider is not None else OpenAILiveProvider(
                 settings.api_key, timeout_seconds=config.opening_timeout_seconds), usage,
-            api_key_present=bool(settings.api_key and settings.api_key != "example"),
+            api_key_present=bool((provider is not None and provider_authorized)
+                                 or (settings.api_key and settings.api_key != "example")),
             metrics=runtime.metrics)
     except (OSError, sqlite3.Error):
         LOG.error("Live session registry unavailable; classic mobile remains available")

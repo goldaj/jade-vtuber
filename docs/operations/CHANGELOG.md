@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-082 : composition explicite des fournisseurs (branche de travail)
+
+- Contrats de voix, Live Discord et dépenses complétant les Protocols dialogue, recherche et Live mobile ; `RuntimeProviders` injecte des fabriques séparées dans `main.console`, avec validation des capacités requises et fermeture unique via AsyncExitStack. Les fournisseurs optionnels non fournis restent indisponibles, jamais remplacés implicitement par OpenAI/Tavily. Le mode démo refuse la sélection explicite.
+- Le chemin CLI actuel est conservé. La voix explicite conserve les intentions ; l'admission Live Discord exige toujours le collecteur et les limites existantes. L'injection est un point d'intégration/test, pas une migration de production ni un nouvel adaptateur local. Le changement de fournisseur Live réel devra isoler les journaux d'identifiants distants. Tests synthétiques ajoutés ; CI à confirmer.
+
 ## 2026-11-29 — DEV-060 : évolution individuelle sourcée (branche de travail)
 
 - Registre de traits autonomes dans SQLite, sans copie des souvenirs : historique des observations et pointeur de révision par préférence. Une Core autobiographique librement choisie peut ancrer un goût explicite ; deux observations ordinaires retenues et confirmées dans les réponses de Jade sont nécessaires pour une évolution L2. Les L2 imposées par le propriétaire ne déclenchent jamais cette mutation. Aucune inférence supplémentaire ni polling.

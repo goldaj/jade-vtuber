@@ -1,6 +1,6 @@
 # Chantier — Jade : identité et continuité cognitive
 
-**Statut du chantier : préparation documentaire, aucun développement engagé.** Date : 29/11/2026. Branche `feature/identite-continuite-cognitive`, base `develop@021b4059d44d099f32fe89174a6fa85cf1492f0c`. [Passation](../operations/handoffs/2026-11-29-chatgpt-identite-continuite-cognitive.md) · [Backlog canonique DEV](01-DEVELOPPEMENT.md) · [DoD](DEFINITION_OF_DONE.md).
+**Statut du chantier : réalisation sur branche dédiée, validation et intégration restantes.** Date : 29/11/2026. Branche `feature/identite-continuite-cognitive`, base `develop@021b4059d44d099f32fe89174a6fa85cf1492f0c`. [Passation](../operations/handoffs/2026-11-29-chatgpt-identite-continuite-cognitive.md) · [Backlog canonique DEV](01-DEVELOPPEMENT.md) · [DoD](DEFINITION_OF_DONE.md).
 
 ## Objectif produit et non-objectifs
 

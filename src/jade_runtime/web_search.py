@@ -261,15 +261,16 @@ class WebSearchService:
         return invoke
 
 
-def build_web_search_service(settings) -> WebSearchService | None:
+def build_web_search_service(settings, *, provider: SearchProvider | None = None) -> WebSearchService | None:
     """Single factory/extension point. Transport and dialogue never import Tavily."""
     if not settings.web_enabled:
         return None
-    if settings.web_provider == "tavily":
-        from .web_providers.tavily import TavilyProvider
-        provider = TavilyProvider(settings.tavily_api_key)
-    else:
-        raise ValueError("unsupported JADE_WEB_PROVIDER")
+    if provider is None:
+        if settings.web_provider == "tavily":
+            from .web_providers.tavily import TavilyProvider
+            provider = TavilyProvider(settings.tavily_api_key)
+        else:
+            raise ValueError("unsupported JADE_WEB_PROVIDER")
     journal = SearchJournal.start_session(settings.web_log_dir)
     from .session_logging import event, summary
     summary("web_search_journal_started", log_file=str(journal.path))

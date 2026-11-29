@@ -13,6 +13,7 @@ from src.jade_runtime.discord_config import selected_discord_channels
 from src.jade_runtime.dialogue import Dialogue
 from src.jade_runtime.messages import Incoming
 from src.jade_runtime.openai_services import OpenAIServices
+from src.jade_runtime.runtime_providers import RuntimeProviders, ProviderScope
 from src.jade_runtime.orchestrator import Runtime
 from src.jade_runtime.turn_logging import enable_console_logs, planned_destinations, observe_delivery
 from src.jade_runtime.session_logging import start_session_logging, event, summary
@@ -41,7 +42,8 @@ class DemoChat:
 
 async def console(*, live=False, voice=False, mic=False, twitch=False,
                   discord=False, vts=False, discord_voice=False, http=False,
-                  avatar=False, mobile=False, all_channels=False):
+                  avatar=False, mobile=False, all_channels=False,
+                  providers: RuntimeProviders | None = None):
     config = Settings.load()
     config.validate()
     discord, discord_voice = selected_discord_channels(
@@ -63,7 +65,12 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
           max_completion_tokens=config.max_completion_tokens)
     if (voice or mic or twitch or discord or vts or discord_voice or http or mobile) and not live:
         raise ValueError("external services require --live; demo never bills OpenAI")
-    if live:
+    speech_required = voice or mic or mobile or discord_voice
+    if providers is not None:
+        if not live:
+            raise ValueError("explicit providers require live runtime; demo remains offline")
+        providers.validate(speech_required=speech_required, web_required=config.web_enabled)
+    elif live:
         config.require_openai()
     if voice and config.audio_output == "none" and not discord_voice:
         raise ValueError("set JADE_AUDIO_OUTPUT=ffplay before enabling billed TTS")
@@ -102,10 +109,17 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
     shutdown_deadline = None
 
     async with AsyncExitStack() as scopes:
-        chat = OpenAIServices(config) if live else DemoChat()
-        if live:
-            scopes.push_async_callback(chat.close if callable(getattr(chat, 'close', None))
-                                       else chat.client.close)
+        provider_scope = ProviderScope(scopes)
+        if providers is not None:
+            chat = provider_scope.make("chat", providers.chat, config, ("complete",))
+            voice_services = (provider_scope.make("speech", providers.speech, config,
+                ("transcribe_wav", "synthesize_speech")) if speech_required else None)
+        else:
+            chat = OpenAIServices(config) if live else DemoChat()
+            voice_services = chat
+            if live:
+                scopes.push_async_callback(chat.close if callable(getattr(chat, 'close', None))
+                                           else chat.client.close)
         dialogue = Dialogue(chat, prompt, bot_name=config.bot_name,
                             max_messages=config.max_history_messages,
                             random_reply_rate=config.reply_probability,
@@ -171,9 +185,10 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         player = AudioOutput(config.audio_output)
         if avatar_client is not None:
             player.playback_observer = avatar_client.observer("local")
-        speech = (SpeechOutput(chat, player,
+        speech = (SpeechOutput(voice_services, player,
                                config.subtitle_path, audio_gate=audio_gate,
-                               early_timeout_seconds=min(180, config.timeout_seconds + 120)) if voice else None)
+                               early_timeout_seconds=min(180, config.timeout_seconds + 120),
+                               **({"adapter_mode": True} if providers is not None else {})) if voice else None)
         if vts:
             from src.jade_runtime.vtube_studio import VTubeStudio
             vts_client = await scopes.enter_async_context(VTubeStudio(
@@ -297,7 +312,11 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 mobile=mobile_gateway is not None)
 
         from src.jade_runtime.web_search import build_web_search_service
-        web_service = build_web_search_service(config) if live else None
+        if providers is not None and config.web_enabled:
+            search = provider_scope.make("web", providers.web, config, ("search",))
+            web_service = build_web_search_service(config, provider=search)
+        else:
+            web_service = build_web_search_service(config) if live else None
         if live and (mobile or discord):
             from src.jade_runtime.reminders import ReminderService
             reminders = ReminderService(
@@ -326,14 +345,22 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         if mobile:
             from src.jade_runtime.mobile_gateway import MobileGateway
             from src.jade_runtime.live_runtime import create_mobile_live
-            live_manager = await create_mobile_live(runtime, config)
+            if providers is None:
+                live_manager = await create_mobile_live(runtime, config)
+            elif providers.mobile_live is not None:
+                mobile_provider = provider_scope.make("mobile_live", providers.mobile_live,
+                    config, ("create_session", "attach"))
+                live_manager = await create_mobile_live(runtime, config, provider=mobile_provider,
+                                                        provider_authorized=True)
+            else:
+                LOG.info("Explicit provider selection: mobile Live unavailable; classic only")
             if live_manager is not None:
                 if live_manager.bridge is not None:
                     scopes.push_async_callback(live_manager.bridge.close)
                 scopes.push_async_callback(live_manager.stop)
             mobile_gateway = MobileGateway(
-                runtime, chat, token=config.mobile_token, port=config.mobile_port,
-                billing_admin_key=config.billing_admin_key,
+                runtime, voice_services, token=config.mobile_token, port=config.mobile_port,
+                billing_admin_key=config.billing_admin_key if providers is None else "",
                 owner_login=config.mobile_owner_login,
                 public_origin=config.mobile_public_origin,
                 vendor_dir=Path(config.mobile_vendor_dir) if config.mobile_vendor_dir else None,
@@ -352,7 +379,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         if discord_voice:
             from src.jade_runtime.discord_voice import OpenVoiceBridge
             discord_voice_bridge = OpenVoiceBridge(
-                chat, runtime, config.discord_voice_channel,
+                voice_services, runtime, config.discord_voice_channel,
                 group_reply_rate=config.discord_voice_auto_rate)
             speech.secondary_player = discord_voice_bridge
             if avatar_client is not None:
@@ -369,23 +396,38 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     "Voici les documents demandés (disponibles pendant 24 h).",
                     attachments=reply.attachments)
 
-            try:
-                spend_collector = GlobalSpendCollector(
-                    admin_key=config.billing_admin_key,
-                    tavily_key=config.tavily_api_key,
-                    web_enabled=config.web_enabled,
-                    db_path=Path(config.live.usage_db_path).with_name("jade-global-spend.sqlite3"))
-                discord_live_policy = DiscordLiveSpendPolicy(spend_collector)
-                await discord_live_policy.start()
-                scopes.push_async_callback(discord_live_policy.close)
-            except (OSError, sqlite3.Error, ValueError):
-                LOG.error("Discord monthly usage tracking unavailable; Discord uses classic voice")
-                discord_live_policy = None
+            if providers is not None and providers.discord_live is None:
+                LOG.info("Explicit provider selection: Discord Live unavailable; classic only")
+            else:
+                try:
+                    if providers is None:
+                        spend_collector = GlobalSpendCollector(
+                            admin_key=config.billing_admin_key,
+                            tavily_key=config.tavily_api_key,
+                            web_enabled=config.web_enabled,
+                            db_path=Path(config.live.usage_db_path).with_name("jade-global-spend.sqlite3"))
+                    else:
+                        spend_collector = provider_scope.make("spend", providers.spend,
+                            config, ("collect",))
+                        if not getattr(spend_collector, "db_path", None):
+                            raise ValueError("spend adapter requires a database path")
+                    discord_live_policy = DiscordLiveSpendPolicy(spend_collector)
+                    await discord_live_policy.start()
+                    scopes.push_async_callback(discord_live_policy.close)
+                except (OSError, sqlite3.Error, ValueError):
+                    LOG.error("Discord monthly usage tracking unavailable; Discord uses classic voice")
+                    discord_live_policy = None
             if discord_live_policy is not None:
+                discord_options = {}
+                if providers is not None:
+                    discord_options = {"provider": provider_scope.make("discord_live",
+                        providers.discord_live, config, ("open", "reconcile_close")),
+                        "provider_authorized": True}
                 discord_voice_bridge.live = await create_discord_live(
                     discord_voice_bridge, runtime, config, discord_live_policy,
                     publish_reply=publish_discord_live_reply,
-                    set_avatar_intent=avatar_client.set_intent if avatar_client is not None else None)
+                    set_avatar_intent=avatar_client.set_intent if avatar_client is not None else None,
+                    **discord_options)
                 if discord_voice_bridge.live is not None:
                     scopes.push_async_callback(discord_voice_bridge.live.shutdown)
             if mobile_gateway is not None:
@@ -443,8 +485,9 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     if discord_client is not None:
                         tasks.append(asyncio.create_task(discord_client.connect_forever()))
                     if mic:
-                        print("Microphone activé : audio transmis à OpenAI STT.")
-                        tasks.append(asyncio.create_task(VoiceInput(chat, runtime, audio_gate=audio_gate).loop()))
+                        print("Microphone activé : audio transmis au fournisseur STT sélectionné." if providers is not None
+                              else "Microphone activé : audio transmis à OpenAI STT.")
+                        tasks.append(asyncio.create_task(VoiceInput(voice_services, runtime, audio_gate=audio_gate).loop()))
                     if local_api is not None:
                         tasks.append(asyncio.create_task(local_api.serve_forever()))
                     if mobile_gateway is not None:
@@ -483,7 +526,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                         if pending:
                             LOG.error("Some connector tasks did not stop within the deadline")
             else:
-                print("Jade :", "API OpenAI" if live else "démo hors ligne",
+                print("Jade :", ("adaptateurs explicites" if providers is not None else "API OpenAI") if live else "démo hors ligne",
                       "(quitter avec /exit)")
                 while True:
                     line = await asyncio.to_thread(input, "Vous: ")

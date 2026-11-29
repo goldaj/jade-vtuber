@@ -127,7 +127,7 @@ class EarlySpeechTurn:
                     subtitle_tmp.write_text(sentence, encoding="utf-8")
                     subtitle_tmp.replace(path)
                     stream = (output.services.stream_speech_pcm(sentence, intent=self.intent)
-                              if isinstance(output.services, OpenAIServices)
+                              if getattr(output, "intent_aware", isinstance(output.services, OpenAIServices))
                               else output.services.stream_speech_pcm(sentence))
                     if stream is None:
                         raise RuntimeError("early speech requires Realtime TTS")

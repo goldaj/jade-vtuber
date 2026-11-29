@@ -8,6 +8,7 @@ import tempfile
 from .avatar import child_environment
 from .messages import Reply
 from .openai_services import OpenAIServices
+from .provider_contracts import SpeechBackend
 from .pitch_shift import shift_pcm, shift_wav
 from .turn_logging import observe_delivery
 
@@ -84,13 +85,16 @@ class AudioOutput:
 
 class SpeechOutput:
     """Only one spoken response at a time; clear subtitles even on failure."""
-    def __init__(self, services: OpenAIServices, player: AudioOutput,
+    def __init__(self, services: SpeechBackend, player: AudioOutput,
                  subtitle_path: Path, secondary_player=None, audio_gate=None,
-                 secondary_broadcast=False, early_timeout_seconds=180):
+                 secondary_broadcast=False, early_timeout_seconds=180, *, adapter_mode=False):
         self.services = services
-        # Real OpenAI services only; testing doubles retain existing semantics.
-        self.pitch_semitones = (services.settings.tts_pitch_semitones
-                                if isinstance(services, OpenAIServices) else 0.0)
+        # The explicit provider seam supports intent-aware adapters; legacy
+        # callers and testing doubles retain their existing semantics.
+        self.adapter_mode = adapter_mode
+        self.intent_aware = adapter_mode or isinstance(services, OpenAIServices)
+        self.pitch_semitones = (getattr(getattr(services, "settings", None), "tts_pitch_semitones", 0.0)
+                                if self.intent_aware else 0.0)
         self.player = player
         self.subtitle_path = Path(subtitle_path)
         self.lock = asyncio.Lock()
@@ -169,7 +173,10 @@ class SpeechOutput:
                 or not callable(getattr(self.services, "stream_speech_pcm", None))):
             return None
         model = getattr(getattr(self.services, "settings", None), "tts_model", "")
-        if not model.startswith(("gpt-realtime", "gpt-4o-realtime")):
+        if self.adapter_mode:
+            if getattr(self.services, "supports_streaming", False) is not True:
+                return None
+        elif not model.startswith(("gpt-realtime", "gpt-4o-realtime")):
             return None
         from .early_speech import EarlySpeechTurn
         return EarlySpeechTurn(self, source, max_seconds=self.early_timeout_seconds)
@@ -194,7 +201,7 @@ class SpeechOutput:
         if not discord_voice and context is None:
             return False
         stream = (stream_factory(reply.text, intent=reply.intent)
-                  if isinstance(self.services, OpenAIServices)
+                  if self.intent_aware
                   else stream_factory(reply.text))
         if stream is None:
             return False
@@ -283,7 +290,7 @@ class SpeechOutput:
             if callable(rich_synthesis):
                 spoken = await rich_synthesis(
                     self.services, reply.text, intent=reply.intent
-                ) if isinstance(self.services, OpenAIServices) else await rich_synthesis(
+                ) if self.intent_aware else await rich_synthesis(
                     self.services, reply.text
                 )
                 wav, spoken_text = spoken.audio, spoken.transcript

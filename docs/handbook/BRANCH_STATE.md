@@ -1,3 +1,5 @@
+**Branche identité — DEV-082 en cours :** composition programmatique explicite des adaptateurs dialogue, voix classique, recherche, Live mobile/Discord et collecte des dépenses. Les fournisseurs actuels restent le défaut CLI ; aucune bascule automatique, aucun fournisseur local réel ajouté. Les transports, renderer et stockage canonique restent inchangés. Validation de l'incrément et inventaire détaillé dans la passation.
+
 **Branche identité — DEV-060 en cours :** les nouvelles préférences autonomes explicites peuvent créer des révisions référencées à des souvenirs retenus, selon la décision de curation et le niveau de preuve. Historique/rollback privé, contradictions et oubli traités ; les traits restent des données de contexte, pas des règles de sécurité ou un prompt réécrit. Pas de boucle IA.
 
 **Branche identité — DEV-070/071 en cours :** rappel automatique amélioré par termes significatifs, sujet récent vérifié et liens associatifs à un saut ; pistes sourcées et bornées, aucune copie durable de souvenir, recherche volontaire intacte. Rappel Live natif à l'ouverture ou par délégation existante. Validation CI/qualitative à poursuivre.

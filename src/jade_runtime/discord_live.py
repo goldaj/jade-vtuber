@@ -983,9 +983,11 @@ class DiscordLiveAdapter:
 
 
 async def create_discord_live(bridge, runtime, settings, spend_policy, *,
-                              provider=None, publish_reply=None, set_avatar_intent=None):
+                              provider=None, publish_reply=None, set_avatar_intent=None, provider_authorized=False):
     """Create local wiring only; no provider connection opens before speech."""
-    if not getattr(settings, "discord_enabled", True) or not getattr(settings, "api_key", None):
+    if not getattr(settings, "discord_enabled", True):
+        return None
+    if not getattr(settings, "api_key", None) and not (provider is not None and provider_authorized):
         return None
     config = settings.live
     try:
@@ -993,7 +995,7 @@ async def create_discord_live(bridge, runtime, settings, spend_policy, *,
             journal_path=Path(config.usage_db_path).with_name("jade-discord-live-journal.sqlite3"),
             voice_style=config.voice_style)
         adapter = DiscordLiveAdapter(bridge, runtime, config, spend_policy,
-            provider or DiscordLiveProvider(settings.api_key,
+            provider if provider is not None else DiscordLiveProvider(settings.api_key,
                 opening_timeout_seconds=config.opening_timeout_seconds,
                 close_timeout_seconds=config.close_timeout_seconds),
             conversation, publish_reply=publish_reply, set_avatar_intent=set_avatar_intent,
