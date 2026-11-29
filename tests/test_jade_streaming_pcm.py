@@ -428,6 +428,33 @@ class StreamOutputTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(path.read_text(encoding="utf-8"), "")
 
 
+    async def test_explicit_pcm_unavailable_uses_one_wav_in_classic_voice(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock, Mock
+
+        services = SimpleNamespace(
+            supports_streaming=False,
+            stream_speech_pcm=Mock(side_effect=AssertionError("PCM not negotiated")),
+            synthesize_speech=AsyncMock(return_value=SimpleNamespace(audio=b"wave", transcript="ok")))
+        bridge = SimpleNamespace(
+            reply_authorized=lambda source: True,
+            play_pcm_stream_for_reply=AsyncMock(side_effect=AssertionError("PCM forbidden")),
+            play_for_reply=AsyncMock(return_value=True),
+            mark_voice_reply_played=Mock())
+        player = SimpleNamespace(mode="ffplay", play=AsyncMock())
+        source = Incoming("discord_voice", "A", "salut", channel="45",
+                          voice_session_id="a" * 32, speaker_id=12, force_reply=True)
+        with tempfile.TemporaryDirectory() as directory:
+            output = SpeechOutput(services, player, Path(directory) / "subtitle.txt",
+                                  secondary_player=bridge, adapter_mode=True, strict_routes=True)
+            self.assertIsNone(output.start_early(source))
+            await output.speak(Reply(source, "ok"))
+        services.stream_speech_pcm.assert_not_called()
+        services.synthesize_speech.assert_awaited_once()
+        bridge.play_for_reply.assert_awaited_once_with(b"wave", source)
+        bridge.play_pcm_stream_for_reply.assert_not_awaited()
+        player.play.assert_not_awaited()
+
     async def test_all_channels_ffplay_does_not_disable_discord_pcm(self):
         """Local ffplay for the PC microphone must not force buffered Discord WAV."""
         class Services:

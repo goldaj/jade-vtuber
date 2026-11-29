@@ -53,3 +53,7 @@ La suite CI doit être vérifiée sur le SHA courant. Les doubles vérifient la 
 ## Lot 6 — cycle de vie d'un module visuel optionnel
 
 DEV-082 / lot 6 (ARC-14/15/16 résiduels) : isolation du démarrage renderer natif ou injecté. ProviderScope refuse une même instance sous deux autorités de fermeture incompatibles et interdit l'alias d'un module à libération indépendante. Un renderer indisponible (OSError/RuntimeError) est libéré avant dialogue, sans fallback vers un autre renderer, sans changer les canaux, sans afficher le détail de panne ; un contrat invalide reste refusé. Tests de double propriété, libération exclusive et continuité de conversation avec renderer natif/injecté défaillant. Pas de hot-swap, ni migration, ni validation matérielle. CI du HEAD à constater ; ARC-14/15/16 restent ouverts.
+
+## Lot 6 — négociation PCM
+
+DEV-082 / ARC-16 : négociation locale de la capacité PCM d'un fournisseur explicitement injecté. Le chemin classique, la parole anticipée et la session Stream utilisent le même contrôle booléen strict et méthode callable. SpeechPair refuse aussi directement un PCM non déclaré ; OpenAIServices expose la capacité réelle de son modèle sans appel réseau. Les chemins natifs/historiques restent compatibles. Si PCM indisponible, sélection WAV avant demande ; aucun rejeu après échec ni changement de fournisseur. Tests synthétiques de refus et d'activation, de synthèse WAV unique en Discord classique et Stream, et d'absence de ffplay. CI du HEAD à constater ; aucun test matériel ni appel facturé.

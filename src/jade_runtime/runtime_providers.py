@@ -15,7 +15,7 @@ from typing import Callable, TYPE_CHECKING
 from .provider_contracts import (ChatBackend, SpeechBackend, TranscriptionBackend, SynthesisBackend, DiscordLiveBackend,
                                  SpendBackend, PCMActivityBackend, MemoryRepository,
                                  RendererBackend, HotkeyBackend, GatewayBackend,
-                                 DiscordTextBackend, TwitchTextBackend, MicrophoneBackend)
+                                 DiscordTextBackend, TwitchTextBackend, MicrophoneBackend, explicit_pcm_factory)
 
 if TYPE_CHECKING:
     from .config import Settings
@@ -140,8 +140,7 @@ class SpeechPair:
 
     @property
     def supports_streaming(self):
-        return (getattr(self.tts, "supports_streaming", False) is True
-                and callable(getattr(self.tts, "stream_speech_pcm", None)))
+        return explicit_pcm_factory(self.tts) is not None
 
     async def transcribe_wav(self, audio):
         return await self.stt.transcribe_wav(audio)
@@ -150,8 +149,8 @@ class SpeechPair:
         return await self.tts.synthesize_speech(text, intent=intent)
 
     def stream_speech_pcm(self, text, *, intent="neutral"):
-        stream = getattr(self.tts, "stream_speech_pcm", None)
-        return stream(text, intent=intent) if callable(stream) else None
+        stream = explicit_pcm_factory(self.tts)
+        return stream(text, intent=intent) if stream is not None else None
 
     async def synthesize_wav(self, text):
         return (await self.synthesize_speech(text)).audio

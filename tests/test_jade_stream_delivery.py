@@ -74,6 +74,23 @@ class StreamSpeechTests(unittest.IsolatedAsyncioTestCase):
             b"wave", self.binding.transport, observer=observer)
         self.player.play.assert_not_awaited()
 
+    async def test_explicit_pcm_unavailable_uses_one_wav_in_bound_stream(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        services = SimpleNamespace(
+            supports_streaming=False,
+            stream_speech_pcm=Mock(side_effect=AssertionError("PCM not negotiated")),
+            synthesize_speech=AsyncMock(return_value=SimpleNamespace(audio=b"wave", transcript="ok")))
+        self.bridge.play_pcm_stream_for_context = AsyncMock(side_effect=AssertionError("PCM forbidden"))
+        output = SpeechOutput(services, self.player, self.output.subtitle_path,
+                              secondary_player=self.bridge, adapter_mode=True, strict_routes=True)
+        self.assertTrue(await output.speak_stream(self.reply, self.binding, valid=self.valid))
+        services.stream_speech_pcm.assert_not_called()
+        services.synthesize_speech.assert_awaited_once()
+        self.bridge.play_for_context.assert_awaited_once_with(b"wave", self.binding.transport)
+        self.bridge.play_pcm_stream_for_context.assert_not_awaited()
+        self.player.play.assert_not_awaited()
+
     async def test_revocation_before_synthesis(self):
         self.registry.disable()
         with self.assertRaises(PermissionError):

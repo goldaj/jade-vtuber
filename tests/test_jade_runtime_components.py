@@ -73,6 +73,31 @@ class ComponentTests(unittest.IsolatedAsyncioTestCase):
             RuntimeProviders(chat=lambda _: Chat(), speech=lambda _: object(),
                 stt=lambda _: stt, tts=lambda _: tts).validate(speech_required=True, web_required=False)
 
+    async def test_pair_respects_explicit_pcm_opt_in(self):
+        from src.jade_runtime.runtime_providers import SpeechPair
+
+        class OptionalTTS(TTS):
+            supports_streaming = False
+            calls = 0
+
+            def stream_speech_pcm(self, text, *, intent="neutral"):
+                self.calls += 1
+                async def chunks():
+                    yield b"\x00\x00"
+                return chunks()
+
+        tts = OptionalTTS()
+        pair = SpeechPair(STT(), tts)
+        for flag in (False, None, 1, "true"):
+            tts.supports_streaming = flag
+            self.assertFalse(pair.supports_streaming)
+            self.assertIsNone(pair.stream_speech_pcm("test"))
+        self.assertEqual(tts.calls, 0)
+        tts.supports_streaming = True
+        self.assertTrue(pair.supports_streaming)
+        self.assertEqual([frame async for frame in pair.stream_speech_pcm("test")], [b"\x00\x00"])
+        self.assertEqual(tts.calls, 1)
+
     async def test_twitch_and_discord_injected_text_routes(self):
         class TextTransport:
             def __init__(self, platform, accept):

@@ -100,6 +100,10 @@ class OpenAIServices:
         # The legacy Speech API does not return a separate spoken transcript.
         return SpokenAudio(data, text)
 
+    @property
+    def supports_streaming(self) -> bool:
+        return self.settings.tts_model.startswith(("gpt-realtime", "gpt-4o-realtime"))
+
     def stream_speech_pcm(self, text: str, *, intent="neutral"):
         """Return a single-request async PCM iterator for realtime TTS.
 
@@ -108,7 +112,7 @@ class OpenAIServices:
         """
         if not isinstance(text, str) or not 1 <= len(text) <= 4096:
             raise ValueError("invalid OpenAI TTS length")
-        if not self.settings.tts_model.startswith(("gpt-realtime", "gpt-4o-realtime")):
+        if not self.supports_streaming:
             return None
         mapping = classic_voice(self.settings)
         intent_options = {"intent": intent} if intent != "neutral" else {}

@@ -8,7 +8,7 @@ import tempfile
 from .avatar import child_environment
 from .messages import Reply
 from .openai_services import OpenAIServices
-from .provider_contracts import SpeechBackend
+from .provider_contracts import SpeechBackend, explicit_pcm_factory
 from .pitch_shift import shift_pcm, shift_wav
 from .turn_logging import observe_delivery
 
@@ -176,18 +176,22 @@ class SpeechOutput:
             if task is not None:
                 await asyncio.gather(task, return_exceptions=True)
 
+    def _pcm_factory(self):
+        if self.adapter_mode:
+            return explicit_pcm_factory(self.services)
+        # Native and historical callers retain their existing contract.
+        factory = getattr(self.services, "stream_speech_pcm", None)
+        return factory if callable(factory) else None
+
     def start_early(self, source):
         """Create an opt-in early voice turn if the runtime can actually stream."""
         if (source.platform != "discord_voice"
                 or self.secondary_player is None
                 or not callable(getattr(self.secondary_player, "play_pcm_stream_for_reply", None))
-                or not callable(getattr(self.services, "stream_speech_pcm", None))):
+                or self._pcm_factory() is None):
             return None
         model = getattr(getattr(self.services, "settings", None), "tts_model", "")
-        if self.adapter_mode:
-            if getattr(self.services, "supports_streaming", False) is not True:
-                return None
-        elif not model.startswith(("gpt-realtime", "gpt-4o-realtime")):
+        if not self.adapter_mode and not model.startswith(("gpt-realtime", "gpt-4o-realtime")):
             return None
         from .early_speech import EarlySpeechTurn
         return EarlySpeechTurn(self, source, max_seconds=self.early_timeout_seconds)
@@ -203,7 +207,7 @@ class SpeechOutput:
             return False
         # Discord PCM streams directly to the voice bridge. The local ffplay
         # setting is for microphone replies and must not block Discord streaming.
-        stream_factory = getattr(self.services, "stream_speech_pcm", None)
+        stream_factory = self._pcm_factory()
         method_name = ("play_pcm_stream_for_reply" if discord_voice
                        else "play_pcm_stream_for_context")
         bridge_method = getattr(self.secondary_player, method_name, None)
@@ -307,11 +311,9 @@ class SpeechOutput:
             written = False
             path = self.subtitle_path
             try:
-                factory = getattr(self.services, "stream_speech_pcm", None)
+                factory = self._pcm_factory()
                 play_pcm = getattr(bridge, "play_pcm_stream_for_context", None)
-                if (callable(factory) and callable(play_pcm)
-                        and (not self.adapter_mode
-                             or getattr(self.services, "supports_streaming", False) is True)):
+                if factory is not None and callable(play_pcm):
                     raw_stream = (factory(reply.text, intent=reply.intent)
                                   if self.intent_aware else factory(reply.text))
                     stream = raw_stream

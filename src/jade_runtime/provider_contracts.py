@@ -54,6 +54,18 @@ class StreamingSpeechBackend(SynthesisBackend, Protocol):
     def stream_speech_pcm(self, text: str, *, intent: str = "neutral") -> AsyncIterator[bytes] | None: ...
 
 
+def explicit_pcm_factory(backend):
+    """Negotiate an optional capability without starting a provider request.
+
+    Explicit substitutions must opt in with a genuine bool and a callable
+    method. A method stub alone is not consent to use PCM.
+    """
+    if getattr(backend, "supports_streaming", False) is not True:
+        return None
+    factory = getattr(backend, "stream_speech_pcm", None)
+    return factory if callable(factory) else None
+
+
 class DiscordLiveChannel(Protocol):
     session_id: str
     async def send_audio(self, pcm: bytes) -> None: ...

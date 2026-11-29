@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-082 : négociation commune du PCM explicite
+
+- DEV-082 / ARC-16 : négociation locale de la capacité PCM d'un fournisseur explicitement injecté. Le chemin classique, la parole anticipée et la session Stream utilisent le même contrôle booléen strict et méthode callable. SpeechPair refuse aussi directement un PCM non déclaré ; OpenAIServices expose la capacité réelle de son modèle sans appel réseau. Les chemins natifs/historiques restent compatibles. Si PCM indisponible, sélection WAV avant demande ; aucun rejeu après échec ni changement de fournisseur. Tests synthétiques de refus et d'activation, de synthèse WAV unique en Discord classique et Stream, et d'absence de ffplay. CI du HEAD à constater ; aucun test matériel ni appel facturé.
+- Fichiers : provider_contracts.py, runtime_providers.py, output.py, openai_services.py et trois suites de tests ciblées.
+
 ## 2026-11-29 — DEV-082 : non-régression du contrat renderer
 
 - CI économique de `2ce5127` : [1116 tests, 14 ignorés, un échec](https://github.com/goldaj/jade-vtuber/actions/runs/46303434257) sur l'ancienne attente d'une OSError fatale pour un renderer optionnel. Le nouveau test de continuité avec renderer natif/injecté en panne conserve les vérifications de libération unique, de dialogue effectif et d'absence de fallback. L'ancien scénario est remplacé par le contrôle distinct d'un contrat invalide : refus avant dialogue, nettoyage du renderer et du chat, aucune substitution implicite. CI du nouveau HEAD à constater ; ne pas assimiler cette correction à une recette réelle.
