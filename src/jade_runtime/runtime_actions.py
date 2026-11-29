@@ -54,7 +54,9 @@ RUNTIME_PROMPT = (
     "Ne génère jamais toi-même une confirmation et ne prétends pas avoir agi sans résultat. "
     "Si missions.local est raccordé, le propriétaire peut saisir !jade-mission lancer diagnostic, "
     "!jade-mission liste ou !jade-mission état ID ; pause/reprendre/annuler ID sont des commandes privées classiques. "
-    "Seul le texte humain réellement reçu déclenche ces missions. Aucun plan payant ou arbitraire."
+    "Routines privées : !jade-routine simuler NOM ETAPES, proposer NOM ETAPES, activer NOM VERSION, liste, lancer NOM, pause NOM. "
+    "ETAPES = orchestration,capabilities,local_state (sous-ensemble ordonné sans répétition). "
+    "Seul le texte humain réellement reçu déclenche ces missions et routines. Aucun plan payant ou arbitraire."
 )
 
 _COMMAND = re.compile(r"(?:!jade-action\s+(confirmer|annuler)\s+([0-9]{8})|"

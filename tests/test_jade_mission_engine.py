@@ -170,3 +170,61 @@ class MissionEngineTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.rows()[0]["state"], "running")
         release.set()
         await self.state("succeeded")
+
+
+    async def test_routine_draft_activation_order_and_revocation(self):
+        calls = []
+        allowed = False
+        async def first(context):
+            calls.append("first")
+            return {"first": True}
+        async def second(context):
+            calls.append("second")
+            return {"second": True}
+        engine = await self.build([MissionStep("first", first), MissionStep("second", second)],
+                                  can_start=lambda: allowed)
+        def cmd(raw, mid=""):
+            return engine.command(owner("!jade-routine " + raw, mid))
+        self.assertIn("refusée", engine.command(Incoming(
+            "discord", "Goldaj", "!jade-routine proposer bilan first", account_id="42", private_channel=True)))
+        self.assertIn("refusée", cmd("simuler bilan first,first"))
+        self.assertIn("Simulation", cmd("simuler bilan second,first"))
+        self.assertIn("Aucune", cmd("liste"))
+        self.assertIn("Brouillon", cmd("proposer bilan second,first"))
+        self.assertIn("inconnue", cmd("lancer bilan"))
+        self.assertIn("refusée", cmd("activer bilan 2"))
+        self.assertIn("active", cmd("activer bilan 1"))
+        self.assertIn("refusée", cmd("proposer bilan first"))
+        self.assertIn("enregistrée", cmd("lancer bilan", "routine-once"))
+        self.assertIn("déjà", cmd("lancer bilan", "routine-once"))
+        self.assertEqual(calls, [])
+        allowed = True
+        engine.notify()
+        await self.state("succeeded")
+        self.assertEqual(calls, ["second", "first"])
+        allowed = False
+        self.assertIn("enregistrée", cmd("lancer bilan", "routine-second"))
+        queued = await self.state("queued")
+        self.assertIn("pause", cmd("pause bilan"))
+        await self.state("cancelled", identifier=queued["id"])
+        self.assertIn("inconnue", cmd("lancer bilan"))
+        self.assertIn("v2", cmd("proposer bilan first"))
+        self.assertIn("refusée", cmd("activer bilan 1"))
+        self.assertIn("active", cmd("activer bilan 2"))
+        self.assertEqual(calls, ["second", "first"])
+
+    async def test_routine_pause_discards_inflight_result(self):
+        started, release = asyncio.Event(), asyncio.Event()
+        async def step(context):
+            started.set()
+            await release.wait()
+            return {"late": True}
+        engine = await self.build([MissionStep("read", step)])
+        for raw in ("proposer test read", "activer test 1", "lancer test"):
+            engine.command(owner("!jade-routine " + raw))
+        await asyncio.wait_for(started.wait(), 2)
+        engine.command(owner("!jade-routine pause test"))
+        release.set()
+        await self.state("cancelled")
+        with self.store.transaction() as db:
+            self.assertEqual(db.execute("SELECT count(*) FROM jade_mission_checkpoints").fetchone()[0], 0)

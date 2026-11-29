@@ -23,6 +23,7 @@ _NAME = re.compile(r"[a-z][a-z0-9_.-]{1,39}")
 _COMMAND = re.compile(r"!jade-mission\s+(lancer|liste|état|etat|pause|reprendre|annuler)(?:\s+([a-z0-9_.-]{1,40}))?", re.I)
 _ORAL = re.compile(r"(?:jade[,\s]+)?lance\s+le\s+diagnostic\s+en\s+arrière[- ]plan[.!]?", re.I)
 _LIST = re.compile(r"(?:jade[,\s]+)?liste\s+les\s+missions[.!]?", re.I)
+_ROUTINE_NAME = re.compile(r"[a-z][a-z0-9_-]{1,23}")
 _MAX_LIVE = 16
 _MAX_RESULT_BYTES = 2200
 
@@ -106,7 +107,7 @@ class MissionEngine:
         if not plans or any(not isinstance(p, MissionPlan) for p in plans):
             raise ValueError("explicit mission plans required")
         self.plans = {p.identifier: p for p in plans}
-        if len(self.plans) != len(plans):
+        if len(self.plans) != len(plans) or any(p.identifier.startswith("routine.") for p in plans):
             raise ValueError("duplicate mission plan")
         self._wake = asyncio.Event()
         self.worker = None
@@ -132,6 +133,96 @@ class MissionEngine:
                 step_index INTEGER NOT NULL, step_name TEXT NOT NULL, finished REAL NOT NULL,
                 result TEXT NOT NULL, PRIMARY KEY(mission_id,step_index)
             )""")
+
+            db.execute("""CREATE TABLE IF NOT EXISTS jade_routines (
+                owner_person TEXT NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+                name TEXT NOT NULL, version INTEGER NOT NULL,
+                steps TEXT NOT NULL, base_fingerprint TEXT NOT NULL,
+                scope TEXT NOT NULL, state TEXT NOT NULL CHECK(state IN ('draft','active','paused')),
+                PRIMARY KEY(owner_person,name)
+            )""")
+
+    def _routine_plan(self, name, version, steps, fingerprint):
+        base = self.plans.get("diagnostic")
+        if (base is None or base.fingerprint != fingerprint
+                or base.limits.max_provider_calls or base.limits.max_cost_micros):
+            return None
+        available = {s.identifier: s for s in base.steps if s.replay_safe
+                     and not s.provider_calls and not s.cost_micros}
+        if (not isinstance(steps, list) or not 1 <= len(steps) <= min(8, base.limits.max_steps)
+                or any(not isinstance(s, str) or s not in available for s in steps)
+                or len(set(steps)) != len(steps)):
+            return None
+        return MissionPlan("routine." + name, version, tuple(available[s] for s in steps),
+                           base.limits)
+
+    def _plan(self, db, person, name):
+        if not name.startswith("routine."):
+            return self.plans.get(name)
+        row = db.execute("SELECT * FROM jade_routines WHERE owner_person=? AND name=? AND state='active'",
+                         (person, name[8:])).fetchone()
+        if row is None:
+            return None
+        return self._routine_plan(row["name"], row["version"], json.loads(row["steps"]),
+                                  row["base_fingerprint"])
+
+    def _routine_command(self, db, incoming, person, key, raw):
+        parts = raw.split()
+        op = parts[1].casefold() if len(parts) >= 2 else ""
+        if op == "liste" and len(parts) == 2:
+            rows = db.execute("""SELECT name,version,state,steps FROM jade_routines
+                WHERE owner_person=? ORDER BY name LIMIT 16""", (person,)).fetchall()
+            return ("\n".join(f"{r['name']} v{r['version']} : {r['state']} {r['steps']}"
+                              for r in rows) or "Aucune routine.")
+        name = parts[2].casefold() if len(parts) >= 3 else ""
+        if not _ROUTINE_NAME.fullmatch(name):
+            return "Routine refusée : nom invalide."
+        row = db.execute("SELECT * FROM jade_routines WHERE owner_person=? AND name=?",
+                         (person, name)).fetchone()
+        scope = _scope(incoming, key)
+        if op in ("simuler", "proposer") and len(parts) == 4:
+            base = self.plans.get("diagnostic")
+            steps = parts[3].casefold().split(",")
+            version = 1 if row is None else row["version"] + 1
+            plan = self._routine_plan(name, version, steps, base.fingerprint) if base else None
+            if plan is None:
+                return "Routine refusée : étapes locales invalides, payantes ou répétées."
+            preview = f"{name} v{version} : " + " puis ".join(steps) + " ; 0 appel, 0 coût."
+            if op == "simuler":
+                return "Simulation sans exécution : " + preview
+            if row is not None and row["state"] == "active":
+                return "Routine refusée : mettre en pause avant modification."
+            if row is None and db.execute("SELECT count(*) FROM jade_routines WHERE owner_person=?",
+                                          (person,)).fetchone()[0] >= 16:
+                return "Routine refusée : limite atteinte."
+            db.execute("""INSERT INTO jade_routines(owner_person,name,version,steps,base_fingerprint,scope,state)
+                VALUES(?,?,?,?,?,?,'draft') ON CONFLICT(owner_person,name) DO UPDATE SET
+                version=excluded.version,steps=excluded.steps,base_fingerprint=excluded.base_fingerprint,
+                scope=excluded.scope,state='draft'""",
+                (person, name, version, json.dumps(steps), base.fingerprint, scope))
+            return "Brouillon : " + preview + f" Confirmer : !jade-routine activer {name} {version}"
+        if row is None:
+            return "Routine inconnue."
+        if op == "activer" and len(parts) == 4:
+            if (parts[3] != str(row["version"]) or row["state"] != "draft"
+                    or row["scope"] != scope
+                    or self._routine_plan(name, row["version"], json.loads(row["steps"]),
+                                          row["base_fingerprint"]) is None):
+                return "Activation refusée : brouillon, version, canal ou plan incompatible."
+            db.execute("UPDATE jade_routines SET state='active' WHERE owner_person=? AND name=?",
+                       (person, name))
+            return f"Routine {name} v{row['version']} active ; aucun lancement automatique."
+        if op == "lancer" and len(parts) == 3:
+            return self._launch(db, incoming, person, key, "routine." + name)
+        if op == "pause" and len(parts) == 3:
+            db.execute("UPDATE jade_routines SET state='paused' WHERE owner_person=? AND name=?",
+                       (person, name))
+            db.execute("""UPDATE jade_missions SET state='cancelled',reason='routine_paused',updated=?
+                WHERE owner_person=? AND plan=? AND state IN ('queued','paused','waiting_approval')""",
+                       (self.clock(), person, "routine." + name))
+            self.notify()
+            return "Routine en pause ; aucune nouvelle étape. Un résultat tardif sera écarté."
+        return "Commande routine inconnue."
 
     @property
     def running(self):
@@ -178,7 +269,7 @@ class MissionEngine:
             self.worker = None
 
     def _launch(self, db, incoming, person, key, name):
-        plan = self.plans.get(name)
+        plan = self._plan(db, person, name)
         if plan is None:
             return "Mission inconnue. Plans autorisés : " + ", ".join(sorted(self.plans)) + "."
         # Paid or effectful plans need a future, separately authorized budget
@@ -211,8 +302,11 @@ class MissionEngine:
 
     def command(self, incoming, *, valid=lambda: True):
         raw = incoming.text.strip()
+        routine = raw.split(maxsplit=1)[0].casefold() == "!jade-routine" if raw else False
         match = _COMMAND.fullmatch(raw)
-        if match:
+        if routine:
+            operation, target = "routine", ""
+        elif match:
             operation, target = match[1].casefold(), (match[2] or "").casefold()
         elif _ORAL.fullmatch(raw):
             operation, target = "lancer", "diagnostic"
@@ -231,6 +325,8 @@ class MissionEngine:
                 if person is None or not valid():
                     return "Mission refusée : identité privée propriétaire requise."
                 self._expire(db)
+                if operation == "routine":
+                    return self._routine_command(db, incoming, person, key, raw)
                 if operation == "lancer":
                     return self._launch(db, incoming, person, key, target)
                 if operation == "liste":
@@ -254,7 +350,7 @@ class MissionEngine:
                 state = row["state"]
                 now = self.clock()
                 if operation == "reprendre":
-                    plan = self.plans.get(row["plan"])
+                    plan = self._plan(db, row["owner_person"], row["plan"])
                     if (state != "paused" or plan is None or row["fingerprint"] != plan.fingerprint
                             or row["attempts"] >= row["max_steps"] or row["deadline"] <= now):
                         return f"Reprise refusée : {state}, limites ou version du plan."
@@ -297,7 +393,7 @@ class MissionEngine:
                 now = self.clock()
                 identifier = row["id"]
                 key = (row["actor_platform"], row["actor_id"])
-                plan = self.plans.get(row["plan"])
+                plan = self._plan(db, row["owner_person"], row["plan"])
                 index = row["next_step"]
                 reason = None
                 if _person(db, key) != row["owner_person"]:
@@ -345,6 +441,10 @@ class MissionEngine:
                 reason = "owner_request" if row["stop_request"] else "shutdown"
             elif _person(db, (row["actor_platform"], row["actor_id"])) != row["owner_person"]:
                 state, reason = "failed" if step.replay_safe else "unknown", "authority_revoked"
+            elif row["plan"].startswith("routine.") and (
+                    (current := self._plan(db, row["owner_person"], row["plan"])) is None
+                    or current.fingerprint != row["fingerprint"]):
+                state, reason = "cancelled", "routine_revoked"
             elif now >= row["deadline"] or failure:
                 state, reason = ("failed" if step.replay_safe else "unknown",
                                  failure or "deadline")

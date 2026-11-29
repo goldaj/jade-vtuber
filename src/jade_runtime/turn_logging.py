@@ -61,7 +61,8 @@ def record_input(turn: int, incoming) -> None:
     text = incoming.text
     if re.match(r"^!jade-memoire\s+confirmer(?:\s|$)", text.strip(), re.I):
         text = "!jade-memoire confirmer [code masqué]"
-    text = redact(text)
+    else:
+        text = redact(text)
     channel = "[privé]" if private else incoming.channel
     source = {
         "turn": turn, "source_platform": incoming.platform,

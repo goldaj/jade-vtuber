@@ -1,3 +1,8 @@
+## 2026-11-29 — Routines diagnostiques manuelles (DEV-073) et correction DEV-069
+
+- Composition ordonnée de seules étapes locales gratuites et rejouables, persistée en SQLite par propriétaire, simulation sans effet, brouillon et activation privée versionnée, lancement via worker de missions, pause et invalidation des résultats tardifs. Aucun déclencheur automatique ni code libre. Tests hors ligne ajoutés.
+- Préserve le format historique `[code masqué]` des traces de confirmation mémoire en évitant un second masquage dans `record_input` (CI 4453e16 : 1121 tests, 1 échec, 14 ignorés).
+
 ## 2026-11-29 — Lot 7 : supervision privée et masquage des confirmations
 
 - Lot 7 / DEV-038/069 et ARC-17 : lecture privée à la demande runtime_health, raccordée au Runtime. Fenêtre locale bornée par groupe, concurrence, mesures observées, tokens déclarés ; projection limitée aux plateformes et phases connues, aucun identifiant, contenu, lecture de logs, appel réseau ni estimation d'audition/coût. Les groupes Live natifs ne sont pas assimilés aux tours classiques. Refus avant consultation pour les identités non autorisées ; revalidation après lecture. La redaction des commandes de confirmation d'action et des formulations explicites de code est étendue aux journaux détaillés et autonomes (best-effort, ne remplace pas la confidentialité du journal ni une politique de conservation). Tests synthétiques ajoutés. CI HEAD à constater ; aucun effet, appel payant ou validation matérielle.
