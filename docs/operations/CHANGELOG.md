@@ -1,3 +1,8 @@
+## 2026-11-29 — NRM-13 : atomicité des migrations mémoire
+
+- NRM-13 : rendre la migration SQLite atomique : `BEGIN IMMEDIATE` avant lecture de version, exécution des DDL et triggers par instructions complètes sans commit implicite, puis migrations et version dans la même transaction. Aucun changement de version ou de rétention. Trois tests synthétiques : échec après création des tables et ALTER v8→v9 avec rollback puis reprise, échec de création à neuf, sauvegarde/restauration v8 sur copie puis migration v9 sans modifier l'original. CI à constater ; aucune base personnelle ni validation Codex.
+- Fichiers : memory_store.py, tests/test_jade_memory_migration_atomic.py. Aucun changement de politique mémoire.
+
 ## 2026-11-29 — Optimisation ciblée du rappel N1 (NRM-07)
 
 - Vérification des références conversationnelles par clé primaire SQLite, sans cast de chaque ligne, avec validation exacte de l'identifiant et TTL inchangé. Benchmark synthétique 100 000 lignes et EXPLAIN documentés dans le catalogue NRM. Aucun changement de schéma ni écriture de souvenirs. Test ajouté.

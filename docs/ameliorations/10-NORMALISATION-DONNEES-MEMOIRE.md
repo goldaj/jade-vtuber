@@ -68,3 +68,10 @@ Source externe (Discord / Twitch / PC / PWA / image / vidéo / API)
 ### NRM-07 — premier résultat mesuré, 29/11/2026 (branche identité)
 
 Audit ciblé de `retained_memory_ids` : la vérification des références N1 utilisait `('turn:' || CAST(id AS TEXT)) IN (...)`, empêchant l'utilisation directe de la clé primaire. Mesure reproductible hors ligne sur SQLite en mémoire, table synthétique de 100 000 tours (ID INTEGER PRIMARY KEY, created_at), 8 références, 25 répétitions chaudes : ancien plan `SCAN conversation_turns`, médiane 8,4561 ms ; nouveau plan `SEARCH conversation_turns USING INTEGER PRIMARY KEY (rowid=?)`, médiane 0,0068 ms. Résultats identiques sur ce scénario. Ces chiffres concernent seulement cette requête et cette fixture, pas le runtime ou la base réelle. La nouvelle vérification conserve les ID canoniques, l'expiration et l'accès global ; aucun index supplémentaire ni migration. Test de régression et EXPLAIN ajoutés. Audit des autres requêtes, structuration/versionnage NRM-08/11 et protocole complet de sauvegarde/migration NRM-13 restent ouverts.
+
+
+### NRM-13 — premier incrément de sûreté
+
+NRM-13 : rendre la migration SQLite atomique : `BEGIN IMMEDIATE` avant lecture de version, exécution des DDL et triggers par instructions complètes sans commit implicite, puis migrations et version dans la même transaction. Aucun changement de version ou de rétention. Trois tests synthétiques : échec après création des tables et ALTER v8→v9 avec rollback puis reprise, échec de création à neuf, sauvegarde/restauration v8 sur copie puis migration v9 sans modifier l'original. CI à constater ; aucune base personnelle ni validation Codex.
+
+La migration ne doit être testée sur la base réelle qu'après sauvegarde autorisée ; les tests de copie ne prouvent pas la compatibilité de toutes les anciennes bases ni un rollback après mise en production.

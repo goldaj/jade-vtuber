@@ -65,6 +65,22 @@ def _fingerprint(text: str) -> str:
     return hashlib.sha256(" ".join(text.strip().casefold().split()).encode("utf-8")).hexdigest()
 
 
+def _execute_schema(db, script: str) -> None:
+    """Execute complete SQL statements without executescript's implicit commit.
+
+    The schema is trusted static SQL; complete_statement handles trigger bodies.
+    Caller holds the migration transaction, including version inspection.
+    """
+    statement = ""
+    for line in script.splitlines(keepends=True):
+        statement += line
+        if sqlite3.complete_statement(statement):
+            db.execute(statement)
+            statement = ""
+    if statement.strip():
+        raise ValueError("incomplete Jade memory schema statement")
+
+
 class MemoryStore:
     """One SQLite database, short-lived connections; no network or extra service."""
 
@@ -75,10 +91,13 @@ class MemoryStore:
             raise ValueError("use an absolute private .sqlite3 path")
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._db() as db:
+            # Serialize version inspection with every schema/data migration.
+            # executescript would implicitly commit before later ALTERs.
+            db.execute("BEGIN IMMEDIATE")
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version not in (0, 1, 2, 3, 4, 5, 6, 7, 8, SCHEMA_VERSION):
                 raise RuntimeError("unsupported Jade memory schema; migrate before starting")
-            db.executescript("""
+            _execute_schema(db, """
                 CREATE TABLE IF NOT EXISTS persons (
                     id TEXT PRIMARY KEY,
                     created_at TEXT NOT NULL

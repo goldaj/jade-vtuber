@@ -102,3 +102,10 @@ DEV-033/034 : contrat VisionBackend local explicite et route mobile privée /api
 ### Reprise lot 10 — audit mémoire NRM-07
 
 Premier résultat concret : optimisation du contrôle d'existence N1 via clé primaire, benchmark SQLite synthétique 100 000 lignes / 8 références / 25 répétitions : SCAN 8,4561 ms médian → SEARCH INTEGER PRIMARY KEY 0,0068 ms médian. Aucun gain global revendiqué, aucun changement de rétention, d'accès ou de schéma. Test hors ligne ajouté, CI à contrôler. Lot 9 c6034f6 CI économique et secrets verts ; reconstruction en cours au dernier relevé. Correction du cycle de fin d'opération visuelle. Restent audit plus large, NRM-08/11/13, calendrier/événements routines, intégration complète dialogue visuel et UI, résidu modularité/supervision. DEV-090 conditionné à la preuve fournisseur ; recette physique suspendue. Reprendre ici, conserver PR #60 et ne pas fusionner ; revue Codex après les développements.
+
+
+### Lot 10 — NRM-13 : migration transactionnelle
+
+NRM-13 : rendre la migration SQLite atomique : `BEGIN IMMEDIATE` avant lecture de version, exécution des DDL et triggers par instructions complètes sans commit implicite, puis migrations et version dans la même transaction. Aucun changement de version ou de rétention. Trois tests synthétiques : échec après création des tables et ALTER v8→v9 avec rollback puis reprise, échec de création à neuf, sauvegarde/restauration v8 sur copie puis migration v9 sans modifier l'original. CI à constater ; aucune base personnelle ni validation Codex.
+
+Suite : NRM-08/11 (projection typée et versionnage prudent, sans extraction payante ni fusion de nuances), audit des requêtes restantes, routines et dialogue visuel. Vérifier les trois workflows du HEAD avant de conclure. PR #60 seule, aucune fusion.
