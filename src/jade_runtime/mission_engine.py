@@ -6,7 +6,7 @@ No arbitrary model-generated code, shell, network, or provider calls.
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -19,15 +19,20 @@ from typing import Awaitable, Callable
 
 from .action_contracts import MissionLimits
 from .runtime_actions import _owner, _owner_key, _scope
+from .mission_planning import (LOCAL_REASON, MAX_GOAL, MAX_STEPS, MAX_LOCAL_OUTPUT_BYTES,
+                               MAX_LOCAL_OUTPUT_TOKENS, PLAN_TIMEOUT_SECONDS, LOCAL_STEP_TIMEOUT_SECONDS,
+                               local_backend_revision, parse_recipe)
 
 LOG = logging.getLogger("jade.missions")
 _NAME = re.compile(r"[a-z][a-z0-9_.-]{1,39}")
-_COMMAND = re.compile(r"!jade-mission\s+(lancer|liste|état|etat|pause|reprendre|annuler)(?:\s+([a-z0-9_.-]{1,40}))?", re.I)
+_COMMAND = re.compile(r"!jade-mission\s+(lancer|liste|état|etat|pause|reprendre|annuler|confirmer|refuser)(?:\s+([a-z0-9_.-]{1,40}))?", re.I)
 _ORAL = re.compile(r"(?:jade[,\s]+)?lance\s+le\s+diagnostic\s+en\s+arrière[- ]plan[.!]?", re.I)
 _LIST = re.compile(r"(?:jade[,\s]+)?liste\s+les\s+missions[.!]?", re.I)
 _ROUTINE_NAME = re.compile(r"[a-z][a-z0-9_-]{1,23}")
 _MAX_LIVE = 16
 _MAX_RESULT_BYTES = 2200
+_DRAFT_TTL = 300
+_MAX_DRAFTS = 16
 _SCHEDULE_GRACE = 60
 _CADENCES = {"quotidien": 86400, "hebdomadaire": 604800}
 _EVENT_NAME = "diagnostic_reussi"
@@ -61,6 +66,7 @@ class StepContext:
     mission_id: str
     step_index: int
     operation_id: str
+    checkpoints: tuple[tuple[str, str], ...] = field(default=(), repr=False)
 
 
 @dataclass(frozen=True)
@@ -95,6 +101,7 @@ class MissionPlan:
     version: int
     steps: tuple[MissionStep, ...]
     limits: MissionLimits
+    recipe_digest: str = ""  # preserve fingerprints of existing native plans
 
     def __post_init__(self):
         if (not isinstance(self.identifier, str) or not _NAME.fullmatch(self.identifier)
@@ -102,6 +109,7 @@ class MissionPlan:
                 or not isinstance(self.steps, tuple) or not self.steps
                 or not all(isinstance(step, MissionStep) for step in self.steps)
                 or not isinstance(self.limits, MissionLimits)
+                or (self.recipe_digest and not re.fullmatch(r"[a-f0-9]{64}", self.recipe_digest))
                 or len(self.steps) > min(32, self.limits.max_steps)
                 or len({step.identifier for step in self.steps}) != len(self.steps)
                 or sum(step.provider_calls for step in self.steps) > self.limits.max_provider_calls
@@ -113,6 +121,8 @@ class MissionPlan:
         data = [self.identifier, self.version, [s.declaration() for s in self.steps],
                 self.limits.max_steps, self.limits.max_seconds,
                 self.limits.max_provider_calls, self.limits.max_cost_micros]
+        if self.recipe_digest:
+            data.append(self.recipe_digest)
         return hashlib.sha256(json.dumps(data, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -129,14 +139,17 @@ class MissionEngine:
     Only explicitly registered trusted plans can run. A restarted instance
     never automatically replays in-flight steps or resumes queued work.
     """
-    def __init__(self, store, plans, *, can_start=lambda: True, clock=time.time):
+    def __init__(self, store, plans, *, can_start=lambda: True, clock=time.time, local_backend=None):
         self.store, self.can_start, self.clock = store, can_start, clock
         plans = tuple(plans)
         if not plans or any(not isinstance(p, MissionPlan) for p in plans):
             raise ValueError("explicit mission plans required")
         self.plans = {p.identifier: p for p in plans}
-        if len(self.plans) != len(plans) or any(p.identifier.startswith("routine.") for p in plans):
+        if len(self.plans) != len(plans) or any(p.identifier.startswith(("routine.", "custom.", "local.")) for p in plans):
             raise ValueError("duplicate mission plan")
+        self.local_backend = local_backend
+        self.local_revision = local_backend_revision(local_backend) if local_backend is not None else None
+        self._planning = False
         self._wake = asyncio.Event()
         self.worker = None
         self._current = None
@@ -187,6 +200,16 @@ class MissionEngine:
                     db.execute(f"ALTER TABLE jade_routine_schedules ADD COLUMN {name} {declaration}")
             db.execute("""CREATE INDEX IF NOT EXISTS idx_routine_schedule_due
                 ON jade_routine_schedules(state,due)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS jade_mission_drafts (
+                id TEXT PRIMARY KEY, owner_person TEXT NOT NULL REFERENCES persons(id) ON DELETE CASCADE,
+                scope TEXT NOT NULL, actor_platform TEXT NOT NULL, actor_id TEXT NOT NULL,
+                request_key TEXT UNIQUE, goal TEXT NOT NULL, recipe TEXT NOT NULL,
+                fingerprint TEXT NOT NULL, created REAL NOT NULL, expires REAL NOT NULL,
+                state TEXT NOT NULL CHECK(state IN ('pending','admitted')),
+                mission_id TEXT
+            )""")
+            db.execute("""CREATE INDEX IF NOT EXISTS idx_mission_drafts_owner
+                ON jade_mission_drafts(owner_person,state,expires)""")
             db.execute("""CREATE TABLE IF NOT EXISTS jade_routine_events (
                 owner_person TEXT NOT NULL, name TEXT NOT NULL, version INTEGER NOT NULL,
                 actor_platform TEXT NOT NULL, actor_id TEXT NOT NULL,
@@ -212,7 +235,157 @@ class MissionEngine:
         return MissionPlan("routine." + name, version, tuple(available[s] for s in steps),
                            base.limits)
 
+    def _native_actions(self):
+        return {f"{plan.identifier}.{step.identifier}": (plan, step)
+                for plan in self.plans.values()
+                if not plan.limits.max_provider_calls and not plan.limits.max_cost_micros
+                for step in plan.steps if step.replay_safe and not step.provider_calls and not step.cost_micros}
+
+    def _compile_custom(self, identifier, goal, raw):
+        if self.local_backend is None:
+            raise ValueError("no local mission backend")
+        revision = local_backend_revision(self.local_backend)
+        if revision != self.local_revision or not isinstance(goal, str) or not 1 <= len(goal) <= MAX_GOAL:
+            raise ValueError("local adapter revision or goal incompatible")
+        native = self._native_actions()
+        recipe = parse_recipe(raw, {*native, LOCAL_REASON})
+        steps, dependencies = [], []
+        for index, recipe_step in enumerate(recipe.steps):
+            name = f"step{index + 1:02d}"
+            if recipe_step.action == LOCAL_REASON:
+                async def reason(context, instruction=recipe_step.instruction):
+                    if local_backend_revision(self.local_backend) != revision:
+                        raise ValueError("local adapter changed")
+                    result = await self.local_backend.reason(
+                        goal, instruction, checkpoints=context.checkpoints,
+                        max_output_tokens=MAX_LOCAL_OUTPUT_TOKENS)
+                    if (not isinstance(result, str) or not result.strip()
+                            or len(result.encode("utf-8")) > MAX_LOCAL_OUTPUT_BYTES):
+                        raise ValueError("invalid local result")
+                    return {"text": result.strip()}
+                steps.append(MissionStep(name, reason, timeout_seconds=LOCAL_STEP_TIMEOUT_SECONDS))
+                dependencies.append(LOCAL_REASON)
+            else:
+                plan, action = native[recipe_step.action]
+                steps.append(MissionStep(name, action.execute, timeout_seconds=action.timeout_seconds))
+                dependencies.append(plan.fingerprint)
+        canonical = recipe.canonical()
+        digest = hashlib.sha256(json.dumps([revision, goal, canonical, dependencies],
+                                           ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+        plan = MissionPlan("custom." + identifier, 1, tuple(steps),
+                           MissionLimits(len(steps) + 2, recipe.max_seconds, 0, 0), digest)
+        return plan, canonical
+
+    async def propose_custom(self, incoming, *, valid=lambda: True):
+        """One explicit private local planning request; persist draft, never execute.
+
+        Not exposed as a tool or user route while the release lock is off.
+        The future authenticated local caller supplies the original human goal.
+        """
+        if not self.running or self.local_backend is None:
+            return {"status": "indisponible"}
+        if incoming.system_initiative or not valid():
+            return {"status": "refusé"}
+        goal = incoming.text.strip()
+        key = _owner_key(incoming)
+        if key is None or not 1 <= len(goal) <= MAX_GOAL:
+            return {"status": "refusé"}
+        if self._planning:
+            return {"status": "occupé"}
+        self._planning = True
+        try:
+            with self.store.transaction() as db:
+                db.execute("BEGIN IMMEDIATE")
+                person = _person(db, key)
+                if person is None or not valid():
+                    return {"status": "refusé"}
+                self._expire(db)
+                scope = _scope(incoming, key)
+                request = (hashlib.sha256(json.dumps(
+                    [scope, incoming.message_id], separators=(",", ":")).encode()).hexdigest()
+                    if incoming.message_id else None)
+                if request:
+                    prior = db.execute("SELECT id,state,mission_id,recipe,expires FROM jade_mission_drafts WHERE request_key=?",
+                                       (request,)).fetchone()
+                    if prior is not None:
+                        return {"status": prior["state"], "draft_id": prior["id"],
+                                "mission_id": prior["mission_id"], "recipe": json.loads(prior["recipe"]),
+                                "expires": prior["expires"]}
+                count = db.execute("SELECT count(*) FROM jade_mission_drafts WHERE owner_person=? AND state='pending'",
+                                   (person,)).fetchone()[0]
+                if count >= _MAX_DRAFTS:
+                    return {"status": "limite_atteinte"}
+            if not valid() or not self.running or not self.can_start():
+                return {"status": "occupé"}
+            if local_backend_revision(self.local_backend) != self.local_revision:
+                return {"status": "indisponible"}
+            actions = tuple(sorted({*self._native_actions(), LOCAL_REASON}))
+            async with asyncio.timeout(PLAN_TIMEOUT_SECONDS):
+                raw = await self.local_backend.propose_plan(
+                    goal, actions=actions, max_steps=MAX_STEPS, max_output_tokens=2048)
+            identifier = secrets.token_hex(6)
+            plan, canonical = self._compile_custom(identifier, goal, raw)
+            with self.store.transaction() as db:
+                db.execute("BEGIN IMMEDIATE")
+                if not self.running or not valid() or _person(db, key) != person:
+                    return {"status": "annulé"}
+                now = self.clock()
+                db.execute("""INSERT INTO jade_mission_drafts
+                    (id,owner_person,scope,actor_platform,actor_id,request_key,goal,recipe,fingerprint,
+                     created,expires,state) VALUES(?,?,?,?,?,?,?,?,?,?,?,'pending')""",
+                    (identifier, person, scope, *key, request, goal, canonical, plan.fingerprint,
+                     now, now + _DRAFT_TTL))
+            return {"status": "confirmation_requise", "draft_id": identifier, "recipe": json.loads(canonical),
+                    "expires": now + _DRAFT_TTL, "max_attempts": plan.limits.max_steps,
+                    "max_api_calls": 0, "max_cost_micros": 0,
+                    "confirm": "!jade-mission confirmer " + identifier}
+        except asyncio.CancelledError:
+            raise
+        except (ValueError, TypeError, UnicodeError, OSError, sqlite3.Error, RuntimeError, TimeoutError, RecursionError):
+            return {"status": "indisponible"}
+        finally:
+            self._planning = False
+
+    def _confirm_custom(self, db, incoming, person, key, identifier, *, reject=False):
+        if not re.fullmatch(r"[a-f0-9]{12}", identifier):
+            return "Brouillon inconnu ou non autorisé."
+        row = db.execute("SELECT * FROM jade_mission_drafts WHERE id=? AND owner_person=? AND scope=?",
+                         (identifier, person, _scope(incoming, key))).fetchone()
+        if row is None or (row["actor_platform"], row["actor_id"]) != key:
+            return "Brouillon inconnu ou non autorisé."
+        if row["state"] == "admitted":
+            return f"Brouillon déjà traité : mission {row['mission_id']}."
+        if row["expires"] <= self.clock():
+            return "Brouillon expiré."
+        if reject:
+            db.execute("DELETE FROM jade_mission_drafts WHERE id=?", (identifier,))
+            return "Brouillon refusé ; aucun travail lancé."
+        try:
+            plan, _ = self._compile_custom(identifier, row["goal"], row["recipe"])
+        except (ValueError, TypeError):
+            return "Confirmation refusée : plan ou modèle local indisponible."
+        if row["fingerprint"] != plan.fingerprint:
+            return "Confirmation refusée : version du plan ou modèle modifiée."
+        request = hashlib.sha256(("custom-draft:" + identifier).encode()).hexdigest()
+        outcome, mission_id, _ = self._enqueue(db, person, key, plan, request)
+        if outcome not in ("queued", "duplicate"):
+            return "Confirmation refusée : capacité ou admission indisponible."
+        db.execute("UPDATE jade_mission_drafts SET state='admitted',mission_id=? WHERE id=?",
+                   (mission_id, identifier))
+        return f"Mission {mission_id} enregistrée (plan personnalisé confirmé). En attente."
+
     def _plan(self, db, person, name):
+        if name.startswith("custom."):
+            identifier = name[7:]
+            row = db.execute("SELECT goal,recipe,fingerprint FROM jade_mission_drafts WHERE id=? AND owner_person=? AND state='admitted'",
+                             (identifier, person)).fetchone()
+            if row is None:
+                return None
+            try:
+                plan, _ = self._compile_custom(identifier, row["goal"], row["recipe"])
+                return plan if plan.fingerprint == row["fingerprint"] else None
+            except (ValueError, TypeError):
+                return None
         if not name.startswith("routine."):
             return self.plans.get(name)
         row = db.execute("SELECT * FROM jade_routines WHERE owner_person=? AND name=? AND state='active'",
@@ -358,6 +531,9 @@ class MissionEngine:
         # have limited retention and contain no conversational input.
         db.execute("""DELETE FROM jade_missions WHERE state IN ('succeeded','failed','cancelled')
                       AND updated<?""", (now - 90 * 86400,))
+        db.execute("DELETE FROM jade_mission_drafts WHERE state='pending' AND expires<=?", (now,))
+        db.execute("""DELETE FROM jade_mission_drafts WHERE state='admitted'
+                      AND NOT EXISTS (SELECT 1 FROM jade_missions WHERE id=jade_mission_drafts.mission_id)""")
 
     async def start(self):
         if self.worker is not None:
@@ -417,6 +593,8 @@ class MissionEngine:
         return "queued", identifier, "queued"
 
     def _launch(self, db, incoming, person, key, name):
+        if name.startswith("custom."):
+            return "Mission personnalisée : confirmer un nouveau brouillon."
         plan = self._plan(db, person, name)
         if plan is None:
             return "Mission inconnue. Plans autorisés : " + ", ".join(sorted(self.plans)) + "."
@@ -554,7 +732,7 @@ class MissionEngine:
             operation, target = "liste", ""
         else:
             return None
-        if not self.running or not valid():
+        if not self.running or not valid() or incoming.system_initiative:
             return "Missions indisponibles."
         key = _owner_key(incoming)
         cancel_id = None
@@ -567,6 +745,8 @@ class MissionEngine:
                 self._expire(db)
                 if operation == "routine":
                     return self._routine_command(db, incoming, person, key, raw)
+                if operation in ("confirmer", "refuser"):
+                    return self._confirm_custom(db, incoming, person, key, target, reject=operation == "refuser")
                 if operation == "lancer":
                     return self._launch(db, incoming, person, key, target)
                 if operation == "liste":
@@ -665,8 +845,13 @@ class MissionEngine:
                               reserved_calls=?,reserved_cost=?,inflight_token=?,replay_safe=?,
                               stop_request=NULL,reason=NULL WHERE id=?""",
                            (now, calls, cost, token, int(step.replay_safe), identifier))
+                previous = ()
+                if row["plan"].startswith("custom."):
+                    previous = tuple((r["step_name"], r["result"]) for r in db.execute(
+                        "SELECT step_name,result FROM jade_mission_checkpoints WHERE mission_id=? AND step_index<? ORDER BY step_index LIMIT 8",
+                        (identifier, index)))
                 context = StepContext(identifier, index, hashlib.sha256(
-                    f"{identifier}:{index}:{row['fingerprint']}".encode()).hexdigest())
+                    f"{identifier}:{index}:{row['fingerprint']}".encode()).hexdigest(), previous)
                 return (identifier, token, plan, step, context, min(step.timeout_seconds, row["deadline"] - now))
         return None
 
@@ -684,10 +869,10 @@ class MissionEngine:
                 reason = "owner_request" if row["stop_request"] else "shutdown"
             elif _person(db, (row["actor_platform"], row["actor_id"])) != row["owner_person"]:
                 state, reason = "failed" if step.replay_safe else "unknown", "authority_revoked"
-            elif row["plan"].startswith("routine.") and (
+            elif row["plan"].startswith(("routine.", "custom.")) and (
                     (current := self._plan(db, row["owner_person"], row["plan"])) is None
                     or current.fingerprint != row["fingerprint"]):
-                state, reason = "cancelled", "routine_revoked"
+                state, reason = "cancelled", "routine_revoked" if row["plan"].startswith("routine.") else "plan_changed"
             elif now >= row["deadline"] or failure:
                 state, reason = ("failed" if step.replay_safe else "unknown",
                                  failure or "deadline")

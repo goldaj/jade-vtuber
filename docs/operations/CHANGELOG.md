@@ -1,3 +1,8 @@
+## 2026-11-29 — DEV-072 : plans personnalisés locaux, moteur dormant
+
+- DEV-072 : moteur dormant de plans personnalisés version 1. Adaptateur local_only=True et révision explicites, sélection programmée de confiance, aucun fallback cloud. Proposition une seule fois après demande humaine privée, résultat JSON strict borné (1–8 étapes, 30–3600 s), registre des étapes natives gratuites et raisonnement local textuel ; aucun code, outil arbitraire ou paramètre natif libre. Brouillon SQLite lié au propriétaire/canal, expire 5 min, empreinte du plan, objectif et révision, confirmation ou refus humain, déduplication et reprise explicite. Checkpoints du même travail seulement pour chaque étape locale, sortie et tokens plafonnés, tentatives bornées, aucun coût API réservé. Composition future exige à la fois verrou source levé ET factory locale déclarée ; verrou reste False. Aucun fournisseur concret, interface ni outil de proposition en production. Tests sur doubles de LLM et SQLite, CI à constater.
+- Fichiers : mission_planning.py, mission_engine.py, runtime_providers.py, main.py et tests.
+
 ## 2026-11-29 — DEV-072/073 : verrou des missions jusqu'à IA locale
 
 - Décision propriétaire : moteur à préparer, aucune utilisation actuelle. `mission_config.py` fixe MISSIONS_ENABLED=False. Composition : aucun constructeur, schéma, worker, routine ou lecteur de résultats activé ; commandes explicites refusées localement, prompt et outil de missions non exposés. Tests synthétiques directs préservés ; test de composition avec mémoire active et refus des commandes sans LLM ajouté. Rappels, perception déjà suspendue et autres canaux inchangés. CI à constater.

@@ -80,13 +80,15 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
             path = Path(tmp).resolve() / "memory.sqlite3"
             settings = Settings(memory_enabled=True, memory_curator_enabled=False,
                                 web_enabled=False, memory_db_path=str(path))
+            def forbidden_local(_settings):
+                raise AssertionError("disabled local mission adapter was constructed")
             with patch.object(main.Settings, "load", return_value=settings), \
                     patch.object(main, "load_prompt", return_value="Jade."), \
                     patch.object(main, "OpenAIServices", side_effect=AssertionError("network fallback")), \
                     patch("src.jade_runtime.mission_engine.MissionEngine", side_effect=AssertionError("mission engine constructed")), \
                     patch("builtins.input", side_effect=["!jade-mission lancer diagnostic", "!jade-routine activer bilan 1",
                                                         "Bonjour Jade", "/exit"]):
-                await main.console(live=True, providers=RuntimeProviders(chat=lambda _: chat))
+                await main.console(live=True, providers=RuntimeProviders(chat=lambda _: chat, mission_local=forbidden_local))
             with sqlite3.connect(path) as db:
                 tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             self.assertFalse(any(name.startswith(("jade_mission", "jade_routine")) for name in tables))

@@ -471,11 +471,16 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         if live:
             actions.register_capability(Capability("missions.local", "Missions/routines locales (suspendues jusqu’à IA locale)",
                 lambda: "raccordé" if runtime.missions is not None and runtime.missions.running else "indisponible"))
-        if MISSIONS_ENABLED and live and memory is not None:
+        if (MISSIONS_ENABLED and live and memory is not None and providers is not None
+                and providers.mission_local is not None):
             from src.jade_runtime.mission_engine import MissionEngine, diagnostic_plan, local_inventory_plan
             try:
+                from src.jade_runtime.mission_planning import local_backend_revision
+                mission_backend = provider_scope.make("mission_local", providers.mission_local, config,
+                                                      ("propose_plan", "reason"))
+                local_backend_revision(mission_backend)
                 engine = MissionEngine(memory.store, (diagnostic_plan(runtime, actions),
-                    local_inventory_plan(memory.store, actions.source)),
+                    local_inventory_plan(memory.store, actions.source)), local_backend=mission_backend,
                     can_start=lambda: runtime.state == "RUNNING" and runtime.queue.empty()
                         and runtime.concurrency_status()["generating"] < runtime.max_generating)
                 await engine.start()
