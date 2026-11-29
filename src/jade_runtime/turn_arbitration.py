@@ -26,9 +26,9 @@ class ArbitratingQueue(asyncio.Queue):
         super().__init__(maxsize=maxsize)
         self._chosen_turn = None
 
-    def heads(self, limit=6):
+    def heads(self, limit=6, *, exclude=()):
         """One candidate per conversation: never reorder turns within a thread."""
-        keys = set()
+        keys = set(exclude)
         heads = []
         for item in self._queue:
             key = item.message.history_key
@@ -38,6 +38,19 @@ class ArbitratingQueue(asyncio.Queue):
                 if len(heads) == limit:
                     break
         return tuple(heads)
+
+    def pending(self):
+        return tuple(self._queue)
+
+    def discard(self, item):
+        """Remove one pending object by identity and settle queue accounting."""
+        for index, current in enumerate(self._queue):
+            if current is item:
+                del self._queue[index]
+                self._wakeup_next(self._putters)
+                self.task_done()
+                return True
+        return False
 
     def choose(self, turn: int):
         self._chosen_turn = turn
@@ -50,6 +63,27 @@ class ArbitratingQueue(asyncio.Queue):
                     del self._queue[idx]
                     return item
         return self._queue.popleft()
+
+
+def choose_ready(candidates, *, maximum_wait=15.0):
+    """Deterministic priority among distinct, eligible conversation heads.
+
+    No raw user content or proof codes are needed, no model arbitration cost.
+    Old work ages ahead of newer direct requests; imminent deadlines are next.
+    """
+    if not candidates:
+        return None
+    oldest = min(candidates, key=lambda item: (item.queued_at, item.turn))
+    if time.monotonic() - oldest.queued_at >= maximum_wait:
+        return oldest.turn
+    now = asyncio.get_running_loop().time()
+    deadlines = [item for item in candidates if item.deadline is not None
+                 and item.deadline - now <= 3]
+    if deadlines:
+        return min(deadlines, key=lambda item: (item.deadline, item.turn)).turn
+    return min(candidates, key=lambda item: (
+        not (item.message.direct_request and item.message.force_reply),
+        item.queued_at, item.turn)).turn
 
 
 class TurnArbiter:
@@ -97,6 +131,7 @@ class TurnArbiter:
             # Commands are handled locally after selecting the queue head.
             snippet = ("!jade-memoire confirmer [code masqué]"
                        if re.match(r"^!jade-memoire\s+confirmer(?:\s|$)", raw, re.I)
+                       or re.search(r"(?:!jade-action\s+|l[’\']action\s+)\d{8}|!jade-action\s+(?:confirmer|annuler)", raw, re.I)
                        else " ".join(raw.split())[:180])
             age = max(0, int(now - item.queued_at))
             choices.append(

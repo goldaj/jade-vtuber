@@ -359,7 +359,9 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                           delivery_plan=describe_delivery,
                           memory_service=memory, on_incident=on_incident,
                           cross_channel=cross_channel, web_service=web_service,
-                          document_service=documents, reminder_service=reminders)
+                          document_service=documents, reminder_service=reminders,
+                          max_generating=config.max_parallel_generations,
+                          max_active_turns=config.max_active_turns)
         if live:
             from src.jade_runtime.runtime_actions import RuntimeActions, Capability, HotSetting
             from src.jade_runtime.source_index import SourceIndex

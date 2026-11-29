@@ -1,0 +1,11 @@
+# Refonte du moteur d'orchestration — PR #60
+
+Décision du propriétaire 29/11 : priorité au moteur d'orchestration (RTE-05/06/07/08 et architecture de DEV-072), puis autres refontes 9/10, 8/10, 7/10, pas de réalisation autonome des notes inférieures. Même branche `feature/identite-continuite-cognitive`, base de mission `bb2bb69`. Pas de fusion ni validation Codex intermédiaire.
+
+## Incrément 1
+
+Dispatcher borné, un tour actif par `history_key`, quotas distincts, file retirant les annulations immédiatement, échéance dès admission, contexte local à la tâche. Génération libérée avant diffusion et confirmation, verrou physique voix commun conservé, au plus deux tours voix. Pas de changement d'audience, pas de nouveau LLM ni d'arbitrage facturable. Les limites CLI sont 2 générations/8 tours par défaut ; 1/1 rétablit le traitement séquentiel. Les opérations Live restent privées. Tests synthétiques de concurrence, ordre, voix, annulation et opération privée ajoutés. CI à constater. Les recettes PC, OBS et Twitch suspendues ne sont pas déclarées réalisées.
+
+## Suite
+
+Contrôler le HEAD, corriger les régressions et qualifier les cartes RTE transférées sans doublons. Développer un moteur de missions durable distinct, avec admission explicite, limites et absence de relance d'un effet inconnu. Ne pas engager la normalisation générale, le routeur de sortie ou les autres chantiers sans nouvel arbitrage ; leurs prérequis minimaux ne sont pas leur réalisation. Aucun appel payant ni donnée privée.

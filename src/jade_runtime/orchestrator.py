@@ -1,16 +1,21 @@
-"""Bounded message queue with explicit cancellation and shutdown."""
+"""Bounded per-conversation orchestration, generation and delivery lifecycles."""
 import asyncio
 import logging
 from dataclasses import dataclass, field, replace
 from collections.abc import Awaitable, Callable
+from contextvars import ContextVar
 import time
 from .dialogue import Dialogue
 from .incidents import explain_incident
 from .messages import Incoming, Reply
 from .turn_logging import record_input, record_reply, record_outcome, record_delivery
 from .session_logging import bind_turn, reset_turn, event
-from .turn_arbitration import ArbitratingQueue, TurnArbiter
+from .turn_arbitration import ArbitratingQueue, TurnArbiter, choose_ready
 from .turn_metrics import TurnMetrics, bind_metrics, reset_metrics
+
+
+_CURRENT_WORK = ContextVar("jade_runtime_current_work", default=None)
+_SHARED_VOICE = frozenset({"microphone", "discord_voice", "console"})
 
 
 @dataclass
@@ -24,12 +29,18 @@ class Work:
     queued_at: float = field(default_factory=time.monotonic)
     finished: asyncio.Future | None = field(default=None, repr=False)
     delivery_started: bool = False
+    phase: str = "queued"
+    timer: asyncio.TimerHandle | None = field(default=None, repr=False)
     # Trusted in-process operation, never supplied by a transport payload.
-    # Live delegations share this worker without producing a second chat/TTS reply.
+    # Live delegations use the conversation lane without a second chat/TTS reply.
     operation: Callable | None = field(default=None, repr=False)
 
+    @property
+    def voice_lane(self):
+        return self.operation is None and self.message.platform in _SHARED_VOICE
+
     def valid(self):
-        return not self.cancelled and (self.deadline is None or
+        return not self.cancelled and self.phase != "finished" and (self.deadline is None or
             asyncio.get_running_loop().time() < self.deadline)
 
 
@@ -57,9 +68,17 @@ class Runtime:
     def __init__(self, dialogue: Dialogue, on_reply: Callable[[Reply], Awaitable[None]],
                  max_queue: int = 64, on_stream_start=None, delivery_plan=None,
                  memory_service=None, cross_channel=None, web_service=None,
-                 on_incident=None, document_service=None, reminder_service=None):
+                 on_incident=None, document_service=None, reminder_service=None,
+                 *, max_generating=1, max_active_turns=8):
         if not 1 <= max_queue <= 1024:
             raise ValueError("invalid queue limit")
+        if (type(max_generating) is not int or type(max_active_turns) is not int
+                or not 1 <= max_generating <= 4 or not max_generating <= max_active_turns <= 16):
+            raise ValueError("invalid runtime concurrency limits")
+        self.max_generating = max_generating
+        self.max_active_turns = max_active_turns
+        # Reserve at least one active slot for a non-voice turn when possible.
+        self.max_voice_turns = max(1, min(2, max_active_turns - 1))
         self.dialogue, self.on_reply = dialogue, on_reply
         self.on_stream_start = on_stream_start
         self.delivery_plan = delivery_plan
@@ -73,7 +92,13 @@ class Runtime:
         self.queue = ArbitratingQueue(maxsize=max_queue)
         self.arbiter = TurnArbiter(dialogue.backend) if isinstance(dialogue, Dialogue) else None
         self.worker = None
-        self.active = None
+        self._active: dict[int, Work] = {}
+        self._active_keys = set()
+        self._generating = 0
+        self._wake = asyncio.Event()
+        # PC/Discord classic audio still shares subtitle/audio gate resources.
+        # Serialize that physical lane until the separate output-router project.
+        self._voice_delivery = asyncio.Lock()
         self.state = "STOPPED"
         self._abort = False
         self.log = logging.getLogger("jade.runtime")
@@ -88,6 +113,7 @@ class Runtime:
             raise RuntimeError("runtime already running")
         self.state = "RUNNING"
         self._abort = False
+        self._wake.clear()
         self.worker = asyncio.create_task(self._process(), name="jade-consumer")
 
     async def submit(self, message: Incoming, *, deadline=None, result=None,
@@ -104,10 +130,13 @@ class Runtime:
                            else message.input_modality, item.queued_at)
         if message.preprocess_ms is not None:
             self.metrics.duration(item.turn, "stt_duration", message.preprocess_ms)
+        if deadline is not None:
+            item.timer = asyncio.get_running_loop().call_at(deadline, self._expire_work, item)
+        self._wake.set()
         return item
 
     async def submit_operation(self, message, operation, *, deadline=None, result=None):
-        """Admit a backend operation with the normal fairness/cancellation rules.
+        """Admit a backend operation with the same bounded conversation admission.
 
         Its result is private to its caller. No on_reply, local TTS, avatar,
         chat delivery or automatic conversation persistence is run here.
@@ -198,71 +227,105 @@ class Runtime:
             reset_metrics(metrics_token)
             reset_turn(context_token)
 
-    def cancel_work(self, item):
-        if item.cancelled:
-            return
-        item.cancelled = True
-        if item.task is not None and not item.task.done():
-            item.task.cancel()
-        if item.result is not None and not item.result.done():
-            item.result.cancel()
-        if item.task is None and item.finished is not None and not item.finished.done():
+    def _finish_pending(self, item, outcome):
+        if item.timer is not None:
+            item.timer.cancel()
+            item.timer = None
+        item.phase = "finished"
+        self.metrics.end(item.turn, outcome)
+        if item.finished is not None and not item.finished.done():
             item.finished.set_result(None)
-        if item.task is None:
-            self.metrics.end(item.turn, "cancelled")
+        self._wake.set()
+
+    def cancel_work(self, item):
+        self._cancel(item, expired=False)
 
     def _expire_work(self, item):
-        if item.cancelled:
+        self._cancel(item, expired=True)
+
+    def _cancel(self, item, *, expired):
+        if item.cancelled or item.phase == "finished":
             return
+        if item.task is not None and item.task.done():
+            return  # Completion callback owns this already completed task.
         item.cancelled = True
         if item.result is not None and not item.result.done():
-            item.result.set_exception(TimeoutError("message expired"))
-        if item.task is not None and not item.task.done():
+            if expired:
+                item.result.set_exception(TimeoutError("message expired"))
+            else:
+                item.result.cancel()
+        if item.task is not None:
             item.task.cancel()
+        elif self.queue.discard(item):
+            self._finish_pending(item, "expired" if expired else "cancelled")
 
     def begin_shutdown(self):
-        if self.state == "STOPPED":
-            return
-        if self._abort:
+        if self.state == "STOPPED" or self._abort:
             return
         self.state = "STOPPING"
         self._abort = True
-        if self.active is not None:
-            self.cancel_work(self.active)
+        for item in tuple(self._active.values()):
+            self.cancel_work(item)
         self._discard_pending()
+        self._wake.set()
 
     def _discard_pending(self):
-        while True:
-            try:
-                item = self.queue.get_nowait()
-            except asyncio.QueueEmpty:
-                break
-            try:
-                if item is not None:
-                    self.cancel_work(item)
-            finally:
-                self.queue.task_done()
+        # Remove via the normal cancellation path so capacity, metrics,
+        # timer and finished are released exactly once.
+        for item in self.queue.pending():
+            self.cancel_work(item)
 
     async def idle(self):
         await self.queue.join()
 
+    @property
+    def active(self):
+        """Compatibility diagnostic, never an authorization fallback."""
+        item = self._current_item()
+        if item is not None:
+            return item
+        return next(iter(self._active.values())) if len(self._active) == 1 else None
+
+    def _current_item(self):
+        current = _CURRENT_WORK.get()
+        if current is None or current[0] is not self:
+            return None
+        item = current[1]
+        return item if self._active.get(item.turn) is item else None
+
     def current_valid(self):
-        return not self._abort and self.active is not None and self.active.valid()
+        # Child audio/hotkey callbacks inherit this exact turn. No callback
+        # can borrow authority from another concurrently active conversation.
+        item = self._current_item()
+        return not self._abort and item is not None and item.valid()
+
+    def concurrency_status(self):
+        """Aggregate operational counts only, no text, IDs or channel names."""
+        return {"queued": self.queue.qsize(), "active": len(self._active),
+                "generating": self._generating,
+                "delivery_or_commit": len(self._active) - self._generating,
+                "generation_limit": self.max_generating,
+                "active_limit": self.max_active_turns,
+                "shared_voice_limit": self.max_voice_turns}
 
     def mark_timing(self, stage):
         """Optional local timing: no message content or participant identity."""
-        item = self.active
+        item = self._current_item()
         if item is not None:
             self.metrics.mark(item.turn, stage)
         if item is not None and self.latency_log.isEnabledFor(logging.INFO):
-            # Only technical routing metadata and monotonic elapsed time;
-            # never record participants, raw speech or message content.
             self.latency_log.info(
                 "turn=%d platform=%s modality=%s stage=%s since_queue_ms=%.1f",
                 item.turn, item.message.platform,
                 ("voice" if item.message.platform in ("discord_voice", "microphone")
                  else item.message.input_modality),
                 stage, (time.monotonic() - item.queued_at) * 1000)
+
+    def _release_generation(self, item):
+        if item.phase == "generating":
+            item.phase = "delivery"
+            self._generating -= 1
+            self._wake.set()
 
     async def stop(self, *, graceful=True, timeout=5.0):
         async with self._stop_lock:
@@ -271,27 +334,26 @@ class Runtime:
                 return
             self.state = "STOPPING"
             end = asyncio.get_running_loop().time() + timeout
-            if graceful:
+            if not graceful:
+                self.begin_shutdown()
+            if graceful and not self._abort:
                 try:
                     await asyncio.wait_for(self.queue.join(), timeout=max(0, end - asyncio.get_running_loop().time()))
                 except TimeoutError:
                     self.begin_shutdown()
-            else:
-                self.begin_shutdown()
-            self._discard_pending()
+            # Do not cancel the dispatcher before all owned tasks have run
+            # their cleanup. A timed-out shutdown remains STOPPING for retry.
+            if self._active or not self.queue.empty():
+                try:
+                    await asyncio.wait_for(self.queue.join(), timeout=max(0, end - asyncio.get_running_loop().time()))
+                except TimeoutError:
+                    raise TimeoutError("active work did not stop") from None
             worker = self.worker
-            # Allow cancellation cleanup (notably audio process termination) to
-            # finish before cancelling the worker that is awaiting this task.
-            active = self.active
-            if active is not None and active.task is not None and not active.task.done():
-                done, _ = await asyncio.wait({active.task}, timeout=max(0, end - asyncio.get_running_loop().time()))
-                if not done:
-                    raise TimeoutError("active work did not stop")
             if not worker.done():
                 worker.cancel()
             done, _ = await asyncio.wait({worker}, timeout=max(0, end - asyncio.get_running_loop().time()))
             if not done:
-                raise TimeoutError("runtime worker did not stop")
+                raise TimeoutError("runtime dispatcher did not stop")
             if not worker.cancelled():
                 worker.result()
             self.worker = None
@@ -316,6 +378,7 @@ class Runtime:
         document_action = None
         reminder_action = None
         destinations = ()
+        owns_voice = False
         try:
             prepared = await self.prepare_turn(
                 item.message, turn_id=item.turn, on_timing=self.mark_timing, valid=item.valid)
@@ -328,8 +391,19 @@ class Runtime:
             reminder_action = prepared.reminder_action
             if (command_reply is None and self.on_stream_start is not None
                     and item.message.platform == "discord_voice"
-                    and callable(getattr(self.dialogue.backend, "complete_stream", None))):
+                    and callable(getattr(self.dialogue.backend, "complete_stream", None))
+                    and not self._voice_delivery.locked()):
+                # One progressive turn owns the physical voice lane. When it
+                # is busy use the ordinary (single-generation) buffered path,
+                # rather than block both generation slots on phrase queues.
+                await self._voice_delivery.acquire()
+                owns_voice = True
+                if not item.valid():
+                    raise TimeoutError("message expired")
                 turn = self.on_stream_start(item.message)
+                if turn is None:
+                    self._voice_delivery.release()
+                    owns_voice = False
             if command_reply is not None:
                 reply = command_reply
             elif turn is None:
@@ -361,6 +435,9 @@ class Runtime:
                                                         runtime_note=prepared.runtime_note)
             if not item.valid():
                 raise TimeoutError("message expired")
+            # Generation is over; delivery and history confirmation retain
+            # only this conversation lane and any shared physical voice lane.
+            self._release_generation(item)
             if reply is None and turn is not None:
                 await turn.abort()
                 turn = None
@@ -379,6 +456,11 @@ class Runtime:
                 else:
                     item.result.set_result(reply.text)
             if reply is not None and item.valid():
+                if item.voice_lane and not owns_voice:
+                    await self._voice_delivery.acquire()
+                    owns_voice = True
+                if not item.valid():
+                    raise TimeoutError("message expired")
                 self.mark_timing("delivery_start")
                 try:
                     item.delivery_started = True
@@ -395,6 +477,9 @@ class Runtime:
                 await self.dialogue.commit_stream_response(item.message,
                                                            reply.text if played else None)
                 committed = True
+            if owns_voice:
+                self._voice_delivery.release()
+                owns_voice = False
             if (reply is not None and played and command_reply is None and item.valid()
                     and self.memory_service is not None):
                 await self.memory_service.remember_turn(item.message, reply)
@@ -413,68 +498,102 @@ class Runtime:
                     await self.dialogue.commit_stream_response(item.message, None)
             raise
         finally:
+            if owns_voice:
+                self._voice_delivery.release()
             reset_metrics(metrics_token)
             reset_turn(context_token)
 
-    async def _process(self):
-        while True:
-            # Interleaved sources compete on content and recency, never on transport.
-            # Heads preserve the order of each independent conversation.
-            if self.arbiter is not None and self.queue.qsize() >= 2:
-                choice = await self.arbiter.choose(self.queue.heads())
-                if choice is not None:
-                    self.queue.choose(choice)
-            item = await self.queue.get()
-            self.active = item
-            timer = None
-            try:
-                if not item.valid():
-                    raise TimeoutError("message expired")
-                item.task = asyncio.create_task(self._execute(item))
-                if item.deadline is None:
-                    await item.task
-                else:
-                    timer = asyncio.get_running_loop().call_at(item.deadline, self._expire_work, item)
-                    await item.task
-            except asyncio.CancelledError:
-                if item.task is not None and not item.task.done():
-                    item.task.cancel()
-                if item.result is not None and not item.result.done():
-                    item.result.cancel()
-                if asyncio.current_task().cancelling():
-                    raise
-            except Exception as exc:
+    def _finish_active(self, item, task):
+        """Task callback also covers cancellation before its coroutine starts."""
+        self._release_generation(item)
+        if self._active.pop(item.turn, None) is not item:
+            raise RuntimeError("runtime work accounting mismatch")
+        self._active_keys.discard(item.message.history_key)
+        if item.timer is not None:
+            item.timer.cancel()
+            item.timer = None
+        if not task.cancelled():
+            error = task.exception()
+            if error is not None:
+                # The normal task wrapper handles ordinary failures. Retain
+                # fail-closed accounting if an unexpected exception escapes.
                 self.errors += 1
+                self.log.error("Runtime task failed outside wrapper: turn=%s type=%s",
+                               item.turn, type(error).__name__)
                 if item.result is not None and not item.result.done():
-                    item.result.set_exception(TimeoutError() if isinstance(exc, TimeoutError)
-                                              else RuntimeError("message processing failed"))
-                self.log.exception(
-                    "Message processing failed (%s): turn=%s platform=%s modality=%s",
-                    self.errors, item.turn, item.message.platform,
-                    ("voice" if item.message.platform in ("discord_voice", "microphone")
-                     else item.message.input_modality))
-                # NEW-20: describe ONLY failed direct requests before a reply
-                # was handed off. Never send a second message after a delivery
-                # attempt, during cancellation, or for unsolicited group chat.
-                if (item.operation is None and self.on_incident is not None and self.state == "RUNNING"
-                        and item.message.direct_request and item.message.force_reply
-                        and not item.delivery_started and item.valid()):
-                    try:
-                        await asyncio.wait_for(
-                            self.on_incident(item.message, explain_incident(exc)),
-                            timeout=3.0)
-                    except asyncio.CancelledError:
-                        if asyncio.current_task().cancelling():
-                            raise
-                    except Exception:
-                        # A failed notification is never a retry of the model,
-                        # nor a reason to block the next conversation.
-                        self.log.warning("Optional incident notice unavailable")
-            finally:
-                if timer is not None:
-                    timer.cancel()
-                self.metrics.end(item.turn, "cancelled" if item.cancelled else "complete")
-                self.active = None
-                self.queue.task_done()
-                if item.finished is not None and not item.finished.done():
-                    item.finished.set_result(None)
+                    item.result.set_exception(RuntimeError("message processing failed"))
+        elif item.result is not None and not item.result.done():
+            item.result.cancel()
+        item.phase = "finished"
+        self.metrics.end(item.turn, "cancelled" if item.cancelled or task.cancelled() else "complete")
+        self.queue.task_done()
+        if item.finished is not None and not item.finished.done():
+            item.finished.set_result(None)
+        self._wake.set()
+
+    async def _run_work(self, item):
+        token = _CURRENT_WORK.set((self, item))
+        try:
+            if not item.valid():
+                raise TimeoutError("message expired")
+            await self._execute(item)
+        except asyncio.CancelledError:
+            if item.result is not None and not item.result.done():
+                item.result.cancel()
+            raise
+        except Exception as exc:
+            self.errors += 1
+            self.metrics.mark(item.turn, "turn_failed")
+            if item.result is not None and not item.result.done():
+                item.result.set_exception(TimeoutError() if isinstance(exc, TimeoutError)
+                                          else RuntimeError("message processing failed"))
+            self.log.exception(
+                "Message processing failed (%s): turn=%s platform=%s modality=%s",
+                self.errors, item.turn, item.message.platform,
+                ("voice" if item.message.platform in ("discord_voice", "microphone")
+                 else item.message.input_modality))
+            self._release_generation(item)
+            # Notice is scoped to the original direct request; no extra LLM.
+            if (item.operation is None and self.on_incident is not None and self.state == "RUNNING"
+                    and item.message.direct_request and item.message.force_reply
+                    and not item.delivery_started and item.valid()):
+                try:
+                    await asyncio.wait_for(self.on_incident(item.message, explain_incident(exc)), timeout=3.0)
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    self.log.warning("Optional incident notice unavailable")
+        finally:
+            _CURRENT_WORK.reset(token)
+
+    def _dispatch_ready(self):
+        if self._abort:
+            return
+        while self._generating < self.max_generating and len(self._active) < self.max_active_turns:
+            voices = sum(item.voice_lane for item in self._active.values())
+            candidates = self.queue.heads(limit=self.queue.maxsize, exclude=self._active_keys)
+            for item in candidates:
+                if not item.valid():
+                    self._expire_work(item)
+            candidates = tuple(item for item in candidates if item.valid() and
+                               (not item.voice_lane or voices < self.max_voice_turns))
+            if not candidates:
+                return
+            chosen = choose_ready(candidates)
+            self.queue.choose(chosen)
+            item = self.queue.get_nowait()
+            self._active[item.turn] = item
+            self._active_keys.add(item.message.history_key)
+            item.phase = "generating"
+            self._generating += 1
+            item.task = asyncio.create_task(self._run_work(item), name=f"jade-turn-{item.turn}")
+            item.task.add_done_callback(lambda task, item=item: self._finish_active(item, task))
+
+    async def _process(self):
+        # No model call to arbitrate ordinary contention: deterministic FIFO
+        # among equally eligible heads, bounded direct/deadline priority.
+        # New admission, released generation permits and completed tasks wake us.
+        while True:
+            self._wake.clear()
+            self._dispatch_ready()
+            await self._wake.wait()

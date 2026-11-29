@@ -104,6 +104,8 @@ class Settings:
     subtitle_path: Path = Path("subtitle.txt")
     max_history_messages: int = 48
     max_queue: int = 64
+    max_parallel_generations: int = 2
+    max_active_turns: int = 8
     reply_probability: float = 0.30
     timeout_seconds: float = 20.0
     latency_logging: bool = False  # Opt-in: technical timings only, no content.
@@ -186,6 +188,8 @@ class Settings:
             subtitle_path=Path(str(environ("JADE_SUBTITLE_PATH", "subtitle.txt"))),
             max_history_messages=int(environ("JADE_HISTORY_LIMIT", "48")),
             max_queue=int(environ("JADE_QUEUE_LIMIT", "64")),
+            max_parallel_generations=int(environ("JADE_MAX_PARALLEL_GENERATIONS", "2")),
+            max_active_turns=int(environ("JADE_MAX_ACTIVE_TURNS", "8")),
             reply_probability=float(environ("JADE_RANDOM_REPLY_RATE", "0.30")),
             timeout_seconds=float(environ("JADE_API_TIMEOUT", "20")),
             latency_logging=_enabled(str(environ("JADE_LATENCY_LOG", "0")).lower()),
@@ -253,6 +257,9 @@ class Settings:
             raise ValueError("latency logging must be a boolean")
         if (self.max_history_messages < 2 or self.max_history_messages > 100
                 or not 1 <= self.max_queue <= 1024
+                or type(self.max_parallel_generations) is not int or type(self.max_active_turns) is not int
+                or not 1 <= self.max_parallel_generations <= 4
+                or not self.max_parallel_generations <= self.max_active_turns <= 16
                 or not 0 <= self.reply_probability <= 1
                 or not 1 <= self.timeout_seconds <= 120):
             raise ValueError("invalid runtime safety bounds")

@@ -202,3 +202,8 @@ Inventaire à la demande des composants raccordés, sans prétendre qu'ils sont 
 ### Incrément incarnation portable sur PR #60
 
 Le r21 mobile reçoit les intentions via un contrat sémantique versionné. Les commandes de regard/posture/geste/déplacement indépendantes sont explicitement indisponibles ; le r20 est conservé sans maintenance ni recette. Le dernier état signalé par le navigateur privé est consultable sur demande et expire sans polling. Un démarrage de motion confirmé par le SDK n'est pas une preuve de rendu physique. L'identité vocale v1 décrit la cible indépendante des moteurs ; les mappings OpenAI classique et Live conservent réglages et directions actuels. Aucune identité acoustique identique ni migration locale n'est revendiquée.
+
+
+### Orchestration concurrente (PR #60, branche cognitive)
+
+Le CLI admet par défaut deux générations simultanées et huit tours actifs au total ; un seul tour par fil d'historique, depuis l'admission jusqu'à la confirmation/persistance. Les diffusions ne retiennent plus le quota de génération. Le canal audio physique partagé PC/Discord classique reste sérialisé (sous-titres, lecteur et gate micro partagés) ; au plus deux tours voix actifs. L'arbitrage utilise échéance, ancienneté, demande directe vérifiée et FIFO, sans nouvel appel au LLM. Les délais de file commencent dès admission. Les opérations Live conservent leurs sessions et leur propre politique financière. La PWA conserve son pipeline audio côté requête/client. Limites privées : `JADE_MAX_PARALLEL_GENERATIONS=2`, `JADE_MAX_ACTIVE_TURNS=8`, valeurs 1/1 pour repli séquentiel. Les missions durables indépendantes et le routeur général sont des incréments distincts ; aucune nouvelle API ni migration d'hébergement.
