@@ -1,5 +1,6 @@
 """DEV-070/071: bounded retrieval against synthetic, scoped memories."""
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -59,7 +60,7 @@ class AssociationTests(unittest.IsolatedAsyncioTestCase):
             store.enable(OWNER)
             store.append_conversation_turn(OWNER, "person", source_platform="mobile",
                 message_id="old", user_content="Quartz ancien", assistant_content="Quartz")
-            with sqlite3.connect(store.path) as db:
+            with closing(sqlite3.connect(store.path)) as db, db:
                 db.execute("UPDATE conversation_turns SET created_at='2000-01-01T00:00:00+00:00'")
             self.assertFalse(store.search_global(query="quartz")["items"])
             self.assertFalse(retrieve(store, "Quartz ?", OWNER, "person")[0])

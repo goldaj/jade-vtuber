@@ -1,5 +1,6 @@
 """DEV-056: timestamps are evidence, not generated from legacy data."""
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -52,7 +53,7 @@ class TimestampTests(unittest.IsolatedAsyncioTestCase):
             store.enable(OWNER)
             store.append_conversation_turn(OWNER, "person", source_platform="mobile",
                 message_id="old", user_content="Ancien", assistant_content="Historique")
-            with sqlite3.connect(path) as db:
+            with closing(sqlite3.connect(path)) as db, db:
                 db.execute("PRAGMA user_version=8")
             timed = MemoryStore(path).recent_conversation_turns(OWNER, "person", include_timestamps=True)
             self.assertIn("inconnue", render_history(timed[0])["content"])
