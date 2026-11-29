@@ -51,3 +51,26 @@ Arrêt du développement à l'issue de ce lot et des vérifications/corrections 
 DEV-082/ARC-16/17 : validation du résultat normalisé mobile Live avant remise du SDP ou raccordement de session. ID opaque, SDP et expiration contrôlés au runtime même pour un adaptateur substitué ; réponse invalide avec ID valide → fermeture/réconciliation, ID absent ou non valide → création inconnue, pas de réessai ni de fallback. Les erreurs fournisseur ne peuvent pas injecter d'ID non valide dans la récupération. Le couple STT/TTS explicite vérifie le type de transcription (silence vide autorisé), le résultat TTS (bytes non vides et transcription texte) ; la synthèse WAV classique combinée explicite vérifie également ce contrat avant livraison. Pas de preuve de décodage WAV/qualité sonore, ni de nouvelle politique de budget, ni de changement du Live Stream suspendu. Tests synthétiques de fermeture, état inconnu, sortie audio invalide et absence de réessai ajoutés. CI à constater ; aucun appel payant, déploiement, recette matérielle ni travail d'incarnation.
 
 Le développement engagé de la mémoire et des contrats se termine ici, sous réserve de corrections de CI directement liées. Ne pas engager DEV-078/079 sans arbitrage explicite ; ne pas fusionner, ne pas déployer. Les validations de fournisseurs réels, le hot-swap universel, l'extraction de nouveaux modules et les recettes matérielles ne sont pas déclarés livrés.
+
+
+## Constat final CI et arrêt de la réalisation
+
+Contrôle distinct de la réalisation, 29/11/2026 : la tête de code `7132f03c155460b7abc303b0b368d2d7aaf4d14d` a réussi les trois workflows GitHub Actions. Résultats effectivement relevés dans les logs des jobs :
+
+| Vérification | Tests recensés | Ignorés | Réussis | Échecs |
+| --- | ---: | ---: | ---: | ---: |
+| [Suite économique](https://github.com/goldaj/jade-vtuber/actions/runs/46312730373) | 1171 | 14 | 1157 | 0 |
+| [Linux](https://github.com/goldaj/jade-vtuber/actions/runs/46312730407/job/141502612376) | 1171 | 3 | 1168 | 0 |
+| [Windows](https://github.com/goldaj/jade-vtuber/actions/runs/46312730407/job/141502611976) | 1171 | 2 | 1169 | 0 |
+| [Export isolé Linux](https://github.com/goldaj/jade-vtuber/actions/runs/46312730407/job/141502612354) | 1171 | 13 | 1158 | 0 |
+| [Export isolé Windows](https://github.com/goldaj/jade-vtuber/actions/runs/46312730407/job/141502612382) | 1171 | 12 | 1159 | 0 |
+
+[Reconstruction complète](https://github.com/goldaj/jade-vtuber/actions/runs/46312730407) et [scan secrets](https://github.com/goldaj/jade-vtuber/actions/runs/46312730375) réussis. Le défaut Windows WinError 32 du test de verrou des missions ne se reproduit plus ; la suite Windows complète et l'export Windows passent. Les nombres sont propres à chaque environnement, pas des tests uniques à additionner. Ce constat est une vérification ChatGPT des preuves CI, non une approbation Codex ou propriétaire.
+
+### Périmètre engagé et suite
+
+- NRM-07/08/11/13 : réalisation livrée ; les limites de mesure, de normalisation et de restauration détaillées plus haut restent connues. Aucune base privée touchée.
+- DEV-082 (ARC-13 historique) : catalogue versionné et injection des familles applicables, cycle de vie, double de test, rapport de compatibilité, négociation et contrôle des résultats sont livrés. Tests de panne, de désactivation, de non-rejeu, de confidentialité et de restauration de session : CI verte.
+- ARC-14 : raccordements explicites des transports et destinations déjà pris en charge, préservation des audiences. ARC-15 : composition, flags existants, propriété et arrêt des modules ; conversation préservée lorsque le web/renderer optionnel est indisponible. ARC-16 : négociation de capacités et refus de résultats invalides, pas de nouveau fournisseur ni retry/fallback facturé automatique. ARC-17 : contrats versionnés, tests et diagnostics locaux, isolation des états Live. Les ambitions complètes du catalogue prospectif restent distinctes : plug-and-play universel, hot-swap, nouveaux fournisseurs/modules, migration SQL, mesures réelles ; aucun de ces travaux n'est prétendu livré ni redémarré dans ce lot.
+- **Aucun développement restant identifié dans le périmètre autorisé mémoire/contrats.** La réalisation est arrêtée ; rester sur la branche dédiée. Validation explicite par Codex ou propriétaire et intégration autorisée ultérieure manquent pour la DoD ; DEV-082 garde son statut canonique sans doublon REC jusqu'à cette étape. Pas d'approbation déduite d'une demande de finir.
+- **DEV-078/079 : ne pas commencer.** Perception, missions/routines et DEV-090 toujours suspendus. Aucun merge, déploiement, recette réelle, appel API ou modification de base personnelle. En cas de reprise, consulter ce constat plutôt que les anciennes indications « suite » historiques. Le présent commit est uniquement documentaire ; le SHA de code effectivement testé demeure `7132f03`.

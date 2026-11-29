@@ -18,6 +18,8 @@
 
 **Décision propriétaire du 29/11/2026 (reprise suivante) : terminer d'abord la mémoire résiduelle NRM-07/08/11/13, puis les contrats techniques DEV-082/ARC-14/15/16/17 applicables.** Ne pas engager DEV-078/079 (incarnation portable) avant nouvel accord explicite. Perception, missions/routines et DEV-090 restent suspendues selon décisions précédentes. Pas d'appel payant, base personnelle, recette physique, fusion ni déploiement. Revue Codex distincte ultérieure.
 
+**État de reprise confirmé le 29/11/2026 : mémoire résiduelle NRM-07/08/11/13 et développement engagé DEV-082/ARC-14/15/16/17 applicables livrés, CI complète Linux/Windows verte sur `7132f03`. Aucun correctif de ce lot à reprendre identifié.** Reste la revue/validation distincte et l'intégration autorisée ultérieure ; ne pas relancer ce développement ni engager DEV-078/079 sans nouvel arbitrage. Les extensions architecturales non engagées (nouveaux fournisseurs, hot-swap universel, nouveaux modules, recettes physiques) restent prospectives ; aucune suspension levée. [Passation](../operations/handoffs/2026-11-29-chatgpt-memoire-contrats-residuels.md).
+
 ## Validations et intention Surprise P0 — 29 novembre 2026
 
 **Dix-neuf cartes sont clôturées sur décision explicite du propriétaire.** Les validations concernent REC-008/022/023/030/037/040/042/044/045/048/049/050/051/052, DEV-036 et OPS-006/015. **REC-010 et REC-046 sont annulées et passent Done à sa demande expresse** ; aucune campagne de coût, latence ou batterie n’est présentée comme exécutée. [Décision par carte et périmètre](../operations/handoffs/2026-11-29-chatgpt-validations-recettes-surprise.md).

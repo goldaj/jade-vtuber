@@ -96,3 +96,8 @@ DEV-082/086 : refus d'une réponse dont l'origine, la date observée ou la séqu
 ## DEV-082 — validation de résultats Live et voix
 
 DEV-082/ARC-16/17 : validation du résultat normalisé mobile Live avant remise du SDP ou raccordement de session. ID opaque, SDP et expiration contrôlés au runtime même pour un adaptateur substitué ; réponse invalide avec ID valide → fermeture/réconciliation, ID absent ou non valide → création inconnue, pas de réessai ni de fallback. Les erreurs fournisseur ne peuvent pas injecter d'ID non valide dans la récupération. Le couple STT/TTS explicite vérifie le type de transcription (silence vide autorisé), le résultat TTS (bytes non vides et transcription texte) ; la synthèse WAV classique combinée explicite vérifie également ce contrat avant livraison. Pas de preuve de décodage WAV/qualité sonore, ni de nouvelle politique de budget, ni de changement du Live Stream suspendu. Tests synthétiques de fermeture, état inconnu, sortie audio invalide et absence de réessai ajoutés. CI à constater ; aucun appel payant, déploiement, recette matérielle ni travail d'incarnation.
+
+
+## État final du périmètre engagé
+
+La CI du SHA code `7132f03` est intégralement verte (Linux et Windows, y compris exports isolés, suite économique et scan secrets). [Constat détaillé et limites](../operations/handoffs/2026-11-29-chatgpt-memoire-contrats-residuels.md#constat-final-ci-et-arrêt-de-la-réalisation). Aucun correctif de développement identifié dans ce lot ; revue/validation distincte et intégration restent à réaliser. Les objectifs prospectifs ARC-14/15/16/17 non couverts par les incréments décrits restent des évolutions distinctes, pas une promesse de modularité universelle. Ne pas engager DEV-078/079 sans nouvel accord.
