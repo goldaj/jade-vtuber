@@ -94,6 +94,19 @@ class ComponentTests(unittest.IsolatedAsyncioTestCase):
             async def close(self):
                 self.closed += 1
 
+        class Renderer:
+            def __init__(self):
+                self.attempted = 0
+            async def start(self):
+                return self
+            async def close(self):
+                pass
+            def observer(self, source):
+                return lambda *args: None
+            def set_intent(self, label):
+                self.attempted += 1
+                raise OSError("synthetic rendering failure")
+
         for platform in ("twitch", "discord"):
             with self.subTest(platform=platform), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
@@ -114,8 +127,10 @@ class ComponentTests(unittest.IsolatedAsyncioTestCase):
                     twitch_enabled=platform == "twitch", twitch_send=platform == "twitch",
                     twitch_oauth="synthetic", twitch_login="fixture", channel="fixture",
                     discord_enabled=True, discord_token="synthetic")
+                renderer = Renderer()
                 selection = RuntimeProviders(chat=lambda _: chat, components=RuntimeComponents(
-                    twitch=twitch_factory, discord=discord_factory))
+                    twitch=twitch_factory, discord=discord_factory,
+                    renderer=lambda **kwargs: renderer))
                 with patch.object(main.Settings, "load", return_value=settings), \
                         patch.object(main, "load_prompt", return_value="Jade."), \
                         patch.object(main, "validate_twitch_token", side_effect=AssertionError("real Twitch")), \
@@ -123,7 +138,8 @@ class ComponentTests(unittest.IsolatedAsyncioTestCase):
                         patch("src.jade_runtime.discord_text.DiscordText", side_effect=AssertionError("real Discord")), \
                         patch.object(main, "OpenAIServices", side_effect=AssertionError("real LLM")):
                     await main.console(live=True, twitch=platform == "twitch", discord=platform == "discord",
-                                       providers=selection)
+                                       avatar=True, providers=selection)
+                self.assertEqual(renderer.attempted, 1)
                 self.assertEqual(len(created), 1)
                 self.assertEqual(created[0].closed, 1)
                 self.assertEqual(chat.closed, 1)
@@ -271,3 +287,56 @@ class ComponentTests(unittest.IsolatedAsyncioTestCase):
                 finally:
                     await policy.close()
             self.assertEqual(collector.closed, 1)
+
+
+
+    async def test_injected_gateways_never_receive_another_routes_reply(self):
+        class Gateway:
+            def __init__(self, runtime, *, platform):
+                self.runtime, self.platform = runtime, platform
+                self.delivered = []
+                self.closed = 0
+
+            def deliver(self, reply):
+                # Deliberately no local platform filtering: test composition.
+                self.delivered.append(reply.source.platform)
+
+            async def serve_forever(self):
+                if self.platform == "local_http":
+                    await asyncio.Event().wait()
+                else:
+                    for platform in ("mobile", "local_http"):
+                        work = await self.runtime.submit(Incoming(platform, "Goldaj",
+                            "Message de test", channel="thread_fixture",
+                            force_reply=True))
+                        await asyncio.wait_for(work.finished, timeout=5)
+                    raise main._RunnerStopRequested()
+
+            async def close(self):
+                self.closed += 1
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            gateways = {}
+            def local(runtime, **kwargs):
+                gateways["local_http"] = Gateway(runtime, platform="local_http")
+                return gateways["local_http"]
+            def mobile(runtime, services, **kwargs):
+                gateways["mobile"] = Gateway(runtime, platform="mobile")
+                return gateways["mobile"]
+            settings = Settings(memory_enabled=False, memory_curator_enabled=False,
+                memory_db_path=str(root / "memory.sqlite3"), document_dir=str(root / "documents"),
+                http_enabled=True, http_token="x"*40,
+                mobile_enabled=True, mobile_token="y"*40, mobile_owner_login="fixture@example.invalid",
+                mobile_public_origin="https://fixture.ts.net")
+            selection = RuntimeProviders(chat=lambda _: Chat(), stt=lambda _: STT(),
+                tts=lambda _: TTS(), components=RuntimeComponents(local_http=local, mobile=mobile))
+            with patch.object(main.Settings, "load", return_value=settings), \
+                    patch.object(main, "load_prompt", return_value="Jade."), \
+                    patch("src.jade_runtime.local_http.LocalHTTP", side_effect=AssertionError("real listener")), \
+                    patch("src.jade_runtime.mobile_gateway.MobileGateway", side_effect=AssertionError("real gateway")), \
+                    patch.object(main, "OpenAIServices", side_effect=AssertionError("real LLM")):
+                await main.console(live=True, http=True, mobile=True, providers=selection)
+            for platform in ("mobile", "local_http"):
+                self.assertEqual(gateways[platform].delivered, [platform])
+                self.assertEqual(gateways[platform].closed, 1)

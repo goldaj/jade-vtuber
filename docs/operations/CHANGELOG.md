@@ -1,3 +1,8 @@
+## 2026-11-29 — Revue finale des frontières et preuves cognitives
+
+- DEV-082 : filtrage de l'origine HTTP/mobile au point de composition avant exposition à une passerelle injectable ; erreur d'intention du renderer rendue non bloquante pour les livraisons texte. Tests avec passerelles naïves et renderer défaillant, sans transport réel.
+- DEV-056/066/070 : preuves ciblées sur heure observée Live malgré flush différé/rejeu, archive privée complète (profil/règles/traits/historique) et refus de version inconnue, distinction origine commune vérifiée/hypothèse entre comptes, borne et panne du rappel. CI à confirmer sur le commit contenant ces tests.
+
 ## 2026-11-29 — DEV-067 : corrections intercanaux au prochain point sûr Live
 
 - La préparation d'une session transporte un digest local de la révision supervisée (hors payload fournisseur). Le pont compare les règles actives au prochain retour de délégation déjà autorisée, y compris si la correction est intervenue sur un autre canal. Remplacement explicite, y compris effacement de la dernière règle, sans texte utilisateur brut ni appel d'inférence additionnel.

@@ -238,9 +238,12 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             scopes.push_async_callback(documents.close)
 
         async def on_reply(reply):
-            if local_api is not None:
+            # Enforce origin routing before an injected gateway sees a reply.
+            # Native gateways also check the source; a replacement need not be
+            # trusted with unrelated private text simply to discard it.
+            if local_api is not None and reply.source.platform == "local_http":
                 local_api.deliver(reply)
-            if mobile_gateway is not None:
+            if mobile_gateway is not None and reply.source.platform == "mobile":
                 mobile_gateway.deliver(reply)
             # Mobile replies contain owner-only conversations. Do not echo
             # their full text to stdout; responses are delivered to the app.
@@ -250,7 +253,10 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             # Expressions use trusted, normalized Reply.intent (never raw LLM text).
             # Text-only replies also animate; mobile has its own Live2D instance.
             if avatar_client is not None and runtime.current_valid():
-                avatar_client.set_intent(reply.intent)
+                try:
+                    avatar_client.set_intent(reply.intent)
+                except Exception:
+                    LOG.warning("Jade optional output failed: avatar intent")
 
             async def optional(label, action, *, timeout=20):
                 if not runtime.current_valid():

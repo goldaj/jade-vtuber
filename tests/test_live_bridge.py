@@ -839,5 +839,30 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("moins de plaisanteries", identity.snapshot().style_prompt)
 
 
+    async def test_observed_times_survive_delayed_flush_and_replayed_event(self):
+        from unittest.mock import patch
+        from src.jade_runtime.memory_time import render_history
+        user_time = "2026-11-29T11:34:56.000000+00:00"
+        jade_time = "2026-11-29T11:35:01.000000+00:00"
+        with patch("src.jade_runtime.live_bridge.utc_now", return_value=user_time):
+            event = await self.transcript("user", "Quartz de test.", eid="timestamp-user")
+        with patch("src.jade_runtime.live_bridge.utc_now", return_value=jade_time):
+            await self.transcript("assistant", "Quartz retenu.", 1100, 1700)
+        with patch("src.jade_runtime.live_bridge.utc_now", return_value="2026-11-29T12:00:00.000000+00:00"):
+            await self.bridge.handle_event(event, self.ctx, self.send)
+        await self.close_and_flush("off")
+        history = self.store.recent_conversation_turns(OWNER, "person", include_timestamps=True)
+        self.assertEqual(len(history), 2)
+        self.assertEqual([x["observed_at"] for x in history], [user_time, jade_time])
+        self.assertEqual(history[0]["saved_at"], history[1]["saved_at"])
+        self.assertNotEqual(history[0]["saved_at"], user_time)
+        self.assertIn("11:34:56+00:00", render_history(history[0])["content"])
+        self.assertIn("11:35:01+00:00", render_history(history[1])["content"])
+        rows = self.store.search_global(query="Quartz", level="1")["items"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["user_observed_at"], user_time)
+        self.assertEqual(rows[0]["assistant_observed_at"], jade_time)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -52,6 +52,9 @@ class IdentityTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 updated.import_profile(bad)
             self.assertEqual(updated.snapshot(), v2)
+            with self.assertRaises(ValueError):
+                updated.import_profile({**saved, "schema": 999})
+            self.assertEqual(updated.snapshot(), v2)
             updated.activate_profile(v1.profile_id)
             self.assertEqual(CognitiveIdentity(MemoryStore(path), "Jade révisée.").snapshot(), v1)
             updated.activate_profile(v2.profile_id)
@@ -60,3 +63,35 @@ class IdentityTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(updated.history()), 3)
             other = CognitiveIdentity(MemoryStore(Path(tmp) / "other.sqlite3"), "Autre.")
             self.assertEqual(other.import_profile(saved).prompt, v1.prompt)
+
+
+    async def test_private_archive_restores_full_cognitive_state(self):
+        from src.jade_runtime.memory_transfer import export_memory, import_memory
+        owner = ("microphone", "goldaj")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "memory.sqlite3"
+            store = MemoryStore(path)
+            store.enable(owner)
+            identity = CognitiveIdentity(store, "Jade.")
+            identity.feedback(Incoming("mobile", "Goldaj", "!jade-correction humour moins",
+                                       message_id="archive-feedback"))
+            self.assertTrue(store.put_self_core(owner, summary="Jade aime le thé.",
+                                                significance="Préférence personnelle."))
+            self.assertTrue(store.append_conversation_turn(owner, "person", source_platform="mobile",
+                message_id="archive-turn", user_content="Thé ?", assistant_content="Volontiers.",
+                user_observed_at="2026-11-29T11:34:56+00:00",
+                assistant_observed_at="2026-11-29T11:35:01+00:00"))
+            before = identity.snapshot()
+            self.assertIn("moins de plaisanteries", before.style_prompt)
+            self.assertTrue(identity.trait_history())
+            archive = export_memory(path, root / "backup.zip")
+            restored_path = import_memory(archive, root / "restored.sqlite3")
+            restored_store = MemoryStore(restored_path)
+            restored = CognitiveIdentity(restored_store, "Jade.")
+            self.assertEqual(restored.snapshot(), before)
+            self.assertEqual(restored.trait_history(), identity.trait_history())
+            self.assertEqual(restored_store.recent_conversation_turns(owner, "person", include_timestamps=True),
+                             store.recent_conversation_turns(owner, "person", include_timestamps=True))
+            with self.assertRaises(FileExistsError):
+                import_memory(archive, path)

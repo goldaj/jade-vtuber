@@ -64,3 +64,37 @@ class AssociationTests(unittest.IsolatedAsyncioTestCase):
                 db.execute("UPDATE conversation_turns SET created_at='2000-01-01T00:00:00+00:00'")
             self.assertFalse(store.search_global(query="quartz")["items"])
             self.assertFalse(retrieve(store, "Quartz ?", OWNER, "person")[0])
+
+
+    async def test_shared_source_verified_only_for_matching_account_and_bounded(self):
+        from unittest.mock import patch
+        other = ("discord", "1234")
+        with tempfile.TemporaryDirectory() as tmp:
+            store = MemoryStore(Path(tmp) / "memory.sqlite3")
+            store.enable(OWNER)
+            store.enable(other)
+            store.put(OWNER, kind="ordinary", scope="person",
+                      summary="Glacier et randonnée nocturne.", message_id="shared")
+            store.put(OWNER, kind="ordinary", scope="person",
+                      summary="Randonnée nocturne au refuge.", message_id="shared")
+            store.put(other, kind="ordinary", scope="person",
+                      summary="Randonnée nocturne en forêt.", message_id="shared")
+            direct, related, _ = retrieve(store, "Glacier ?", OWNER, "person")
+            self.assertEqual(len(direct), 1)
+            refuge = next(x for x in related if "refuge" in x["summary"])
+            forest = next(x for x in related if "forêt" in x["summary"])
+            self.assertEqual(refuge["association"]["status"], "origine vérifiée")
+            self.assertEqual(forest["association"]["status"], "hypothèse")
+            for i in range(6):
+                store.put(OWNER, kind="ordinary", scope="person",
+                          summary=f"Randonnée nocturne, étape numéro {i}.", message_id=f"related-{i}")
+            direct, related, _ = retrieve(store, "Glacier ?", OWNER, "person")
+            self.assertLessEqual(len(related), 4)
+            self.assertLessEqual(len(direct + related), 8)
+            self.assertEqual(len({x["id"] for x in direct + related}), len(direct + related))
+            service = MemoryService(store, object())
+            try:
+                with patch.object(store, "search_global", side_effect=OSError("synthetic failure")):
+                    self.assertEqual(await service.context_for(Incoming("mobile", "Goldaj", "Glacier ?")), "")
+            finally:
+                await service.close()
