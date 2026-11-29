@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 import unittest
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 import wave
 
 from src.jade_runtime.config import Settings
@@ -132,10 +132,29 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         vision.describe_png.assert_awaited_once_with(sanitized, "Que vois-tu ?")
         self.assertEqual(self.fake.prompts, [])
         self.assertEqual(self.reply_log, [])
+        self.assertEqual(self.runtime.metrics.summary()[0]["modality"], "image")
         with self.assertRaises(ValueError):
             private_png(base64.b64encode(png[:-1]).decode())
         with self.assertRaises(ValueError):
             PrivatePerception(SimpleNamespace(local_only=False, describe_png=AsyncMock()))
+
+    async def test_http_write_proof_is_correlated_and_never_audition(self):
+        with patch("src.jade_runtime.turn_logging.summary") as observed:
+            for streaming in (False, True):
+                headers = self.headers("application/json")
+                if streaming:
+                    headers["X-Jade-Stream"] = "1"
+                body = json.dumps({"session": "proof-session", "text": "Question privée",
+                                   "speak": True}).encode()
+                status, _, _ = await self.request("POST", "/api/chat", body=body, headers=headers)
+                self.assertEqual(status, 200)
+            evidence = [c.kwargs for c in observed.call_args_list if c.args == ("delivery_evidence",)]
+        self.assertEqual([(x["turn"], x["destination"]) for x in evidence],
+                         [(1, "mobile_text"), (1, "mobile_audio"),
+                          (2, "mobile_text"), (2, "mobile_audio")])
+        self.assertTrue(all(x["delivery_stage"] == "server_write_completed"
+                            and x["evidence"] == "mobile_writer_drained" for x in evidence))
+        self.assertNotIn("Question privée", str(evidence))
 
     async def test_salon_document_requires_token_but_login_does_not(self):
         status, body, _ = await self.request("GET", "/")

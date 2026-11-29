@@ -5,7 +5,7 @@ import unittest
 
 from src.jade_runtime.dialogue import Dialogue
 from src.jade_runtime.interaction_events import (
-    DeliveryEvidence, InteractionEvent, NativeLiveEvent, OperationResultEvent, ReplyEvent,
+    DeliveryEvidence, InteractionEvent, NativeLiveEvent, OperationResultEvent, ReplyEvent, PrivateImagePayload,
 )
 from src.jade_runtime.messages import Incoming, Reply
 from src.jade_runtime.orchestrator import BusyTurn, Runtime, Work
@@ -70,6 +70,34 @@ class InteractionEventTests(unittest.TestCase):
             ReplyEvent(InteractionEvent(11, message, "operation"), reply, ("mobile_text",))
         with self.assertRaises(ValueError):
             ReplyEvent(interaction, reply, ["mobile_text"])
+
+    def test_private_image_is_a_reference_not_a_chat_message(self):
+        import struct
+        from src.jade_runtime.perception import private_image
+        import base64
+        import zlib
+        def chunk(name, data):
+            return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+        raw = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+               + chunk(b"IDAT", zlib.compress(b"\0\1\2\3")) + chunk(b"IEND", b""))
+        media = private_image(base64.b64encode(raw).decode())
+        source = Incoming("mobile", "Goldaj", "[image privée]")
+        event = InteractionEvent(1, source, "operation", media)
+        self.assertIs(event.media, media)
+        self.assertIs(event.media.png, media.png)
+        self.assertEqual(event.media.dimensions, (1, 1))
+        self.assertEqual(event.modality, "image")
+        self.assertNotIn(repr(media.png), repr(event))
+        with self.assertRaises(ValueError):
+            InteractionEvent(1, source, "message", media)
+        with self.assertRaises(ValueError):
+            InteractionEvent(1, Incoming("twitch", "Viewer", "image"), "operation", media)
+        with self.assertRaises(ValueError):
+            PrivateImagePayload(b"invalid")
+        self.assertEqual(DeliveryEvidence(1, "server_write_completed", "mobile_text",
+                                          "mobile_writer_drained").stage, "server_write_completed")
+        with self.assertRaises(ValueError):
+            DeliveryEvidence(1, "playback_completed", "mobile_audio", "mobile_writer_drained")
 
     def test_delivery_evidence_cannot_be_inferred_from_a_plan(self):
         evidence = DeliveryEvidence(3, "playback_completed", "discord_voice", "discord_audio_consumer")

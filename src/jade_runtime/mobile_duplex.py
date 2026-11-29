@@ -21,6 +21,7 @@ import wave
 
 from .messages import Incoming
 from .mobile_audio_stream import speech_events
+from .turn_logging import observe_correlated_delivery
 from .pcm_timing import PCMProgressTiming, log_mobile_progress
 
 LOG = logging.getLogger("jade.mobile.duplex")
@@ -237,6 +238,10 @@ async def _answer(gateway, peer, pcm, session, speak):
                 await peer.send({"type": "reply", "transcript": text,
                                  "reply": reply.text, "intent": reply.intent,
                                  "attachments": [item.public() for item in getattr(reply, "attachments", ())]})
+                sequence = getattr(reply, "diagnostic_sequence", None)
+                observe_correlated_delivery(sequence, "server_write_completed", "mobile_text", proof="mobile_writer_drained")
+                audio_sent = False
+                transfer_completed = False
                 if speak:
                     timing = PCMProgressTiming()
                     first_sent_at = None
@@ -245,6 +250,8 @@ async def _answer(gateway, peer, pcm, session, speak):
                         async for event in speech_events(
                                 gateway.services, reply.text, reply.intent, timing=timing):
                             await peer.send(event)
+                            if event["type"] in ("pcm", "wav"):
+                                audio_sent = True
                             if event["type"] == "pcm" and first_sent_at is None:
                                 first_sent_at = time.monotonic()
                         transfer_completed = True
@@ -257,6 +264,8 @@ async def _answer(gateway, peer, pcm, session, speak):
                                             transfer_completed=transfer_completed,
                                             transport="websocket")
                 await peer.send({"type": "done"})
+                if audio_sent and transfer_completed:
+                    observe_correlated_delivery(sequence, "server_write_completed", "mobile_audio", proof="mobile_writer_drained")
     except asyncio.CancelledError:
         raise
     except asyncio.TimeoutError:

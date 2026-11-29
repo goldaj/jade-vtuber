@@ -138,6 +138,17 @@ def record_delivery(turn: int, status: str, *, destinations=(), reason="") -> No
     _emit_delivery_diagnostic("delivery_outcome", data)
 
 
+def observe_correlated_delivery(sequence, stage: str, destination: str, *, proof: str) -> None:
+    """Observe transport I/O outside the originating turn task, fail open."""
+    try:
+        if sequence is None:
+            return
+        evidence = DeliveryEvidence(sequence, stage, destination, proof)
+        _emit_delivery_diagnostic("delivery_evidence", evidence.diagnostic_fields())
+    except Exception:
+        pass
+
+
 def observe_delivery(stage: str, destination: str, *, proof: str) -> None:
     """Passive, best-effort observation after a transport's real success.
 
@@ -149,8 +160,7 @@ def observe_delivery(stage: str, destination: str, *, proof: str) -> None:
         turn = current_turn_id()
         if turn is None:
             return
-        evidence = DeliveryEvidence(turn, stage, destination, proof)
-        _emit_delivery_diagnostic("delivery_evidence", evidence.diagnostic_fields())
+        observe_correlated_delivery(turn, stage, destination, proof=proof)
     except Exception:
         # Even unexpected instrumentation defects cannot break delivery.
         pass

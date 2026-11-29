@@ -8,7 +8,7 @@ import time
 from .dialogue import Dialogue
 from .incidents import explain_incident
 from .messages import Incoming, Reply
-from .interaction_events import InteractionEvent, ReplyEvent, OperationResultEvent, classic_lane
+from .interaction_events import InteractionEvent, ReplyEvent, OperationResultEvent, PrivateImagePayload, classic_lane
 from .output_router import OutputPlan
 from .stream_sessions import StreamSessions, StreamBinding, StreamUnavailable
 from .turn_logging import record_input, record_reply, record_outcome, record_delivery
@@ -41,6 +41,7 @@ class Work:
     # Trusted in-process operation, never supplied by a transport payload.
     # Live delegations use the conversation lane without a second chat/TTS reply.
     operation: Callable | None = field(default=None, repr=False)
+    media: PrivateImagePayload | None = field(default=None, repr=False)
     interaction: InteractionEvent = field(init=False, repr=False)
     output_plan: OutputPlan | None = field(default=None, init=False, repr=False)
     stream_binding: StreamBinding | None = field(default=None, repr=False)
@@ -48,7 +49,7 @@ class Work:
 
     def __post_init__(self):
         self.interaction = InteractionEvent(
-            self.turn, self.message, "operation" if self.operation is not None else "message")
+            self.turn, self.message, "operation" if self.operation is not None else "message", self.media)
 
     @property
     def voice_lane(self):
@@ -143,7 +144,10 @@ class Runtime:
         self.worker = asyncio.create_task(self._process(), name="jade-consumer")
 
     async def submit(self, message: Incoming, *, deadline=None, result=None,
-                     operation=None):
+                     operation=None, media=None):
+        if media is not None and (operation is None or not isinstance(media, PrivateImagePayload)
+                                  or message.platform != "mobile"):
+            raise ValueError("private media operation required")
         if self.state != "RUNNING" or self.worker is None or self.worker.done():
             raise RuntimeError("runtime is not running")
         if message.stream_session_id:
@@ -167,7 +171,7 @@ class Runtime:
         self._turn_sequence += 1
         item = Work(message, deadline, result, turn=self._turn_sequence,
                     finished=asyncio.get_running_loop().create_future(),
-                    operation=operation, stream_binding=binding,
+                    operation=operation, media=media, stream_binding=binding,
                     stream_valid=(lambda: self.stream_sessions.valid(binding)) if binding else None)
         self.queue.put_nowait(item)
         if (self.drop_classic_busy or binding is not None) and operation is None:
@@ -184,7 +188,7 @@ class Runtime:
             self.missions.notify()
         return item
 
-    async def submit_operation(self, message, operation, *, deadline=None, result=None):
+    async def submit_operation(self, message, operation, *, deadline=None, result=None, media=None):
         """Admit a backend operation with the same bounded conversation admission.
 
         Its result is private to its caller. No on_reply, local TTS, avatar,
@@ -193,7 +197,7 @@ class Runtime:
         if not callable(operation):
             raise ValueError("operation must be callable")
         return await self.submit(message, deadline=deadline, result=result,
-                                 operation=operation)
+                                 operation=operation, media=media)
 
     async def prepare_turn(self, incoming, *, turn_id=0, commands=True,
                            on_timing=None, valid=lambda: True):
@@ -438,7 +442,7 @@ class Runtime:
                   "delivery_duration_ms", "stt_duration"}
         groups = []
         for row in self.metrics.summary():
-            if row["platform"] not in platforms or row["modality"] not in {"text", "voice"}:
+            if row["platform"] not in platforms or row["modality"] not in {"text", "voice", "image"}:
                 continue
             groups.append({
                 "platform": row["platform"], "modality": row["modality"],
@@ -460,8 +464,7 @@ class Runtime:
             self.latency_log.info(
                 "turn=%d platform=%s modality=%s stage=%s since_queue_ms=%.1f",
                 item.turn, item.message.platform,
-                ("voice" if item.message.platform in ("discord_voice", "microphone")
-                 else item.message.input_modality),
+                item.interaction.modality,
                 stage, (time.monotonic() - item.queued_at) * 1000)
 
     def _release_generation(self, item):
@@ -618,7 +621,8 @@ class Runtime:
                 self.mark_timing("delivery_start")
                 try:
                     item.delivery_started = True
-                    await self.on_reply(replace(reply, spoken=True) if turn is not None else reply)
+                    await self.on_reply(replace(reply, spoken=True if turn is not None else reply.spoken,
+                                                diagnostic_sequence=item.turn))
                     record_delivery(item.turn, "handoff_completed", destinations=destinations)
                 except Exception:
                     record_delivery(item.turn, "failed", destinations=destinations)

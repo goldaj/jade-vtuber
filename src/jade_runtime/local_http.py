@@ -15,6 +15,7 @@ from .phone_ui import PHONE_HTML
 
 from .messages import Incoming
 from .incidents import incident_for_client
+from .turn_logging import observe_correlated_delivery
 
 
 class LocalHTTP:
@@ -184,6 +185,8 @@ class LocalHTTP:
                                                        **incident_for_client(ConnectionError())})
                     return
                 await self._response(writer, 200, {"reply": result})
+                observe_correlated_delivery(getattr(work, "turn", None), "server_write_completed",
+                                            "local_http_text", proof="http_writer_drained")
             finally:
                 if work is not None and future.cancelled():
                     self.runtime.cancel_work(work)

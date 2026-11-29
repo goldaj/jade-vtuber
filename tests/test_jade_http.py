@@ -1,6 +1,7 @@
 import asyncio
 import json
 import unittest
+from unittest.mock import patch
 
 from src.jade_runtime.dialogue import Dialogue
 from src.jade_runtime.local_http import LocalHTTP
@@ -54,6 +55,15 @@ class HTTPTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"200 OK", result)
         self.assertIn("Réponse mobile".encode(), result)
         self.assertFalse(self.gateway.pending)
+
+    async def test_local_http_proof_after_success_only(self):
+        with patch("src.jade_runtime.turn_logging.summary") as observed:
+            await self.request(key="bad", value={"text": "refus"})
+            await self.request(key="token"*9, value={"text": "Salut"})
+            evidence = [c.kwargs for c in observed.call_args_list if c.args == ("delivery_evidence",)]
+        self.assertEqual(evidence, [{"turn": 1, "destination": "local_http_text",
+                                     "delivery_stage": "server_write_completed",
+                                     "evidence": "http_writer_drained"}])
 
     async def test_failure_has_bounded_explanation_only_after_authorization(self):
         async def failed(messages):

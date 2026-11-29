@@ -95,10 +95,14 @@ class Reply:
     attachments: tuple = field(default=(), repr=False)  # DEV-032: trusted server artifacts
     observed_at: str | None = field(default_factory=utc_now, repr=False, compare=False)
     identity_revision: str | None = field(default=None, repr=False, compare=False)  # trusted local feedback
+    # Runtime-assigned diagnostic correlation; never an authorization or client ACK.
+    diagnostic_sequence: int | None = field(default=None, repr=False, compare=False)
 
     def __post_init__(self):
         if not isinstance(self.text, str) or not self.text.strip():
             raise ValueError("empty reply")
+        if self.diagnostic_sequence is not None and (type(self.diagnostic_sequence) is not int or self.diagnostic_sequence < 0):
+            raise ValueError("invalid diagnostic sequence")
         from .intent_engine import INTENTS
         if self.intent not in INTENTS:
             raise ValueError("invalid reply intention")

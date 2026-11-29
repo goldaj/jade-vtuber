@@ -22,7 +22,8 @@ import wave
 import time
 
 from .messages import Incoming
-from .perception import MAX_IMAGE_BODY, private_png
+from .perception import MAX_IMAGE_BODY, private_image
+from .turn_logging import observe_correlated_delivery
 from .incidents import incident_for_client
 from .intent_visuals import public_visual_contract
 from .mobile_live import LIVE_GET_ROUTES, LIVE_POST_ROUTES, LIVE_SDP_BODY_LIMIT
@@ -229,13 +230,16 @@ class MobileGateway:
         writer.write(f"{len(payload):X}\r\n".encode("ascii") + payload + b"\r\n")
         await asyncio.wait_for(writer.drain(), timeout=5)
 
-    async def _stream_reply(self, writer, payload, speak):
+    async def _stream_reply(self, writer, payload, speak, *, sequence=None):
         from .mobile_audio_stream import speech_events
         from .pcm_timing import PCMProgressTiming, log_mobile_progress
         headers = self._headers(200, "application/x-ndjson; charset=utf-8", 0)
         headers = headers.replace(b"Content-Length: 0\r\n", b"Transfer-Encoding: chunked\r\n")
         writer.write(headers)
         await self._stream_event(writer, {"type": "reply", **payload})
+        observe_correlated_delivery(sequence, "server_write_completed", "mobile_text", proof="mobile_writer_drained")
+        audio_sent = False
+        transfer_completed = False
         if speak:
             timing = PCMProgressTiming()
             first_sent_at = None
@@ -245,6 +249,8 @@ class MobileGateway:
             try:
                 async for event in events:
                     await self._stream_event(writer, event)
+                    if event["type"] in ("pcm", "wav"):
+                        audio_sent = True
                     if event["type"] == "pcm" and first_sent_at is None:
                         first_sent_at = time.monotonic()
                 transfer_completed = True
@@ -266,6 +272,8 @@ class MobileGateway:
         await self._stream_event(writer, {"type": "done"})
         writer.write(b"0\r\n\r\n")
         await asyncio.wait_for(writer.drain(), timeout=5)
+        if audio_sent and transfer_completed:
+            observe_correlated_delivery(sequence, "server_write_completed", "mobile_audio", proof="mobile_writer_drained")
 
     def _origin_allowed(self, headers: dict[str, str]) -> bool:
         origin = headers.get("origin")
@@ -605,7 +613,7 @@ class MobileGateway:
                     or not 1 <= len(request["question"].strip()) <= 1200):
                 raise ValueError("invalid image request")
             session = request["session"]
-            png = private_png(request["png_b64"])
+            media = private_image(request["png_b64"])
         except (ValueError, UnicodeDecodeError, TypeError):
             await self._json(writer, 400, {"error": "invalid image request"})
             return
@@ -624,9 +632,9 @@ class MobileGateway:
                 async def observe(item):
                     if not item.valid():
                         raise TimeoutError("image request expired")
-                    return await self.vision.describe(png, request["question"].strip())
+                    return await self.vision.describe(item.interaction.media.png, request["question"].strip())
                 deadline = asyncio.get_running_loop().time() + 50
-                work = await self.runtime.submit_operation(source, observe, deadline=deadline, result=result)
+                work = await self.runtime.submit_operation(source, observe, deadline=deadline, result=result, media=media)
                 answer = await asyncio.wait_for(result, 55)
                 completed = True
                 await self._json(writer, 200, {"observation": answer, "source": "local_vision"})
@@ -927,7 +935,7 @@ class MobileGateway:
                         speak = source.requested_speech
                         if streaming:
                             stream_started = True
-                            await self._stream_reply(writer, payload, speak)
+                            await self._stream_reply(writer, payload, speak, sequence=getattr(reply, "diagnostic_sequence", None))
                             return
                         if speak:
                             try:
@@ -951,6 +959,10 @@ class MobileGateway:
                                 payload["audio_unavailable"] = True
                                 payload["audio_unavailable_reason"] = incident_for_client(exc)
                         await self._json(writer, 200, payload)
+                        sequence = getattr(reply, "diagnostic_sequence", None)
+                        observe_correlated_delivery(sequence, "server_write_completed", "mobile_text", proof="mobile_writer_drained")
+                        if payload["audio_wav_b64"] is not None:
+                            observe_correlated_delivery(sequence, "server_write_completed", "mobile_audio", proof="mobile_writer_drained")
                 except asyncio.TimeoutError as exc:
                     if not stream_started:
                         await self._json(writer, 504, {"error": "Jade n'a pas répondu à temps",

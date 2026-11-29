@@ -6,6 +6,8 @@ import binascii
 import struct
 import zlib
 
+from .interaction_events import PrivateImagePayload
+
 MAX_PNG = 1_000_000
 MAX_PIXELS = 4_000_000
 MAX_IMAGE_BODY = 1_340_000
@@ -78,6 +80,11 @@ def private_png(encoded: str) -> bytes:
             or any(rows[i] > 4 for i in range(0, expected, stride))):
         raise ValueError("invalid PNG scanlines")
     return bytes(clean)
+
+
+def private_image(encoded: str) -> PrivateImagePayload:
+    """Validate/sanitize once and retain the result by reference."""
+    return PrivateImagePayload(private_png(encoded))
 
 
 class PrivatePerception:
