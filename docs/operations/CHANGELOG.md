@@ -1,3 +1,8 @@
+## 2026-11-29 — Correctifs CI des lots DEV-067/070/071
+
+- La normalisation des commandes conserve le préfixe !. Rétablissement du libellé de provenance interlocuteur= et de l'ancrage Core relationnel de l'interlocuteur vérifié lors d'une salutation ; le rappel global reste libre et les sujets non pertinents ne déclenchent pas une recherche arbitraire.
+- CI du commit 9611224 : 1018 tests exécutés, 14 ignorés, deux erreurs de parsing de commande et deux régressions du rappel existant ; les tests dédiés aux associations ont réussi. Ces quatre défauts sont corrigés ici, nouvelle CI requise. Aucune modification ni suppression des assertions existantes.
+
 ## 2026-11-29 — DEV-070 / DEV-071 : rappel associatif et naturel (branche de travail)
 
 - Sélection locale des mots significatifs, enrichissement des allusions à partir de deux tours récents du compte vérifié (autre scope uniquement sur indice intercanal explicite), filtrage lexical avant le rang existant. Pas de rappel arbitraire sur un sujet sans correspondance ; l'autobiographie garde son rôle d'ancrage et l'outil volontaire reste exhaustif.

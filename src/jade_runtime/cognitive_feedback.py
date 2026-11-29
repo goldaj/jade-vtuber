@@ -45,7 +45,7 @@ _HELP = ("Corrections durables possibles : !jade-correction liste ; "
 def _normalize(text):
     folded = unicodedata.normalize("NFKD", text.casefold())
     folded = "".join(c for c in folded if not unicodedata.combining(c))
-    return " ".join(folded.replace("'", " ").replace("’", " ").strip(" .!?").split())
+    return " ".join(folded.replace("'", " ").replace("’", " ").strip().rstrip(" .!?").split())
 
 
 @dataclass(frozen=True)

@@ -156,7 +156,7 @@ class MemoryService:
                      or memory.get("source_person_id") or "inconnu")
             meta = (f"- [id={ident}, niveau {memory['level']}, {memory['kind']}, "
                     f"origine={memory['source_platform']}/{memory['scope']}, "
-                    f"auteur={actor}, {memory_timestamp_note(memory)}")
+                    f"interlocuteur={actor}, {memory_timestamp_note(memory)}")
             link = memory.get("association")
             if link:
                 if link["seed_id"] not in known_ids:
@@ -175,7 +175,7 @@ class MemoryService:
             lines.append(line)
             used += len(line.encode("utf-8")) + 1
             known_ids.add(ident)
-        cues = personality_cues(direct, autobiography)
+        cues = personality_cues(direct, [x for x in autobiography if x["kind"] == "core_self"])
         if cues and used + len(cues.encode("utf-8")) + 1 <= 2700:
             lines.append(cues)
         return header + "\n".join(lines) if lines else ""

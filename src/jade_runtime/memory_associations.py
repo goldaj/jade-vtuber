@@ -198,9 +198,15 @@ def retrieve(store, question, key, scope):
     direct = direct_candidates(items, plan)
     related = expand_associations(store, direct, plan, limit=min(4, 8-len(direct)))
     autobiography = store.search_global(query="", level="3", kind="core_self", limit=6)["items"]
-    live_ids = store.retained_memory_ids([item["id"] for item in [*direct, *related, *autobiography]])
+    # Preserve the accepted relationship anchor on a greeting. Only the
+    # verified interlocutor's relationships are seeded this way; the global
+    # search tool and explicit queries remain global.
+    relationships = (store.relationship_anchors(key) if key is not None
+                     and not plan.query and not plan.overview else [])
+    anchors = [*relationships, *autobiography]
+    live_ids = store.retained_memory_ids([item["id"] for item in [*direct, *related, *anchors]])
     # Recheck retention/erasure before producing model context. No persisted
     # association edges, embeddings or duplicate transcripts.
     return ([x for x in direct if x["id"] in live_ids],
             [x for x in related if x["id"] in live_ids and x["association"]["seed_id"] in live_ids],
-            [x for x in autobiography if x["id"] in live_ids])
+            [x for x in anchors if x["id"] in live_ids])

@@ -725,6 +725,21 @@ class MemoryStore:
             return [text[:500] for record in records
                     for text in (record["user_content"], record["assistant_content"])]
 
+    def relationship_anchors(self, key, *, limit=2) -> list[dict]:
+        """Personal relationship cues on greeting, not an access gate for recall."""
+        _validate_key(key)
+        if not 1 <= limit <= 4:
+            raise ValueError("invalid relationship anchor limit")
+        with self._db() as db:
+            return [dict(row) for row in db.execute("""
+                SELECT m.id,'3' AS level,m.kind,m.scope,m.summary,m.significance,
+                       m.created_at,m.source_platform,m.source_account_id,
+                       '' AS source_author_name,m.person_id AS source_person_id
+                FROM memories m JOIN identities i ON i.person_id=m.person_id
+                WHERE i.platform=? AND i.account_id=? AND m.kind='core_relationship'
+                ORDER BY m.created_at DESC,m.id DESC LIMIT ?
+            """, (*key, limit)).fetchall()]
+
     def retained_memory_ids(self, ids) -> set[str]:
         """Recheck existence/expiry after multi-query associative selection."""
         if not ids:
