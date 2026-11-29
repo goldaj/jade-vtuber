@@ -15,3 +15,5 @@
 ## Historique conservé
 
 Les anciennes entrées `ART-01` à `ART-12` recoupaient le r20 déjà développé/accepté ou les travaux r21 suivis dans [ART-001 à ART-012](../backlog/04-PRODUCTION-2D.md), [DEV-001](../backlog/01-DEVELOPPEMENT.md) et [REC-020](../backlog/02-RECETTE.md). Elles ont été retirées du catalogue actif pour éviter un deuxième suivi. Leur détail reste consultable dans les révisions Git antérieures. **L2D-01 n'est pas un ticket ART et ne réouvre pas ces travaux.**
+
+**Arbitrage du 29/11/2026 :** DEV-078 (P2) couvre le contrat corporel portable et les adaptateurs, tandis que L2D-01 (P1) conserve le pilotage volontaire et l’arbitrage effectifs du r21. DEV-059 couvre les choix de tenue/coiffure/pièce. Ne pas reproduire les contrats déjà livrés ou suivis dans ces DEV.

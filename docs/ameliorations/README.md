@@ -20,9 +20,10 @@ La revue du 22 novembre a retiré les idées déjà livrées ou transférées au
 | Pilotage volontaire du modèle 2D | [08-MODELE-2D.md](08-MODELE-2D.md) | 1 | Commandes choisies par Jade, connaissance du résultat et arbitrage avec les animations automatiques |
 | Perception multimodale | [09-PERCEPTION-MULTIMODALE.md](09-PERCEPTION-MULTIMODALE.md) | 7 | Consentement des images, sources vidéo, temporalité, réactions live et budgets ; PER-01/02/03 désormais en backlog |
 | Données et normalisation | [10-NORMALISATION-DONNEES-MEMOIRE.md](10-NORMALISATION-DONNEES-MEMOIRE.md) | 10 | Contrats d'événements, données structurées, provenance, migrations |
-| Capacités et comportement | [11-CAPACITES-COMPORTEMENT-CONTROLE.md](11-CAPACITES-COMPORTEMENT-CONTROLE.md) | 26 | Sécurité, outils et interactions sociales ; NEW-29, NEW-37 et NEW-38 sont en backlog |
+| Capacités et comportement | [11-CAPACITES-COMPORTEMENT-CONTROLE.md](11-CAPACITES-COMPORTEMENT-CONTROLE.md) | 22 | Sécurité, outils et interactions sociales ; NEW-06/08/18/21/29/37/38 sont en backlog |
 | Personnalisation et histoire commune | [12-PERSONNALISATION-HISTOIRE-COMMUNE.md](12-PERSONNALISATION-HISTOIRE-COMMUNE.md) | 11 | Dix P3 et une P4, arbitrées le 29/11/2026 |
-| **Total** | | **106** | |
+| Autonomie et incarnation futures | [13-AUTONOMIE-ET-INCARNATION-FUTURES.md](13-AUTONOMIE-ET-INCARNATION-FUTURES.md) | 15 | Neuf P3 et six P4, second arbitrage du 29/11/2026 |
+| **Total** | | **117** | |
 
 **Décision supplémentaire du 22/11/2026 :** NEW-20 est transférée dans [DEV-031](../backlog/01-DEVELOPPEMENT.md) (explications d'indisponibilité), tandis que NEW-25 (proposition multilingue) a été **abandonnée** à la demande du propriétaire. Une recherche sur les 11 thèmes n'a trouvé aucune autre proposition de fonctionnalité multilingue à retirer. Les fonctions et contenus existants ne sont pas modifiés par cette décision.
 
@@ -67,6 +68,10 @@ Le [thème 08, modèle 2D](08-MODELE-2D.md) conserve l'archivage des anciennes i
 ## Arbitrage personnalisation du 29/11/2026
 
 [Onze propositions différées](12-PERSONNALISATION-HISTOIRE-COMMUNE.md) : dix P3 et une P4. Les huit P1/P2 sont dans le [backlog DEV](../backlog/01-DEVELOPPEMENT.md), dont NEW-37 transférée vers DEV-060 ; aucune de ces huit n’est comptée ici. Le débat inachevé et le défi de la semaine sont écartés ; les capsules temporelles sont retirées pour le moment. [Passation](../operations/handoffs/2026-11-29-chatgpt-brainstorm-personnalisation-jade.md).
+
+## Second arbitrage autonomie et incarnation du 29/11/2026
+
+[15 propositions P3/P4](13-AUTONOMIE-ET-INCARNATION-FUTURES.md) (9 P3, 6 P4) ; 19 évolutions P1/P2 sont suivies exclusivement dans [DEV](../backlog/01-DEVELOPPEMENT.md), dont 3 compléments de cartes existantes. NEW-06/08/18/21 transférées et retirées des lignes actives, respectivement DEV-069/069/067/072. ARC-13, L2D-01 et NRM-11 gardent seulement leurs périmètres distincts. Les 11 propositions du premier arbitrage restent inchangées. [Arbitrage du 29/11](../operations/handoffs/2026-11-29-chatgpt-arbitrage-autonomie-incarnation.md).
 
 ## Règles pour les prochains agents
 
