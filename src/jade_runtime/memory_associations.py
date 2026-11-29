@@ -1,0 +1,206 @@
+"""Bounded local associative retrieval, not a second store or model request.
+
+Links are recomputed from currently retained records. Lexical/temporal evidence
+is explicitly a hypothesis; only a matching verified source message proves a
+shared recorded origin, never that two statements are true.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+import re
+import unicodedata
+
+from .memory_relevance import rank_memories
+
+_WORD = re.compile(r"[^\W_]{3,}", re.UNICODE)
+_STOP = frozenset("""
+avec dans pour mais elle vous nous leur leurs tout tous toute toutes avoir
+quel quelle quelles quels cette ceci cela ceux celui celles comment pourquoi
+quand est des une les que plus moins pas sur aux mon mes ton tes son ses
+jade goldaj moi toi lui eux ici aussi etre tres bien fait faire peut peux
+bonjour salut merci coucou alors donc encore maintenant vraiment toujours
+souvenir souvenirs souviens rappelle rappel remember parle parler dit dire
+propos sujet chose choses question reponse reponses conversation dialogue
+histoire projet exemple savoir sais connais connu autre dernier derniere
+premier premiere suite reprend reprends reprendre reprenons parlait
+discutait discussion precedemment ensemble avait avais avons
+""".split())
+_OVERVIEW = re.compile(r"\b(?:que (?:sais|connais)[ -]tu de moi|"
+                       r"quels? souvenirs? (?:as[ -]tu|gardes[ -]tu)|"
+                       r"qu est ce que tu sais de moi|"
+                       r"tu te souviens de moi|what do you remember about me)\b")
+_ALLUSION = re.compile(r"\b(?:ce sujet|cette histoire|ce projet|ce truc|"
+                      r"on en parlait|on en discutait|"
+                      r"ce dont on parlait|ce dont nous parlions|"
+                      r"notre (?:derniere )?conversation|"
+                      r"la derniere fois|reprenons|reprends|"
+                      r"et ensuite|et alors|et lui|et elle|et ca|"
+                      r"tu t en souviens|tu te rappelles)\b")
+_CROSS = re.compile(r"\b(?:autre canal|autre salon|sur discord|sur twitch|"
+                   r"sur mobile|sur le pc|ailleurs|derniere conversation)\b")
+_SYNONYMS = {"anniversaire": ("naissance", "nee", "ne"),
+             "naissance": ("anniversaire", "nee", "ne"),
+             "age": ("naissance", "anniversaire"),
+             "nee": ("naissance", "anniversaire")}
+
+
+def _fold(text):
+    return "".join(c for c in unicodedata.normalize("NFKD", text.casefold())
+                   if not unicodedata.combining(c))
+
+
+def keywords(text):
+    """Ordered surface terms for SQLite; compare accent-folded tokens locally."""
+    output = {}
+    for word in _WORD.findall(str(text)[:4000]):
+        folded = _fold(word)
+        if folded not in _STOP:
+            output.setdefault(folded, word.casefold())
+    return output
+
+
+def _query(words):
+    result = []
+    for word in words:
+        if len(result) >= 8 or len(" ".join([*result, word])) > 120:
+            break
+        result.append(word)
+    return " ".join(result)
+
+
+@dataclass(frozen=True)
+class RecallPlan:
+    query: str
+    overview: bool = False
+    allusive: bool = False
+    cross_scope: bool = False
+
+
+def plan_recall(question, fragments=()):
+    normalized = _fold(question.replace("’", " ").replace("'", " "))
+    overview = bool(_OVERVIEW.search(normalized))
+    allusive = bool(_ALLUSION.search(normalized))
+    cross_scope = bool(_CROSS.search(normalized))
+    words = keywords(question)
+    # An explicit allusion may reuse the latest verified conversation topic,
+    # never arbitrary other-account session history.
+    if allusive and len(words) < 3:
+        for fragment in fragments[:4]:
+            for key, word in keywords(fragment).items():
+                words.setdefault(key, word)
+                if len(words) >= 8:
+                    break
+            if len(words) >= 8:
+                break
+    return RecallPlan("" if overview else _query(words.values()), overview,
+                      allusive, cross_scope)
+
+
+def _candidate_terms(item):
+    return set(keywords(str(item.get("summary", ""))[:1000] + " " +
+                        str(item.get("significance", ""))[:280]))
+
+
+def _query_terms(query):
+    words = set(keywords(query))
+    return words | {synonym for word in words for synonym in _SYNONYMS.get(word, ())}
+
+
+def direct_candidates(items, plan, *, limit=6):
+    if plan.overview:
+        return items[:limit]
+    wanted = _query_terms(plan.query)
+    if not wanted:
+        return []
+    exact = [item for item in items if wanted & _candidate_terms(item)]
+    # Preserve the existing ranker's importance/recency preferences once the
+    # lexical eligibility check has eliminated substring-only false positives.
+    return rank_memories(exact, plan.query, limit=limit)
+
+
+def _common_source(a, b):
+    aid, bid = a.get("source_message_id"), b.get("source_message_id")
+    def platform(item):
+        raw = item.get("source_platform")
+        return {"mobile": "microphone", "discord_voice": "discord"}.get(raw, raw)
+    return bool(aid and aid == bid and a.get("source_account_id")
+                and a.get("source_account_id") == b.get("source_account_id")
+                and platform(a) == platform(b))
+
+
+def _nearby(a, b):
+    try:
+        x = datetime.fromisoformat(a["created_at"])
+        y = datetime.fromisoformat(b["created_at"])
+        return x.tzinfo is not None and y.tzinfo is not None and abs((x-y).total_seconds()) <= 7*86400
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
+def expand_associations(store, seeds, plan, *, limit=4):
+    if not 0 <= limit <= 4:
+        raise ValueError("invalid association limit")
+    if not limit or plan.overview or not plan.query:
+        return []
+    known = {item["id"] for item in seeds}
+    query_terms = _query_terms(plan.query)
+    scored = {}
+    # Exactly one hop, no recursive followup. Two bounded local searches max.
+    for seed in seeds[:2]:
+        if not (_candidate_terms(seed) & query_terms):
+            continue
+        surface = keywords(str(seed.get("summary", ""))[:1000] + " " +
+                           str(seed.get("significance", ""))[:280])
+        extra = [(key, word) for key, word in surface.items() if key not in query_terms]
+        extra.sort(key=lambda pair: (-len(pair[0]), pair[0]))
+        lookup = _query(word for _, word in extra[:3])
+        if not lookup:
+            continue
+        candidates = store.search_global(query=lookup, limit=12,
+                                         include_source_message_id=True)["items"]
+        for item in candidates:
+            ident = item["id"]
+            if ident in known:
+                continue
+            shared = _candidate_terms(seed) & _candidate_terms(item)
+            additional = shared - query_terms
+            common = _common_source(seed, item)
+            same_person = bool(seed.get("source_person_id") and
+                               seed["source_person_id"] == item.get("source_person_id"))
+            temporal = same_person and _nearby(seed, item)
+            if not (common or (additional and len(shared) >= 2)
+                    or (temporal and any(len(x) >= 7 for x in additional))):
+                continue
+            relation = ("origine de message commune" if common else
+                        "termes partagés et proximité d'enregistrement" if temporal else
+                        "termes partagés")
+            copy = dict(item)
+            copy["association"] = {"seed_id": seed["id"], "relation": relation,
+                                   "status": "origine vérifiée" if common else "hypothèse",
+                                   "terms": sorted(shared)[:5]}
+            score = (int(common), len(additional), len(shared), int(temporal))
+            if ident not in scored or score > scored[ident][0]:
+                scored[ident] = (score, copy)
+    return [pair[1] for _, pair in sorted(scored.items(),
+            key=lambda item: (item[1][0], item[0]), reverse=True)[:limit]]
+
+
+def retrieve(store, question, key, scope):
+    """All database work in one bounded worker; no cached links can resurrect data."""
+    plan = plan_recall(question)
+    if plan.allusive and key is not None:
+        fragments = store.recent_topic_fragments(key, scope, cross_scope=plan.cross_scope)
+        plan = plan_recall(question, fragments)
+    items = (store.search_global(query=plan.query, limit=12,
+                                include_source_message_id=True)["items"]
+             if plan.query or plan.overview else [])
+    direct = direct_candidates(items, plan)
+    related = expand_associations(store, direct, plan, limit=min(4, 8-len(direct)))
+    autobiography = store.search_global(query="", level="3", kind="core_self", limit=6)["items"]
+    live_ids = store.retained_memory_ids([item["id"] for item in [*direct, *related, *autobiography]])
+    # Recheck retention/erasure before producing model context. No persisted
+    # association edges, embeddings or duplicate transcripts.
+    return ([x for x in direct if x["id"] in live_ids],
+            [x for x in related if x["id"] in live_ids and x["association"]["seed_id"] in live_ids],
+            [x for x in autobiography if x["id"] in live_ids])

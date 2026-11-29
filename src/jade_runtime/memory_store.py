@@ -565,7 +565,8 @@ class MemoryStore:
         return [dict(x) for x in rows]
 
     def search_global(self, *, query: str = "", level: str = "all",
-                      kind: str = "all", cursor: int = 0, limit: int = 10) -> dict:
+                      kind: str = "all", cursor: int = 0, limit: int = 10,
+                      include_source_message_id: bool = False) -> dict:
         """Search ALL retained memories, without identity, room or audience gates.
 
         Every stored level is accessible from every platform. Page size controls
@@ -629,10 +630,10 @@ class MemoryStore:
                        '' AS significance, created_at, source_platform,
                        source_account_id, source_author_name,
                        person_id AS source_person_id,
-                       user_observed_at, assistant_observed_at
-                FROM conversation_turns WHERE 1=1
+                       user_observed_at, assistant_observed_at, source_message_id
+                FROM conversation_turns WHERE created_at>?
             """ + clause)
-            params.extend(values)
+            params.extend(((_now() - timedelta(days=CONVERSATION_RETENTION_DAYS)).isoformat(), *values))
 
         allowed_kinds = (
             ("ordinary",) if level == "2" else
@@ -649,7 +650,7 @@ class MemoryStore:
                        kind, scope, summary, significance, created_at,
                        source_platform, source_account_id,
                        '' AS source_author_name, person_id AS source_person_id,
-                       NULL AS user_observed_at, NULL AS assistant_observed_at
+                       NULL AS user_observed_at, NULL AS assistant_observed_at, source_message_id
                 FROM memories WHERE kind IN (""" + placeholders + """)
                   AND (expires_at IS NULL OR expires_at>?)
             """ + clause)
@@ -662,7 +663,7 @@ class MemoryStore:
                        source_scope AS scope, summary, significance,
                        created_at, source_platform, source_account_id,
                        '' AS source_author_name, '' AS source_person_id,
-                       NULL AS user_observed_at, NULL AS assistant_observed_at
+                       NULL AS user_observed_at, NULL AS assistant_observed_at, source_message_id
                 FROM jade_self_core WHERE 1=1
             """ + clause)
             params.extend(values)
@@ -693,6 +694,8 @@ class MemoryStore:
                         "scope": ref["source_scope"],
                     })
             for item in items:
+                if not include_source_message_id:
+                    item.pop("source_message_id", None)
                 if item["kind"] == "core_self" and not item["source_person_id"]:
                     item["recorded_origins"] = provenance.get(item["id"]) or [{
                         "platform": item["source_platform"],
@@ -703,6 +706,42 @@ class MemoryStore:
             "status": "ok", "items": items,
             "next_cursor": cursor + limit if len(rows) > limit else None,
         }
+
+    def recent_topic_fragments(self, key, scope, *, cross_scope=False) -> list[str]:
+        """Only verified person's bounded recent subjects, for query formulation."""
+        _validate_key(key)
+        cutoff = (_now() - timedelta(hours=CONVERSATION_RELOAD_HOURS)).isoformat()
+        with self._db() as db:
+            row = db.execute("SELECT person_id FROM identities WHERE platform=? AND account_id=?",
+                             key).fetchone()
+            if row is None:
+                return []
+            suffix = "" if cross_scope else " AND scope=?"
+            params = (row["person_id"], cutoff) if cross_scope else (row["person_id"], cutoff, scope)
+            records = db.execute(
+                "SELECT user_content,assistant_content FROM conversation_turns "
+                "WHERE person_id=? AND created_at>=?" + suffix +
+                " ORDER BY created_at DESC,id DESC LIMIT 2", params).fetchall()
+            return [text[:500] for record in records
+                    for text in (record["user_content"], record["assistant_content"])]
+
+    def retained_memory_ids(self, ids) -> set[str]:
+        """Recheck existence/expiry after multi-query associative selection."""
+        if not ids:
+            return set()
+        if len(ids) > 24 or any(not isinstance(ident, str) or len(ident) > 128 for ident in ids):
+            raise ValueError("invalid memory ID selection")
+        markers = ",".join("?" for _ in ids)
+        with self._db() as db:
+            rows = db.execute(
+                "SELECT id FROM memories WHERE id IN (" + markers + ") "
+                "AND (expires_at IS NULL OR expires_at>?) UNION ALL "
+                "SELECT id FROM jade_self_core WHERE id IN (" + markers + ") UNION ALL "
+                "SELECT 'turn:' || CAST(id AS TEXT) FROM conversation_turns "
+                "WHERE ('turn:' || CAST(id AS TEXT)) IN (" + markers + ") AND created_at>?",
+                (*ids, _now().isoformat(), *ids, *ids,
+                 (_now() - timedelta(days=CONVERSATION_RETENTION_DAYS)).isoformat())).fetchall()
+            return {row[0] for row in rows}
 
     def recall(self, key: tuple[str, str], scope: str, *, limit: int = 8) -> list[dict]:
         """Personal and current-channel memories; never another person's memories."""

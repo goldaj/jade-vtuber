@@ -1,3 +1,9 @@
+## 2026-11-29 — DEV-070 / DEV-071 : rappel associatif et naturel (branche de travail)
+
+- Sélection locale des mots significatifs, enrichissement des allusions à partir de deux tours récents du compte vérifié (autre scope uniquement sur indice intercanal explicite), filtrage lexical avant le rang existant. Pas de rappel arbitraire sur un sujet sans correspondance ; l'autobiographie garde son rôle d'ancrage et l'outil volontaire reste exhaustif.
+- Expansion associative à un saut depuis deux souvenirs pertinents, au plus deux recherches locales et quatre candidats supplémentaires, provenance/ID/date/termes partagés, hypothèse distincte d'une origine de message commune. Pas d'embeddings, de copie ni de persistance des liens. Recontrôle des IDs et expiration avant injection ; N1 expiré également filtré à la recherche.
+- Contexte borné à 2700 octets UTF-8 et métadonnées complètes, commun classique/délégations/ouverture Live ; allusion native incertaine orientée vers la délégation existante. Pas d'appel systématique ni de promesse de mise à jour pendant une session native sans délégation. Épreuves synthétiques de pertinence, absence de faux rappel, oubli, scopes, bornes ; CI à confirmer.
+
 ## 2026-11-29 — DEV-067 : corrections supervisées (branche de travail)
 
 - Registre SQLite privé des règles de style typées et des révisions, vérification transactionnelle du propriétaire lié, dédoublonnage par message, annulation et effacement de l'historique ciblé. Aucune commande ne peut modifier le prompt de base, les Core, permissions, secrets ou budgets. Les identifiants de rejeu sont hachés, pas de texte brut supplémentaire.
