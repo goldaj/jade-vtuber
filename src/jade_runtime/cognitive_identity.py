@@ -10,6 +10,7 @@ import hashlib
 import hmac
 
 from .memory_time import known_timestamp, utc_now
+from .autonomous_traits import active_traits, restore_trait, trait_context
 from .cognitive_feedback import create_feedback_schema, active_rules, render_rules, parse_feedback, apply_feedback
 
 PROFILE_SCHEMA = 1
@@ -31,15 +32,21 @@ class IdentitySnapshot:
     created_at: str
     parent_id: int | None = None
     rules: tuple = ()
+    traits: tuple = ()
 
     @property
     def version(self) -> str:
-        state = hashlib.sha256(repr(self.rules).encode()).hexdigest()[:12] if self.rules else ""
+        state = (hashlib.sha256(repr((self.rules, self.traits)).encode()).hexdigest()[:12]
+                 if self.rules or self.traits else "")
         return f"{self.profile_id}-{self.digest[:16]}" + (f"-{state}" if state else "")
 
     @property
     def style_prompt(self) -> str:
         return render_rules(self.rules)
+
+    @property
+    def trait_context(self) -> str:
+        return trait_context(self.traits)
 
 
 def volatile_identity(prompt: str) -> IdentitySnapshot:
@@ -102,10 +109,25 @@ class CognitiveIdentity:
         if row is None or not hmac.compare_digest(_digest(row["prompt"]), row["digest"]):
             raise ValueError("active identity profile unavailable or corrupt")
         return IdentitySnapshot(row["id"], row["prompt"], row["digest"],
-                                row["created_at"], row["parent_id"], active_rules(db))
+                                row["created_at"], row["parent_id"], active_rules(db), active_traits(db))
 
     def snapshot(self) -> IdentitySnapshot:
         with self.store._db() as db:
+            db.execute("BEGIN")  # consistent profile, feedback and trait revision
+            return self._read(db)
+
+    def trait_history(self) -> list[dict]:
+        with self.store._db() as db:
+            return [dict(row) for row in db.execute("""
+                SELECT id,topic_hash,polarity,core_id,ordinary_id,created_at
+                FROM cognitive_trait_events ORDER BY id
+            """)]
+
+    def activate_trait(self, event_id: int) -> IdentitySnapshot:
+        """Trusted local rollback only; never modify a Core or its source."""
+        with self.store._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            restore_trait(db, event_id)
             return self._read(db)
 
     def feedback(self, incoming):

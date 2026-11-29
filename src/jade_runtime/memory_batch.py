@@ -180,7 +180,7 @@ class MemoryBatcher:
                         self.store.put, key, kind=kind, scope=scope,
                         summary=summary, significance=significance,
                         message_id=incoming.message_id,
-                        expected_person_id=person_id)
+                        expected_person_id=person_id, trait_reply=reply.text)
                 log_event("memory_batch_write", kind=kind, scope=scope,
                       persisted=persisted, summary=summary)
         except asyncio.CancelledError:

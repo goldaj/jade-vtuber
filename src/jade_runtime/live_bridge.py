@@ -701,6 +701,12 @@ class LiveConversationBridge:
                     + _bounded_text(prepared.memory_context, 2800))
             messages.append({"role": "user", "content": note})
             budget -= len(note.encode("utf-8")) + 24
+        if identity.trait_context:
+            note = identity.trait_context
+            cost = len(note.encode("utf-8")) + 24
+            if cost <= budget:
+                messages.append({"role": "user", "content": note})
+                budget -= cost
         retained = []
         for entry in reversed(selected):
             rendered = render_history(entry)

@@ -663,6 +663,7 @@ class MemoryService:
                     self.store.put, key, kind=kind, scope=_scope(incoming),
                     summary=summary, significance=significance,
                     message_id=incoming.message_id, expected_person_id=person_id,
+                    trait_reply=reply.text,
                 )
             event("memory_curator_write", kind=kind, scope=_scope(incoming),
                   persisted=persisted, summary=summary)

@@ -242,8 +242,10 @@ class Dialogue:
                                    "Ne commence pas une longue dissertation tronquée ; "
                                    "propose d'approfondir ensuite un point précis."
                                  + identity.style_prompt)
+                trait_notes = ([{"role": "user", "content": identity.trait_context}]
+                               if identity.trait_context else [])
                 messages = [{"role": "system", "content": system_prompt},
-                            *[render_history(entry) for entry in selected_history], *memory_notes, *context,
+                            *[render_history(entry) for entry in selected_history], *memory_notes, *trait_notes, *context,
                             *[render_history(entry) for entry in context_messages],
                             {"role": "user", "content": user["content"]}]
                 event("llm_request", streaming=on_sentence is not None,

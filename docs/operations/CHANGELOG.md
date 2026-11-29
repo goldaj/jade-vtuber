@@ -1,3 +1,9 @@
+## 2026-11-29 — DEV-060 : évolution individuelle sourcée (branche de travail)
+
+- Registre de traits autonomes dans SQLite, sans copie des souvenirs : historique des observations et pointeur de révision par préférence. Une Core autobiographique librement choisie peut ancrer un goût explicite ; deux observations ordinaires retenues et confirmées dans les réponses de Jade sont nécessaires pour une évolution L2. Les L2 imposées par le propriétaire ne déclenchent jamais cette mutation. Aucune inférence supplémentaire ni polling.
+- Contradiction et retour arrière local sur preuve encore présente, validation du texte référencé, FK supprimant les preuves effacées et invalidant le pointeur actif. Pas de résurrection automatique d'une ancienne préférence après oubli ; expiration L2 recontrôlée. Le profil de base et les règles supervisées ne sont pas modifiés.
+- Le snapshot d'identité prend une lecture transactionnelle profil/règles/traits ; traits injectés comme données non prescriptives dans classique et ouverture Live, à côté des souvenirs existants. L'ancien mécanisme de repères mémoire reste disponible. Critères prudents de détection linguistique, pas de généralisation libre à tout comportement. Tests synthétiques ajoutés ; CI et comparaison qualitative restantes.
+
 ## 2026-11-29 — Correctifs CI des lots DEV-067/070/071
 
 - La normalisation des commandes conserve le préfixe !. Rétablissement du libellé de provenance interlocuteur= et de l'ancrage Core relationnel de l'interlocuteur vérifié lors d'une salutation ; le rappel global reste libre et les sujets non pertinents ne déclenchent pas une recherche arbitraire.

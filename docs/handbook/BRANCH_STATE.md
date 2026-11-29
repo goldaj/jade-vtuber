@@ -1,3 +1,5 @@
+**Branche identité — DEV-060 en cours :** les nouvelles préférences autonomes explicites peuvent créer des révisions référencées à des souvenirs retenus, selon la décision de curation et le niveau de preuve. Historique/rollback privé, contradictions et oubli traités ; les traits restent des données de contexte, pas des règles de sécurité ou un prompt réécrit. Pas de boucle IA.
+
 **Branche identité — DEV-070/071 en cours :** rappel automatique amélioré par termes significatifs, sujet récent vérifié et liens associatifs à un saut ; pistes sourcées et bornées, aucune copie durable de souvenir, recherche volontaire intacte. Rappel Live natif à l'ouverture ou par délégation existante. Validation CI/qualitative à poursuivre.
 
 **Branche identité — DEV-067 en cours :** le propriétaire authentifié peut conserver, lister, annuler ou effacer des règles de style typées ; le snapshot classique/Live lit les règles actives. Les corrections durables ambiguës restent conversationnelles. Actualisation Live à une frontière de délégation si supportée, sinon nouvelle session ; aucune modification des droits/Core.

@@ -18,6 +18,7 @@ import uuid
 
 from .session_logging import event
 from .memory_time import known_timestamp, history_entry
+from .autonomous_traits import create_traits_schema, observe_trait
 
 SCHEMA_VERSION = 9
 CONVERSATION_RETENTION_DAYS = 7
@@ -241,6 +242,7 @@ class MemoryStore:
                 for name in ("user_observed_at", "assistant_observed_at"):
                     if name not in columns:
                         db.execute(f"ALTER TABLE conversation_turns ADD COLUMN {name} TEXT")
+            create_traits_schema(db)
             db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         # Purge expired rows on open, including DBs created before this policy.
         self.prune_expired()
@@ -346,7 +348,8 @@ class MemoryStore:
 
     def put(self, key: tuple[str, str], *, kind: str, scope: str, summary: str,
             significance: str = "", message_id: str = "", ordinary_days: int = ORDINARY_RETENTION_DAYS,
-            expected_person_id: str | None = None) -> bool:
+            expected_person_id: str | None = None,
+            trait_reply: str | None = None) -> bool:
         """No consent -> no write; Core always has an SQL-enforced NULL TTL."""
         _validate_key(key)
         if (kind not in KINDS or not isinstance(scope, str)
@@ -368,16 +371,20 @@ class MemoryStore:
             if not row or (expected_person_id is not None
                            and row["person_id"] != expected_person_id):
                 return False
+            memory_id = uuid.uuid4().hex
             result = db.execute("""
                 INSERT OR IGNORE INTO memories(
                     id,person_id,kind,scope,summary,significance,fingerprint,
                     source_platform,source_account_id,source_message_id,created_at,expires_at
                 ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
                 """, (
-                    uuid.uuid4().hex, row["person_id"], kind, scope,
+                    memory_id, row["person_id"], kind, scope,
                     summary.strip(), significance.strip(), _fingerprint(summary),
                     key[0], key[1], message_id[:128], when.isoformat(), expires,
                 ))
+            if result.rowcount > 0 and kind == "ordinary" and trait_reply is not None:
+                observe_trait(db, summary, memory_id, core=False, created_at=when.isoformat(),
+                              reply=trait_reply)
             return result.rowcount > 0
 
     def put_requested_ordinary(self, key: tuple[str, str], *, scope: str,
@@ -478,7 +485,7 @@ class MemoryStore:
                       _fingerprint(summary), key[0], key[1], message_id[:128],
                       scope, _now().isoformat()))
             remembered = db.execute(
-                "SELECT id FROM jade_self_core WHERE fingerprint=?",
+                "SELECT id,created_at FROM jade_self_core WHERE fingerprint=?",
                 (_fingerprint(summary),)).fetchone()
             if remembered is not None:
                 db.execute("""
@@ -486,6 +493,9 @@ class MemoryStore:
                     (memory_id,source_platform,source_account_id,source_scope)
                     VALUES (?,?,?,?)
                 """, (remembered["id"], key[0], key[1], scope))
+            if written.rowcount > 0 and remembered is not None:
+                observe_trait(db, summary, remembered["id"], core=True,
+                              created_at=remembered["created_at"])
             return written.rowcount > 0
 
     def recall_self_core(self, key: tuple[str, str], *, limit: int = 6) -> list[dict]:
