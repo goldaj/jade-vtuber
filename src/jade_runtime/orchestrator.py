@@ -44,11 +44,13 @@ class PreparedTurn:
     web_action: object = None
     document_action: object = None
     reminder_action: object = None
+    runtime_action: object = None
+    runtime_note: str = ""
 
     def dialogue_arguments(self):
         return {name: getattr(self, name) for name in (
             "memory_context", "history_messages", "history_loader", "memory_action", "web_action",
-            "document_action", "reminder_action")}
+            "document_action", "reminder_action", "runtime_action", "runtime_note")}
 
 
 class Runtime:
@@ -66,6 +68,7 @@ class Runtime:
         self.web_service = web_service
         self.document_service = document_service
         self.reminder_service = reminder_service
+        self.runtime_actions = None
         self.on_incident = on_incident
         self.queue = ArbitratingQueue(maxsize=max_queue)
         self.arbiter = TurnArbiter(dialogue.backend) if isinstance(dialogue, Dialogue) else None
@@ -115,14 +118,22 @@ class Runtime:
                                  operation=operation)
 
     async def prepare_turn(self, incoming, *, turn_id=0, commands=True,
-                           on_timing=None):
+                           on_timing=None, valid=lambda: True):
         """Resolve the current verified identity, policies and capabilities once.
 
         Native Live session seeding uses commands=False: an opening event is
         not a human request and must never write a memory or invoke an action.
         """
         prepared = PreparedTurn()
-        if commands and self.cross_channel is not None:
+        if self.runtime_actions is not None:
+            prepared.runtime_note = self.runtime_actions.note()
+            if commands:
+                result = self.runtime_actions.command(incoming, valid=valid)
+                if result is not None:
+                    prepared.command_reply = Reply(incoming, result)
+                else:
+                    prepared.runtime_action = self.runtime_actions.for_turn(incoming, valid=valid)
+        if commands and prepared.command_reply is None and self.cross_channel is not None:
             prepared.command_reply = await self.cross_channel.command(incoming)
         if self.memory_service is not None:
             event("turn_stage", stage="memory_start")
@@ -307,7 +318,7 @@ class Runtime:
         destinations = ()
         try:
             prepared = await self.prepare_turn(
-                item.message, turn_id=item.turn, on_timing=self.mark_timing)
+                item.message, turn_id=item.turn, on_timing=self.mark_timing, valid=item.valid)
             command_reply = prepared.command_reply
             memory_context = prepared.memory_context
             history_messages = prepared.history_messages
@@ -331,7 +342,9 @@ class Runtime:
                                                         memory_action=memory_action,
                                                         web_action=web_action,
                                                         document_action=document_action,
-                                                        reminder_action=reminder_action)
+                                                        reminder_action=reminder_action,
+                                                        runtime_action=prepared.runtime_action,
+                                                        runtime_note=prepared.runtime_note)
                 else:
                     reply = await self.dialogue.respond(item.message, valid=item.valid)
             else:
@@ -343,7 +356,9 @@ class Runtime:
                     history_messages=history_messages, memory_action=memory_action,
                     history_loader=prepared.history_loader,
                     web_action=web_action, document_action=document_action,
-                                                        reminder_action=reminder_action)
+                                                        reminder_action=reminder_action,
+                                                        runtime_action=prepared.runtime_action,
+                                                        runtime_note=prepared.runtime_note)
             if not item.valid():
                 raise TimeoutError("message expired")
             if reply is None and turn is not None:

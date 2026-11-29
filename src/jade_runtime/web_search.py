@@ -133,7 +133,8 @@ class ToolActions:
     """Preserve existing optional memory tools while adding independent web."""
 
     def __init__(self, memory_action=None, web_action=None, document_action=None,
-                 reminder_action=None):
+                 reminder_action=None, runtime_action=None):
+        self.runtime_action = runtime_action
         self.memory_action = memory_action
         self.search = getattr(memory_action, "search", None)
         self.web_search = web_action

@@ -17,6 +17,7 @@ from .memory_actions import MEMORY_TOOL, MEMORY_SEARCH_TOOL
 from .web_search import WEB_TOOL
 from .documents import DOCUMENT_TOOL
 from .reminders import REMINDER_TOOL
+from .runtime_actions import RUNTIME_TOOL
 from .session_logging import event, summary
 from .turn_metrics import record_model_usage
 
@@ -44,6 +45,7 @@ RESPONSES_MEMORY_SEARCH_TOOL = {
 RESPONSES_WEB_TOOL = {"type": "function", **WEB_TOOL["function"]}
 RESPONSES_DOCUMENT_TOOL = {"type": "function", **DOCUMENT_TOOL["function"]}
 RESPONSES_REMINDER_TOOL = {"type": "function", **REMINDER_TOOL["function"]}
+RESPONSES_RUNTIME_TOOL = {"type": "function", **RUNTIME_TOOL["function"]}
 MAX_MEMORY_TOOL_ROUNDS = 12
 
 
@@ -253,6 +255,8 @@ class ResponsesChat:
                 available_tools.append(RESPONSES_DOCUMENT_TOOL)
             if callable(getattr(memory_action, "manage_reminder", None)):
                 available_tools.append(RESPONSES_REMINDER_TOOL)
+            if callable(getattr(memory_action, "runtime_action", None)):
+                available_tools.append(RESPONSES_RUNTIME_TOOL)
             params.update(
                 tools=available_tools,
                 tool_choice="auto",
@@ -350,6 +354,15 @@ class ResponsesChat:
                   and len(call["arguments"]) <= 1500
                   and callable(getattr(action, "manage_reminder", None))):
                 outcome = await action.manage_reminder(call["arguments"])
+            elif (name == "jade_runtime_action"
+                  and len(call["arguments"]) <= 1400
+                  and callable(getattr(action, "runtime_action", None))):
+                try:
+                    outcome = await action.runtime_action(call["arguments"], call_id=call["call_id"])
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    outcome = {"status": "indisponible"}
             else:
                 outcome = {"status": "refusé", "level": None}
 
@@ -365,7 +378,7 @@ class ResponsesChat:
                                  "search_id": outcome.get("search_id")}
             if name == "jade_create_document":
                 audit_outcome = {"status": outcome.get("status")}
-            if name == "jade_manage_reminders":
+            if name in ("jade_manage_reminders", "jade_runtime_action"):
                 # Only a status enters audit logs, never private titles or IDs.
                 audit_outcome = {"status": outcome.get("status")}
             event("document_tool_result" if name == "jade_create_document" else
@@ -405,7 +418,7 @@ class ResponsesChat:
             conversation = await self._after_tool(conversation, response, memory_action)
             if value and not any(call["name"] in ("jade_search_memory", "jade_web_search",
                                                      "jade_create_document",
-                                                     "jade_manage_reminders") for call in calls):
+                                                     "jade_manage_reminders", "jade_runtime_action") for call in calls):
                 return value
         # Bound the number of billed lookup rounds. The final answer can use
         # what was retrieved; it cannot launch another tool in this turn.

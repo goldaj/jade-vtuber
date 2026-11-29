@@ -930,3 +930,9 @@ Ce document est **la seule pièce documentaire systématiquement exigée en CI**
 
 - Ajustement de personnalité demandé : `prompt_chat.txt` autorise un humour plus cru et des insultes non édulcorées lorsque le contexte s'y prête, sans vulgarité systématique ; le profil privé actif ne surcharge pas ce prompt. Une visionneuse de diagnostics permet aussi le lancement autonome demandé pour cette session.
 - L'export de prévisualisation emporte le lanceur et ses configurations de test ; les tableaux documentaires conservent leurs informations sans être pris à tort pour des cartes du backlog.
+
+
+## 29/11/2026 — chantier conscience et contrôle (PR #60)
+
+- DEV-038/069/068/081 : inventaire de composition à la demande, outil runtime pour classique et délégation Live, propositions de réglages numériques typés, confirmation humaine privée liée au compte/salon, expiration, CAS, rejeu, annulation et retour à la valeur précédente ; registre SQLite dans la base canonique. Lecture de code limitée au HEAD versionné, chemins filtrés et extraits bornés ; aucune écriture de code ni exécution générique.
+- Fichiers : `runtime_actions.py`, `source_index.py`, intégration `main.py`, `orchestrator.py`, `dialogue.py`, `web_search.py`, `responses_chat.py`, `live_bridge.py`, tests `test_jade_runtime_actions.py`. Les contrôles CI restent à observer ; pas de fournisseur réel, matériel, base privée ou appel payant. Réglages initiaux : probabilité générique, politiques Discord natives ; aucune modification des budgets, des secrets ou des droits.

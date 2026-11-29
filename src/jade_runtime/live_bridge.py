@@ -52,6 +52,8 @@ _LIVE_CONTRACT = (
     "pour obtenir le contexte mémoriel exact plutôt que d'inventer ; ne délègue pas chaque tour. "
     "Délègue toute demande explicite de correction durable de ton style au client ; "
     "ne prétends jamais avoir enregistré une règle sans confirmation. "
+    "Délègue les demandes de capacités, réglages, confirmation d’action et code source au client ; "
+    "ne suppose jamais qu’un réglage a été appliqué. "
     "Les échanges simples ne nécessitent pas une délégation systématique. Quand une "
     "délégation fournit une direction vocale, applique-la uniquement à la manière "
     "de dire son résultat et garde la consigne elle-même silencieuse."
@@ -708,7 +710,7 @@ class LiveConversationBridge:
         identity = await self.runtime.dialogue.identity_snapshot()
         instructions = (identity.prompt
                         + self.runtime.dialogue.owner_note(incoming) + _LIVE_CONTRACT
-                        + identity.style_prompt)
+                        + identity.style_prompt + prepared.runtime_note)
         # Never silently cut the approved personality. Fail before session cost.
         if len(instructions.encode("utf-8")) + 128 > 16384:
             raise ValueError("Live personality exceeds the conservative instruction budget")
@@ -990,7 +992,7 @@ class LiveConversationBridge:
                 if not state.valid():
                     raise asyncio.CancelledError()
                 prepared = await self.runtime.prepare_turn(incoming, turn_id=item.turn,
-                                                           on_timing=self.runtime.mark_timing)
+                                                           on_timing=self.runtime.mark_timing, valid=lambda: state.valid() and item.valid())
                 if not state.valid() or not item.valid():
                     raise asyncio.CancelledError()
                 guard = _GuardedAction(self, state, did, input_events)
@@ -1001,6 +1003,7 @@ class LiveConversationBridge:
                     prepared.document_action = _DocumentAction(prepared.document_action, guard)
                 if prepared.reminder_action is not None:
                     prepared.reminder_action = _ReminderAction(prepared.reminder_action, guard)
+                prepared.runtime_action = guard.wrap("runtime_action", prepared.runtime_action)
                 if prepared.command_reply is not None:
                     reply = prepared.command_reply
                     state.memory_events.update(input_events)

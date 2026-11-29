@@ -12,6 +12,7 @@ from .context_selection import select_context
 from .sentence_stream import SentenceAccumulator
 from .intent_engine import INTENT_PROMPT, IntentStreamParser, parse_reply
 from .memory_actions import MEMORY_PROMPT
+from .runtime_actions import RUNTIME_PROMPT
 from .web_search import WEB_PROMPT, ToolActions
 from .documents import DOCUMENT_PROMPT, DOCUMENT_ALLOWED_PROMPT, DOCUMENT_DENIED_PROMPT
 from .reminders import REMINDER_PROMPT
@@ -159,7 +160,7 @@ class Dialogue:
                       on_intent=None, memory_context="", history_messages=None,
                       memory_action=None, web_action=None, document_action=None,
                       reminder_action=None, max_input_chars=1200,
-                      history_loader=None, context_messages=()) -> Reply | None:
+                      history_loader=None, context_messages=(), runtime_action=None, runtime_note="") -> Reply | None:
         # Reject stale duplicates by transport ID, not by repeated message text.
         if type(max_input_chars) is not int or not 1 <= max_input_chars <= 4000:
             raise ValueError("invalid input budget")
@@ -208,8 +209,8 @@ class Dialogue:
                 selected_history = (select_context(history, incoming.text)
                                     if self.selective_context else history)
                 tools_action = (ToolActions(memory_action, web_action, document_action,
-                                            reminder_action)
-                                if (web_action is not None or reminder_action is not None or
+                                            reminder_action, runtime_action)
+                                if (runtime_action is not None or web_action is not None or reminder_action is not None or
                                     (document_action is not None and document_action.allowed))
                                 else memory_action)
                 capabilities = describe_chat(self.backend)
@@ -233,6 +234,8 @@ class Dialogue:
                                  + (MEMORY_PROMPT if can_use_tools and memory_action is not None else "")
                                  + (WEB_PROMPT if can_use_tools and web_action is not None else "")
                                  + document_note
+                                 + runtime_note
+                                 + (RUNTIME_PROMPT if can_use_tools and runtime_action is not None else "")
                                  + (REMINDER_PROMPT + "\nHeure serveur UTC de ce tour : " +
                                     datetime.now(timezone.utc).isoformat(timespec="seconds")
                                   if can_use_tools and reminder_action is not None else "")

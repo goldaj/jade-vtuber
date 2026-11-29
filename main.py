@@ -360,6 +360,34 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                           memory_service=memory, on_incident=on_incident,
                           cross_channel=cross_channel, web_service=web_service,
                           document_service=documents, reminder_service=reminders)
+        if live:
+            from src.jade_runtime.runtime_actions import RuntimeActions, Capability, HotSetting
+            from src.jade_runtime.source_index import SourceIndex
+            actions = RuntimeActions(memory.store if memory is not None else None,
+                                     source=SourceIndex(Path(__file__).parent))
+            runtime.runtime_actions = actions
+            # Probes describe actual composition, not remote connection health.
+            for name, description, probe in (
+                ("dialogue", "Conversation classique", lambda: chat is not None),
+                ("memory", "Mémoire locale", lambda: memory is not None),
+                ("web", "Recherche à la demande", lambda: web_service is not None),
+                ("documents", "Documents", lambda: documents is not None),
+                ("reminders", "Rappels", lambda: reminders is not None),
+                ("speech", "Synthèse vocale classique", lambda: speech is not None),
+                ("mobile", "Passerelle mobile", lambda: mobile_gateway is not None),
+                ("mobile.live", "Live mobile", lambda: live_manager is not None),
+                ("discord.text", "Transport Discord écrit", lambda: discord_client is not None),
+                ("discord.voice", "Transport Discord vocal", lambda: discord_voice_bridge is not None),
+                ("discord.live", "Adaptateur Live Discord (politique mensuelle séparée)",
+                    lambda: discord_voice_bridge is not None and discord_voice_bridge.live is not None),
+                ("twitch", "Transport Twitch", lambda: twitch_client is not None),
+                ("http", "Passerelle HTTP locale", lambda: local_api is not None),
+                ("avatar.windows", "Renderer Windows existant", lambda: avatar_client is not None),
+            ):
+                actions.register_capability(Capability(name, description,
+                    lambda probe=probe: "raccordé" if probe() else "indisponible"))
+            actions.register_setting(HotSetting("dialogue.reply_probability", 0, 1,
+                lambda: dialogue.random_reply_rate, lambda value: setattr(dialogue, "random_reply_rate", value)))
         await runtime.start()
         async def stop_runtime():
             remaining = 5 if shutdown_deadline is None else max(
@@ -422,6 +450,12 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             discord_voice_bridge = OpenVoiceBridge(
                 voice_services, runtime, config.discord_voice_channel,
                 group_reply_rate=config.discord_voice_auto_rate, **activity_options)
+            if runtime.runtime_actions is not None and components.discord is None:
+                # The native policy consumes this value on the next eligible turn.
+                decider = discord_voice_bridge._decider
+                runtime.runtime_actions.register_setting(HotSetting("discord.voice.group_reply_probability", 0, 1,
+                    lambda: decider.group_reply_probability,
+                    lambda value: setattr(decider, "group_reply_probability", value)))
             speech.secondary_player = discord_voice_bridge
             if avatar_client is not None:
                 discord_voice_bridge.playback_observer = avatar_client.observer("discord")
@@ -519,6 +553,12 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     document_store=documents.store if documents else None)
                 if components.discord is None:
                     discord_client = build_discord(DiscordText)
+                    if runtime.runtime_actions is not None:
+                        policy = discord_client.policy
+                        runtime.runtime_actions.register_setting(HotSetting("discord.text.auto_rate", 0, 1,
+                            lambda: policy.auto_rate, lambda value: setattr(policy, "auto_rate", value)))
+                        runtime.runtime_actions.register_setting(HotSetting("discord.text.cooldown_seconds", 30, 3600,
+                            lambda: policy.cooldown_seconds, lambda value: setattr(policy, "cooldown_seconds", value), integer=True))
                 else:
                     discord_client = provider_scope.construct("discord", lambda: build_discord(components.discord),
                         ("connect_forever", "send_chat"))
