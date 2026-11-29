@@ -1,3 +1,9 @@
+## Acceptations du propriétaire (29 novembre 2026)
+
+**REC-008/022/023/030/037/040/042/044/045/048/049/050/051/052, DEV-036 et OPS-006/015 sont Done sur déclaration explicite du propriétaire.** **REC-010 et REC-046 sont également Done à sa demande, après annulation de ces campagnes** : aucun résultat de mesure ou de benchmark n'est déclaré validé. Ces clôtures n'ajoutent aucun essai physique ni log individuel observé par l'agent. [Décisions et périmètres acceptés](../operations/handoffs/2026-11-29-chatgpt-validations-recettes-surprise.md).
+
+Les acceptations nommées de REC-008/010/022/023 et OPS-006/015 priment sur leur suspension antérieure ; les autres suspensions liées au microphone physique du PC, à Twitch et à OBS restent applicables. Dans le lot Live REC-044 à REC-052, **seule REC-047 reste À valider** pour la continuité de la persona, de la mémoire et des outils.
+
 ## PWA · Config épurée et préférences conservées (27 novembre 2026)
 
 - L’onglet **Config** remplace Profil. **Paramètres** contient le sélecteur **Modèle** puis les cases **Mode Live**, **Voix activée**, **Animations de la chambre**, **Réagir aux secousses** et **Recevoir les rappels sur ce téléphone**. Les paragraphes permanents demandés sont retirés ; les erreurs utiles restent visibles.
@@ -8,7 +14,7 @@
 
 ## Live mobile intégré sur develop (26 novembre 2026)
 
-**Présent dans `develop`, depuis le lot `90ec0c7` issu de `feat/live-mobile-20261126`.** Le propriétaire autorise l’intégration le 26/11 pour effectuer son test mobile. La mise à jour concurrente `b4a85e8` (DEV-053 / ART-014) est conservée ; les recettes réelles restent ouvertes. [Architecture](../architecture/LIVE_MOBILE.md) · [passation et preuves](../operations/handoffs/2026-11-26-chatgpt-live-mobile-implementation.md).
+**Présent dans `develop`, depuis le lot `90ec0c7` issu de `feat/live-mobile-20261126`.** Le propriétaire autorise l’intégration le 26/11 pour effectuer son test mobile. La mise à jour concurrente `b4a85e8` (DEV-053 / ART-014) est conservée ; les recettes alors ouvertes sont désormais soumises aux décisions du 29/11 détaillées ci-dessus. [Architecture](../architecture/LIVE_MOBILE.md) · [passation et preuves](../operations/handoffs/2026-11-26-chatgpt-live-mobile-implementation.md).
 
 - Live est sélectionné par défaut sur mobile, sans plafond financier. Config conserve le choix Live/classique côté serveur. Sur Accueil et en plein écran, un appui sur le micro démarre la capture et le suivant la coupe. La pastille est rouge pendant la connexion ou l’échange avec le micro ouvert, bleu foncé en veille avec le micro ouvert et bleu clair dès la coupure du micro. Elle est ancrée en haut à droite de la scène dans toutes les vues. Seul l’Accueil fenêtré affiche le mot « Live ». Le classique garde son appui maintenu.
 - Audio Live WebRTC avec pré-roll local, bail exclusif, contrôle heartbeat et watchdog ; arrêt fort au changement de fil/modèle, texte, son OFF, arrière-plan, perte de contrôle ou durée. Idle ferme seulement la génération fournisseur ; aucune reprise de capture après un arrêt fort.
@@ -21,7 +27,7 @@
 
 **Correctif de reprise du 27/11 (DEV-055) :** permissions d’événements serveur au format objet conforme à l’API, validation avant réseau et contrôle par le SDK officiel dans le test du corps HTTP. Le message de fin de réponse disparaît dès l’arrêt ; les diagnostics restent visibles. Le kit vocal ne mentionne plus de budget mobile. [Preuves](../operations/handoffs/2026-11-27-chatgpt-live-resume.md).
 
-**Suivis :** sept développements transférés en REC-044 à REC-050, À valider, avec tests automatisés et recette OpenAI/Redmi restante. [REC-052](../backlog/02-RECETTE.md#rec-052--voix-friponne-avec-lavatar-de-jade-ancienne-dev-041), ancienne DEV-041, suit l’essai de Friponne avec r21. La demande complémentaire du 27/11 engage l'automatisme Discord ci-dessous.
+**Suivis au 29/11 :** REC-044/045/048/049/050 sont Done sur acceptation explicite du propriétaire ; REC-046 est Done par annulation de la campagne de mesures. **REC-047 reste À valider** pour la continuité de Jade, la mémoire et les outils en Live. [REC-052](../backlog/02-RECETTE.md#rec-052--voix-friponne-avec-lavatar-de-jade-ancienne-dev-041), ancienne DEV-041, est également Done pour Friponne avec l'avatar de Jade. La recette Discord REC-051 est acceptée dans le même lot.
 
 ## Discord Live automatique et commande manuelle (27 novembre 2026)
 
@@ -33,11 +39,11 @@
 - **Config → Suivi Discord** affiche les minutes GPT-Live observées pour le mois civil Europe/Paris. **Activer GPT-Live sur Discord**, coché par défaut et mémorisé côté serveur, autorise la politique automatique. Décocher coupe la session et empêche une nouvelle ouverture Live. La prochaine parole admissible utilise alors le classique. La sortie vocale est réservée au moteur Live tant que sa session la détient. L’arrivée dans le salon vocal ne déclenche plus de salut.
 - Aucun budget financier mobile, aucune modification de sa préférence ni fermeture mobile du fait de cette politique. La consommation mobile contribue seulement au total observé pour Discord.
 
-**Suivi : DEV-052 → REC-051, À valider.** Code et tests automatisés livrés ; audio réel, accès des comptes et comportement Discord/Redmi restent à observer. [Architecture](../architecture/DISCORD_LIVE.md) · [Passation et preuves](../operations/handoffs/2026-11-27-chatgpt-discord-auto-live.md).
+**Suivi : DEV-052 → REC-051, Done sur acceptation explicite du propriétaire le 29/11.** Le périmètre livré est accepté ; cette mise à jour ne prétend pas à de nouveaux essais physiques de l'agent. [Architecture](../architecture/DISCORD_LIVE.md) · [Passation et preuves techniques](../operations/handoffs/2026-11-27-chatgpt-discord-auto-live.md) · [Décision propriétaire](../operations/handoffs/2026-11-29-chatgpt-validations-recettes-surprise.md).
 
 ## Contrôle distant PyCharm sur develop (24 novembre 2026)
 
-Le contrôleur privé Windows et le superviseur de processus PyCharm Run remplacent le déploiement mobile par changement de branche. Le mode Debug n'est plus pris en charge dans cette configuration, et la branche develop est fixe pour les mises à jour. Log live et page de secours disponibles via Tailscale Serve /control ; tâche à l'ouverture de session et raccourci invisible prévus. **Intégré sur develop ; redémarrage simple confirmé, mise à jour à recetter.** Le fast-forward conserve les modifications locales non conflictuelles, refuse les écrasements et expose les erreurs Git, le SHA distant du dernier fetch et le résultat distinct du redémarrage. Voir [guide](../operations/reference/REMOTE-PYCHARM-CONTROL-20261123.md).
+Le contrôleur privé Windows et le superviseur de processus PyCharm Run remplacent le déploiement mobile par changement de branche. Le mode Debug n'est plus pris en charge dans cette configuration, et la branche develop est fixe pour les mises à jour. Log live et page de secours disponibles via Tailscale Serve /control ; tâche à l'ouverture de session et raccourci invisible prévus. **Intégré sur develop ; REC-037 est Done après acceptation du périmètre par le propriétaire le 29/11.** Le fast-forward conserve les modifications locales non conflictuelles, refuse les écrasements et expose les erreurs Git, le SHA distant du dernier fetch et le résultat distinct du redémarrage. Voir [guide](../operations/reference/REMOTE-PYCHARM-CONTROL-20261123.md).
 
 # État de develop — fonctionnalités codées
 
@@ -45,7 +51,7 @@ Le contrôleur privé Windows et le superviseur de processus PyCharm Run remplac
 
 - Le bouton « Décor », disponible **uniquement dans l’Accueil fenêtré**, permet de choisir **Chambre**, **Cuisine** ou **Salon**, sans remonter le modèle Live2D. Le choix reste commun à tous les onglets et est sauvegardé sur le téléphone ; un paramètre explicite `?room=bedroom|kitchen|living` prime sur ce choix. Décor et Recentrer occupent une barre au-dessus de la scène, sans couvrir le dessin. Le sélecteur est absent des mini-scènes Chat/Rappels/Config et de tout plein écran immersif.
 - Chambre : le portrait vertical `room-bedroom-portrait.avif` s’affiche dès le chargement du salon ; ses animations restent inchangées. Cuisine et salon : décors illustrés verticaux `room-kitchen-portrait.avif` et `room-living-portrait.avif` (941 × 1672), entièrement statiques, chargés individuellement au premier choix. Les trois pièces partagent le cadrage portrait du r21 debout.
-- Le passage en cuisine ou au salon suspend la boucle JavaScript de la chambre. Aucun effet de décor n'est chargé dans ces deux pièces. La cuisine a été validée visuellement par le propriétaire le 27/11 ; le salon reste à recetter. Recette visuelle Android restante : proportions du personnage et du mobilier, cadrage Accueil, plein écran et mini-scènes.
+- Le passage en cuisine ou au salon suspend la boucle JavaScript de la chambre. Aucun effet de décor n'est chargé dans ces deux pièces. La cuisine a été validée visuellement par le propriétaire le 27/11 ; **la PWA actuelle, ses trois pièces et leur navigation sont acceptées dans REC-040, Done le 29/11**. Cette acceptation ne déclare aucune nouvelle animation de cuisine ou de salon ni de nouvel essai Android par l'agent.
 
 ### Mini-scènes et double appui (26/11/2026)
 
@@ -56,7 +62,7 @@ Le contrôleur privé Windows et le superviseur de processus PyCharm Run remplac
 
 ## PWA · Jade r21 et modèle classique (26/11/2026)
 
-- Le micro mobile enregistre pendant l’appui et termine l’énoncé au relâchement. Le WebSocket reçoit les trames pendant la prise lorsque la connexion est prête. Dans Config, **Réagir aux secousses** permet au r21 d’accompagner une secousse volontaire sur l’Accueil et en plein écran. [Fonctionnement et recette](../operations/handoffs/2026-11-26-codex-mobile-ptt-shake.md)
+- En mode classique, le micro mobile enregistre pendant l’appui et termine l’énoncé au relâchement. Le WebSocket reçoit les trames pendant la prise lorsque la connexion est prête. **REC-030 et REC-042 sont Done sur acceptation du parcours mobile actuel par le propriétaire le 29/11** ; le silence pendant l'appui ne remplace pas le relâchement pour terminer la prise. Dans Config, **Réagir aux secousses** permet au r21 d’accompagner une secousse volontaire sur l’Accueil et en plein écran. [Fonctionnement et recette](../operations/handoffs/2026-11-26-codex-mobile-ptt-shake.md)
 - Sur l’Accueil et en plein écran, deux doigts zooment le r21. Un appui maintenu sur Jade permet de la saisir, de la déplacer et de la poser au relâchement. Le cadrage laisse une partie du modèle visible et **Recentrer** restaure la vue de référence. Les mini-scènes utilisent leur cadrage de base. [Gestes et recette](../operations/handoffs/2026-11-26-codex-mobile-gestures.md)
 - **Jade actuelle (r21, révision mobile v49.1)** s’affiche au démarrage, debout dans les trois pièces. **Config → Modèle** permet de retrouver Jade classique (r20), assise en chambre et debout en cuisine et au salon, puis de revenir au r21. Chaque nouvelle ouverture restaure le modèle choisi ; le r21 est le défaut uniquement en l’absence de choix enregistré. Le r20 sert de repli si le r21 est indisponible.
 - Chaque bascule coupe le micro et le son et annule la réponse mobile en cours. Le chargeur libère le modèle sortant, ses textures et, en chambre classique, le corps assis, avant de charger le suivant. Config affiche le résultat réel. Une libération incertaine bloque le chargement.
@@ -72,37 +78,41 @@ Le contrôleur privé Windows et le superviseur de processus PyCharm Run remplac
 - **REC-053 (ancienne DEV-053) est Done**, ainsi qu’ART-014, après validation explicite du propriétaire le 29/11/2026 du r21 déjà livré sur develop. [Périmètre accepté et preuves](../operations/handoffs/2026-11-29-chatgpt-audit-statuts-validation-r21.md). La non-régression vise exclusivement **r21**, les sept intentions antérieures et les quatre variantes nouvelles. Les résultats automatiques et de rendu sont consignés dans la [passation](../operations/handoffs/2026-11-27-chatgpt-intentions-r21-implementation.md) ; aucune écoute réelle des voix ni observation du Redmi physique n’est déduite de ces contrôles. **Le r20 reste disponible dans l’application, sans maintenance ni recette : ses tests spécifiques sont supprimés sur décision du propriétaire.** Le raccordement de l’avatar Windows autonome au r21 demeure dans DEV-001.
 - **ART-015 est différée sur instruction du propriétaire** : la refonte des dessins et du rig facial manga nécessite les outils natifs, sans connexion Cubism/PSD2Live/Turboism disponible dans cet environnement. Les nouveaux réglages expressifs ne valent pas livraison de cette refonte.
 
+### Surprise — cadrage P0 du 29 novembre 2026
+
+**DEV-057 et ART-016 cadrent une intention Surprise à développer et ses deux variantes r21.** Aucun changement logiciel ou artistique n'est livré par cette inscription. Le code actuel conserve **neuf intentions et dix-huit motions** ; **dix intentions et vingt motions** constituent la cible après réalisation de ces cartes. [Demande et périmètre](../operations/handoffs/2026-11-29-chatgpt-validations-recettes-surprise.md).
+
 ## Splash de lancement PWA (22/11/2026)
 
 - Image propriétaire `splash-jade.png` servie et affichée plein écran au lancement de l'interface HTML, puis retirée automatiquement. Sur la **connexion par jeton**, la même image reste nette en fond jusqu'à l'entrée dans le salon ; une carte compacte légèrement sous le centre affiche seulement l'icône, « Espace privé de Jade », « Jeton d'accès », le champ et « Entrer dans le salon ». Le formulaire et l'authentification ne changent pas. Android contrôle toujours **la phase native préalable**, constituée de l'icône, du nom et du fond du manifeste. L'icône SVG est ajoutée comme ressource vectorielle alternative ; les PNG restent des fallbacks à source raster 96 px.
-- Chargement sans appel IA ni capture, UI/Live2D intacts. Recette sur Redmi Note 13 non encore réalisée.
+- Chargement sans appel IA ni capture, UI/Live2D intacts. Le parcours de connexion et le splash actuels sont acceptés dans **REC-040, Done sur déclaration du propriétaire le 29/11**, sans nouvel essai Redmi Note 13 attribué à l'agent.
 
 ## PWA · Nouvelle DA Jade inspirée de la robe (22/11/2026)
 
 - **Maquette propriétaire retenue :** dernier concept botanique avec Jade visible dans sa chambre, icône florale aux deux fleurs, vert sauge / vert profond / blanc crème / jaune doux. Nouveau thème CSS séparé de la scène Live2D et des animations.
 - **Navigation mobile (révision 22/11) :** quatre onglets : Accueil avec scène et saisie sans rappels, Chat, Rappels (liste visible, formulaire de création replié, case de notification dans Config), Config (boutons de redémarrage mieux séparés). Activités supprimé. L'icône florale SVG est rétablie dans l'en-tête. Le plein écran montre Jade et son décor, le bouton de sortie et le microphone centré en bas (même contrôle vocal, état et préférence audio conservés), et conserve le modèle Live2D monté ; repli immersif CSS si Fullscreen API indisponible.
-- **Portée :** UI de la PWA mobile et icônes installables ; pas de changement des fonctionnalités Discord ou du modèle Live2D ni des images de décor existantes. Validation physique Android et rendu dépendant de la licence SDK restent à recetter.
+- **Portée :** UI de la PWA mobile et icônes installables ; pas de changement des fonctionnalités Discord ou du modèle Live2D ni des images de décor existantes. **REC-040 est Done sur acceptation explicite de la PWA actuelle par le propriétaire le 29/11** ; les prérequis techniques du rendu, dont un SDK compatible, restent applicables.
 
 ## DEV-036 · Rappels persistants et notifications Web Push Android (22/11/2026)
 
 - **Présent dans le code develop :** rendez-vous et rappels internes stockés dans la base privée jade-reminders.sqlite3 ; outil modèle pour créer/lister/corriger/annuler, avec autorisation propriétaire sur PWA et compte Discord lié ; scheduler indépendant des appels OpenAI et reprise des échéances après redémarrage.
 - **PWA :** panneau des rappels, permission explicite Web Push, inscription et désinscription, service worker qui reçoit un identifiant opaque, notification générique et ouverture/focalisation du rappel détaillé après authentification.
 - **Conditions :** pywebpush + clés VAPID hors Git, PC allumé et en ligne, téléphone/navigateur compatibles, permissions actives. Push accepté n'est pas un affichage prouvé ; fermeture forcée, optimisation batterie et coupures réseau peuvent empêcher la réception.
-- **Preuve de recette :** aucun essai physique Android ou livraison push réelle dans cette session. DEV-036 reste En cours ; calendrier Google/Outlook, récurrence et exécution conversationnelle Android permanente non implémentés.
+- **Validation : DEV-036 est Done sur acceptation explicite du propriétaire le 29/11**, sans nouvel essai physique Android ni livraison push réelle observés par l'agent dans cette mise à jour. Calendrier Google/Outlook, récurrence et exécution conversationnelle Android permanente restent non implémentés.
 
 **Référence :** sources de `goldaj/jade-vtuber`, état préparé pour `develop` sur la PR #34 (21 novembre 2026). **Code raccordé = fonctionnalité implémentée** ; la recette Android/Discord physique reste indépendante, et la configuration privée du PC peut remplacer les valeurs par défaut.
 
-## Livrables PR #38 — code présent, recette en attente (22 novembre 2026)
+## Livrables PR #38 — code livré et états de validation (22 novembre 2026)
 
 - **REC-031 (ex DEV-021) :** tâches privées intercanaux et transferts Discord vers destinations explicitement autorisées, recette réelle manquante.
 - **REC-032/033 (ex DEV-022/023) :** rappel local lexical et cache mémoire de présence ; recherche très ancienne, L1 et déclenchement d'ouverture PWA partiels.
 - **REC-034 (ex DEV-024) :** jalons, durées, p50/p95, tokens, STT mobile, sans coût par tour exact ni preuve d'audition physique.
 - **REC-035 (ex DEV-025) :** signaux d'apartés ; discussions multi-fils non pleinement reconnues.
 - **REC-036 (ex DEV-026) :** personnalité mémorielle corrigible ; évolution expérientielle plus profonde différée P3.
-- **REC-037 (ex DEV-020) :** superviseur local Windows et administration mobile ; pas de recette physique.
-- **DEV-010** : décor mobile animé en calques et validé par le propriétaire, **Done** ; **OPS-015** : inventaire artistique **Bloqué** dans l'attente de tokens Codex.
+- **REC-037 (ex DEV-020) :** superviseur local Windows et administration mobile ; **Done sur acceptation du propriétaire le 29/11**, sans nouvel essai physique attribué à l'agent.
+- **DEV-010** : décor mobile animé en calques et validé par le propriétaire, **Done** ; **OPS-015** : inventaire artistique **Done sur décision explicite du propriétaire le 29/11**.
 
-**REC-031/032/033/034 sont Done après validation du propriétaire ; REC-035/036/037 restent À valider.** Les réserves historiques sont détaillées dans l'[audit](../operations/handoffs/2026-11-22-audit-technique-fonctionnel-ci-pr38.md) et dans la vue REC.
+**REC-031/032/033/034 sont Done après validation du propriétaire le 22/11 ; REC-037 est Done depuis le 29/11 ; REC-035/036 restent À valider.** Les réserves historiques sont détaillées dans l'[audit](../operations/handoffs/2026-11-22-audit-technique-fonctionnel-ci-pr38.md) et dans la vue REC.
 
 ## Quick wins VIS-04 / RTE-12, développés le 22 novembre 2026
 
@@ -145,7 +155,8 @@ Le contrôleur privé Windows et le superviseur de processus PyCharm Run remplac
 | Mobile | PWA via Tailscale Serve. Texte, GPT-Live par WebRTC, voix classique par maintien et flux PCM, rendu r21 et suivi des dépenses disponibles. Le mobile ne soumet pas le Live à un plafond financier. |
 | Audio | OpenAI STT/TTS. Le mode classique utilise par défaut `shimmer` à 1,25×, pitch optionnel via FFmpeg Rubber Band et pool Realtime WAV/PCM. Le propriétaire utilise Friponne rapide pour GPT-Live. |
 | Émotions | Neuf intentions ; **dix-huit motions r21 mobile et deux libellés par intention**, prosodie, synchronisation expression/bouche, toggle global ; REC-053 Done par validation propriétaire du 29/11 |
-| Préfiltrage économique | Salutations routinières et doublons écartés avant la curation groupée ; coût exact par composant encore à instrumenter. |\n| Observabilité | Jalons `jade.latency` configurables, et **réservations de dépenses USD estimatives** pour la classification sociale en SQLite ; métriques d'usage fournisseur réellement facturé et recette physique restent à recueillir |
+| Préfiltrage économique | Salutations routinières et doublons écartés avant la curation groupée ; coût exact par composant encore à instrumenter. |
+| Observabilité | Jalons `jade.latency` configurables, et **réservations de dépenses USD estimatives** pour la classification sociale en SQLite. Les campagnes REC-010/046 sont annulées et Done à la demande du propriétaire le 29/11 ; aucun relevé de coût réel, de latence ou de batterie n'est validé par cette clôture. |
 | Démonstrations | Démo Express simulée uniquement comme démonstration distribuée ; console hors ligne comme mode du vrai runtime. Renderer r20 intégré au code applicatif |
 
 ## Limitations fonctionnelles actuelles
@@ -154,9 +165,9 @@ Le contrôleur privé Windows et le superviseur de processus PyCharm Run remplac
 2. **Streaming :** Discord vocal utilise le PCM progressif (session autorisée) même si ffplay est disponible pour le micro PC ; le mode phrases reste opt-in, mais le fallback WAV Discord vocal ne joue plus en local. Le hotkey VTS ne retarde plus le début de voix standard.
 3. **Concurrence :** l'orchestrateur attend la fin du tour et de sa diffusion pour avancer, même si la curation et les connecteurs peuvent travailler à côté.
 4. **Mémoire :** rappels par identité/salon et autres portées liées **uniquement en privé** ; sélection lexicale locale et curation groupée intégrées, mais pas encore de préchargement de présence L1/L2, index FTS approfondi ni de recherche sémantique profonde. La fenêtre SQLite 24 h reste intacte.
-5. **Mobile :** WebSocket duplex réseau intégré (PCM entrant par fragments, STT après fin de l'énoncé et sortie TTS progressive) ; ce n'est **pas** une conversation OpenAI Realtime audio continu, ni un APK natif. Tailscale Serve/Chrome Android et vraie latence restent à recetter.
+5. **Mobile :** le parcours classique utilise un WebSocket duplex (PCM entrant par fragments, STT après fin de l'énoncé et sortie TTS progressive). Le parcours Live Realtime par WebRTC est également intégré ; **REC-047 reste À valider** pour sa continuité de persona, mémoire et outils. Il s'agit d'une PWA, sans APK natif. La campagne de mesures REC-046 est annulée ; sa clôture ne prouve pas de latence réelle.
 6. **Graphique :** l'avatar Windows autonome r20 démarre avec `--all-channels`. Le raccordement du catalogue de motions r21 à ce renderer reste dans DEV-001, distinct de la recette mobile r21 de REC-053.
-7. **Modèle IA :** Luna demeure la valeur de configuration par défaut ; un moteur Realtime conversationnel léger sans Luna est prévu ultérieurement, pas intégré.
+7. **Modèle IA :** Luna demeure la valeur de configuration par défaut du parcours classique ; le moteur conversationnel Live Realtime est intégré séparément. La configuration privée et les accès fournisseur déterminent les modèles effectivement utilisables.
 8. **Installation :** les ports, SDK, comptes et ressources effectifs sont fournis par le PC et sa configuration privée ; le code n'est pas un inventaire des secrets du poste.
 
 ## Références sans duplication

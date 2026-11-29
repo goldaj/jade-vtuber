@@ -6,6 +6,7 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Clôture de dix-neuf cartes et Surprise en P0 (29/11)](2026-11-29-chatgpt-validations-recettes-surprise.md) · Dix-sept validations propriétaire et deux campagnes annulées avec statut Done demandé ; DEV-057/ART-016 ajoutées en P0 / À faire. Huit REC restent ouvertes.
 - [DEV-056 · Horodatage des mémoires et recettes restantes (29/11)](2026-11-29-chatgpt-memoire-horodatage-recettes.md) · Nouvelle carte P1 / À faire pour N1/N2/N3 ; ancien stock conservé sans reconstitution. Inventaire des validations encore ouvertes après l’acceptation du r21.
 - [Audit des statuts et validation du r21 livré (29/11)](2026-11-29-chatgpt-audit-statuts-validation-r21.md) · Treize cartes r21 clôturées sur validation explicite du propriétaire ; travaux Windows, refonte faciale et critères Live distincts conservés.
 
