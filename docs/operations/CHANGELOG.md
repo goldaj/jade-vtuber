@@ -1,3 +1,7 @@
+## 2026-11-30 — Validation DEV-067 et intégration du lot sur develop
+
+- Validation explicite du propriétaire : apprentissage supervisé accepté. Les trois workflows du SHA `62182b9` sont réussis ([reconstruction](https://github.com/goldaj/jade-vtuber/actions/runs/46501543350), [économique](https://github.com/goldaj/jade-vtuber/actions/runs/46501543146), [secrets](https://github.com/goldaj/jade-vtuber/actions/runs/46501543218)). Intégration par fast-forward des 11 commits sur develop, main inchangée (`70ac9b3`). DEV-067 clôturée ; les autres recettes ne sont pas déclarées validées. Aucun nouveau résultat matériel n'est revendiqué. [Passation](handoffs/2026-11-30-chatgpt-recette-conscience-outils.md).
+
 ## 2026-11-30 — DEV-067 : recettes du registre libre et actualisation Live
 
 - Retours contextuels (« fais plus ça ») explicités dans les consignes. Tests simulés mobiles corrigés pour refléter force_reply du transport réel. Recettes ajoutées pour l'adaptateur Responses et les nouvelles règles libres en Live.
