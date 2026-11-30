@@ -1,3 +1,8 @@
+## 2026-11-30 — Plans d’animation et références r21
+
+- Publication des plans locaux du haut du buste, de la passation Surprise et des planches de travail. Les références graphiques restent sous `jade-modeling/reports` et Surprise reste en préparation dans DEV-057 et ART-016.
+- Normalisation des dépendances du backlog pour rétablir son contrôle d’intégrité. [Passation d’intégration](handoffs/2026-11-30-codex-integration-travail-local.md)
+
 ## 2026-11-28 — Chargement du r21 dans la PWA
 
 - Le préchargement des 18 gestes r21 s’effectue une requête à la fois, après l’affichage du modèle. Le catalogue et le manifeste r21 retentent une fois en cas d’échec réseau transitoire. [Diagnostic et recette](handoffs/2026-11-28-codex-chargement-r21-mobile.md)
