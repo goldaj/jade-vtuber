@@ -305,6 +305,11 @@ class LiveJournal:
             if count >= _MAX_EVENTS:
                 raise ValueError("Live event limit reached")
             role = native.role
+            session = db.execute("SELECT retain FROM live_sessions WHERE session_key=?", (key,)).fetchone()
+            # A worker may have received retain=True before a concurrent
+            # redaction. The durable decision must also be checked under
+            # the same SQLite write transaction.
+            retain = bool(retain and session is not None and session["retain"])
             if role and len(event.get("delta", "")) > remaining_text:
                 raise ValueError("Live transcript budget exceeded")
             db.execute("""INSERT INTO live_events
@@ -339,7 +344,10 @@ class LiveJournal:
         if len(payload.encode("utf-8")) > 180000:
             payload = _json({"status": "result_not_retained"})
         with self._db() as db:
-            db.execute("UPDATE live_operations SET state=?,result_json=?,updated_at=? "
+            # Do not let a delayed completion repopulate redacted contents.
+            db.execute("UPDATE live_operations SET state=?,result_json=CASE WHEN EXISTS ("
+                       "SELECT 1 FROM live_sessions s WHERE s.session_key=live_operations.session_key "
+                       "AND s.retain=1) THEN ? ELSE '{}' END,updated_at=? "
                        "WHERE operation_key=? AND state NOT IN ('committed','refused')",
                        (state, payload, _now(), operation_key))
 
@@ -376,8 +384,10 @@ class LiveJournal:
                         "answer": answer, "message_id": pair_id,
                         "source": _stored_source(context)})
         with self._db() as db:
-            db.execute("INSERT OR IGNORE INTO live_curations VALUES(?,?,?,?,'pending',?)",
-                       (pair_id, _key(context), person_id, source, _now()))
+            db.execute("INSERT OR IGNORE INTO live_curations "
+                       "SELECT ?,session_key,person_id,?,'pending',? FROM live_sessions "
+                       "WHERE session_key=? AND retain=1 AND person_id=?",
+                       (pair_id, source, _now(), _key(context), person_id))
 
     def pending_curations(self, person_id, limit):
         with self._db() as db:
@@ -537,13 +547,14 @@ class _GuardedAction:
         opkey = _digest(_key(self.state.context) + self.delegation_id + kind + stable)
         status, previous = await asyncio.to_thread(
             self.bridge.journal.claim, self.state.context, opkey, kind, fingerprint)
+        if not self.state.valid() and not accepted:
+            if status == "new":
+                await asyncio.to_thread(self.bridge.journal.finish, opkey, "refused", {"status": "annulé"})
+            return {"status": "annulé"}
         if status == "committed":
             return self.results.get(opkey, previous)
         if status != "new":
             return {"status": "indéterminé", "reason": "previous_effect_not_confirmed"}
-        if not self.state.valid() and not accepted:
-            await asyncio.to_thread(self.bridge.journal.finish, opkey, "refused", {"status": "annulé"})
-            return {"status": "annulé"}
         try:
             result = await _await(invoke())
             self.results[opkey] = result

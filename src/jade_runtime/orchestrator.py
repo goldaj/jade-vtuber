@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
 import time
 from .dialogue import Dialogue
+from .provider_contracts import describe_chat
 from .incidents import explain_incident
 from .messages import Incoming, Reply
 from .interaction_events import InteractionEvent, ReplyEvent, OperationResultEvent, PrivateImagePayload, classic_lane, validate_reply_origin
@@ -547,7 +548,7 @@ class Runtime:
             if (command_reply is None and self.on_stream_start is not None
                     and item.message.platform == "discord_voice"
                     and item.stream_binding is None
-                    and callable(getattr(self.dialogue.backend, "complete_stream", None))
+                    and describe_chat(self.dialogue.backend).streaming
                     and not self._voice_delivery.locked()):
                 # One progressive turn owns the physical voice lane. When it
                 # is busy use the ordinary (single-generation) buffered path,
@@ -723,11 +724,13 @@ class Runtime:
             if item.result is not None and not item.result.done():
                 item.result.set_exception(TimeoutError() if isinstance(exc, TimeoutError)
                                           else RuntimeError("message processing failed"))
-            self.log.exception(
-                "Message processing failed (%s): turn=%s platform=%s modality=%s",
+            # Adapter exceptions may carry private request/response data.
+            # Retain only the exception class, not its message or traceback.
+            self.log.error(
+                "Message processing failed (%s): turn=%s platform=%s modality=%s type=%s",
                 self.errors, item.turn, item.message.platform,
                 ("voice" if item.message.platform in ("discord_voice", "microphone")
-                 else item.message.input_modality))
+                 else item.message.input_modality), type(exc).__name__)
             self._release_generation(item)
             # Notice is scoped to the original direct request; no extra LLM.
             if (item.operation is None and self.on_incident is not None and self.state == "RUNNING"
@@ -825,9 +828,13 @@ class Runtime:
                     current = self._ready_candidates()
                     if not current:
                         break
-                    if chosen is None or not semantic_candidates(current, slots=min(
-                            self.max_generating - self._generating,
-                            self.max_active_turns - len(self._active))):
+                    # A decision and a queue change can become ready in the
+                    # same event-loop iteration. Never use a stale choice for
+                    # a different set of contested conversation heads.
+                    current_tied = semantic_candidates(current, slots=min(
+                        self.max_generating - self._generating,
+                        self.max_active_turns - len(self._active)))
+                    if chosen is None or tuple(item.turn for item in current_tied) != signature:
                         chosen = choose_ready(current)
                 if not self._admit(chosen):
                     break

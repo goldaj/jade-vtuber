@@ -6,6 +6,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Audit correctif de la branche identité (30/11)](2026-11-30-chatgpt-audit-branche-identite.md) · PR #60, aucune extension de périmètre ni fusion ; lot 1 poussé, CI à constater.
+
 - [Finalisation de l'incarnation portable (29/11)](2026-11-29-chatgpt-incarnation-portable.md) · PR #60, DEV-078/079 autorisés ; CI à constater, aucune fusion.
 
 - [Finalisation mémoire puis contrats (29/11)](2026-11-29-chatgpt-memoire-contrats-residuels.md) · PR #60, développement terminé, CI verte ; décision incarnation remplacée par la mission ci-dessus.

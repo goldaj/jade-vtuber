@@ -130,7 +130,8 @@ class InteractionEventTests(unittest.TestCase):
             "event_id": "one", "role": "user", "delta": raw["delta"],
             "start_ms": 3, "end_ms": 5, "seq": 4, "created_at": "stamp"})
         self.assertIsNone(NativeLiveEvent.from_provider({"type": "unknown"}))
-        for bad in (dict(raw, end_ms=2), dict(raw, event_id=""), dict(raw, start_ms=True)):
+        for bad in (dict(raw, end_ms=2), dict(raw, event_id=""), dict(raw, start_ms=True),
+                    dict(raw, type=[]), dict(raw, type=None)):
             with self.assertRaises(ValueError):
                 NativeLiveEvent.from_provider(bad)
         delegation = NativeLiveEvent.from_provider({

@@ -866,3 +866,23 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class LiveJournalAuditTests(unittest.TestCase):
+    def test_delayed_workers_cannot_repopulate_redacted_session(self):
+        from src.jade_runtime.live_bridge import LiveJournal, _key
+        with tempfile.TemporaryDirectory() as directory:
+            journal = LiveJournal(Path(directory).resolve() / "live.sqlite3")
+            ctx = {"owner": "Goldaj", "thread_id": "thread_audit", "session_id": "audit_session",
+                   "generation": 1}
+            journal.open(ctx, "person-before")
+            self.assertEqual(journal.claim(ctx, "op1", "request", "hash")[0], "new")
+            journal.redact(ctx)
+            raw = {"type": "session.input_transcript.delta", "event_id": "late",
+                   "delta": "private fixture", "start_ms": 1, "end_ms": 2}
+            self.assertTrue(journal.event(ctx, raw, retain=True))
+            journal.finish("op1", "committed", {"text": "late private result"}, retain=True)
+            journal.queue_curation(ctx, "person-before", "pair", "private question", "private answer")
+            self.assertEqual(journal.chunks(_key(ctx))[0]["delta"], "")
+            self.assertEqual(journal.claim(ctx, "op1", "request", "hash"), ("committed", {}))
+            self.assertEqual(journal.pending_curations("person-before", 10), [])

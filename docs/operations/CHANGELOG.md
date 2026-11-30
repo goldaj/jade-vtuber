@@ -1,3 +1,8 @@
+## 2026-11-30 — Audit PR #60 : corrections de livraison, négociation et confidentialité Live
+
+- Corrige la sélection de l'audio anticipé selon la capacité chat effectivement négociée, et l'obsolescence du choix d'arbitrage si les têtes changent. Les flux PCM sélectionnés renvoient le résultat de lecture réel, sans fallback WAV en cas d'échec ; fermeture des sources et validation de l'itérateur anticipé. Une livraison vocale Discord non confirmée ne déclenche plus de sauvegarde/curation de l'échange. Exception de fournisseur journalisée par type seul.
+- Le journal Live recontrôle la rétention durable dans la transaction avant d'écrire fragments, résultats ou candidats ; une redaction ne peut être annulée par une écriture tardive. Contrôle du type d'événement et de l'autorité après réclamation. Tests synthétiques ajoutés. Aucune fonctionnalité, suspension, budget, voix ou modèle modifié. CI à constater.
+
 ## 2026-11-29 — DEV-078 : disponibilité effective des intentions r21
 
 - Champ additif capabilities dans les observations v1, validé et borné ; les anciens clients restent compatibles mais ne prouvent pas les capacités. Avatar chargé avec animations OFF : reset uniquement, pas d'intention annoncée. Rapport multi-client inchangé, visibilité distincte. Tests de non-régression et de validation ajoutés. Aucun changement de modèle, audio, autorité, API ou fonctionnalité suspendue. CI à constater au nouveau HEAD.

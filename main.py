@@ -345,8 +345,17 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     and (route.includes("local_audio") or route.includes("discord_voice"))):
                 # TTS and the ensuing playback share this deadline. The old
                 # 20-second total could cut off an otherwise valid answer.
-                await optional("voice", lambda: speech.speak(reply),
-                               timeout=min(180, config.timeout_seconds + 120))
+                if route.includes("discord_voice"):
+                    # Console diagnostics are not delivery to the voice
+                    # interlocutor. An unconfirmed PCM/WAV must not trigger
+                    # successful-exchange memory or autonomous curation.
+                    async with asyncio.timeout(min(180, config.timeout_seconds + 120)):
+                        played = await speech.speak(reply)
+                    if played is not True:
+                        raise RuntimeError("Discord voice playback not confirmed")
+                else:
+                    await optional("voice", lambda: speech.speak(reply),
+                                   timeout=min(180, config.timeout_seconds + 120))
 
         async def on_incident(incoming, incident):
             # No LLM/TTS call or cross-post. DiscordTextPolicy marked the

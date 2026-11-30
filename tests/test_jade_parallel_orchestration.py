@@ -277,3 +277,40 @@ class ParallelRuntimeTests(unittest.IsolatedAsyncioTestCase):
         runtime.cancel_work(voice)
         await asyncio.wait_for(voice.finished, 2)
         self.assertFalse(runtime.classic_busy("discord", "room"))
+
+
+    async def test_declared_non_streaming_chat_never_reserves_early_speech(self):
+        from src.jade_runtime.provider_contracts import AdapterDeclaration
+        delivered = []
+        class Backend:
+            jade_contract = AdapterDeclaration("chat")
+            async def complete(self, messages):
+                return "Réponse complète"
+            async def complete_stream(self, messages):
+                raise AssertionError("stream not declared")
+                yield ""
+        async def deliver(reply):
+            delivered.append((reply.text, reply.spoken))
+        def early(_source):
+            self.fail("early speech selected without streaming capability")
+        runtime = Runtime(Dialogue(Backend(), "Jade"), deliver, on_stream_start=early)
+        await runtime.start()
+        self.addAsyncCleanup(runtime.stop, graceful=False)
+        await runtime.submit(source("voice", "question", platform="discord_voice"))
+        await asyncio.wait_for(runtime.idle(), 2)
+        self.assertEqual(delivered, [("Réponse complète", False)])
+
+    async def test_private_provider_exception_message_is_not_logged(self):
+        class Backend:
+            async def complete(self, messages):
+                raise RuntimeError("synthetic-confidential-marker")
+        async def deliver(reply):
+            self.fail("failed provider produced reply")
+        runtime = Runtime(Dialogue(Backend(), "Jade"), deliver)
+        await runtime.start()
+        self.addAsyncCleanup(runtime.stop, graceful=False)
+        with self.assertLogs(runtime.log, level="ERROR") as captured:
+            await runtime.submit(source("private", "question"))
+            await asyncio.wait_for(runtime.idle(), 2)
+        self.assertIn("RuntimeError", str(captured.output))
+        self.assertNotIn("synthetic-confidential-marker", str(captured.output))

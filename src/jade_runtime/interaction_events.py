@@ -221,6 +221,8 @@ class NativeLiveEvent:
             raise ValueError("invalid Live event")
         kind = event.get("type")
         eid = event.get("event_id")
+        if not isinstance(kind, str):
+            raise ValueError("invalid Live event type")
         if not isinstance(eid, str) or not 1 <= len(eid) <= 256:
             raise ValueError("Live provider event_id required")
         if kind in LIVE_TRANSCRIPT_ROLES:
@@ -244,6 +246,8 @@ class NativeLiveEvent:
     def from_provider(cls, event):
         if not isinstance(event, dict):
             raise ValueError("invalid Live event")
+        if not isinstance(event.get("type"), str):
+            raise ValueError("invalid Live event type")
         if event.get("type") not in (*LIVE_TRANSCRIPT_ROLES, _LIVE_DELEGATION):
             return None
         return cls(event)

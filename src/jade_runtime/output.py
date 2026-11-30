@@ -202,9 +202,10 @@ class SpeechOutput:
         The offline demo and local/dual output keep the original WAV adapter.
         One PCM iterator feeds exactly one Discord player and is cancelled
         whenever that player stops or its voice session is revoked.
+        None means no PCM path selected; False means selected but unconfirmed.
         """
         if not discord_voice and getattr(self.player, "mode", None) != "none":
-            return False
+            return None
         # Discord PCM streams directly to the voice bridge. The local ffplay
         # setting is for microphone replies and must not block Discord streaming.
         stream_factory = self._pcm_factory()
@@ -212,14 +213,15 @@ class SpeechOutput:
                        else "play_pcm_stream_for_context")
         bridge_method = getattr(self.secondary_player, method_name, None)
         if not callable(stream_factory) or not callable(bridge_method):
-            return False
+            return None
         if not discord_voice and context is None:
-            return False
+            return None
         stream = (stream_factory(reply.text, intent=reply.intent)
                   if self.intent_aware
                   else stream_factory(reply.text))
         if stream is None:
-            return False
+            return None
+        raw_stream = stream
         if self.pitch_semitones:
             stream = shift_pcm(stream, self.pitch_semitones)
 
@@ -249,7 +251,7 @@ class SpeechOutput:
             else:
                 valid = getattr(self.secondary_player, "delivery_context_valid", None)
                 if not callable(valid) or not valid(context):
-                    return True  # Destination revoked; do not synthesize.
+                    return False  # Destination revoked; never retry as WAV.
                 played = await bridge_method(stream, context)
         finally:
             # A cancellation during aclose must not leave the microphone gate
@@ -260,17 +262,23 @@ class SpeechOutput:
                     await close()
             finally:
                 try:
-                    if gated:
-                        await self.audio_gate.end_speech()
+                    if raw_stream is not stream:
+                        close_raw = getattr(raw_stream, "aclose", None)
+                        if callable(close_raw):
+                            await close_raw()
                 finally:
-                    if written:
-                        path.write_text("", encoding="utf-8")
+                    try:
+                        if gated:
+                            await self.audio_gate.end_speech()
+                    finally:
+                        if written:
+                            path.write_text("", encoding="utf-8")
         if discord_voice and played is True:
             require_session()
             acknowledge = getattr(self.secondary_player, "mark_voice_reply_played", None)
             if callable(acknowledge):
                 acknowledge(reply.source)
-        return True
+        return played is True
 
     async def speak_stream(self, reply: Reply, binding, *, valid, observer=None):
         """One synthesis and one explicitly bound Discord destination.
@@ -424,9 +432,10 @@ class SpeechOutput:
 
             if discord_voice:
                 require_session()
-            if await self._speak_progressive(
-                    reply, context, require_session, discord_voice=discord_voice):
-                return
+            progressive = await self._speak_progressive(
+                reply, context, require_session, discord_voice=discord_voice)
+            if progressive is not None:
+                return progressive
             # New adapters can report the words actually spoken; legacy service
             # doubles still provide synthesize_wav only.
             wav, spoken_text = await self._synthesize_wav(reply)
