@@ -450,7 +450,11 @@ class RuntimeActions:
                 if op == "capabilities":
                     owner = self._is_owner(incoming)
                     return {"status": "ok", "capabilities": self.snapshot(),
-                            "actions": [{**spec.public(), "authorized": not spec.requires_owner or owner}
+                            "actions": [{**spec.public(), "authorized": not spec.requires_owner or owner,
+                                         **({"approval_mode": "current_verified_owner_request",
+                                             "additional_confirmation_required": False}
+                                            if spec.identifier in ("feedback_set", "feedback_undo", "feedback_forget")
+                                            else {})}
                                         for spec in self.specs.values()
                                         if spec.identifier != "automation_status" or self.automation_reader is not None]}
                 if spec.requires_owner and not self._is_owner(incoming):

@@ -159,3 +159,33 @@ class FeedbackToolTests(unittest.IsolatedAsyncioTestCase):
         result, _ = self.identity.feedback(self.incoming("Désormais, sois plus concise.", "loop-command"),
                                           valid=valid)
         self.assertTrue(result.changed)
+
+
+    async def test_recognisable_natural_phrase_still_goes_to_llm_when_tools_connected(self):
+        class Backend:
+            async def complete(self, messages):
+                return "[INTENT:neutral] Oui."
+            async def complete_with_tools(self, messages, action):
+                self.result = await action.runtime_action(args(target="concision.global", value="courte"))
+                return "[INTENT:neutral] Correction enregistrée."
+        backend = Backend()
+        memory = MemoryService(self.store, backend)
+        dialogue = Dialogue(backend, "Jade.", identity=self.identity)
+        runtime = Runtime(dialogue, lambda _: None, memory_service=memory)
+        runtime.runtime_actions = self.actions
+        try:
+            incoming = self.incoming("Désormais, sois plus concise.", "natural")
+            prepared = await runtime.prepare_turn(incoming)
+            self.assertIsNone(prepared.command_reply)
+            self.assertFalse(self.identity.snapshot().rules)
+            await dialogue.respond(incoming, **prepared.dialogue_arguments())
+            self.assertEqual(backend.result["status"], "enregistré")
+            read = await self.actions.for_turn(incoming)(args("capabilities", "", ""))
+            feedback = next(a for a in read["actions"] if a["id"] == "feedback_set")
+            self.assertEqual(feedback["approval_mode"], "current_verified_owner_request")
+            self.assertFalse(feedback["additional_confirmation_required"])
+            explicit = await runtime.prepare_turn(self.incoming("!jade-correction effacer concision", "technical"))
+            self.assertIsNotNone(explicit.command_reply)
+            self.assertFalse(self.identity.snapshot().rules)
+        finally:
+            await memory.close()

@@ -1,3 +1,7 @@
+## 2026-11-30 — Cohérence du catalogue et du parcours naturel DEV-067
+
+- Lorsque l'outil d'écriture est raccordé au LLM, toute correction conversationnelle passe par son interprétation ; commandes techniques et repli déterministe sans outils restent disponibles. Le catalogue des actions indique explicitement que la demande actuelle du propriétaire constitue l'autorisation, sans confirmation supplémentaire. Test de parcours naturel et de métadonnées ajouté.
+
 ## 2026-11-30 — DEV-067 : corrections naturelles immédiates et débit vocal
 
 - Suppression du parcours de propositions supervisées à phrase exacte : le LLM interprète la demande durable du propriétaire, et écrit/remplace/annule/efface immédiatement une règle typée et réversible. Autorité vérifiée dans la transaction, validité et rejeu par tour/règle ; ancienne attente de confirmation abandonnée sans effacer les corrections enregistrées. Aucun droit tiers ni changement du circuit de confirmations des réglages globaux.

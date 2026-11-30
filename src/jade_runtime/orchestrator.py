@@ -243,7 +243,13 @@ class Runtime:
                 await auto_enroll(incoming)
             if commands and prepared.command_reply is None:
                 identity = getattr(self.dialogue, "identity", None)
-                if identity is not None:
+                # Prefer actual natural-language interpretation by Jade when
+                # its writing tool is connected. Keep explicit technical
+                # commands and the deterministic fallback for tool-free models.
+                interpret_feedback = (prepared.runtime_action is not None
+                                      and describe_chat(self.dialogue.backend).tools
+                                      and not incoming.text.strip().casefold().startswith("!jade-correction"))
+                if identity is not None and not interpret_feedback:
                     # Feedback checks current turn/session validity in the
                     # transaction. Work.valid() requires the owning loop.
                     feedback = identity.feedback(incoming, valid=valid)
