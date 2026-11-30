@@ -22,3 +22,22 @@ Mandat propriétaire : audit de toute la branche puis correction des anomalies a
 - Lot 1 : trois workflows verts. Lot 2 : scan secrets et CI économique verts, reconstruction en cours au moment de ce constat.
 - Historique RAM Discord vocal classique aligné sur la confirmation de livraison : marqueur d'interruption en cas d'échec après tentative et autorité encore valide, aucun texte fictivement prononcé. Expiration avant livraison = échec. Contrat du corps : refus avant dispatch si déclaration illisible ; résultat inconnu pour toute exception ordinaire après dispatch (aucun rejeu, annulation non interceptée), raison typée et observation r21/indisponible incohérente refusée.
 - Contrôles de périmètre : `MISSIONS_ENABLED=False`, `PRIVATE_VISION_ENABLED=False`, aucun changement des compositions, budgets, politiques d'accès, fournisseurs, voix ou assets. Pas de recette physique ni fusion. Vérifier les workflows de ce HEAD avant validation.
+
+
+## Constat final après reprise du 30/11/2026
+
+Les trois lots correctifs sont publiés. Le SHA de code `613448358cb6122b18e256b6ebe4a60df0022b5d` (77 commits, 131 fichiers modifiés depuis `develop` à ce stade ; aucune divergence amont) a réussi les trois workflows. Les logs des cinq jobs de tests ont été consultés après la fin des deux jobs Windows.
+
+| Suite | Tests recensés | Ignorés | Réussis | Échecs |
+| --- | ---: | ---: | ---: | ---: |
+| Économique | 1186 | 14 | 1172 | 0 |
+| Linux | 1186 | 3 | 1183 | 0 |
+| Windows | 1186 | 2 | 1184 | 0 |
+| Export isolé Linux | 1186 | 13 | 1173 | 0 |
+| Export isolé Windows | 1186 | 12 | 1174 | 0 |
+
+- [CI économique](https://github.com/goldaj/jade-vtuber/actions/runs/46362092280), compilation et tests navigateur r21 : réussis.
+- [Reconstruction complète et exports isolés](https://github.com/goldaj/jade-vtuber/actions/runs/46362092256) : les quatre jobs réussis, y compris contrôles documentaires, démos hors ligne et lanceurs Windows.
+- [Scan de secrets](https://github.com/goldaj/jade-vtuber/actions/runs/46362092289) : réussi, y compris contrôle du scanner par secret synthétique et historique récupéré.
+
+**Fin de l'audit correctif dans le périmètre engagé :** aucun correctif restant identifié par les revues ciblées et les tests observés. Pas de preuve d'une lecture exhaustive ligne par ligne ni d'absence de tout défaut. Les panels sont des perspectives simulées par ChatGPT ; ils ne constituent pas une validation Codex indépendante. La CI valide le SHA de code ci-dessus ; le commit de clôture suivant est strictement documentaire. Ne pas relancer le développement de ces lots sans anomalie avérée. La PR #60 reste en brouillon, en attente de contre-validation Codex ou propriétaire, puis d'intégration autorisée dans develop et des recettes réelles applicables. Aucune carte marquée Done par cet audit ; aucun changement de code, d'assets, de configuration ou de périmètre pendant cette reprise documentaire. Les suspensions DEV-033/034/035, DEV-072/073 et DEV-090 sont maintenues.
