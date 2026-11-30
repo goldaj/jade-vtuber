@@ -1,3 +1,5 @@
+**Recette propriétaire du 30/11/2026 sur develop :** DEV-056 horodatage Done ; mémoire intercanaux, connaissance des capacités, reconnaissance du propriétaire, outils en Live et non-régression des expressions r21 acceptés. 6/31 points de la checklist du chantier validés, 25 encore ouverts ; DEV-067 déjà Done hors compteur. Les autres critères des cartes composites restent à valider. [Checklist](../backlog/02-RECETTE.md#recette-du-chantier-architectural-sur-develop). Aucun changement de code ni de main.
+
 **Validation propriétaire du 30/11/2026 :** DEV-067 (apprentissage supervisé libre en langage naturel) accepté explicitement, CI complète verte sur `62182b9`, intégré sur `develop` avec le lot de correctifs du chantier. Les consignes antérieures exigeant une confirmation ne s'appliquent plus à l'apprentissage supervisé. Les autres recettes restent ouvertes et main n'est pas modifiée. [Passation](../operations/handoffs/2026-11-30-chatgpt-recette-conscience-outils.md#validation-propriétaire-et-intégration-du-30-novembre).
 
 **Arbitrage DEV-067 (30/11/2026) :** apprentissage supervisé en langage naturel à vocabulaire ouvert : Jade crée et modifie des préférences comportementales libres (conditions et exceptions textuelles) avec identifiants stables, historique et annulation. Plus de catalogue fermé de comportements ; contrôles typés techniques conservés. Autorité propriétaire, secrets et invariants hors registre. Persistance SQLite et interprétation classique/Live ; limites de contexte fournisseur, CI et recette réelle restantes. [Passation](../operations/handoffs/2026-11-30-chatgpt-recette-conscience-outils.md).
@@ -40,7 +42,7 @@
 
 **Branche identité — DEV-066 en cours :** le runtime à mémoire persistante crée un registre privé du profil de base et ses révisions ; le classique et l'ouverture Live lisent le même snapshot, sans modifier le modèle actif. Le retour arrière et l'import du profil sont locaux, jamais des actions LLM. Tests et extension aux règles/traits en cours.
 
-**Branche identité — DEV-056 en cours :** SQLite v9 ajoute les heures observées N1 par rôle sans reconstruire les anciennes, distinctes de la sauvegarde. Rendu des dates UTC à la seconde dans les contextes classique/Live ; validation à poursuivre sur la PR #60.
+**DEV-056 Done (validation propriétaire du 30/11/2026) :** SQLite v9 ajoute les heures observées N1 par rôle sans reconstruire les anciennes, distinctes de la sauvegarde. Rendu des dates UTC à la seconde dans les contextes classique/Live ; recette de l'horodatage acceptée sur develop.
 
 ## Acceptations du propriétaire (29 novembre 2026)
 

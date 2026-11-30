@@ -6,7 +6,7 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
-- [Recette conscience de soi et outils multicanaux (30/11)](2026-11-30-chatgpt-recette-conscience-outils.md) · Correctifs sur chantier exclusivement ; CI/recette et arbitrages de livraison restants.
+- [Recette conscience de soi et outils multicanaux (30/11)](2026-11-30-chatgpt-recette-conscience-outils.md) · Lot intégré sur develop ; DEV-067 et DEV-056 Done, six points acceptés ; recette restante directement sur develop.
 
 - [Contrôle PyCharm multibranches (30/11)](2026-11-30-chatgpt-pycharm-multibranches.md) · Déverrouillage local, sélecteur origin Config et /control ; recette Windows/Android restante.
 

@@ -1,3 +1,7 @@
+# Pointage de recette du chantier (30/11/2026)
+
+[Checklist de recette du chantier](02-RECETTE.md#recette-du-chantier-architectural-sur-develop) : 6/31 validés, 25 restants sur develop. DEV-056 et DEV-067 Done. Les confirmations partielles DEV-038/069/071 et REC-047 ne valent pas clôture des cartes composites ; REC-022/032/053 restent Done, non-régressions reconfirmées. Les suspensions et les autres cartes restent inchangées.
+
 # Backlog opérationnel de Jade — source de vérité
 
 **Modèle de référence.** Le r21 est le seul modèle maintenu et recetté. Le r20 reste archivé. Le renderer Windows en dépend encore. DEV-001 suit l’autonomie du r21 à tous les points d’entrée.
@@ -36,7 +40,7 @@ Le raccordement r21 autonome Windows **DEV-001** reste à développer ; **ART-01
 
 ## Horodatage de toutes les mémoires — 29 novembre 2026
 
-**[DEV-056](01-DEVELOPPEMENT.md#dev-056--horodatage-à-la-seconde-de-toutes-les-mémoires-p1), P1 / À faire :** chaque nouvelle entrée N1/N2/N3 doit être horodatée à la seconde et Jade doit conserver cet accès lors de tout rappel, y compris l’ensemble des échanges N1 en classique et Live. Le stockage possède déjà des dates ; les pertes d’heure lors de leur restitution restent à corriger. Pour le stock ancien, conserver les dates valides et laisser inconnues celles qui manquent, sans reconstitution ni migration complexe. [Cadrage et inventaire des recettes ouvertes](../operations/handoffs/2026-11-29-chatgpt-memoire-horodatage-recettes.md).
+**[DEV-056](01-DEVELOPPEMENT.md#dev-056--horodatage-à-la-seconde-de-toutes-les-mémoires-p1), P1 / Done (validation propriétaire du 30/11) :** chaque nouvelle entrée N1/N2/N3 doit être horodatée à la seconde et Jade doit conserver cet accès lors de tout rappel, y compris l’ensemble des échanges N1 en classique et Live. Les pertes d’heure lors de leur restitution ont été traitées et la recette fonctionnelle acceptée. Pour le stock ancien, conserver les dates valides et laisser inconnues celles qui manquent, sans reconstitution ni migration complexe. [Cadrage et inventaire des recettes ouvertes](../operations/handoffs/2026-11-29-chatgpt-memoire-horodatage-recettes.md).
 
 ## Personnalisation et vie de Jade — arbitrage du 29 novembre 2026
 

@@ -1,3 +1,7 @@
+## 2026-11-30 — Pointage de recette propriétaire sur develop
+
+- Documentation uniquement : six sous-critères acceptés (horodatage, mémoire intercanaux, capacités, reconnaissance du propriétaire, outils Live, expressions r21). DEV-056 Done ; autres cartes ouvertes partiellement validées, REC-022/032/053 déjà Done reconfirmées. DEV-067 reste Done hors compteur. 6/31 validés ; 25 ouverts. [Checklist](../backlog/02-RECETTE.md#recette-du-chantier-architectural-sur-develop). Code `62182b9` déjà couvert par les trois workflows réussis ; aucun nouveau test technique ni matériel revendiqué, main inchangée.
+
 ## 2026-11-30 — Validation DEV-067 et intégration du lot sur develop
 
 - Validation explicite du propriétaire : apprentissage supervisé accepté. Les trois workflows du SHA `62182b9` sont réussis ([reconstruction](https://github.com/goldaj/jade-vtuber/actions/runs/46501543350), [économique](https://github.com/goldaj/jade-vtuber/actions/runs/46501543146), [secrets](https://github.com/goldaj/jade-vtuber/actions/runs/46501543218)). Intégration par fast-forward des 11 commits sur develop, main inchangée (`70ac9b3`). DEV-067 clôturée ; les autres recettes ne sont pas déclarées validées. Aucun nouveau résultat matériel n'est revendiqué. [Passation](handoffs/2026-11-30-chatgpt-recette-conscience-outils.md).
