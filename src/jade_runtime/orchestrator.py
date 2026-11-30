@@ -224,7 +224,7 @@ class Runtime:
             # command to the LLM. No engine/schema/worker or planner is created.
             prepared.command_reply = Reply(incoming, "Missions et routines indisponibles pour le moment : activation prévue avec une IA locale.")
         if self.runtime_actions is not None:
-            prepared.runtime_note = self.runtime_actions.note()
+            prepared.runtime_note = self.runtime_actions.note(incoming)
             if commands and prepared.command_reply is None:
                 result = self.runtime_actions.command(incoming, valid=valid)
                 if result is not None:
@@ -550,6 +550,11 @@ class Runtime:
                     and item.message.platform == "discord_voice"
                     and item.stream_binding is None
                     and describe_chat(self.dialogue.backend).streaming
+                    # Never drop tools just to obtain progressive audio.
+                    and (describe_chat(self.dialogue.backend).streaming_tools
+                         or not describe_chat(self.dialogue.backend).tools
+                         or not any((memory_action, web_action, document_action,
+                                     reminder_action, prepared.runtime_action)))
                     and not self._voice_delivery.locked()):
                 # One progressive turn owns the physical voice lane. When it
                 # is busy use the ordinary (single-generation) buffered path,

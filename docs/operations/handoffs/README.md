@@ -6,6 +6,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Recette conscience de soi et outils multicanaux (30/11)](2026-11-30-chatgpt-recette-conscience-outils.md) · Correctifs sur chantier exclusivement ; CI/recette et arbitrages de livraison restants.
+
 - [Contrôle PyCharm multibranches (30/11)](2026-11-30-chatgpt-pycharm-multibranches.md) · Déverrouillage local, sélecteur origin Config et /control ; recette Windows/Android restante.
 
 - [Correctif du chargement r21 pour les démonstrations (30/11)](2026-11-30-chatgpt-correctif-chargement-r21.md) · Reprise bornée des téléchargements, diagnostic de repli, cache des quatre binaires publics vérifiés et reprise par blocs sur réseau cellulaire ; recette réelle Android restante.

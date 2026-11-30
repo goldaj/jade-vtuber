@@ -27,7 +27,7 @@ RUNTIME_TOOL = {
     "type": "function",
     "function": {
         "name": "jade_runtime_action",
-        "description": "Connaître les capacités réelles de Jade, consulter ses réglages ou son code versionné, proposer un réglage autorisé. Une proposition n'exécute rien.",
+        "description": "Vérifier les capacités réelles, le diagnostic local, l’identité cognitive et les règles de style, lire le code Git versionné, consulter ou proposer un réglage. Une proposition n’exécute rien.",
         "strict": True,
         "parameters": {
             "type": "object",
@@ -44,7 +44,12 @@ RUNTIME_TOOL = {
     },
 }
 RUNTIME_PROMPT = (
-    "\nTu peux consulter jade_runtime_action si la demande porte sur tes capacités, réglages ou code. "
+    "\nUtilise jade_runtime_action AVANT de répondre à une demande explicite sur ton état réel, "
+    "tes capacités, ton code, ton diagnostic ou tes réglages. "
+    "capabilities inventorie les composants ; runtime_health effectue un autodiagnostic local agrégé ; "
+    "cognitive_state consulte ta version d’identité, tes corrections de style actives et tes traits retenus. "
+    "source_list filtre les chemins Git, source_read lit un chemin exact, source_symbols indexe ses symboles. "
+    "Un refus d’autorisation ou une panne ne signifie pas que la capacité n’existe pas. "
     "Distingue composant raccordé, disponible, état non vérifié et action réellement exécutée. "
     "runtime_health fournit au propriétaire les mesures locales agrégées à la demande : "
     "pas de preuve d'audition, pas de coût estimé, pas de diagnostic réseau. "
@@ -98,12 +103,9 @@ class Capability:
 
 
 def _owner_key(incoming):
-    key = identity_of(incoming)
-    if incoming.platform in ("mobile", "microphone"):
-        return key
-    if incoming.platform == "discord" and incoming.private_channel:
-        return key
-    return None
+    # The transport verifies the speaker, then SQLite verifies the account link.
+    # Neither the source, audience nor a claimed nickname grants owner authority.
+    return identity_of(incoming)
 
 
 def _owner(db, key):
@@ -116,8 +118,10 @@ def _owner(db, key):
 
 def _scope(incoming, key):
     # Bound to a verified account and channel, not an author string.
-    return hashlib.sha256(json.dumps([*key, incoming.platform, incoming.channel],
-                                    separators=(",", ":")).encode()).hexdigest()
+    scope = [*key, incoming.platform, incoming.channel]
+    if incoming.platform == "discord_voice":
+        scope.append(incoming.voice_session_id)
+    return hashlib.sha256(json.dumps(scope, separators=(",", ":")).encode()).hexdigest()
 
 
 class RuntimeActions:
@@ -127,8 +131,12 @@ class RuntimeActions:
     retain durable proposal/confirmation/replay state and the previous value.
     No untrusted callback or generic executor can be registered by the model.
     """
-    def __init__(self, store=None, *, source: SourceIndex | None = None, health=None, clock=time.time):
+    def __init__(self, store=None, *, source: SourceIndex | None = None, health=None,
+                 identity=None, clock=time.time):
         self.store, self.source, self.clock = store, source, clock
+        if identity is not None and not callable(getattr(identity, "snapshot", None)):
+            raise ValueError("invalid cognitive identity")
+        self.identity = identity
         if health is not None and not callable(health):
             raise ValueError("invalid supervision probe")
         self.health = health
@@ -174,9 +182,27 @@ class RuntimeActions:
             result.append({"id": name, "status": status, "description": spec.description})
         return result
 
-    def note(self):
-        return ("\nCapacités locales déclarées (pas une preuve de livraison ou connexion) : "
-                + ", ".join(f"{r['id']}={r['status']}" for r in self.snapshot())[:850])
+    def note(self, incoming=None):
+        rows = self.snapshot()
+        note = ("\nCapacités locales déclarées (pas une preuve de livraison ou connexion) : "
+                + ", ".join(f"{r['id']}={r['status']}" for r in rows)[:1200])
+        if self.identity is not None:
+            note += ("\nApprentissage supervisé : le propriétaire vérifié peut corriger durablement ton style "
+                     "(concision, humour, ton, registre, exemples) par demande explicite reconnue ou !jade-correction ; "
+                     "liste, annulation et effacement possibles. Règles SQLite communes aux canaux et redémarrages, "
+                     "pas un réentraînement. Traits autonomes : goûts, habitudes et tendances fondés sur une Core "
+                     "de soi choisie ou deux observations N2 concordantes confirmées par tes réponses. "
+                     "Aucun apprentissage en veille. Consulte cognitive_state pour vérifier les règles et traits retenus.")
+        if incoming is not None:
+            try:
+                owner = self._is_owner(incoming)
+            except (ValueError, OSError, sqlite3.Error):
+                owner = False
+            note += ("\nAutorité de ce tour : propriétaire vérifié ; outils internes accessibles indépendamment du canal."
+                     if owner else
+                     "\nAutorité de ce tour : propriétaire non vérifié ; les opérations qui exigent son identité "
+                     "restent soumises à vérification. Cela ne rend pas les outils inexistants.")
+        return note
 
     def register_adapter_settings(self, adapter):
         """Only explicit declarations by a trusted adapter type are considered."""
@@ -389,12 +415,27 @@ class RuntimeActions:
                 if spec is None:
                     return {"status": "refusé"}
                 if op == "capabilities":
+                    owner = self._is_owner(incoming)
                     return {"status": "ok", "capabilities": self.snapshot(),
-                            "actions": [spec.public() for spec in self.specs.values()
-                                        if (spec.identifier != "automation_status" or self.automation_reader is not None)
-                                        and (not spec.requires_owner or self._is_owner(incoming))]}
+                            "actions": [{**spec.public(), "authorized": not spec.requires_owner or owner}
+                                        for spec in self.specs.values()
+                                        if spec.identifier != "automation_status" or self.automation_reader is not None]}
                 if spec.requires_owner and not self._is_owner(incoming):
-                    return {"status": "refusé"}
+                    return {"status": "refusé", "reason": "owner_not_verified"}
+                if op == "cognitive_state":
+                    if self.identity is None:
+                        return {"status": "indisponible"}
+                    state = await asyncio.wait_for(asyncio.to_thread(self.identity.snapshot),
+                                                   timeout=spec.timeout_seconds)
+                    if not valid() or not self._is_owner(incoming):
+                        return {"status": "annulé"}
+                    return {"status": "ok", "revision": state.version,
+                            "rules": [{"key": key, "scope": scope, "value": value}
+                                      for _, key, scope, value in state.rules],
+                            "traits": [{"level": level, "observed_at": date, "summary": summary}
+                                       for _, _, _, level, _, date, summary in state.traits],
+                            "limite": "Les traits sont des souvenirs non prescriptifs ; "
+                                      "les règles ne réentraînent pas le modèle."}
                 if op == "runtime_health":
                     if self.health is None:
                         return {"status": "indisponible"}
@@ -424,7 +465,9 @@ class RuntimeActions:
                     return {"status": "ok", "settings": self._list_settings()}
                 if op in ("propose_setting", "propose_rollback") and valid():
                     return self._propose(incoming, target, args["value"], rollback=op == "propose_rollback")
-                if op in ("source_list", "source_read", "source_symbols") and self.source is not None:
+                if op in ("source_list", "source_read", "source_symbols"):
+                    if self.source is None:
+                        return {"status": "indisponible"}
                     result = await asyncio.wait_for(asyncio.to_thread(self.source.query, op, target, args["offset"]),
                                                     timeout=spec.timeout_seconds)
                     return result if valid() and self._is_owner(incoming) else {"status": "annulé"}

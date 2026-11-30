@@ -229,12 +229,22 @@ class Dialogue:
                         and incoming.platform in ("discord", "discord_voice")):
                     owner_note += ("\nCompte Discord de cet interlocuteur : "
                                    "identité Goldaj vérifiée par liaison existante.")
+                availability_note = ("\nDistingue l’existence d’un outil de son accès effectif. "
+                                     "Si une opération est indisponible ou non autorisée, indique la raison réelle ; "
+                                     "ne prétends jamais qu'une opération a réussi sans résultat. "
+                                     "Outils raccordés au tour : "
+                                     + ", ".join(name for name, action in (
+                                         ("mémoire", memory_action), ("web", web_action),
+                                         ("documents", document_action if getattr(document_action, "allowed", False) else None),
+                                         ("rappels", reminder_action), ("capacités/diagnostic/code/identité", runtime_action))
+                                         if action is not None) + ".")
                 identity = await self.identity_snapshot()
                 system_prompt = (identity.prompt + "\n\n" + INTENT_PROMPT + owner_note
                                  + (MEMORY_PROMPT if can_use_tools and memory_action is not None else "")
                                  + (WEB_PROMPT if can_use_tools and web_action is not None else "")
                                  + document_note
                                  + runtime_note
+                                 + availability_note
                                  + (RUNTIME_PROMPT if can_use_tools and runtime_action is not None else "")
                                  + (REMINDER_PROMPT + "\nHeure serveur UTC de ce tour : " +
                                     datetime.now(timezone.utc).isoformat(timespec="seconds")

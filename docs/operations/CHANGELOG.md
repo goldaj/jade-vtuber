@@ -1,3 +1,10 @@
+## 2026-11-30 — Correctifs de recette : conscience cognitive et outils multicanaux
+
+- Main et develop avancés au SHA de base `70ac9b3` sur décision propriétaire ; les nouveaux correctifs restent uniquement sur le chantier.
+- Registre de capacités cognitives, autodiagnostic, source versionnée, consultation des règles/traits persistants et autorité par identité liée dans le runtime ; consignes classique et GPT-Live alignées. Confirmation d'un réglage liée à la session vocale.
+- Rappels accessibles au propriétaire identifié depuis le micro, Discord vocal et Twitch lié ; parcours classique préservé lorsque le streaming du fournisseur ne supporte pas les outils. Tests ciblés ajoutés, CI et recette réelle à constater.
+- Documents sur Twitch/micro et continuité publique : destinations et diffusion à arbitrer, pas de fausse livraison ni réactivation des fonctionnalités suspendues. [Passation](handoffs/2026-11-30-chatgpt-recette-conscience-outils.md).
+
 ## 2026-11-30 — Config mobile : simplification des libellés Stream
 
 - Sur chantier-architectural-jade uniquement, suppression de l'avertissement statique sur le vocal Discord et de la mention générique « Mode Stream indisponible. ». Le statut vide est masqué, les diagnostics spécifiques et le verrouillage du bouton en cas d'indisponibilité sont conservés.

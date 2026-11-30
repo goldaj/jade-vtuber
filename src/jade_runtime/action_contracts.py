@@ -55,6 +55,7 @@ RUNTIME_ACTION_SPECS = (
     ActionSpec("capabilities", Risk.READ, "inventaire local des composants", False, False, 2, False),
     ActionSpec("settings", Risk.READ, "réglages déclarés", True, False, 2, False),
     ActionSpec("runtime_health", Risk.READ, "mesures locales agrégées et limites observables", True, False, 2, False),
+    ActionSpec("cognitive_state", Risk.READ, "révision du profil, corrections et traits actifs", True, False, 5, False),
     ActionSpec("source_list", Risk.READ, "chemins Git autorisés", True, False, 10, False),
     ActionSpec("source_read", Risk.READ, "extrait Git autorisé", True, False, 15, False),
     ActionSpec("source_symbols", Risk.READ, "symboles et imports Git autorisés", True, False, 15, False),
@@ -62,7 +63,7 @@ RUNTIME_ACTION_SPECS = (
     ActionSpec("voice_identity", Risk.READ, "profil vocal sémantique", True, False, 2, False),
     ActionSpec("propose_setting", Risk.LOCAL_CHANGE, "proposition de réglage, effet seulement après confirmation", True, True, 5),
     ActionSpec("propose_rollback", Risk.LOCAL_CHANGE, "proposition de retour arrière, effet après confirmation", True, True, 5),
-    ActionSpec("action_history", Risk.READ, "résultats des actions du salon privé", True, False, 5, False),
+    ActionSpec("action_history", Risk.READ, "résultats des actions du canal et compte vérifiés", True, False, 5, False),
     ActionSpec("automation_status", Risk.READ, "états et résultats confirmés des missions/routines privées", True, False, 5, False),
 )
 

@@ -454,12 +454,19 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             actions = RuntimeActions(memory.store if memory is not None else None,
                                      source=SourceIndex(Path(__file__).parent),
                                      health=lambda: {**runtime.supervision_status(),
-                                                     "contracts": provider_scope.contract_report()})
+                                                     "contracts": provider_scope.contract_report()},
+                                      identity=dialogue.identity)
             runtime.runtime_actions = actions
             # Probes describe actual composition, not remote connection health.
             for name, description, probe in (
                 ("dialogue", "Conversation classique", lambda: chat is not None),
                 ("memory", "Mémoire locale", lambda: memory is not None),
+                ("cognition.identity", "Identité cognitive persistante", lambda: actions.identity is not None),
+                ("cognition.supervised", "Corrections durables du style, pas réentraînement", lambda: actions.identity is not None),
+                ("cognition.traits", "Évolution autonome de traits fondés sur souvenirs", lambda: actions.identity is not None),
+                ("self.source", "Lecture bornée du code Git versionné", lambda: actions.source is not None),
+                ("self.diagnostic", "Autodiagnostic local agrégé", lambda: actions.health is not None),
+                ("continuity", "Continuité des tâches et transferts autorisés", lambda: cross_channel is not None),
                 ("web", "Recherche à la demande", lambda: web_service is not None),
                 ("documents", "Documents", lambda: documents is not None),
                 ("reminders", "Rappels", lambda: reminders is not None),

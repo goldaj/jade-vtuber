@@ -80,6 +80,8 @@ def parse_feedback(text: str) -> FeedbackRequest | None:
     if any(c in raw for c in ('"', "«", "»", "\n", ";", "`")):
         return None
     normalized = _normalize(raw)
+    # Natural voice turns often begin with a direct address to Jade.
+    normalized = re.sub(r"^jade[, ]+\s*", "", normalized)
     # Durable intent must be explicit, not a one-off request for the next answer.
     match = re.fullmatch(
         r"(?:(?:c etait (?:bien|trop long)|c est bien)[,:] ?)?"

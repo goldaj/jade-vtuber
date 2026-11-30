@@ -1,0 +1,22 @@
+# Recette conscience de soi et outils multicanaux — 30/11/2026
+
+Décision propriétaire : aligner main et develop sur le chantier (fast-forward vérifié, SHA `70ac9b3cb9c7444f9a001e8f86f29ade14b28be8`), puis travailler **exclusivement** sur chantier-architectural-jade. Aucune fusion des correctifs avant accord. Toutes les sources doivent donner accès aux outils, indépendamment de la source ; distinguer identité vérifiée, disponibilité du service et destination de livraison. Ne pas inventer une restriction supplémentaire sans validation du propriétaire.
+
+## Correctifs
+
+- DEV-060/066/067 : inventaire cognition, consignes explicites classique/Live, consultation réelle cognitive_state (révision, règles et traits actifs), correction durable adressée oralement à Jade.
+- DEV-038/069/081 : autorité interne fondée sur le compte lié, pas sur le canal. Inventaire non filtré par canal, indicateur d'autorisation par opération, source Git en lecture seule, autodiagnostic agrégé ; confirmations toujours rattachées au compte/canal et, en vocal, à la session.
+- Rappels : identité commune (speaker_id Discord classique et Live), accès propriétaire micro/Twitch lié avec destination mobile existante, Discord conserve sa destination.
+- Orchestration : si le fournisseur classique propose les outils seulement en mode non streaming, ne pas choisir la parole anticipée qui les supprimerait. Les règles d'autorité, le catalogue des opérations actives et les suspensions existantes restent en vigueur.
+
+## Recette reproductible
+
+1. Sur mobile : `!jade-correction concision courte`, demander les règles actives et la révision via cognitive_state. Redémarrer Jade, changer de canal vers Discord lié, redemander les règles puis un sujet neuf. Annuler la correction. La persistance est prouvée par la révision et le registre, pas seulement le style apparent.
+2. Demander les traits autonomes actuels avant/après plusieurs discussions sur un goût librement choisi par Jade. Une Core de soi choisie ou deux observations N2 distinctes concordantes confirmées par ses réponses peuvent activer un trait. Une mémoire L2 imposée ne suffit pas. Ne pas imposer un goût ni exiger une mutation.
+3. Depuis chaque source vérifiée : inventaire, source_list/source_read/source_symbols, diagnostic, cognitive_state, réglages. Essais de refus sur comptes non liés ; confirmer un réglage dans la même session, annuler puis tester après déliaison. Tests synthétiques ajoutés ; CI et essai réel à constater.
+
+## Points à arbitrer avant extension
+
+- Génération de documents : le micro PC et Twitch n'ont pas de transport de pièces jointes. Choisir la destination et le comportement pour un spectateur Twitch non lié ; ne pas annoncer un fichier livré sans route. L'ancien HTTP local n'a pas d'identité propriétaire équivalente à celle de la PWA.
+- Continuité : les commandes de tâches/transfert existantes sont privées ; distinguer invocation explicite par le propriétaire sur un canal public et injection implicite de tâches privées. Décision à obtenir avant de changer la diffusion.
+- Missions/routines, vision et Stream GPT-Live restent suspendus. Aucun test matériel, appel payant ni base privée modifiée par cet agent. Aucun changement de statut Done.

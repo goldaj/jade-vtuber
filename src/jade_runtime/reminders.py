@@ -402,18 +402,24 @@ class ReminderService:
         self.push = PushSender(vapid_public, vapid_private, vapid_subject)
 
     async def for_turn(self, incoming):
-        if incoming.platform == "mobile":
+        from .memory_store import identity_of
+        key = identity_of(incoming)
+        if key == ("microphone", "goldaj"):
             return ReminderAction(self, "mobile", "")
-        if (incoming.platform not in ("discord", "discord_voice")
-                or not incoming.account_id or self.memory_store is None):
+        if key is None or self.memory_store is None:
             return None
         try:
-            linked = await asyncio.to_thread(
-                self.memory_store.is_goldaj, ("discord", incoming.account_id))
+            linked = await asyncio.to_thread(self.memory_store.is_goldaj, key)
         except (ValueError, sqlite3.Error, OSError):
             linked = False
-        if linked and re.fullmatch(r"[0-9]{15,25}", incoming.channel):
+        if not linked:
+            return None
+        if incoming.platform in ("discord", "discord_voice") and re.fullmatch(r"[0-9]{15,25}", incoming.channel):
             return ReminderAction(self, "discord", incoming.channel)
+        if incoming.platform == "twitch":
+            # Twitch has no reminder delivery; use the existing owner's mobile
+            # destination, never broadcast a reminder into a public chat.
+            return ReminderAction(self, "mobile", "")
         return None
 
     async def run_forever(self, *, discord_sender=None):
