@@ -6,6 +6,14 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Second arbitrage autonomie, identité et incarnation (29/11)](2026-11-29-chatgpt-arbitrage-autonomie-incarnation.md) · 34 évolutions priorisées, 16 nouvelles DEV et trois compléments, 15 P3/P4 ; aucune réalisation engagée.
+
+- [Arbitrage personnalisation de Jade (29/11)](2026-11-29-chatgpt-brainstorm-personnalisation-jade.md) · Huit DEV P1/P2 à qualifier, onze P3/P4 au catalogue ; trois idées écartées. Aucun développement ni appel API engagé.
+
+- [Clôture de dix-neuf cartes et Surprise en P0 (29/11)](2026-11-29-chatgpt-validations-recettes-surprise.md) · Dix-sept validations propriétaire et deux campagnes annulées avec statut Done demandé ; DEV-057/ART-016 ajoutées en P0 / À faire. Huit REC restent ouvertes.
+- [DEV-056 · Horodatage des mémoires et recettes restantes (29/11)](2026-11-29-chatgpt-memoire-horodatage-recettes.md) · Nouvelle carte P1 / À faire pour N1/N2/N3 ; ancien stock conservé sans reconstitution. Inventaire des validations encore ouvertes après l’acceptation du r21.
+- [Audit des statuts et validation du r21 livré (29/11)](2026-11-29-chatgpt-audit-statuts-validation-r21.md) · Treize cartes r21 clôturées sur validation explicite du propriétaire ; travaux Windows, refonte faciale et critères Live distincts conservés.
+
 - [Nettoyage du dépôt et point de retour](2026-11-27-codex-nettoyage-depot.md) · État de référence, inventaire et changements vérifiés.
 
 - [REC-053 / ART-014 · Neuf intentions et dix-huit variantes r21](2026-11-27-chatgpt-intentions-r21-implementation.md) · Réalisation de Triste/Colère, non-régression des sept intentions sur r21, preuves automatisées et rendu réel local ; refonte faciale native ART-015 reportée selon la décision propriétaire.

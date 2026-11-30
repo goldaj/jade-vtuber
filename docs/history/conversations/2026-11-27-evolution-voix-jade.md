@@ -48,3 +48,27 @@ Extraits du chat accessible les 27 et 28 novembre 2026, avec rôles. Les heures 
 - **Utilisateur** (synthèse) · Retient la formulation « rap god » et demande un texte valable pour toutes les expressions et intentions, y compris les futures.
 - **Utilisateur** (verbatim) · « ok fait ça, corrige partout où il le faut. Rajoute aussi cette consigne dans le prompt d'origine de Jade, comme quoi elle parle toujours vite. Puis push sur develop tes correctifs »
 - **Assistant** (synthèse) · Reporte le débit rapide dans le prompt d’origine et adapte la direction de Friponne en GPT-Live, y compris pour les résultats d’outils. La consigne validée fixe le débit le plus rapide possible comme rythme habituel. [Consigne et passation](../../operations/handoffs/2026-11-28-codex-friponne-debit-rapide.md)
+
+## Essai de lecture accélérée de Friponne le 28 novembre 2026
+
+- **Utilisateur** (verbatim) · « au pire, remonter la hauteur de friponne n'est pas grave, au contraire »
+
+**Utilisateur** (verbatim)
+
+> vas-y, tente de faire ça. Mets le sur develop. On va voir ce que ça donne.
+>
+> Mais d'abord, mets develop dans main en l'état
+
+- **Assistant** (synthèse) · Publie d’abord l’état de `develop@01351b1` sur `main@ad1e1e6`, puis prépare l’essai de lecture accélérée sur `develop`. [Passation](../../operations/handoffs/2026-11-28-codex-friponne-tempo-live.md)
+- **Assistant** (synthèse) · Déploie l’essai sur mobile et Discord Live avec une vitesse cible de ×1,10 et un retour progressif vers ×1 quand le tampon baisse.
+- **Utilisateur** (verbatim) · « non c'est nul, on retire tout. La voix est trop modifée finalement, et en plus le fait de repasser de x1.1 à x1 ponctuellement c'est juste horrible »
+- **Assistant** (synthèse) · Retire le traitement audio de l’essai et restaure la lecture précédente de Friponne sur mobile et Discord Live. [Passation](../../operations/handoffs/2026-11-28-codex-friponne-tempo-live.md#retrait-après-écoute)
+
+## Variante Friponne rapide le 28 novembre 2026
+
+- **Utilisateur** (synthèse) · Demande d’explorer d’autres façons d’obtenir un débit rapide sans les défauts de la lecture accélérée.
+- **Assistant** (synthèse) · Propose plusieurs pistes, dont une variante dont la description fixe le débit dès la création.
+- **Utilisateur** (verbatim) · « on va essayer la 4 dans lpayground déjà »
+- **Assistant** (synthèse) · Crée et enregistre Jade H - Friponne rapide à partir de la description de Friponne et prépare une réplique en français dans le Playground Live.
+- **Utilisateur** (verbatim) · « ok c'est pas mal, partons sur ça. Si on garde en plus tous les éléments de demande de vitesse qu'on a mis dans les autres prompts ça pourrait suffire. Prends cette nouvelle version de Friponne rapide et mets là sur develop »
+- **Assistant** (synthèse) · Reprend la description de la variante dans le profil Live commun et conserve les consignes de débit déjà validées. [Passation](../../operations/handoffs/2026-11-28-codex-friponne-rapide-live.md)

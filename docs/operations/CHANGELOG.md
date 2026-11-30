@@ -1,3 +1,20 @@
+## 2026-11-28 — Chargement du r21 dans la PWA
+
+- Le préchargement des 18 gestes r21 s’effectue une requête à la fois, après l’affichage du modèle. Le catalogue et le manifeste r21 retentent une fois en cas d’échec réseau transitoire. [Diagnostic et recette](handoffs/2026-11-28-codex-chargement-r21-mobile.md)
+
+## 2026-11-28 — Friponne rapide sur GPT-Live
+
+- Le propriétaire a validé dans le Playground la voix **Jade H - Friponne rapide**, dont la description fixe un débit rapide et régulier dès la première syllabe. Mobile et Discord Live reprennent sa description exacte via le profil `friponne`. La consigne « rap god » et les rappels pour les résultats d’outils restent appliqués. L’identifiant de la voix relève de la configuration privée. [Passation](handoffs/2026-11-28-codex-friponne-rapide-live.md)
+
+## 2026-11-28 — Retrait du traitement audio de Friponne
+
+- Après écoute, le propriétaire retire l’essai de `cd437aa` à cause du timbre modifié et des variations de vitesse audibles. Le mobile reprend la lecture WebRTC directe et Discord Live retrouve sa conversion PCM d’avant l’essai. La consigne de débit rapide reste dans les prompts de Jade et de Friponne. Les fichiers de code et de tests audio correspondent à la référence `01351b1`. Compilation et 43 tests ciblés réussis. [Passation](handoffs/2026-11-28-codex-friponne-tempo-live.md#retrait-après-écoute)
+
+## 2026-11-28 — Essai de lecture accélérée de Friponne
+
+- Le propriétaire a demandé de publier l’état courant de `develop` sur `main` avant l’essai. Le commit `main@ad1e1e6` contient l’arbre de `develop@01351b1`.
+- Sur `develop`, la sortie mobile WebRTC et la sortie PCM Discord Live visent une lecture à ×1,10 pour Friponne, soit environ +1,65 demi-ton à la vitesse cible. La lecture se rapproche de ×1,00 si le tampon est peu rempli. La fermeture libère le tampon et l’animation suit le signal joué. L’écoute sur Redmi et Discord reste à valider. [Passation et recette](handoffs/2026-11-28-codex-friponne-tempo-live.md)
+
 ## 2026-11-28 — Débit rapide de Friponne dans GPT-Live
 
 - Sur mobile et dans Discord Live, la direction de Friponne demande désormais de parler le plus vite possible du premier au dernier mot, pour chaque réponse. Les consignes de ralentissement, de pause obligatoire et d’articulation sortent de ce profil. Le même débit s’applique aux résultats des outils. [Passation et recette](handoffs/2026-11-28-codex-friponne-debit-rapide.md)
