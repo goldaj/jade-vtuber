@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import closing
 import csv
+import hashlib
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from io import BytesIO, StringIO
@@ -24,6 +25,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from .memory_store import identity_of
 from .session_logging import event
+from .disclosure import contains_secret, redact_text
 
 TTL_SECONDS = 24 * 60 * 60
 MAX_TEXT = 180_000
@@ -68,27 +70,27 @@ DOCUMENT_TOOL = {
 }
 
 DOCUMENT_PROMPT = (
-    "\n\nDocuments DEV-032 : lorsqu'une personne te DEMANDE explicitement de "
-    "fabriquer un fichier, utilise jade_create_document pour créer une véritable "
-    "pièce jointe. Ne prétends jamais avoir joint un fichier sans "
-    "confirmation de l'outil. Le fichier sera livré automatiquement comme pièce "
-    "jointe dans le canal d'origine : ne prononce ni n'imprime de lien URL. "
-    "Respecte strictement toute extension demandée. Par défaut, choisis PDF "
-    "pour une lecture, DOCX pour un document éditable, CSV/XLSX pour un tableau, "
-    "et HTML si on demande du code ou un site sans langage spécifié ; .py "
-    "pour Python, etc. Pour plusieurs fichiers d'un site, crée un ZIP dont "
-    "content est le JSON des fichiers relatifs (index.html, style.css...). "
+    "\n\nDocuments DEV-032 : sur demande explicite du propriétaire vérifié, ou si tu "
+    "choisis librement d'accepter la demande d'un autre interlocuteur, utilise jade_create_document "
+    "pour créer un véritable fichier. Aucun secret ni mot de passe dans le contenu. "
+    "Sur mobile et Discord le transport peut livrer une pièce jointe ; sur micro PC et Twitch, "
+    "le document reste dans ton espace de travail local. Ne promets pas de livraison sur ces sources "
+    "et ne prononce ni n'imprime de lien URL. Le résultat de création ne prouve pas une livraison. "
+    "Respecte strictement toute extension demandée. Par défaut, choisis PDF pour une lecture, "
+    "DOCX pour un document éditable, CSV/XLSX pour un tableau, et HTML si on demande du code "
+    "ou un site sans langage spécifié ; .py pour Python. Pour plusieurs fichiers, utilise "
+    "un ZIP dont content est le JSON des fichiers relatifs (index.html, style.css...). "
     "En Discord public ou vocal, n'inclus aucune information privée provenant "
     "d'autres canaux ou personnes dans le fichier, sauf publication explicitement "
-    "autorisée par le propriétaire. Évite tout envoi spontané."
+    "autorisée par le propriétaire. Évite tout envoi spontané. "
+    "Tu peux ensuite relire le texte généré via jade_runtime_action document_list/document_read."
 )
 
 DOCUMENT_ALLOWED_PROMPT = (
-    "\nOutil jade_create_document disponible et autorisé POUR CETTE CONVERSATION, "
-    "y compris sur Discord en MP, en salon écrit et dans le vocal. "
-    "Si cet interlocuteur te demande explicitement un fichier, appelle cet outil "
-    "avec le contenu et l'extension demandés. Ne dis pas que la fonctionnalité "
-    "est indisponible sur Discord. Le transport joindra le fichier automatiquement."
+    "\nOutil jade_create_document disponible et autorisé POUR CETTE CONVERSATION. "
+    "Si le propriétaire te demande explicitement un fichier, utilise cet outil ; "
+    "pour les autres utilisateurs, tu peux accepter ou refuser explicitement. "
+    "Ne confonds pas création locale et livraison de la pièce jointe."
 )
 DOCUMENT_DENIED_PROMPT = (
     "\nL'outil de création de fichiers n'est pas accordé à CET interlocuteur "
@@ -285,15 +287,27 @@ class DocumentStore:
                 continue
             if data.get("expires_at", 0) <= now:
                 (self.directory / (metadata.stem + ".bin")).unlink(missing_ok=True)
+                (self.directory / (metadata.stem + ".source")).unlink(missing_ok=True)
                 if not data.get("discord") or now > data["expires_at"] + 7 * TTL_SECONDS:
                     metadata.unlink(missing_ok=True)
 
-    def create(self, filename: str, content: str) -> Attachment:
+    def create(self, filename: str, content: str, *, scope="") -> Attachment:
         if (not isinstance(filename, str) or not NAME_RE.fullmatch(filename)
                 or filename in (".", "..") or not isinstance(content, str)
                 or not content or len(content) > MAX_TEXT
                 or any(ord(char) < 32 for char in filename)):
             raise ValueError("nom, format ou contenu de document invalide")
+        if contains_secret(filename) or contains_secret(content):
+            raise ValueError("contenu potentiellement secret")
+        # A ZIP's JSON may escape the embedded content, so also check the
+        # actual decoded strings before rendering the archive.
+        if Path(filename).suffix.lower() == ".zip":
+            entries = json.loads(content)
+            if isinstance(entries, dict) and any(
+                contains_secret(key) or (isinstance(value, str) and contains_secret(value))
+                for key, value in entries.items()
+            ):
+                raise ValueError("contenu potentiellement secret")
         data = _render(filename, content)
         if not data or len(data) > MAX_BYTES:
             raise ValueError("document trop volumineux")
@@ -304,7 +318,16 @@ class DocumentStore:
         meta = {"id": key, "name": filename, "mime": MIMES.get(
                 Path(filename).suffix.lower(), "text/plain"),
                 "size": len(data), "expires_at": expiry, "discord": []}
-        self._write_metadata(meta)
+        try:
+            if scope:
+                # The text we just generated, never a path selected by the model.
+                (self.directory / (key + ".source")).write_text(content, encoding="utf-8")
+                meta["scope"] = scope
+            self._write_metadata(meta)
+        except Exception:
+            (self.directory / (key + ".bin")).unlink(missing_ok=True)
+            (self.directory / (key + ".source")).unlink(missing_ok=True)
+            raise
         return Attachment(key, filename, meta["mime"], len(data), expiry)
 
     def read(self, document_id: str) -> tuple[Attachment, bytes] | None:
@@ -319,6 +342,38 @@ class DocumentStore:
             return (attachment, payload) if len(payload) == attachment.size else None
         except (OSError, KeyError, ValueError):
             return None
+
+    def query_generated(self, scope, operation, target, offset):
+        if not scope or type(offset) is not int or not 0 <= offset < 180000:
+            return {"status": "refusé"}
+        if operation == "document_list":
+            self.prune()
+            rows = []
+            for path in self.directory.glob("*.json"):
+                data = self._load(path.stem)
+                if (data and data.get("scope") == scope and data.get("expires_at", 0) > time.time()
+                        and target.casefold() in data.get("name", "").casefold()):
+                    rows.append({"id": data["id"], "name": redact_text(data["name"]),
+                                 "expires_at": data["expires_at"]})
+            rows.sort(key=lambda x: (-x["expires_at"], x["id"]))
+            page = rows[offset:offset+20]
+            return {"status": "ok", "items": page,
+                    "next_offset": offset+len(page) if offset+len(page) < len(rows) else None}
+        if operation != "document_read" or not ID_RE.fullmatch(target):
+            return {"status": "refusé"}
+        data = self._load(target)
+        if not data or data.get("scope") != scope or data.get("expires_at", 0) <= time.time():
+            return {"status": "indisponible"}
+        try:
+            path = self.directory / (target + ".source")
+            if path.is_symlink() or path.stat().st_size > MAX_TEXT * 4:
+                return {"status": "refusé"}
+            content = redact_text(path.read_text(encoding="utf-8"))
+            end = min(len(content), offset + 3500)
+            return {"status": "ok", "name": redact_text(data["name"]),
+                    "text": content[offset:end], "next_offset": end if end < len(content) else None}
+        except (OSError, UnicodeError):
+            return {"status": "indisponible"}
 
     def path(self, attachment: Attachment) -> Path:
         if self.read(attachment.id) is None:
@@ -357,8 +412,11 @@ class DocumentStore:
 
 class DocumentAction:
     def __init__(self, store: DocumentStore, allowed: bool, *,
-                 owner_verified: bool = False):
+                 owner_verified: bool = False, scope="", local_only=False):
         self.store = store
+        self.scope = scope
+        self.local_only = local_only
+        self.created_count = 0
         self.allowed = allowed
         self.owner_verified = owner_verified
         self.attachments: list[Attachment] = []
@@ -366,18 +424,21 @@ class DocumentAction:
     async def create_document(self, raw: str) -> dict:
         if not self.allowed:
             return {"status": "refusé", "reason": "not_authorized"}
-        if len(self.attachments) >= 4 or len(raw) > MAX_TEXT + 4000:
+        if self.created_count >= 4 or len(raw) > MAX_TEXT + 4000:
             return {"status": "refusé", "reason": "limit_reached"}
         try:
             args = json.loads(raw)
             if not isinstance(args, dict) or set(args) != {"filename", "content"}:
                 raise ValueError("invalid fields")
             artifact = await asyncio.to_thread(
-                self.store.create, args["filename"], args["content"])
+                self.store.create, args["filename"], args["content"], scope=self.scope)
         except (ValueError, TypeError, OSError):
             return {"status": "erreur", "reason": "invalid_or_unavailable"}
-        self.attachments.append(artifact)
-        return {"status": "created", "filename": artifact.name,
+        self.created_count += 1
+        if not self.local_only:
+            self.attachments.append(artifact)
+        return {"status": "created", "filename": artifact.name, "id": artifact.id,
+                "delivery": "local_only" if self.local_only else "attachment_planned",
                 "expires_in_seconds": TTL_SECONDS}
 
 
@@ -434,45 +495,35 @@ class DocumentService:
             """, key).fetchone()
         return row is not None
 
-    async def for_turn(self, incoming) -> DocumentAction:
+    async def _authority(self, incoming):
         key = identity_of(incoming)
-        eligible = incoming.platform in ("mobile", "discord", "discord_voice")
-        owner = bool(eligible and incoming.platform == "mobile")
-        # The default open mode does not depend on private memory enrollment
-        # or account linking. Only trusted real transport identities qualify.
-        # Synthetic system initiatives and unknown accounts remain ineligible.
-        if self.access_mode == "all":
-            permitted = bool(eligible and key is not None)
-            event("document_access_decision", source_platform=incoming.platform,
-                  permitted=permitted, verified_owner=owner,
-                  reason="all_users" if permitted else "missing_verified_identity",
-                  access_mode=self.access_mode)
-            return DocumentAction(self.store, permitted, owner_verified=owner)
-
-        reason = "mobile_owner" if owner else "not_linked"
-        if eligible and not owner and key is not None:
+        owner = key == ("microphone", "goldaj")
+        if key is not None and not owner:
             try:
-                if self.memory_store is not None:
-                    owner = await asyncio.to_thread(self.memory_store.is_goldaj, key)
-                else:
-                    owner = await asyncio.to_thread(self._linked_owner_on_disk, key)
-                if owner:
-                    reason = "verified_link"
+                owner = (await asyncio.to_thread(self.memory_store.is_goldaj, key)
+                         if self.memory_store is not None else
+                         await asyncio.to_thread(self._linked_owner_on_disk, key))
             except (ValueError, OSError, sqlite3.Error):
-                reason = "identity_lookup_failed"
                 owner = False
-        elif not eligible or key is None:
-            reason = "missing_verified_identity"
+        # Scope of the generated work, not a new identity or permission.
+        canonical = ("microphone", "goldaj") if owner else key
+        scope = (hashlib.sha256(json.dumps(canonical).encode()).hexdigest()
+                 if canonical else "")
+        return key, owner, scope
 
-        permitted = owner
-        if (eligible and key and self.access_mode == "allowlist"
-                and key[0] == "discord" and key[1] in self.allowed_discord_ids):
-            permitted = True
-            if not owner:
-                reason = "allowlist"
-
-        # Only non-sensitive decision metadata. Never log account IDs or text.
+    async def for_turn(self, incoming) -> DocumentAction:
+        key, owner, scope = await self._authority(incoming)
+        eligible = key is not None
+        permitted = bool(eligible and (owner or self.access_mode == "all"
+                     or (self.access_mode == "allowlist" and key[0] == "discord"
+                         and key[1] in self.allowed_discord_ids)))
         event("document_access_decision", source_platform=incoming.platform,
-              permitted=permitted, verified_owner=owner, reason=reason,
+              permitted=permitted, verified_owner=owner,
+              reason="verified_identity" if eligible else "missing_verified_identity",
               access_mode=self.access_mode)
-        return DocumentAction(self.store, permitted, owner_verified=owner)
+        return DocumentAction(self.store, permitted, owner_verified=owner, scope=scope,
+                              local_only=incoming.platform not in ("mobile", "discord", "discord_voice"))
+
+    async def query(self, incoming, operation, target, offset):
+        _, _, scope = await self._authority(incoming)
+        return await asyncio.to_thread(self.store.query_generated, scope, operation, target, offset)

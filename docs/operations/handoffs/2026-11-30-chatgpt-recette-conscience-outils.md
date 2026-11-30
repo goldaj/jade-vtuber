@@ -28,3 +28,9 @@ Les informations internes non sensibles sont consultables par tous : capacités,
 Interdiction de divulgation des secrets même au propriétaire. Filtrage local des valeurs de configuration connues et formes reconnaissables avant contexte classique/Live, résultats d'outils, lecture de code et texte/commandes. L'index Git reste borné aux fichiers suivis autorisés. Ce filtre est une défense en profondeur, non garantie de reconnaissance de secrets arbitraires, déguisés ou audio natif GPT-Live ; aucune lecture du coffre par le modèle.
 
 CI précédente 1c36499 : les trois workflows réussis. Nouveaux tests ajoutés ; nouvelle CI et recette réelle à constater. PR #65 en brouillon, aucun merge.
+
+### Documents accessibles depuis le PC
+
+Arbitrage : pas de livraison requise au propriétaire. Les documents générés sont conservés dans le magasin existant 24 h, avec leur texte source borné et consultation par Jade (document_list/read). Twitch peut aussi créer localement si Jade accepte ; pas de diffusion automatique. Documents accessibles à l'identité de création (propriétaire partagé sur comptes liés), pas de lecture arbitraire du disque. Refus de création en cas de secret reconnaissable, y compris les chaînes d'un ZIP décodé. Les anciens fichiers sans texte source associé ne sont pas relus par ce nouvel outil.
+
+Les rappels personnels, confirmations globales, transferts et droits de comptes gardent leurs protections métier ; une suggestion d'un tiers ne peut forcer une action du propriétaire. La décision autonome de modifier directement un réglage global à la demande d'un tiers n'est pas ajoutée dans ce lot ; arbitrage complémentaire requis sur les limites d'action et les destinations des rappels publics.

@@ -61,6 +61,8 @@ RUNTIME_ACTION_SPECS = (
     ActionSpec("source_symbols", Risk.READ, "symboles et imports Git autorisés", False, False, 15, False),
     ActionSpec("body_state", Risk.READ, "dernier état client rapporté", False, False, 2, False),
     ActionSpec("voice_identity", Risk.READ, "profil vocal sémantique", False, False, 2, False),
+    ActionSpec("document_list", Risk.READ, "documents générés accessibles à Jade pour cet interlocuteur", False, False, 5, False),
+    ActionSpec("document_read", Risk.READ, "lecture bornée du texte source d’un document généré", False, False, 5, False),
     ActionSpec("propose_setting", Risk.LOCAL_CHANGE, "proposition de réglage, effet seulement après confirmation", True, True, 5),
     ActionSpec("propose_rollback", Risk.LOCAL_CHANGE, "proposition de retour arrière, effet après confirmation", True, True, 5),
     ActionSpec("action_history", Risk.READ, "résultats des actions du canal et compte vérifiés", False, False, 5, False),

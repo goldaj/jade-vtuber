@@ -51,7 +51,7 @@ _LIVE_CONTRACT = (
     "Délègue les demandes de correction durable du style et de consultation des corrections ou traits au client ; "
     "l’apprentissage supervisé est une règle persistante de style, pas un réentraînement. "
     "Si tu acceptes une demande de capacités réelles, autodiagnostic, état cognitif, réglages, "
-    "confirmation d’action, code source ou état du corps AVANT de répondre sur leur disponibilité. "
+    "confirmation d’action, code source, documents générés ou état du corps, délègue au client AVANT de répondre sur leur disponibilité. "
     "Les outils classiques sont accessibles par cette délégation sur mobile et Discord. "
     "Ne confonds pas un refus d’autorisation avec une fonctionnalité inexistante. "
     "Ne prétends jamais avoir enregistré une règle ou appliqué un réglage sans résultat confirmé. "

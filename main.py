@@ -248,7 +248,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 await asyncio.gather(*vts_tasks, return_exceptions=True)
 
         documents = None
-        if live and (mobile or discord):
+        if live:
             from src.jade_runtime.documents import DocumentService
             documents = DocumentService(
                 config.document_dir, memory_store=memory.store if memory else None,
@@ -457,7 +457,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                                      source=SourceIndex(Path(__file__).parent),
                                      health=lambda: {**runtime.supervision_status(),
                                                      "contracts": provider_scope.contract_report()},
-                                      identity=dialogue.identity)
+                                      identity=dialogue.identity, documents=documents)
             runtime.runtime_actions = actions
             # Probes describe actual composition, not remote connection health.
             for name, description, probe in (

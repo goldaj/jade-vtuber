@@ -50,6 +50,8 @@ RUNTIME_PROMPT = (
     "capabilities inventorie les composants ; runtime_health effectue un autodiagnostic local agrégé ; "
     "cognitive_state consulte ta version d’identité, tes corrections de style actives et tes traits retenus. "
     "source_list filtre les chemins Git, source_read lit un chemin exact, source_symbols indexe ses symboles. "
+    "document_list filtre les documents générés par leur nom, document_read lit leur texte source via leur ID. "
+    "Ces documents ne sont pas un accès arbitraire au disque. "
     "Un refus d’autorisation ou une panne ne signifie pas que la capacité n’existe pas. "
     "Distingue composant raccordé, disponible, état non vérifié et action réellement exécutée. "
     "runtime_health fournit les mesures locales agrégées à la demande : "
@@ -133,11 +135,12 @@ class RuntimeActions:
     No untrusted callback or generic executor can be registered by the model.
     """
     def __init__(self, store=None, *, source: SourceIndex | None = None, health=None,
-                 identity=None, clock=time.time):
+                 identity=None, documents=None, clock=time.time):
         self.store, self.source, self.clock = store, source, clock
         if identity is not None and not callable(getattr(identity, "snapshot", None)):
             raise ValueError("invalid cognitive identity")
         self.identity = identity
+        self.documents = documents
         if health is not None and not callable(health):
             raise ValueError("invalid supervision probe")
         self.health = health
@@ -447,6 +450,13 @@ class RuntimeActions:
                     report = self.health()
                     return (redact_data({"status": "ok", "health": report})
                             if valid() else {"status": "annulé"})
+                if op in ("document_list", "document_read"):
+                    if self.documents is None:
+                        return {"status": "indisponible"}
+                    result = await asyncio.wait_for(
+                        self.documents.query(incoming, op, target, args["offset"]),
+                        timeout=spec.timeout_seconds)
+                    return redact_data(result) if valid() else {"status": "annulé"}
                 if op == "body_state":
                     return self.body.snapshot()
                 if op == "voice_identity":

@@ -1,3 +1,8 @@
+## 2026-11-30 — Documents de travail multicanaux pour Jade
+
+- Création de documents PC/Twitch sans promesse de livraison ; liste et relecture bornées du texte généré par identité, expiration 24 h. Pas de lecture arbitraire du disque. Refus des contenus contenant des secrets reconnaissables.
+- Les documents restent facultatifs pour les interlocuteurs non propriétaires. Autorisation métier et livraison restent distinctes. Tests ciblés ajoutés ; CI à constater.
+
 ## 2026-11-30 — Arbitrage recette : lecture interne publique et protection des secrets
 
 - Lectures internes non sensibles ouvertes à tous les interlocuteurs indépendamment du canal. Historique terminé expurgé, aucune exposition des codes de confirmation ni du profil brut. Demandes des tiers facultatives ; confirmation propriétaire conservée pour les modifications.
