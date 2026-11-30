@@ -1,17 +1,19 @@
 """Explicit, verified-owner feedback with typed, reversible style preferences.
 
 No free-form prompt injection, training, permission changes or forced Core.
-Only deterministic recognized requests produce a mutation. Other conversation
-continues normally, including quoted examples and ambiguous feedback.
+Recognized owner requests may apply immediately. A model can map natural language
+to the same finite rule schema; ambiguous requests need a separate human confirmation.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
 import re
+import time
 import unicodedata
 
 from .memory_time import utc_now
+from .disclosure import contains_secret
 
 STYLES = {
     "concision": {"courte": "réponses plus concises", "normale": "longueur habituelle",
@@ -95,6 +97,184 @@ def parse_feedback(text: str) -> FeedbackRequest | None:
     return None
 
 
+def tool_feedback_request(operation, target, value):
+    """Finite, typed vocabulary. No model-supplied free-form instructions."""
+    if operation not in ("set", "undo", "forget") or not isinstance(target, str):
+        return None
+    parts = target.split(".")
+    if len(parts) != 2:
+        return None
+    key, scope = parts
+    if key not in STYLES or scope not in SCOPES:
+        return None
+    if (operation == "set" and value not in STYLES[key]) or (operation != "set" and value != ""):
+        return None
+    return FeedbackRequest(operation, key, value, scope)
+
+
+def feedback_catalog():
+    return {"keys": STYLES, "scopes": SCOPES}
+
+
+def _human_text(text):
+    if not isinstance(text, str) or len(text) > 4000 or contains_secret(text):
+        return ""
+    # No quoted example, code block, or compound multi-line command.
+    if any(c in text for c in ('"', "«", "»", "\n", ";", "\x60")):
+        return ""
+    text = _normalize(text).replace("-", " ")
+    return re.sub(r"^jade[, ]+\s*", "", text)
+
+
+def explicit_supervised_set(text):
+    """The actual human explicitly requests registration, not a quoted example.
+
+    The model maps the content only to the finite style vocabulary.
+    A vague reference, ordinary feedback, or removal request needs confirmation.
+    """
+    text = _human_text(text)
+    if not text:
+        return False
+    return bool(re.fullmatch(
+        r"(?:(?:peux tu|pourrais tu|est ce que tu peux|je veux que tu|j aimerais que tu) )?"
+        r"(?:ajoute|ajouter|ajoutes|enregistre|enregistrer|enregistres|inscris|inscrire|"
+        r"inscrives|note|noter|notes|memorise|memoriser|memorises)"
+        r"(?: (?:une|la|cette) (?:nouvelle )?correction)?"
+        r" (?:dans|a) (?:ton|tes|ta) "
+        r"(?:apprentissage supervise|entrainement supervise|corrections supervisees|"
+        r"regles de style|regles supervisees|registre de corrections)"
+        r"(?: la regle suivante)?\s*(?:que\b|:)\s*\S.*", text))
+
+
+def feedback_confirmation(text):
+    text = _human_text(text)
+    if re.fullmatch(r"(?:oui[, ]+)?(?:je confirme (?:cette|la) correction|"
+                    r"(?:enregistre|applique|valide) (?:cette|la) correction)", text):
+        return "confirm"
+    if re.fullmatch(r"(?:non[, ]+)?(?:annule (?:cette|la) proposition|"
+                    r"n enregistre pas (?:cette|la) correction)", text):
+        return "cancel"
+    return None
+
+
+def verified_feedback_owner(db, incoming):
+    from .memory_store import identity_of
+    key = identity_of(incoming)
+    return key if key and db.execute("""
+        SELECT 1 FROM identities actor JOIN identities owner
+        ON actor.person_id=owner.person_id
+        WHERE actor.platform=? AND actor.account_id=?
+          AND owner.platform='microphone' AND owner.account_id='goldaj'
+    """, key).fetchone() else None
+
+
+def feedback_fingerprint(incoming, key):
+    msgid = str(getattr(incoming, "message_id", ""))[:128]
+    return (hashlib.sha256(repr((*key, incoming.platform, incoming.channel, msgid)).encode()).hexdigest()
+            if msgid else None)
+
+
+def feedback_scope(incoming, key):
+    return hashlib.sha256(repr((*key, incoming.platform, incoming.channel,
+        incoming.voice_session_id, incoming.conversation_id, incoming.stream_session_id)).encode()).hexdigest()
+
+
+def _rule_baseline(db):
+    # Include the ordered history, not just its active values, so a change and
+    # undo cannot revive an earlier stale confirmation.
+    rows = db.execute("SELECT id,rule_key,scope,value,operation FROM cognitive_rules ORDER BY id").fetchall()
+    return hashlib.sha256(repr([tuple(row) for row in rows]).encode()).hexdigest()
+
+
+def _describe(request):
+    if request.operation == "set":
+        return STYLES[request.key][request.value] + " (" + SCOPES[request.scope] + ")"
+    return ("annuler la dernière correction" if request.operation == "undo" else
+            "effacer la correction et son historique") + " : " + request.key + " (" + SCOPES[request.scope] + ")"
+
+
+def discard_pending(db, incoming):
+    key = verified_feedback_owner(db, incoming)
+    if key is not None:
+        db.execute("DELETE FROM cognitive_feedback_pending WHERE source_scope=?",
+                   (feedback_scope(incoming, key),))
+
+
+def propose_or_apply_feedback(db, incoming, request, *, valid, now=None):
+    """Run inside the identity transaction. Only the original human turn authorizes."""
+    now = time.time() if now is None else now
+    key = verified_feedback_owner(db, incoming)
+    if key is None:
+        return {"status": "refusé", "reason": "owner_not_verified"}
+    fingerprint = feedback_fingerprint(incoming, key)
+    if not fingerprint or not valid():
+        return {"status": "refusé", "reason": "unverified_turn"}
+    if contains_secret(incoming.text):
+        return {"status": "refusé", "reason": "secret_detected"}
+    parsed = parse_feedback(incoming.text)
+    exact = parsed is not None and (parsed.operation, parsed.key, parsed.scope, parsed.value) == (
+        request.operation, request.key, request.scope, request.value)
+    direct = exact or (parsed is None and request.operation == "set" and explicit_supervised_set(incoming.text))
+    if direct:
+        result = apply_feedback(db, incoming, request)
+        discard_pending(db, incoming)
+        return {"status": "enregistré" if result.changed else "inchangé",
+                "changed": result.changed, "message": result.text}
+    source = feedback_scope(incoming, key)
+    db.execute("DELETE FROM cognitive_feedback_pending WHERE expires<=?", (now,))
+    previous = db.execute("SELECT * FROM cognitive_feedback_pending WHERE source_scope=?", (source,)).fetchone()
+    if db.execute("SELECT 1 FROM cognitive_feedback_events WHERE event_hash=?", (fingerprint,)).fetchone():
+        if (previous is None or previous["event_hash"] != fingerprint or
+                (previous["operation"], previous["rule_key"], previous["rule_scope"], previous["value"]) !=
+                (request.operation, request.key, request.scope, request.value)):
+            return {"status": "refusé", "reason": "event_already_used"}
+    else:
+        if previous is None and db.execute("SELECT count(*) FROM cognitive_feedback_pending").fetchone()[0] >= 16:
+            return {"status": "limite_atteinte"}
+        db.execute("INSERT INTO cognitive_feedback_events VALUES(?,?)", (fingerprint, utc_now()))
+        db.execute("""INSERT INTO cognitive_feedback_pending
+            (source_scope,event_hash,operation,rule_key,rule_scope,value,baseline,expires)
+            VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(source_scope) DO UPDATE SET
+            event_hash=excluded.event_hash,operation=excluded.operation,rule_key=excluded.rule_key,
+            rule_scope=excluded.rule_scope,value=excluded.value,baseline=excluded.baseline,expires=excluded.expires""",
+            (source, fingerprint, request.operation, request.key, request.scope, request.value,
+             _rule_baseline(db), now + 300))
+    return {"status": "confirmation_requise", "changed": False, "proposal": _describe(request),
+            "message": "Je propose : " + _describe(request) +
+                       ". Pour confirmer, dis « Oui, enregistre cette correction. » Rien n'a encore été enregistré."}
+
+
+def confirm_pending_feedback(db, incoming, decision, *, valid, now=None):
+    now = time.time() if now is None else now
+    key = verified_feedback_owner(db, incoming)
+    if key is None:
+        return FeedbackResult("Seul le propriétaire authentifié peut valider une correction durable.")
+    if not valid():
+        return FeedbackResult("Correction non appliquée : demande expirée.")
+    fingerprint = feedback_fingerprint(incoming, key)
+    if not fingerprint or db.execute("SELECT 1 FROM cognitive_feedback_events WHERE event_hash=?",
+                                     (fingerprint,)).fetchone():
+        return FeedbackResult("Cette confirmation n'est pas nouvelle.")
+    source = feedback_scope(incoming, key)
+    pending = db.execute("SELECT * FROM cognitive_feedback_pending WHERE source_scope=?", (source,)).fetchone()
+    if pending is None:
+        return FeedbackResult("Je n'ai pas de correction en attente sur ce canal.")
+    if pending["event_hash"] == fingerprint:
+        return FeedbackResult("Une confirmation humaine distincte est nécessaire.")
+    db.execute("DELETE FROM cognitive_feedback_pending WHERE source_scope=?", (source,))
+    if decision == "cancel":
+        db.execute("INSERT INTO cognitive_feedback_events VALUES(?,?)", (fingerprint, utc_now()))
+        return FeedbackResult("Proposition annulée. Aucune correction modifiée.")
+    if pending["expires"] <= now or pending["baseline"] != _rule_baseline(db):
+        db.execute("INSERT INTO cognitive_feedback_events VALUES(?,?)", (fingerprint, utc_now()))
+        return FeedbackResult("La proposition a expiré ou mes règles ont changé. Reformule la correction.")
+    request = tool_feedback_request(pending["operation"], pending["rule_key"] + "." + pending["rule_scope"],
+                                    pending["value"])
+    if request is None:
+        return FeedbackResult("Correction invalide. Aucune modification.")
+    return apply_feedback(db, incoming, request)
+
+
 def create_feedback_schema(db):
     db.execute("""
         CREATE TABLE IF NOT EXISTS cognitive_rules (
@@ -111,6 +291,13 @@ def create_feedback_schema(db):
     db.execute("""
         CREATE TABLE IF NOT EXISTS cognitive_feedback_events (
             event_hash TEXT PRIMARY KEY, created_at TEXT NOT NULL
+        )
+    """)
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS cognitive_feedback_pending (
+            source_scope TEXT PRIMARY KEY, event_hash TEXT NOT NULL,
+            operation TEXT NOT NULL, rule_key TEXT NOT NULL, rule_scope TEXT NOT NULL,
+            value TEXT NOT NULL, baseline TEXT NOT NULL, expires REAL NOT NULL
         )
     """)
 
@@ -148,14 +335,8 @@ class FeedbackResult:
 
 def apply_feedback(db, incoming, request: FeedbackRequest) -> FeedbackResult | None:
     """Caller owns BEGIN IMMEDIATE; check verified ownership in the write transaction."""
-    from .memory_store import identity_of
-    key = identity_of(incoming)
-    owner = key and db.execute("""
-        SELECT 1 FROM identities actor JOIN identities owner
-        ON actor.person_id=owner.person_id
-        WHERE actor.platform=? AND actor.account_id=?
-          AND owner.platform='microphone' AND owner.account_id='goldaj'
-    """, key).fetchone()
+    key = verified_feedback_owner(db, incoming)
+    owner = key is not None
     if request.operation == "help":
         return FeedbackResult(_HELP + " Valeurs : " + " ; ".join(
             k + "=" + "/".join(v) for k, v in STYLES.items()))
@@ -171,7 +352,7 @@ def apply_feedback(db, incoming, request: FeedbackRequest) -> FeedbackResult | N
         return FeedbackResult(_HELP)
     msgid = str(getattr(incoming, "message_id", ""))[:128]
     if msgid:
-        fingerprint = hashlib.sha256(repr((*key, incoming.platform, incoming.channel, msgid)).encode()).hexdigest()
+        fingerprint = feedback_fingerprint(incoming, key)
         if db.execute("SELECT 1 FROM cognitive_feedback_events WHERE event_hash=?",
                       (fingerprint,)).fetchone():
             return FeedbackResult("Cette correction a déjà été traitée.")

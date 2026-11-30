@@ -333,7 +333,8 @@ class Dialogue:
                 if not isinstance(answer, str) or not answer.strip():
                     raise ValueError("chat backend returned an empty response")
                 result = Reply(incoming, answer.strip(), intent=selected_intent,
-                                attachments=tuple(getattr(document_action, "attachments", ())))
+                                attachments=tuple(getattr(document_action, "attachments", ())),
+                                identity_revision=getattr(runtime_action, "identity_revision", None))
                 if not defer_history:
                     history.extend((user, history_entry("assistant", result.text, result.observed_at)))
                     self._changed(key)

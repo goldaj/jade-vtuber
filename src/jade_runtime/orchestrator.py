@@ -244,7 +244,7 @@ class Runtime:
             if commands and prepared.command_reply is None:
                 identity = getattr(self.dialogue, "identity", None)
                 if identity is not None:
-                    feedback = await asyncio.to_thread(identity.feedback, incoming)
+                    feedback = await asyncio.to_thread(identity.feedback, incoming, valid=valid)
                     if feedback is not None and feedback[0] is not None:
                         result, version = feedback
                         prepared.command_reply = Reply(incoming, result.text, identity_revision=version)

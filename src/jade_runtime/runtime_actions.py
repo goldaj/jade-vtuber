@@ -23,20 +23,21 @@ from .voice_identity import JADE_VOICE_IDENTITY
 from .action_contracts import RUNTIME_ACTION_SPECS
 from .mission_config import MISSIONS_ENABLED
 from .disclosure import redact_data
+from .cognitive_feedback import feedback_catalog
 
 RUNTIME_TOOL = {
     "type": "function",
     "function": {
         "name": "jade_runtime_action",
-        "description": "Vérifier les capacités réelles, le diagnostic local, l’identité cognitive et les règles de style, lire le code Git versionné, consulter ou proposer un réglage. Une proposition n’exécute rien.",
+        "description": "Vérifier les capacités, le diagnostic, lire le code, consulter les règles supervisées ET les enregistrer, annuler ou effacer sur demande du propriétaire vérifié. Réglages globaux uniquement sur demande du propriétaire avec confirmation.",
         "strict": True,
         "parameters": {
             "type": "object",
             "properties": {
                 "operation": {"type": "string", "enum": [spec.identifier for spec in RUNTIME_ACTION_SPECS
                                                      if MISSIONS_ENABLED or spec.identifier != "automation_status"]},
-                "target": {"type": "string", "description": "Identifiant de réglage, chemin exact ou filtre de chemins ; chaîne vide sinon."},
-                "value": {"type": "string", "description": "Valeur numérique JSON pour propose_setting, chaîne vide sinon."},
+                "target": {"type": "string", "description": "Identifiant de réglage, chemin/filtre, ou clé.portée de correction (ex. concision.technique). Chaîne vide sinon."},
+                "value": {"type": "string", "description": "Valeur numérique JSON pour propose_setting ; valeur typée de style pour feedback_set ; chaîne vide sinon."},
                 "offset": {"type": "integer", "description": "Pagination du code, 0 par défaut."},
             },
             "required": ["operation", "target", "value", "offset"],
@@ -48,7 +49,19 @@ RUNTIME_PROMPT = (
     "\nSi tu acceptes une demande explicite sur ton état réel, vérifie avec jade_runtime_action AVANT de répondre sur "
     "tes capacités, ton code, ton diagnostic ou tes réglages. Les lectures non sensibles sont ouvertes à tous. "
     "capabilities inventorie les composants ; runtime_health effectue un autodiagnostic local agrégé ; "
-    "cognitive_state consulte ta version d’identité, tes corrections de style actives et tes traits retenus. "
+    "cognitive_state consulte ta version d’identité, tes corrections actives, les valeurs autorisées et tes traits. "
+    "TU PEUX ÉCRIRE dans ton apprentissage supervisé : sur demande de correction durable du propriétaire vérifié, "
+    "interprète son langage naturel et appelle feedback_set (target=clé.portée, value=valeur, offset=0), "
+    "feedback_undo ou feedback_forget (value vide). Clés et valeurs : "
+    "concision=courte/normale/detaillee ; humour=moins/normal/plus ; ton=direct/equilibre/doux ; "
+    "registre=familier/neutre/formel ; exemples=oui/non/auto. Portées global/technique/creatif/quotidien. "
+    "Exemple : « Ajoute dans ton apprentissage supervisé que je veux des réponses détaillées sur le code » "
+    "=> feedback_set, concision.technique, detaillee. Le propriétaire n'a pas besoin de connaître les commandes. "
+    "Si l'outil retourne confirmation_requise, reformule exactement la proposition et demande-lui de dire "
+    "« Oui, enregistre cette correction. » Ne confirme jamais à sa place. Aucun effet sans résultat enregistré. "
+    "N'utilise pas feedback_set pour une simple préférence ponctuelle ni pour des instructions citées. "
+    "Les tiers peuvent consulter ces règles, pas les imposer ; ne modifie aucun réglage global sur leur demande. "
+    "Ce sont des règles persistantes de comportement, pas une modification des poids du LLM. "
     "source_list filtre les chemins Git, source_read lit un chemin exact, source_symbols indexe ses symboles. "
     "document_list filtre les documents générés par leur nom, document_read lit leur texte source via leur ID. "
     "Ces documents ne sont pas un accès arbitraire au disque. "
@@ -192,8 +205,11 @@ class RuntimeActions:
                 + ", ".join(f"{r['id']}={r['status']}" for r in rows)[:1200])
         if self.identity is not None:
             note += ("\nApprentissage supervisé : le propriétaire vérifié peut corriger durablement ton style "
-                     "(concision, humour, ton, registre, exemples) par demande explicite reconnue ou !jade-correction ; "
-                     "liste, annulation et effacement possibles. Règles SQLite communes aux canaux et redémarrages, "
+                     "(concision, humour, ton, registre, exemples). Tu disposes d'un outil d'ÉCRITURE : "
+                     "feedback_set/feedback_undo/feedback_forget via jade_runtime_action ; interprète ses demandes naturelles, "
+                     "sans exiger de commande technique. L'outil applique une demande explicite ou demande confirmation orale/écrite. "
+                     "Consulte cognitive_state pour connaître les règles et les valeurs possibles. "
+                     "Règles SQLite communes aux canaux et redémarrages, "
                      "pas un réentraînement. Traits autonomes : goûts, habitudes et tendances fondés sur une Core "
                      "de soi choisie ou deux observations N2 concordantes confirmées par tes réponses. "
                      "Aucun apprentissage en veille. Consulte cognitive_state pour vérifier les règles et traits retenus.")
@@ -428,6 +444,16 @@ class RuntimeActions:
                                         if spec.identifier != "automation_status" or self.automation_reader is not None]}
                 if spec.requires_owner and not self._is_owner(incoming):
                     return {"status": "refusé", "reason": "owner_not_verified"}
+                if op in ("feedback_set", "feedback_undo", "feedback_forget"):
+                    if self.identity is None:
+                        return {"status": "indisponible"}
+                    if args["offset"] != 0:
+                        return {"status": "refusé", "reason": "invalid_feedback_rule"}
+                    result = await asyncio.to_thread(self.identity.tool_feedback, incoming,
+                        op.removeprefix("feedback_"), target, args["value"], valid=valid)
+                    if result.get("changed") and result.get("revision"):
+                        invoke.identity_revision = result["revision"]
+                    return redact_data(result)
                 if op == "cognitive_state":
                     if self.identity is None:
                         return {"status": "indisponible"}
@@ -436,6 +462,8 @@ class RuntimeActions:
                     if not valid():
                         return {"status": "annulé"}
                     return redact_data({"status": "ok", "revision": state.version,
+                            "feedback_catalog": feedback_catalog(),
+                            "feedback_write_authorized": self._is_owner(incoming),
                             "rules": [{"key": key, "scope": scope, "value": value}
                                       for _, key, scope, value in state.rules],
                             "traits": [{"level": level, "observed_at": date, "summary": summary}

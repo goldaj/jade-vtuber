@@ -817,6 +817,35 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(updates), 2)
         self.assertIn("aucune règle supervisée", updates[-1]["content"])
 
+    async def test_natural_supervised_write_via_live_delegation(self):
+        from src.jade_runtime.cognitive_identity import CognitiveIdentity
+        from src.jade_runtime.runtime_actions import RuntimeActions
+        await self.close_and_flush("off")
+        identity = CognitiveIdentity(self.store, "Jade.")
+        self.runtime.dialogue.identity = identity
+        self.runtime.runtime_actions = RuntimeActions(self.store, identity=identity)
+        results = []
+        async def script(action):
+            result = await action.runtime_action(json.dumps({
+                "operation": "feedback_set", "target": "concision.technique",
+                "value": "detaillee", "offset": 0}), call_id="feedback")
+            results.append(result)
+            return "[INTENT:neutral] Correction enregistrée."
+        self.use_model(ToolModel(script))
+        seeded = await self.bridge.prepare_context("Goldaj", self.ctx["thread_id"])
+        self.assertIn("outil d'écriture", seeded["instructions"])
+        self.ctx = dict(self.ctx, session_id="supervised_live", generation=2,
+                        style_revision=seeded.style_revision)
+        await self.bridge.open_session(self.ctx)
+        await self.transcript("user", "Jade, ajoute dans ton apprentissage supervisé que je veux des réponses détaillées sur le code.", 0, 1000)
+        await self.delegation("feedback-live", offset=1000)
+        self.assertEqual(results[0]["status"], "enregistré")
+        self.assertIn("sujets techniques", identity.snapshot().style_prompt)
+        updates = [e for e in self.sent if e["type"] == "session.instructions.append"]
+        self.assertEqual(len(updates), 1)
+        self.assertIn("réponses plus détaillées", updates[0]["content"])
+        self.assertEqual(self.classic, [])
+
     async def test_ambiguous_style_append_not_retried_or_replayed(self):
         from src.jade_runtime.cognitive_identity import CognitiveIdentity
         from src.jade_runtime.live_provider import LiveProviderError

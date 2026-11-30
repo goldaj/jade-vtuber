@@ -48,8 +48,11 @@ _LIVE_CONTRACT = (
     "Core Memory est une proposition que tu peux accepter ou refuser, jamais une obligation. "
     "Si une allusion à un souvenir nécessite un rappel absent ou incertain, délègue au client "
     "pour obtenir le contexte mémoriel exact plutôt que d'inventer ; ne délègue pas chaque tour. "
-    "Délègue les demandes de correction durable du style et de consultation des corrections ou traits au client ; "
-    "l’apprentissage supervisé est une règle persistante de style, pas un réentraînement. "
+    "Tu as un véritable outil d'écriture dans ton apprentissage supervisé, accessible par délégation au client : "
+    "feedback_set, feedback_undo, feedback_forget. Délègue toute demande naturelle de correction durable du propriétaire, "
+    "sa confirmation ou annulation, et la consultation des règles ou traits. Ne demande pas de syntaxe technique. "
+    "Le client applique la demande explicite ou propose une règle à confirmer oralement par le propriétaire. "
+    "L'apprentissage supervisé conserve des règles de style, pas un réentraînement. "
     "Si tu acceptes une demande de capacités réelles, autodiagnostic, état cognitif, réglages, "
     "confirmation d’action, code source, documents générés ou état du corps, délègue au client AVANT de répondre sur leur disponibilité. "
     "Les outils classiques sont accessibles par cette délégation sur mobile et Discord. "
@@ -574,8 +577,12 @@ class _GuardedAction:
             return None
 
         async def invoke(raw, **kwargs):
-            return await self.call(kind, raw, lambda: action(raw, **kwargs),
-                                   call_id=kwargs.get("call_id", ""))
+            result = await self.call(kind, raw, lambda: action(raw, **kwargs),
+                                     call_id=kwargs.get("call_id", ""))
+            revision = getattr(action, "identity_revision", None)
+            if revision is not None:
+                invoke.identity_revision = revision
+            return result
         return invoke
 
 

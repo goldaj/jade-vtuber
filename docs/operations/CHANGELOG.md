@@ -1,3 +1,8 @@
+## 2026-11-30 — Corrections supervisées réellement accessibles en langage naturel
+
+- DEV-067/038/069 : ajout des opérations typées d'écriture, annulation et effacement au runtime commun. Demande explicite du propriétaire vérifié, sinon proposition confirmable naturellement sur un tour distinct ; idempotence, expiration, portée et contrôle de l'historique en SQLite. Pas de modification des droits ni du prompt libre.
+- Consignes classique et Live, résultat de mutation et révision, catalogue public de valeurs. Réglages globaux et corrections imposées interdits aux tiers. Tests synthétiques multicanaux et Live ajoutés ; CI du commit et recette réelle à constater. [Passation](handoffs/2026-11-30-chatgpt-recette-conscience-outils.md). Main/develop inchangées.
+
 ## 2026-11-30 — Renforcement des frontières de divulgation
 
 - Refus des arguments d'outil contenant un identifiant d'accès détecté avant effet, y compris JSON décodé ; garde directe de recherche web et de transfert Discord. Curation et stockage des échanges classiques/Live filtrés ; rappel et projection Live texte protégés. Lecture directe des corrections de style ouverte, mutations toujours liées au propriétaire.
