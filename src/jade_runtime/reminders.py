@@ -6,6 +6,8 @@ A push service acknowledging a message is not proof of handset presentation.
 """
 from __future__ import annotations
 
+from .disclosure import contains_secret, redact_text
+
 import asyncio
 from contextlib import contextmanager
 from datetime import datetime
@@ -155,7 +157,8 @@ class ReminderStore:
             db.close()
 
     def create(self, title: str, due_at: str, destination: str, channel="") -> dict:
-        if not isinstance(title, str) or not 1 <= len(title.strip()) <= 180:
+        if (not isinstance(title, str) or not 1 <= len(title.strip()) <= 180
+                or contains_secret(title)):
             raise ValueError("titre requis (180 caractères maximum)")
         if destination not in ("mobile", "discord"):
             raise ValueError("destination invalide")
@@ -373,6 +376,8 @@ class ReminderAction:
             if (not isinstance(value, dict) or
                     set(value) != {"action", "id", "title", "due_at"}):
                 raise ValueError("paramètres invalides")
+            if isinstance(value["title"], str) and contains_secret(value["title"]):
+                return {"status": "refusé", "reason": "secret_detected"}
             action = value["action"]
             if action == "list":
                 items = await asyncio.to_thread(
@@ -433,7 +438,7 @@ class ReminderService:
                             if discord_sender is not None:
                                 success = bool(await discord_sender(
                                     reminder["channel"],
-                                    "Rappel Jade : " + reminder["title"]))
+                                    "Rappel Jade : " + redact_text(reminder["title"])))
                         else:
                             subscriptions = await asyncio.to_thread(
                                 self.store.subscriptions)

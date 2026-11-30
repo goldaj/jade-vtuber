@@ -18,7 +18,7 @@ from .web_search import WEB_TOOL
 from .documents import DOCUMENT_TOOL
 from .reminders import REMINDER_TOOL
 from .runtime_actions import RUNTIME_TOOL
-from .disclosure import redact_data
+from .disclosure import redact_data, contains_secret_payload
 from .session_logging import event, summary
 from .turn_metrics import record_model_usage
 
@@ -318,7 +318,11 @@ class ResponsesChat:
         write_used = False
         for index, call in enumerate(_tool_calls(response)):
             name = call["name"]
-            if (name == "jade_save_memory" and not write_used
+            if contains_secret_payload(call["arguments"]):
+                # Do not schedule a write or external effect, even when the
+                # requested text came from the owner.
+                outcome = {"status": "refusé", "reason": "secret_detected"}
+            elif (name == "jade_save_memory" and not write_used
                     and len(call["arguments"]) <= 2400
                     and self._queue_memory_write(
                         action, call["arguments"], call_id=call["call_id"])):

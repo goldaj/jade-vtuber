@@ -22,7 +22,7 @@ from .context_selection import select_context
 from .cognitive_feedback import render_rules
 from .memory_time import history_entry, render_history, utc_now
 from .dialogue import Dialogue
-from .disclosure import DISCLOSURE_PROMPT, redact_text
+from .disclosure import DISCLOSURE_PROMPT, redact_text, redact_data
 from .intent_engine import IntentStreamParser, classify_live_intent, normalize_intent, voice_direction
 from .live_provider import LiveProviderError
 from .voice_identity import live_intent_direction
@@ -778,7 +778,7 @@ class LiveConversationBridge:
             intent = _native_intent(state, segments)
             if intent is not None:
                 await self._publish(state, {"type": "live_intent", "intent": intent})
-        await self._publish(state, projection, closing=closing)
+        await self._publish(state, redact_data(projection), closing=closing)
 
     async def handle_event(self, event, context, send):
         context = _context(context)
@@ -1218,8 +1218,8 @@ class LiveConversationBridge:
                 (assistant["segment_id"] if assistant else "_"))[:48]
             if await asyncio.to_thread(self.journal.was_flushed, _key(state.context), pair_id):
                 continue
-            question = user["text"] if user else "[Suite du dialogue vocal Live]"
-            text = assistant["text"] if assistant else "[Aucune réponse vocale confirmée]"
+            question = redact_text(user["text"]) if user else "[Suite du dialogue vocal Live]"
+            text = redact_text(assistant["text"]) if assistant else "[Aucune réponse vocale confirmée]"
             if assistant and assistant["playback"] != "drained":
                 label = "interrompue" if assistant["status"] == "interrupted" else "non confirmée"
                 text += f"\n[Diffusion Live {label} ; le transcript ne prouve pas l'écoute.]"

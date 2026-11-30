@@ -15,6 +15,7 @@ from .provider_contracts import MemoryRepository
 from .session_logging import event
 from .explicit_memory_intent import parse_explicit_memory_intent
 from .messages import Reply
+from .disclosure import contains_secret, redact_text, redact_data
 from .memory_batch import MemoryBatcher, candidate_is_meaningful
 from .personality_evolution import personality_cues
 from .presence_memory import PresenceMemoryCache
@@ -200,13 +201,13 @@ class MemoryService:
         if key is None:
             return False
         try:
-            user_content = f"{incoming.author} ({incoming.platform}): {incoming.text}"
+            user_content = redact_text(f"{incoming.author} ({incoming.platform}): {incoming.text}")
             stored = await asyncio.to_thread(
                 self.store.append_conversation_turn, key, _scope(incoming),
                 source_platform=incoming.platform,
                 message_id=incoming.message_id,
                 user_content=user_content,
-                assistant_content=reply.text,
+                assistant_content=redact_text(reply.text),
                 source_author_name=incoming.author,
                 user_observed_at=getattr(incoming, "observed_at", None),
                 assistant_observed_at=getattr(reply, "observed_at", None))
@@ -249,7 +250,7 @@ class MemoryService:
                 return Reply(incoming, "Précise le souvenir à enregistrer.")
             if len(request.summary) > 400:
                 return Reply(incoming, "Ce souvenir est trop long : limite de 400 caractères.")
-            if re.search(
+            if contains_secret(request.summary) or re.search(
                 r"(?i)(api[_ -]?key|mot de passe|password|token|"
                 r"code bancaire|carte bancaire|sk-[a-z0-9]+)",
                 request.summary,
@@ -453,7 +454,7 @@ class MemoryService:
               result_count=len(result["items"]),
               has_more=result["next_cursor"] is not None,
               status=result["status"])
-        return annotate_search(result)
+        return redact_data(annotate_search(result))
 
     async def _execute_memory_action(self, key, pinned_person, incoming, raw):
         """Server-owned policy: validate, write and report only a committed outcome."""
@@ -500,7 +501,9 @@ class MemoryService:
         # autonomous LLM may decide to save it, or not. Owner's mandatory L2
         # requests are intercepted by command() before this path.
         # The content and the memory level are Jade's own choices.
-        # Do not reject a voluntary memory on the basis of keywords.
+        # A secret is never a voluntary or forced memory.
+        if contains_secret(summary) or contains_secret(significance):
+            return reject("secret_detected")
         level = 2 if kind == "ordinary" else 3
         try:
             if kind == "core_self":
@@ -630,13 +633,14 @@ class MemoryService:
                     "Core Memories : événements réellement fondateurs et rares ; "
                     "aucune durée d'expiration. Personnalité de Jade et relations "
                     "long terme, sans invention et en distinguant les interlocuteurs. "
+                    "Ne conserve jamais un secret ou identifiant d’accès. "
                     "Si doute, kind=none. Rien d'autre que le JSON."
                 )},
                 {"role": "user", "content": (
                     f"Origine : {incoming.platform}. "
                     f"Interlocuteur : {incoming.author[:64]}.\n"
-                    f"Texte reçu : {incoming.text[:1200]}\n"
-                    f"Réponse préparée : {reply.text[:1200]}"
+                    f"Texte reçu : {redact_text(incoming.text)[:1200]}\n"
+                    f"Réponse préparée : {redact_text(reply.text)[:1200]}"
                 )},
             ]), timeout=20)
             if not isinstance(result, str) or len(result) > 3500:
@@ -657,7 +661,9 @@ class MemoryService:
                     or not summary.strip() or len(summary) > 400
                     or len(significance) > 280):
                 return
-            # Jade decides what is worth retaining; no content-keyword veto.
+            if contains_secret(summary) or contains_secret(significance):
+                return
+            # Jade decides what is worth retaining; no generic content-keyword veto.
             # Keep the exact origin for attribution. Global memory browsing
             # is intentionally unrestricted across channels and people.
             if kind == "core_self":

@@ -5,6 +5,8 @@ persisted BEFORE the network call; completion/failure is appended afterwards.
 """
 from __future__ import annotations
 
+from .disclosure import contains_secret, redact_data
+
 import asyncio
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -245,6 +247,10 @@ class WebSearchService:
                     **base, "status": "rejected", "reason": "invalid_arguments"})
                 return {"status": "refusé", "reason": "requête invalide", "results": []}
 
+            if contains_secret(query) or contains_secret(reason):
+                await asyncio.to_thread(self.journal.append, {
+                    **base, "status": "rejected", "reason": "secret_detected"})
+                return {"status": "refusé", "reason": "secret_detected", "results": []}
             if calls >= self.max_per_turn:
                 await asyncio.to_thread(self.journal.append, {
                     **base, "status": "rejected", "query": query, "reason": reason,
@@ -259,7 +265,7 @@ class WebSearchService:
                     self.provider.search(query, max_results=5,
                                          timeout=self.timeout_seconds),
                     timeout=self.timeout_seconds + 1)
-                hits = validate_search_response(result, max_results=5)
+                hits = redact_data(validate_search_response(result, max_results=5))
                 await asyncio.to_thread(self.journal.append, {
                     **base, "timestamp": datetime.now(timezone.utc).isoformat(),
                     "status": "success", "query": query, "reason": reason,

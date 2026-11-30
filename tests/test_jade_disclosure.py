@@ -1,6 +1,7 @@
 import unittest
 
-from src.jade_runtime.disclosure import redact_text, contains_secret, configure_disclosure
+from src.jade_runtime.disclosure import (redact_text, contains_secret, configure_disclosure,
+                                        contains_secret_payload)
 from src.jade_runtime.config import Settings
 
 
@@ -15,3 +16,11 @@ class DisclosureTests(unittest.TestCase):
         self.assertEqual(redact_text("Jade consulte ses outils."), "Jade consulte ses outils.")
         pem = "-----BEGIN PRIVATE KEY-----\nfixture\n-----END PRIVATE KEY-----"
         self.assertNotIn("fixture", redact_text(pem))
+
+
+    def test_decoded_tool_arguments_are_checked(self):
+        import json
+        self.assertTrue(contains_secret_payload(json.dumps(
+            {"query": 'mot de passe : "exemple-confidentiel"', "reason": "test"})))
+        self.assertFalse(contains_secret_payload(json.dumps(
+            {"query": "comment changer son mot de passe", "reason": "documentation"})))

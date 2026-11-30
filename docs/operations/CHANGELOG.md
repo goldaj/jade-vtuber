@@ -1,3 +1,8 @@
+## 2026-11-30 — Renforcement des frontières de divulgation
+
+- Refus des arguments d'outil contenant un identifiant d'accès détecté avant effet, y compris JSON décodé ; garde directe de recherche web et de transfert Discord. Curation et stockage des échanges classiques/Live filtrés ; rappel et projection Live texte protégés. Lecture directe des corrections de style ouverte, mutations toujours liées au propriétaire.
+- Filtrage exact des valeurs de configuration connues ajouté aux journaux. Tests de détection synthétiques ; aucune preuve de filtrage exhaustif de l'audio natif ni des secrets arbitrairement déguisés. CI à constater.
+
 ## 2026-11-30 — Documents de travail multicanaux pour Jade
 
 - Création de documents PC/Twitch sans promesse de livraison ; liste et relecture bornées du texte généré par identité, expiration 24 h. Pas de lecture arbitraire du disque. Refus des contenus contenant des secrets reconnaissables.

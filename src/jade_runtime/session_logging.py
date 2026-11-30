@@ -8,6 +8,7 @@ from __future__ import annotations
 from contextvars import ContextVar
 from datetime import datetime, timezone
 import json
+from .disclosure import redact_known
 import logging
 import os
 from pathlib import Path
@@ -36,6 +37,7 @@ def redact(value: str) -> str:
     """Best-effort secret redaction. The file remains sensitive: keep it private."""
     if not isinstance(value, str):
         value = str(value)
+    value = redact_known(value)
     for index, pattern in enumerate(_SECRET_PATTERNS):
         if index < 2:
             value = pattern.sub("[SECRET MASQUÉ]", value)

@@ -6,6 +6,7 @@ This is defence in depth, not a proof of recognising arbitrary disguised secrets
 from __future__ import annotations
 
 import re
+import json
 from dataclasses import fields, is_dataclass
 
 MASK = "[secret masqué]"
@@ -50,11 +51,18 @@ def _mask_span(match):
     return MASK + "\n" * match.group(0).count("\n")
 
 
-def redact_text(text: str) -> str:
+def redact_known(text: str) -> str:
     if not isinstance(text, str):
         return text
     for value in _known_values:
         text = text.replace(value, MASK)
+    return text
+
+
+def redact_text(text: str) -> str:
+    if not isinstance(text, str):
+        return text
+    text = redact_known(text)
     for pattern in (_PEM, _TOKEN, _BEARER, _URL, _ASSIGN):
         text = pattern.sub(_mask_span, text)
     return text
@@ -75,3 +83,21 @@ def redact_data(value):
 
 def contains_secret(value: str) -> bool:
     return redact_text(value) != value
+
+
+
+def contains_secret_payload(raw: str) -> bool:
+    """Inspect actual decoded arguments, including escaped JSON strings."""
+    try:
+        data = json.loads(raw)
+    except (ValueError, TypeError):
+        return contains_secret(raw)
+    def walk(value):
+        if isinstance(value, str):
+            return contains_secret(value)
+        if isinstance(value, (list, tuple)):
+            return any(walk(item) for item in value)
+        if isinstance(value, dict):
+            return any(walk(key) or walk(item) for key, item in value.items())
+        return False
+    return walk(data)

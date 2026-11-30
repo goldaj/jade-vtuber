@@ -14,6 +14,7 @@ import uuid
 
 from .memory_store import identity_of
 from .messages import Reply
+from .disclosure import contains_secret, redact_text
 
 LOG = logging.getLogger("jade.continuity")
 
@@ -215,6 +216,8 @@ class CrossChannelContinuity:
             if match is None:
                 return Reply(incoming, "Syntaxe : !jade-transfert discord:ID message")
             dest, content = int(match.group(1)), match.group(2).strip()
+            if contains_secret(content):
+                return Reply(incoming, "Je ne peux pas transmettre un secret d’accès.")
             if (dest not in self.allowed_discord_channels
                     or not content or self.send_discord is None):
                 return Reply(incoming, "Destination non autorisée ou indisponible.")
@@ -239,6 +242,8 @@ class CrossChannelContinuity:
         if operation == "ajouter":
             if not 3 <= len(arg) <= 400:
                 return Reply(incoming, "Décris une tâche en 3 à 400 caractères.")
+            if contains_secret(arg):
+                return Reply(incoming, "Je ne peux pas conserver un secret d’accès dans une tâche.")
             task_id = await self._safe_tasks(key, operation="add", payload=arg)
             if not task_id:
                 return Reply(incoming, "Impossible d'enregistrer la tâche actuellement.")

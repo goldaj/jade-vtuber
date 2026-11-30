@@ -156,8 +156,6 @@ def apply_feedback(db, incoming, request: FeedbackRequest) -> FeedbackResult | N
         WHERE actor.platform=? AND actor.account_id=?
           AND owner.platform='microphone' AND owner.account_id='goldaj'
     """, key).fetchone()
-    if not owner:
-        return FeedbackResult("Seul le propriétaire authentifié peut modifier mes règles durables.") if request.explicit else None
     if request.operation == "help":
         return FeedbackResult(_HELP + " Valeurs : " + " ; ".join(
             k + "=" + "/".join(v) for k, v in STYLES.items()))
@@ -165,6 +163,10 @@ def apply_feedback(db, incoming, request: FeedbackRequest) -> FeedbackResult | N
         rules = active_rules(db)
         return FeedbackResult("Mes corrections actives : " + "; ".join(
             f"{k}={v} ({s})" for _, k, s, v in rules) if rules else "Aucune correction durable active.")
+    if not owner:
+        # A direct command cannot force a change for an unlinked speaker.
+        # Natural suggestions continue into dialogue for Jade to decide.
+        return FeedbackResult("Seul le propriétaire authentifié peut modifier mes règles durables.") if request.explicit else None
     if request.key not in STYLES or request.scope not in SCOPES:
         return FeedbackResult(_HELP)
     msgid = str(getattr(incoming, "message_id", ""))[:128]

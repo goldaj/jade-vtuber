@@ -7,6 +7,7 @@ import logging
 import re
 
 from .session_logging import event as log_event
+from .disclosure import contains_secret, redact_text
 
 LOG = logging.getLogger("jade.memory.batch")
 _KINDS = frozenset(("none", "ordinary", "core_self", "core_relationship"))
@@ -116,7 +117,7 @@ class MemoryBatcher:
             for index, (incoming, reply) in enumerate(items):
                 prompt_items.append({
                     "index": index, "platform": incoming.platform,
-                    "text": incoming.text[:1200], "reply": reply.text[:1000],
+                    "text": redact_text(incoming.text)[:1200], "reply": redact_text(reply.text)[:1000],
                 })
             answer = await asyncio.wait_for(self.backend.complete([
                 {"role": "system", "content": (
@@ -165,6 +166,8 @@ class MemoryBatcher:
                         or not isinstance(significance, str)
                         or not summary.strip() or len(summary) > 400
                         or len(significance) > 280):
+                    continue
+                if contains_secret(summary) or contains_secret(significance):
                     continue
                 if kind == "core_self":
                     # Jade's autobiography is owner-only. Never store this in
