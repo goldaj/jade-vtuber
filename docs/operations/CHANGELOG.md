@@ -1,3 +1,11 @@
+## 2026-11-30 — PyCharm et contrôle mobile multibranches
+
+- Suppression du verrou de branche du lanceur PyCharm : toute branche Git nommée est acceptée ; le verrou d'instance unique et les options de Run restent inchangés.
+- Config mobile et page de secours : liste des branches publiées sur origin, branche active et SHA, mise à jour/changement puis relance dans le même Run, redémarrage simple de la branche active et logs. Liste interrogée à l'ouverture/actualisation, pas à chaque polling.
+- Contrôleur privé et IPC : mêmes protections Tailscale/Bearer/origine et validation des noms Git ; fetch ciblé puis arrêt, switch sans écrasement, avance rapide uniquement, Git LFS et synchronisation Poetry si nécessaire. Dépôt sale refusé pour changement de branche ; aucun reset, stash, push ni merge entre branches. Les branches anciennes n'embarquent pas la nouvelle UI ; la page de secours est conservée en mémoire par le contrôleur chargé.
+- Tests ciblés ajoutés (Git réel, lanceur, queue et UI mobile) ; CI et recette réelle Windows/Android restent à vérifier. Les données SQLite privées sont partagées selon la configuration existante : sauvegarde préalable recommandée pour une branche dont les migrations diffèrent. Premier chargement : pull local sur develop, redémarrage du contrôleur Windows et du Run. Aucune modification de main ni de chantier dans ce lot.
+- [Passation](handoffs/2026-11-30-chatgpt-pycharm-multibranches.md) · [Guide](reference/REMOTE-PYCHARM-CONTROL-20261123.md).
+
 ## 2026-11-30 — r21 : réseau cellulaire et cache graphique vérifié
 
 - Le propriétaire précise que r21 fonctionne en Wi-Fi mais échoue sur le réseau mobile. Les quatre binaires publics r21 v49.1 (26,31 Mo) étaient entièrement retransférés à chaque ouverture à cause de la politique réseau uniquement.

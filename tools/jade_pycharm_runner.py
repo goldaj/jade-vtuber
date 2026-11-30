@@ -45,18 +45,15 @@ class LaunchError(Exception):
     """A local setup problem, without private configuration values."""
 
 
-def check_develop(root: Path) -> None:
+def check_git_branch(root: Path) -> None:
     try:
         result = subprocess.run(["git", "-C", str(root), "branch", "--show-current"],
                                 capture_output=True, text=True, timeout=10, check=True)
     except (OSError, subprocess.SubprocessError):
         raise LaunchError("Impossible de verifier la branche Git de Jade.") from None
     branch = result.stdout.strip()
-    # Optional local-only recipe before merge; never enables mobile branch switching.
-    test_ref = os.environ.get("JADE_PYCHARM_TEST_BRANCH", "").strip()
-    if branch != "develop" and not (test_ref == branch
-                                     and branch == "feat/jade-pycharm-remote-control-20261123"):
-        raise LaunchError("Le test PyCharm de Jade exige develop (ou sa branche d'essai autorisée).")
+    if not branch:
+        raise LaunchError("Sélectionne une branche Git dans PyCharm (HEAD détachée).")
 
 
 def load_environment(env: dict[str, str], *, preserve_runtime: bool = False) -> None:
@@ -141,7 +138,7 @@ def single_instance():
     try:
         status = kernel.WaitForSingleObject(handle, 0)
         if status not in (0, 0x80):  # acquired or abandoned
-            raise LaunchError("Jade develop est deja ouverte ou son verrou est indisponible.")
+            raise LaunchError("Une instance Jade est déjà ouverte ou son verrou est indisponible.")
         owned = True
         yield
     finally:
@@ -204,7 +201,7 @@ def technical_log(directory: Path):
 
 def main() -> int:
     preflight_only, modes = selected_modes(sys.argv[1:])
-    check_develop(ROOT)
+    check_git_branch(ROOT)
     with single_instance():
         check_other_runtime()
         load_environment(os.environ, preserve_runtime=any(flag in MODE_FLAGS for flag in sys.argv[1:]))

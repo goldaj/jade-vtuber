@@ -7,7 +7,7 @@
 *{box-sizing:border-box}body{margin:0}main{max-width:760px;margin:auto;min-height:100dvh;padding:1rem;display:grid;align-content:start;gap:1rem}
 h1{font-size:1.35rem;margin:0}h2{font-size:1.05rem}p{line-height:1.5}
 section{background:#20372a;padding:1rem;border-radius:1rem}
-label{display:block;margin-bottom:.5rem}input{background:#122319;color:white;border:1px solid #597462;padding:.7rem;border-radius:.5rem;width:100%;font:inherit}
+label{display:block;margin-bottom:.5rem}input,select{background:#122319;color:white;border:1px solid #597462;padding:.7rem;border-radius:.5rem;width:100%;font:inherit}
 button{font:inherit;background:#bfdabf;color:#102416;border:0;border-radius:.5rem;padding:.75rem 1rem;cursor:pointer;touch-action:manipulation;transition:translate .08s,filter .08s,box-shadow .08s}
 button:active:not(:disabled){translate:0 2px;filter:brightness(.84);box-shadow:inset 0 2px 4px #10241645}
 button:disabled{opacity:.5;cursor:default}.controls{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
@@ -20,7 +20,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55dvh;overflow:auto;b
 <section><label for="token">Jeton de l'application Jade</label><input type="password" id="token" autocomplete="off" minlength="32" maxlength="256">
 <div class="controls"><button id="connect">Se connecter</button><button id="refresh" disabled>Actualiser</button></div></section>
 <section><h2>Instance PyCharm Run</h2><p id="status">Non connecté.</p>
-<div class="controls"><button id="update" disabled>Mettre à jour develop et redémarrer</button><button id="restart" disabled>Redémarrer sans mise à jour</button></div>
+<label for="branch">Branche Git</label><select id="branch" disabled><option value="">Chargement…</option></select>
+<div class="controls"><button id="update" disabled>Mettre à jour / changer de branche et redémarrer</button><button id="restart" disabled>Redémarrer la branche active</button></div>
 <p id="feedback" role="status"></p></section>
 <section><h2>Console PyCharm</h2><pre id="logs" aria-live="off">Les logs apparaîtront après connexion.</pre></section>
 </main><script>
@@ -28,6 +29,36 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55dvh;overflow:auto;b
 (() => {
   const $ = id => document.getElementById(id);
   let token = "", timer = null, pending = false;
+  let branches = null, active = "", allowed = false;
+  function buttons() {
+    $("branch").disabled = !allowed || pending || !$("branch").value;
+    $("restart").disabled = !allowed || pending;
+    $("update").disabled = $("restart").disabled || !$("branch").value ||
+      (branches !== null && !branches.includes($("branch").value));
+  }
+  function renderBranches() {
+    const select = $("branch"), previous = select.value;
+    const names = [...new Set([...(branches || []), active].filter(Boolean))].sort();
+    select.replaceChildren();
+    for (const name of names) {
+      const option = document.createElement("option");
+      option.value = name; option.textContent = name; select.appendChild(option);
+    }
+    select.value = names.includes(previous) ? previous : active || names[0] || "";
+    buttons();
+  }
+  async function loadBranches() {
+    if (!token || pending) return;
+    try {
+      const result = await call("branches");
+      if (!Array.isArray(result.branches)) throw new Error("Liste invalide.");
+      branches = result.branches.filter(name => typeof name === "string" && name);
+    } catch (error) {
+      branches = null;
+      $("feedback").textContent = "Liste des branches indisponible : " + error.message;
+    }
+    renderBranches();
+  }
   // Tailscale Serve may strip /control before forwarding.
   const endpoint = name => "/control/api/" + name;
   async function call(name, method = "GET", body) {
@@ -47,19 +78,23 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55dvh;overflow:auto;b
       const [state, logs] = await Promise.all([call("status"),call("logs")]);
       $("status").textContent = state.pycharm_run
         ? "PyCharm : connecté · Jade : " + (state.running ? "active" : "arrêtée")
-          + " · État : " + state.phase + " · Commit : " + (state.sha || "inconnu")
+          + " · Branche : " + (state.branch || "inconnue") + " · État : " + state.phase + " · Commit : " + (state.sha || "inconnu")
           + (state.target_sha ? " · Distant (dernier fetch) : " + state.target_sha : "")
           + ({updated:" · Mise à jour réussie", already_current:" · Déjà à jour",
-              restarted:" · Redémarrage seul réussi", failed:" · Opération échouée"}[state.result] || "")
+              restarted:" · Redémarrage seul réussi", switched:" · Changement de branche réussi", failed:" · Opération échouée"}[state.result] || "")
           + (state.error ? " · Erreur : " + state.error : "")
         : "PyCharm Run indisponible. Lance la configuration Run sur ton PC.";
       $("logs").textContent = logs.text || "Pas encore de logs.";
-      const allowed = state.pycharm_run && state.phase === "idle";
-      $("restart").disabled = !allowed;
-      $("update").disabled = !allowed || state.branch !== "develop";
+      allowed = !!state.pycharm_run && state.phase === "idle";
+      if (active !== (state.branch || "") || !$("branch").value) {
+        active = state.branch || "";
+        renderBranches();
+      }
+      buttons();
     } catch (error) {
       $("status").textContent = error.message;
-      $("update").disabled = $("restart").disabled = true;
+      allowed = false;
+      buttons();
     }
   }
   $("connect").onclick = () => {
@@ -70,18 +105,23 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55dvh;overflow:auto;b
     $("feedback").textContent = "";
     $("refresh").disabled = false;
     if (timer) clearInterval(timer);
-    timer = setInterval(refresh, 2500); refresh();
+    branches = null; active = ""; allowed = false; renderBranches();
+    timer = setInterval(refresh, 2500); refresh(); loadBranches();
   };
-  $("refresh").onclick = refresh;
+  $("refresh").onclick = async () => { await refresh(); await loadBranches(); };
+  $("branch").onchange = buttons;
   for (const operation of ["update", "restart"]) {
     $(operation).onclick = async () => {
-      if (pending || !confirm(operation === "update"
-        ? "Mettre à jour develop et relancer Jade dans PyCharm ?"
-        : "Relancer Jade dans PyCharm sans mise à jour ?")) return;
+      if (pending || !allowed || $(operation).disabled) return;
+      const branch = $("branch").value;
+      if (!confirm(operation === "update"
+        ? "Mettre à jour " + branch + " et relancer Jade dans PyCharm ?"
+        : "Relancer Jade sur " + active + " sans mise à jour ?")) return;
       pending = true;
-      $("update").disabled = $("restart").disabled = true;
+      buttons();
       try {
-        await call(operation, "POST", {confirm:true});
+        await call(operation, "POST", operation === "update" && branches !== null
+          ? {confirm:true, branch} : {confirm:true});
         $("feedback").textContent = "Commande acceptée. L'état sera actualisé automatiquement.";
       } catch(error) {
         $("feedback").textContent = "Échec : " + error.message;

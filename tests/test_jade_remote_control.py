@@ -13,28 +13,10 @@ from src.jade_runtime.remote_control import ControlService
 
 
 class GitUpdateTests(unittest.TestCase):
-    def test_refuse_other_branch(self):
-        with patch.object(remote_pycharm, "git", return_value="main") as git:
-            with self.assertRaisesRegex(remote_pycharm.GitRefusal, "wrong_branch"):
-                remote_pycharm.plan_develop_update(Path("."))
-        self.assertEqual(git.call_count, 1)
-
-    def test_reject_divergent_remote_head(self):
-        with patch.object(remote_pycharm, "git",
-                          side_effect=["develop", "old-sha", "", "new-sha"]), \
-             patch.object(remote_pycharm.subprocess, "run",
-                          return_value=SimpleNamespace(returncode=1)):
-            with self.assertRaisesRegex(remote_pycharm.GitRefusal, "not_fast_forward"):
-                remote_pycharm.plan_develop_update(Path("."))
-
-    def test_accept_fast_forward_only(self):
-        with patch.object(remote_pycharm, "git",
-                          side_effect=["develop", "old-sha", "", "new-sha"]) as git, \
-             patch.object(remote_pycharm.subprocess, "run",
-                          return_value=SimpleNamespace(returncode=0)):
-            self.assertEqual(remote_pycharm.plan_develop_update(Path(".")),
-                             ("old-sha", "new-sha"))
-        self.assertEqual(git.call_args_list[2].args[1:], ("fetch", "origin", "+refs/heads/develop:refs/remotes/origin/develop"))
+    def test_reject_invalid_branch_name(self):
+        for branch in ("", "-bad", "HEAD", "@"):
+            with self.assertRaisesRegex(remote_pycharm.GitRefusal, "invalid_branch"):
+                remote_pycharm.validate_branch(Path("."), branch)
 
 
 @unittest.skipUnless(shutil.which("git"), "Git required for local integration tests")
@@ -63,20 +45,68 @@ class RealGitUpdateTests(unittest.TestCase):
     def test_preserves_unrelated_tracked_and_untracked_files(self):
         (self.checkout / "local.txt").write_text("mine\n", encoding="utf-8")
         (self.checkout / "private.txt").write_text("private\n", encoding="utf-8")
-        old, target = remote_pycharm.plan_develop_update(self.checkout)
-        remote_pycharm.apply_develop_update(self.checkout, old, target)
-        self.assertEqual(self.run_git(self.checkout, "rev-parse", "HEAD"), target)
+        plan = remote_pycharm.plan_branch_update(self.checkout)
+        remote_pycharm.apply_branch_update(self.checkout, plan)
+        self.assertEqual(self.run_git(self.checkout, "rev-parse", "HEAD"), plan.target)
         self.assertEqual((self.checkout / "local.txt").read_text(), "mine\n")
         self.assertEqual((self.checkout / "private.txt").read_text(), "private\n")
         self.assertEqual((self.checkout / "runtime.txt").read_text(), "new\n")
 
     def test_conflicting_local_change_is_not_overwritten(self):
         (self.checkout / "runtime.txt").write_text("mine\n", encoding="utf-8")
-        old, target = remote_pycharm.plan_develop_update(self.checkout)
+        plan = remote_pycharm.plan_branch_update(self.checkout)
         with self.assertRaisesRegex(remote_pycharm.GitRefusal, "git_merge_failed"):
-            remote_pycharm.apply_develop_update(self.checkout, old, target)
-        self.assertEqual(self.run_git(self.checkout, "rev-parse", "HEAD"), old)
+            remote_pycharm.apply_branch_update(self.checkout, plan)
+        self.assertEqual(self.run_git(self.checkout, "rev-parse", "HEAD"), plan.before)
         self.assertEqual((self.checkout / "runtime.txt").read_text(), "mine\n")
+
+    def create_remote_feature(self):
+        self.run_git(self.origin, "switch", "-c", "chantier/test")
+        (self.origin / "runtime.txt").write_text("feature\n", encoding="utf-8")
+        self.run_git(self.origin, "commit", "-am", "feature")
+        self.run_git(self.origin, "switch", "develop")
+
+    def test_remote_branch_switch_and_return_without_cross_branch_merge(self):
+        self.create_remote_feature()
+        self.assertEqual(remote_pycharm.remote_branches(self.checkout), ["chantier/test", "develop"])
+        source = self.run_git(self.checkout, "rev-parse", "HEAD")
+        plan = remote_pycharm.plan_branch_update(self.checkout, "chantier/test")
+        self.assertEqual(self.run_git(self.checkout, "branch", "--show-current"), "develop")
+        remote_pycharm.apply_branch_update(self.checkout, plan)
+        self.assertEqual(self.run_git(self.checkout, "branch", "--show-current"), "chantier/test")
+        self.assertEqual(self.run_git(self.checkout, "rev-parse", "HEAD"), plan.target)
+        self.assertEqual(self.run_git(self.checkout, "rev-parse", "develop"), source)
+        self.assertEqual((self.checkout / "runtime.txt").read_text(), "feature\n")
+        back = remote_pycharm.plan_branch_update(self.checkout, "develop")
+        remote_pycharm.apply_branch_update(self.checkout, back)
+        self.assertEqual(self.run_git(self.checkout, "branch", "--show-current"), "develop")
+        self.assertEqual((self.checkout / "runtime.txt").read_text(), "new\n")
+
+    def test_switch_refuses_dirty_checkout_before_or_after_fetch(self):
+        self.create_remote_feature()
+        dirty = self.checkout / "local.txt"
+        dirty.write_text("mine\n", encoding="utf-8")
+        with self.assertRaisesRegex(remote_pycharm.GitRefusal, "clean_checkout"):
+            remote_pycharm.plan_branch_update(self.checkout, "chantier/test")
+        self.run_git(self.checkout, "restore", "local.txt")
+        plan = remote_pycharm.plan_branch_update(self.checkout, "chantier/test")
+        dirty.write_text("mine\n", encoding="utf-8")
+        with self.assertRaisesRegex(remote_pycharm.GitRefusal, "clean_checkout"):
+            remote_pycharm.apply_branch_update(self.checkout, plan)
+        self.assertEqual(dirty.read_text(), "mine\n")
+        self.assertEqual(self.run_git(self.checkout, "branch", "--show-current"), "develop")
+
+    def test_refuse_local_target_with_unpublished_commit(self):
+        self.create_remote_feature()
+        self.run_git(self.checkout, "config", "user.email", "test@example.invalid")
+        self.run_git(self.checkout, "config", "user.name", "Test")
+        self.run_git(self.checkout, "switch", "-c", "chantier/test")
+        self.run_git(self.checkout, "commit", "--allow-empty", "-m", "unpublished")
+        local = self.run_git(self.checkout, "rev-parse", "HEAD")
+        self.run_git(self.checkout, "switch", "develop")
+        with self.assertRaisesRegex(remote_pycharm.GitRefusal, "not_fast_forward"):
+            remote_pycharm.plan_branch_update(self.checkout, "chantier/test")
+        self.assertEqual(self.run_git(self.checkout, "rev-parse", "chantier/test"), local)
 
     def test_git_error_is_reported_without_remote_credentials(self):
         with patch.object(remote_pycharm.subprocess, "run", return_value=SimpleNamespace(
@@ -108,6 +138,18 @@ class CustomRunOptionsTests(unittest.TestCase):
                 manager.file_handler.close()
                 manager.job.close()
 
+    def test_queue_keeps_selected_branch_and_refuses_concurrent_request(self):
+        with tempfile.TemporaryDirectory() as folder:
+            manager = remote_pycharm.PycharmManager(Path(folder), "x" * 40, log_dir=Path(folder))
+            try:
+                self.assertFalse(manager.request("restart", "main"))
+                self.assertTrue(manager.request("update", "chantier/test"))
+                self.assertFalse(manager.request("update", "main"))
+                self.assertEqual(manager.commands.get_nowait(), ("update", "chantier/test"))
+            finally:
+                manager.file_handler.close()
+                manager.job.close()
+
     def test_manager_rejects_unexpected_flags(self):
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaises(ValueError):
@@ -135,7 +177,7 @@ class RuntimeStopTests(unittest.TestCase):
                 status = manager.status()
                 self.assertFalse(status["running"])
                 self.assertTrue(status["pycharm_run"])
-                self.assertEqual(status["branch"], "develop")
+                self.assertIsNone(status["branch"])
             finally:
                 manager.file_handler.close()
                 manager.job.close()
@@ -159,7 +201,7 @@ class ControlTests(unittest.TestCase):
                 snapshot = service.status()
             self.assertFalse(snapshot["pycharm_run"])
             self.assertFalse(snapshot["running"])
-            self.assertEqual(snapshot["branch"], "develop")
+            self.assertIsNone(snapshot["branch"])
 
     def test_logs_are_bounded_and_not_arbitrary_paths(self):
         with tempfile.TemporaryDirectory() as folder:

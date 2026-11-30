@@ -6,6 +6,7 @@ The separate, hidden Windows control service speaks to this localhost endpoint.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import ctypes
 from ctypes import wintypes
@@ -57,31 +58,94 @@ def git(root: Path, *args: str, timeout: int = 90) -> str:
     return result.stdout.strip()
 
 
-def plan_develop_update(root: Path) -> tuple[str, str]:
-    """Fetch while Jade is running. Never change branches or discard local data."""
-    if git(root, "branch", "--show-current") != "develop":
-        raise GitRefusal("wrong_branch_expected_develop")
-    old = git(root, "rev-parse", "HEAD")
-    git(root, "fetch", "origin", "+refs/heads/develop:refs/remotes/origin/develop", timeout=180)
-    target = git(root, "rev-parse", "refs/remotes/origin/develop")
-    result = subprocess.run(
-        ["git", "-C", str(root), "merge-base", "--is-ancestor", old, target],
-        capture_output=True, timeout=20, check=False)
-    if result.returncode:
-        raise GitRefusal("develop_not_fast_forward")
-    return old, target
+def validate_branch(root: Path, branch: str) -> str:
+    """Only literal, valid branch names; no revision expressions or options."""
+    if (not isinstance(branch, str) or not branch or len(branch) > 1024
+            or branch.startswith("-") or branch in ("HEAD", "@")):
+        raise GitRefusal("invalid_branch")
+    git(root, "check-ref-format", "refs/heads/" + branch)
+    return branch
 
 
-def apply_develop_update(root: Path, before: str, target: str) -> None:
-    """Use Git's own overwrite checks; preserve local edits, never stash/reset."""
-    if (git(root, "branch", "--show-current") != "develop"
-            or git(root, "rev-parse", "HEAD") != before):
+def remote_branches(root: Path) -> list[str]:
+    """Read advertised heads without modifying the checkout or fetching objects."""
+    lines = git(root, "ls-remote", "--heads", "origin", timeout=15).splitlines()
+    prefix = "refs/heads/"
+    names = set()
+    for line in lines:
+        _, separator, ref = line.partition("\t")
+        if separator and ref.startswith(prefix):
+            names.add(ref[len(prefix):])
+    return sorted(names)
+
+
+def local_branch_sha(root: Path, branch: str) -> str | None:
+    refs = git(root, "for-each-ref", "--format=%(refname)", "refs/heads/").splitlines()
+    ref = "refs/heads/" + branch
+    return git(root, "rev-parse", ref) if ref in refs else None
+
+
+def require_clean_switch(root: Path) -> None:
+    if git(root, "status", "--porcelain", "--untracked-files=normal"):
+        raise GitRefusal("branch_switch_requires_clean_checkout")
+
+
+@dataclass(frozen=True)
+class BranchUpdate:
+    source: str
+    before: str
+    branch: str
+    local_target: str | None
+    target: str
+
+
+def plan_branch_update(root: Path, branch: str | None = None) -> BranchUpdate:
+    """Fetch before stopping Jade; never merge different branches or discard work."""
+    source = git(root, "branch", "--show-current")
+    if not source:
+        raise GitRefusal("detached_head")
+    branch = validate_branch(root, source if branch is None else branch)
+    before = git(root, "rev-parse", "HEAD")
+    if branch != source:
+        require_clean_switch(root)
+    remote_ref = "refs/remotes/origin/" + branch
+    git(root, "fetch", "origin", "+refs/heads/" + branch + ":" + remote_ref, timeout=180)
+    target = git(root, "rev-parse", remote_ref)
+    local_target = before if branch == source else local_branch_sha(root, branch)
+    if local_target is not None:
+        result = subprocess.run(
+            ["git", "-C", str(root), "merge-base", "--is-ancestor", local_target, target],
+            capture_output=True, timeout=20, check=False)
+        if result.returncode:
+            raise GitRefusal("branch_not_fast_forward")
+    return BranchUpdate(source, before, branch, local_target, target)
+
+
+def apply_branch_update(root: Path, plan: BranchUpdate) -> None:
+    """Pin the inspected refs; use Git overwrite checks, without reset or stash."""
+    if (git(root, "branch", "--show-current") != plan.source
+            or git(root, "rev-parse", "HEAD") != plan.before):
         raise GitRefusal("checkout_changed_before_update")
-    if before != target:
+    if plan.branch != plan.source:
+        require_clean_switch(root)
+        if local_branch_sha(root, plan.branch) != plan.local_target:
+            raise GitRefusal("target_branch_changed_before_update")
+        if plan.local_target is None:
+            remote_ref = "refs/remotes/origin/" + plan.branch
+            if git(root, "rev-parse", remote_ref) != plan.target:
+                raise GitRefusal("remote_branch_changed_before_update")
+            git(root, "switch", "--no-overwrite-ignore", "-c", plan.branch,
+                "--track", remote_ref, timeout=180)
+        else:
+            git(root, "switch", "--no-guess", "--no-overwrite-ignore", "--",
+                plan.branch, timeout=180)
+    current = git(root, "rev-parse", "HEAD")
+    if current != plan.target:
         git(root, "merge", "--ff-only", "--no-autostash", "--no-overwrite-ignore",
-            target, timeout=180)
-    if git(root, "rev-parse", "HEAD") != target:
-        raise GitRefusal("develop_commit_mismatch")
+            plan.target, timeout=180)
+    if (git(root, "branch", "--show-current") != plan.branch
+            or git(root, "rev-parse", "HEAD") != plan.target):
+        raise GitRefusal("branch_commit_mismatch")
 
 
 class _WindowsJob:
@@ -162,10 +226,10 @@ class PycharmManager:
         self.child: subprocess.Popen | None = None
         self.stop_file: Path | None = None
         self.job = _WindowsJob()
-        self.commands: Queue[str] = Queue(maxsize=1)
+        self.commands: Queue[tuple[str, str | None]] = Queue(maxsize=1)
         self.lock = threading.Lock()
         self.state = {"phase": "idle", "error": None, "sha": None,
-                      "branch": "develop", "pid": None, "target_sha": None,
+                      "branch": None, "pid": None, "target_sha": None, "target_branch": None,
                       "last_operation": None, "result": None}
         self.dependencies_pending = False
         self.file_handler = RotatingFileHandler(
@@ -180,8 +244,10 @@ class PycharmManager:
         state["pycharm_run"] = True
         return state
 
-    def request(self, operation: str) -> bool:
-        if operation not in ("restart", "update"):
+    def request(self, operation: str, branch: str | None = None) -> bool:
+        if (operation not in ("restart", "update")
+                or (branch is not None and (operation != "update"
+                    or not isinstance(branch, str) or not 1 <= len(branch) <= 1024))):
             return False
         with self.lock:
             if self.state["phase"] != "idle" or not self.commands.empty():
@@ -190,8 +256,8 @@ class PycharmManager:
             self.state.update(phase="queued", error=None, result=None,
                               last_operation=operation)
             if operation == "update":
-                self.state["target_sha"] = None
-            self.commands.put_nowait(operation)
+                self.state.update(target_sha=None, target_branch=branch)
+            self.commands.put_nowait((operation, branch))
         return True
 
     def _control_log(self, message: str, *, error: bool = False) -> None:
@@ -279,21 +345,22 @@ class PycharmManager:
                 time.sleep(0.4)
         raise RuntimeError("jade_mobile_gateway_not_ready")
 
-    def _restart(self, operation: str) -> None:
+    def _restart(self, operation: str, branch: str | None = None) -> None:
         with self.lock:
             self.state["phase"] = "checking"
             self.state["error"] = None
-        before = target = None
+        plan = None
         try:
             changed_dependencies = self.dependencies_pending
             if operation == "update":
-                before, target = plan_develop_update(self.root)
+                plan = plan_branch_update(self.root, branch)
                 with self.lock:
-                    self.state["target_sha"] = target
-                self._control_log("Git local " + before[:12] + " / distant " + target[:12])
-                if before != target:
+                    self.state.update(target_sha=plan.target, target_branch=plan.branch)
+                self._control_log("Git " + plan.source + " " + plan.before[:12]
+                                  + " / " + plan.branch + " " + plan.target[:12])
+                if plan.before != plan.target:
                     changed_dependencies = changed_dependencies or bool(git(
-                        self.root, "diff", "--name-only", before, target, "--",
+                        self.root, "diff", "--name-only", plan.before, plan.target, "--",
                         "pyproject.toml", "poetry.lock"))
             with self.lock:
                 self.state["phase"] = "stopping"
@@ -301,7 +368,7 @@ class PycharmManager:
             if operation == "update":
                 with self.lock:
                     self.state["phase"] = "updating"
-                apply_develop_update(self.root, before, target)
+                apply_branch_update(self.root, plan)
                 self.dependencies_pending = changed_dependencies
                 # Retry LFS even when a previous update advanced HEAD before failing.
                 git(self.root, "lfs", "pull", timeout=180)
@@ -327,14 +394,20 @@ class PycharmManager:
                 self.state["phase"] = "starting"
             self._start_child()
             self._wait_ready()
-            if operation == "update" and self.status()["sha"] != target:
-                raise GitRefusal("develop_commit_mismatch")
-            outcome = ("already_current" if before == target else "updated") if operation == "update" else "restarted"
+            if plan is not None:
+                actual = self.status()
+                if actual["sha"] != plan.target or actual["branch"] != plan.branch:
+                    raise GitRefusal("branch_commit_mismatch")
+                outcome = ("switched" if plan.source != plan.branch else
+                           "already_current" if plan.before == plan.target else "updated")
+            else:
+                outcome = "restarted"
             with self.lock:
                 self.state["result"] = outcome
             self._control_log({
                 "updated": "Mise à jour et redémarrage terminés.",
-                "already_current": "Develop était déjà à jour ; redémarrage terminé.",
+                "already_current": "Branche déjà à jour ; redémarrage terminé.",
+                "switched": "Changement de branche et redémarrage terminés.",
                 "restarted": "Redémarrage sans mise à jour terminé.",
             }[outcome])
         except Exception as exc:
@@ -368,15 +441,21 @@ class PycharmManager:
                     return self.reply(401, {"error": "unauthorized"})
                 try:
                     size = int(self.headers.get("Content-Length", "0"))
-                    if size != 2 or self.rfile.read(size) != b"{}":
+                    if not 2 <= size <= 8192:
+                        return self.reply(400, {"error": "invalid_body"})
+                    body = json.loads(self.rfile.read(size))
+                    if not isinstance(body, dict) or (
+                            body != {} and (self.path != "/update" or set(body) != {"branch"}
+                            or not isinstance(body["branch"], str)
+                            or not 1 <= len(body["branch"]) <= 1024)):
                         return self.reply(400, {"error": "invalid_body"})
                 except (ValueError, OSError):
                     return self.reply(400, {"error": "invalid_body"})
                 if self.path == "/status":
                     return self.reply(200, manager.status())
                 op = self.path.lstrip("/")
-                return self.reply(202 if manager.request(op) else 409,
-                                  {"accepted": manager.status()["phase"] == "queued"})
+                accepted = manager.request(op, body.get("branch"))
+                return self.reply(202 if accepted else 409, {"accepted": accepted})
 
             def reply(self, code, value):
                 body = json.dumps(value, ensure_ascii=False).encode("utf-8")
@@ -405,7 +484,7 @@ class PycharmManager:
                             self.state["error"] = self.state["error"] or "jade_process_exited"
                         self.child = None
                     continue
-                self._restart(operation)
+                self._restart(*operation)
         finally:
             self._stop_child()
             if self.server:

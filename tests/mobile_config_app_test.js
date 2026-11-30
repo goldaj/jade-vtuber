@@ -59,7 +59,7 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
     async stop(reason) { stops.push(reason); emit({active:false, capture:"closed", lease_state:"closed"}); }};
   const interval = fn => { intervals.push(fn); return intervals.length; };
   const window = {document, navigator, location:{hash:""}, crypto:{randomUUID:() => "thread-" + (++serial)},
-    isSecureContext:true, PushManager:class {}, Notification,
+    isSecureContext:true, PushManager:class {}, Notification, confirm:() => true,
     localStorage:{getItem:key => storage.get(key) ?? null, setItem:(key, value) => storage.set(key, value)},
     setTimeout, clearTimeout, setInterval:interval, clearInterval() {}, addEventListener() {},
     JadeAvatar:{setMouth() {}, setSpeaking() {}, setIntent() {}, resetIntent() {}, resize() {}},
@@ -80,6 +80,7 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
           return {status:503, ok:false, json:async () => ({message:"Inscription refusée"})};
       } else if (url === "/api/chat") result = {reply:"Réponse silencieuse", intent:"neutral"};
       else if (url === "/control/api/status") result = {phase:"idle", branch:"develop", pycharm_run:true, running:true};
+      else if (url === "/control/api/branches") result = {branches:["chantier-architectural-jade","develop","main"]};
       else if (url === "/control/api/logs") result = {text:"INFO Started\nWARNING Warning\nERROR Failure"};
       else if (url === "/api/billing") result = {status:"ok", today:{usd:"1.25"}, month:{usd:"12.50"}, checked_at:"2026-11-27T08:00:00Z"};
       else if (url === "/api/discord/live") {
@@ -160,6 +161,17 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
   disabled.element("deployment-panel").open = true;
   await disabled.element("deployment-load").handlers.click();
   assert.equal(disabled.element("deployment-logs").scrollTop, 300, "new logs always scroll to the bottom");
+  const branch = disabled.element("deployment-branch");
+  assert.deepEqual(branch.children.map(option => option.value), ["chantier-architectural-jade","develop","main"]);
+  assert.equal(branch.value, "develop");
+  branch.value = "chantier-architectural-jade";
+  branch.handlers.change();
+  await disabled.element("deployment-load").handlers.click();
+  assert.equal(branch.value, "chantier-architectural-jade", "polling preserves branch selection");
+  await disabled.element("deployment-run").handlers.click();
+  assert.deepEqual(disabled.requests.filter(r => r.url === "/control/api/update").at(-1).body,
+    {confirm:true, branch:"chantier-architectural-jade"});
+  await tick();
   disabled.element("deployment-level").value = "error";
   disabled.element("deployment-level").handlers.change();
   assert.equal(disabled.element("deployment-logs").textContent, "ERROR Failure");

@@ -1181,9 +1181,47 @@
   const deploymentLoad = $("deployment-load"), deploymentRun = $("deployment-run");
   const deploymentRestart = $("deployment-restart"), deploymentState = $("deployment-state");
   const deploymentLogs = $("deployment-logs");
-  const deploymentLevel = $("deployment-level");
+  const deploymentLevel = $("deployment-level"), deploymentBranch = $("deployment-branch");
   deploymentLevel.value = preferences?.get("deploymentLevel", "all") ?? "all";
   let deploymentPending = false, deploymentPolling = null, deploymentRawLogs = "";
+  let deploymentBranches = null, deploymentActiveBranch = "", deploymentAllowed = false;
+
+  function renderDeploymentBranches() {
+    if (!deploymentBranch) return;
+    const names = [...new Set([...(deploymentBranches || []), deploymentActiveBranch].filter(Boolean))].sort();
+    const previous = deploymentBranch.value;
+    deploymentBranch.replaceChildren();
+    for (const name of names) {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      deploymentBranch.appendChild(option);
+    }
+    deploymentBranch.value = names.includes(previous) ? previous : deploymentActiveBranch || names[0] || "";
+    deploymentBranch.disabled = !deploymentAllowed || !names.length || deploymentPending;
+  }
+
+  function deploymentButtons() {
+    const branch = deploymentBranch?.value || deploymentActiveBranch;
+    deploymentRestart.disabled = !deploymentAllowed || deploymentPending;
+    deploymentRun.disabled = deploymentRestart.disabled || !branch ||
+      (deploymentBranches !== null && !deploymentBranches.includes(branch));
+  }
+
+  async function loadDeploymentBranches() {
+    if (!deploymentBranch || !token || deploymentPending) return;
+    try {
+      const result = await controlRequest("branches");
+      if (!Array.isArray(result.branches)) throw new Error("Liste de branches invalide.");
+      deploymentBranches = result.branches.filter(name => typeof name === "string" && name);
+    } catch (error) {
+      // Older controllers still support restarting the active branch.
+      deploymentBranches = null;
+      deploymentState.textContent = "Liste des branches indisponible : " + error.message;
+    }
+    renderDeploymentBranches();
+    deploymentButtons();
+  }
 
   // Control runs outside Jade on Windows and stays online during a restart.
   // Tailscale Serve mounts /control to the private service on 127.0.0.1:8771.
@@ -1229,28 +1267,39 @@
         " · " + phase +
         (state.target_sha ? " · Distant (dernier fetch) : " + String(state.target_sha).slice(0, 8) : "") +
         ({updated:" · Mise à jour réussie", already_current:" · Déjà à jour",
-          restarted:" · Redémarrage seul réussi", failed:" · Opération échouée"}[state.result] || "") +
+          restarted:" · Redémarrage seul réussi", switched:" · Changement de branche réussi", failed:" · Opération échouée"}[state.result] || "") +
         (state.error ? " · Erreur : " + state.error : "");
-      deploymentRestart.disabled = !state.pycharm_run || phase !== "idle";
-      deploymentRun.disabled = deploymentRestart.disabled || state.branch !== "develop";
+      const active = state.branch || "";
+      const changed = active !== deploymentActiveBranch;
+      deploymentActiveBranch = active;
+      deploymentAllowed = !!state.pycharm_run && phase === "idle";
+      if (changed || !deploymentBranch?.value) renderDeploymentBranches();
+      if (deploymentBranch) deploymentBranch.disabled = !deploymentAllowed || !deploymentBranch.value;
+      deploymentButtons();
       deploymentRawLogs = typeof result.text === "string" ? result.text : "";
       renderDeploymentLogs();
     } catch (error) {
       deploymentState.textContent = error.message || "Contrôleur indisponible.";
+      deploymentAllowed = false;
+      if (deploymentBranch) deploymentBranch.disabled = true;
       deploymentRun.disabled = deploymentRestart.disabled = true;
     }
   }
 
   async function submitDeployment(operation) {
-    if (deploymentPending || !token) return;
+    if (deploymentPending || !token || !deploymentAllowed) return;
+    const branch = deploymentBranch?.value || deploymentActiveBranch;
+    if (operation === "update" && (!branch || (deploymentBranches !== null && !deploymentBranches.includes(branch)))) return;
     if (!window.confirm(operation === "update"
-      ? "Mettre à jour develop et redémarrer la Jade exécutée dans PyCharm ?"
-      : "Redémarrer la Jade exécutée dans PyCharm sans mise à jour ?")) return;
+      ? "Mettre à jour la branche " + branch + " et relancer Jade dans PyCharm ?"
+      : "Redémarrer Jade sur " + deploymentActiveBranch + " sans mise à jour ?")) return;
     deploymentPending = true;
+    if (deploymentBranch) deploymentBranch.disabled = true;
     deploymentRun.disabled = deploymentRestart.disabled = true;
     deploymentState.textContent = "Demande envoyée au contrôleur Windows…";
     try {
-      await controlRequest(operation, {confirm:true});
+      await controlRequest(operation, operation === "update" && deploymentBranches !== null
+        ? {confirm:true, branch} : {confirm:true});
       deploymentState.textContent = "Opération demandée. Suivi dans cette console jusqu’à la reprise.";
     } catch (error) {
       deploymentState.textContent = error.message || "Opération refusée.";
@@ -1267,10 +1316,15 @@
     }
     if (deploymentPanel.open) {
       refreshDeployment();
+      loadDeploymentBranches();
       deploymentPolling = window.setInterval(refreshDeployment, 3000);
     }
   });
-  deploymentLoad.addEventListener("click", refreshDeployment);
+  deploymentLoad.addEventListener("click", async () => {
+    await refreshDeployment();
+    await loadDeploymentBranches();
+  });
+  deploymentBranch?.addEventListener("change", deploymentButtons);
   deploymentLevel.addEventListener("change", () => {
     preferences?.set("deploymentLevel", deploymentLevel.value);
     renderDeploymentLogs();

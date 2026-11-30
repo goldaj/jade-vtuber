@@ -41,9 +41,9 @@ Les acceptations nommées de REC-008/010/022/023 et OPS-006/015 priment sur leur
 
 **Suivi : DEV-052 → REC-051, Done sur acceptation explicite du propriétaire le 29/11.** Le périmètre livré est accepté ; cette mise à jour ne prétend pas à de nouveaux essais physiques de l'agent. [Architecture](../architecture/DISCORD_LIVE.md) · [Passation et preuves techniques](../operations/handoffs/2026-11-27-chatgpt-discord-auto-live.md) · [Décision propriétaire](../operations/handoffs/2026-11-29-chatgpt-validations-recettes-surprise.md).
 
-## Contrôle distant PyCharm sur develop (24 novembre 2026)
+## Contrôle distant PyCharm multibranches sur develop (30 novembre 2026)
 
-Le contrôleur privé Windows et le superviseur de processus PyCharm Run remplacent le déploiement mobile par changement de branche. Le mode Debug n'est plus pris en charge dans cette configuration, et la branche develop est fixe pour les mises à jour. Log live et page de secours disponibles via Tailscale Serve /control ; tâche à l'ouverture de session et raccourci invisible prévus. **Intégré sur develop ; REC-037 est Done après acceptation du périmètre par le propriétaire le 29/11.** Le fast-forward conserve les modifications locales non conflictuelles, refuse les écrasements et expose les erreurs Git, le SHA distant du dernier fetch et le résultat distinct du redémarrage. Voir [guide](../operations/reference/REMOTE-PYCHARM-CONTROL-20261123.md).
+Le contrôleur privé Windows et le parent PyCharm Run pilotent une seule instance Jade. Le lanceur accepte toute branche Git nommée contenant le correctif ; Config et /control permettent de lister origin, choisir une branche, la mettre à jour/changer puis relancer, ou redémarrer la branche active sans mise à jour. Pas de Debug de l'enfant. Fast-forward uniquement sur la branche cible, checkout propre exigé pour changer, aucun reset/stash/push/fusion interbranche. Même authentification Tailscale et Bearer, logs filtrés, état réel et SHA. La page de secours reste disponible en mémoire du contrôleur ; une branche ancienne doit intégrer le correctif pour disposer de la nouvelle PWA et du nouveau lanceur. REC-037 reste Done pour son périmètre historique du 29/11 ; la nouvelle recette multibranches est à valider. Voir [guide](../operations/reference/REMOTE-PYCHARM-CONTROL-20261123.md).
 
 # État de develop — fonctionnalités codées
 
