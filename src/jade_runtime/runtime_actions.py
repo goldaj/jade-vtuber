@@ -22,6 +22,7 @@ from .body_contract import BodyObservations
 from .voice_identity import JADE_VOICE_IDENTITY
 from .action_contracts import RUNTIME_ACTION_SPECS
 from .mission_config import MISSIONS_ENABLED
+from .disclosure import redact_data
 
 RUNTIME_TOOL = {
     "type": "function",
@@ -44,14 +45,14 @@ RUNTIME_TOOL = {
     },
 }
 RUNTIME_PROMPT = (
-    "\nUtilise jade_runtime_action AVANT de répondre à une demande explicite sur ton état réel, "
-    "tes capacités, ton code, ton diagnostic ou tes réglages. "
+    "\nSi tu acceptes une demande explicite sur ton état réel, vérifie avec jade_runtime_action AVANT de répondre sur "
+    "tes capacités, ton code, ton diagnostic ou tes réglages. Les lectures non sensibles sont ouvertes à tous. "
     "capabilities inventorie les composants ; runtime_health effectue un autodiagnostic local agrégé ; "
     "cognitive_state consulte ta version d’identité, tes corrections de style actives et tes traits retenus. "
     "source_list filtre les chemins Git, source_read lit un chemin exact, source_symbols indexe ses symboles. "
     "Un refus d’autorisation ou une panne ne signifie pas que la capacité n’existe pas. "
     "Distingue composant raccordé, disponible, état non vérifié et action réellement exécutée. "
-    "runtime_health fournit au propriétaire les mesures locales agrégées à la demande : "
+    "runtime_health fournit les mesures locales agrégées à la demande : "
     "pas de preuve d'audition, pas de coût estimé, pas de diagnostic réseau. "
     "body_state retourne un état signalé du r21 mobile (ou inconnu, périmé, ambigu si plusieurs clients), jamais une preuve physique. "
     "voice_identity retourne le profil vocal cible, pas une mesure acoustique ni un moteur garanti. "
@@ -201,7 +202,8 @@ class RuntimeActions:
             note += ("\nAutorité de ce tour : propriétaire vérifié ; outils internes accessibles indépendamment du canal."
                      if owner else
                      "\nAutorité de ce tour : propriétaire non vérifié ; les opérations qui exigent son identité "
-                     "restent soumises à vérification. Cela ne rend pas les outils inexistants.")
+                     "restent soumises à vérification. Les lectures internes non sensibles sont accessibles ; "
+                     "les demandes sont facultatives, tu peux les refuser explicitement.")
         return note
 
     def register_adapter_settings(self, adapter):
@@ -256,18 +258,19 @@ class RuntimeActions:
     def _history(self, incoming, offset):
         if not 0 <= offset < 1000:
             return {"status": "refusé"}
-        key = _owner_key(incoming)
+        if self.store is None:
+            return {"status": "indisponible"}
         with self.store.transaction() as db:
-            if not _owner(db, key):
-                return {"status": "refusé"}
             rows = db.execute("""SELECT target,before_value,after_value,state,created,completed
-                FROM jade_action_requests WHERE scope=? ORDER BY created DESC, code DESC
-                LIMIT 11 OFFSET ?""", (_scope(incoming, key), offset)).fetchall()
-        # Never return confirmation codes or request fingerprints here.
+                FROM jade_action_requests WHERE state!='pending' ORDER BY created DESC, code DESC
+                LIMIT 11 OFFSET ?""", (offset,)).fetchall()
+        # Public summary of completed internal effects only. Never return
+        # scopes, account IDs, confirmation codes or request fingerprints.
         items = [{"target": r["target"], "before": json.loads(r["before_value"]),
                   "after": json.loads(r["after_value"]), "state": r["state"],
                   "created": r["created"], "completed": r["completed"]} for r in rows[:10]]
-        return {"status": "ok", "items": items, "next_offset": offset + 10 if len(rows) > 10 else None}
+        return {"status": "ok", "items": redact_data(items),
+                "next_offset": offset + 10 if len(rows) > 10 else None}
 
     def _list_settings(self):
         return [{"id": name, "value": spec.read(), "min": spec.minimum, "max": spec.maximum,
@@ -427,23 +430,23 @@ class RuntimeActions:
                         return {"status": "indisponible"}
                     state = await asyncio.wait_for(asyncio.to_thread(self.identity.snapshot),
                                                    timeout=spec.timeout_seconds)
-                    if not valid() or not self._is_owner(incoming):
+                    if not valid():
                         return {"status": "annulé"}
-                    return {"status": "ok", "revision": state.version,
+                    return redact_data({"status": "ok", "revision": state.version,
                             "rules": [{"key": key, "scope": scope, "value": value}
                                       for _, key, scope, value in state.rules],
                             "traits": [{"level": level, "observed_at": date, "summary": summary}
                                        for _, _, _, level, _, date, summary in state.traits],
                             "limite": "Les traits sont des souvenirs non prescriptifs ; "
-                                      "les règles ne réentraînent pas le modèle."}
+                                      "les règles ne réentraînent pas le modèle."})
                 if op == "runtime_health":
                     if self.health is None:
                         return {"status": "indisponible"}
                     if not valid():
                         return {"status": "annulé"}
                     report = self.health()
-                    return ({"status": "ok", "health": report}
-                            if valid() and self._is_owner(incoming) else {"status": "annulé"})
+                    return (redact_data({"status": "ok", "health": report})
+                            if valid() else {"status": "annulé"})
                 if op == "body_state":
                     return self.body.snapshot()
                 if op == "voice_identity":
@@ -462,7 +465,7 @@ class RuntimeActions:
                                                         target, args["offset"]), timeout=spec.timeout_seconds)
                     return result if valid() and self._is_owner(incoming) else {"status": "annulé"}
                 if op == "settings":
-                    return {"status": "ok", "settings": self._list_settings()}
+                    return redact_data({"status": "ok", "settings": self._list_settings()})
                 if op in ("propose_setting", "propose_rollback") and valid():
                     return self._propose(incoming, target, args["value"], rollback=op == "propose_rollback")
                 if op in ("source_list", "source_read", "source_symbols"):
@@ -470,7 +473,7 @@ class RuntimeActions:
                         return {"status": "indisponible"}
                     result = await asyncio.wait_for(asyncio.to_thread(self.source.query, op, target, args["offset"]),
                                                     timeout=spec.timeout_seconds)
-                    return result if valid() and self._is_owner(incoming) else {"status": "annulé"}
+                    return redact_data(result) if valid() else {"status": "annulé"}
             except (ValueError, TypeError, OSError, RuntimeError, sqlite3.Error):
                 return {"status": "refusé"}
             return {"status": "refusé"}

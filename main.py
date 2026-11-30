@@ -104,6 +104,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
     components = providers.components if providers is not None else RuntimeComponents()
     if twitch and components.twitch is not None and config.twitch_auto_refresh:
         raise ValueError("explicit Twitch transport does not support native credential rotation")
+    from src.jade_runtime.disclosure import configure_disclosure
+    configure_disclosure(config)
     prompt = load_prompt(Path(__file__).parent)
     if voice or mic:
         from src.jade_runtime.microphone import AudioCoordinator

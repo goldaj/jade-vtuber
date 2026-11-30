@@ -1,3 +1,8 @@
+## 2026-11-30 — Arbitrage recette : lecture interne publique et protection des secrets
+
+- Lectures internes non sensibles ouvertes à tous les interlocuteurs indépendamment du canal. Historique terminé expurgé, aucune exposition des codes de confirmation ni du profil brut. Demandes des tiers facultatives ; confirmation propriétaire conservée pour les modifications.
+- Filtrage local des identifiants d'accès reconnaissables et des valeurs de configuration connues sur les frontières texte/outils/source ; consignes classique et Live communes. Limite : détection non exhaustive, audio natif non inspecté avant émission. Tests ciblés ajoutés ; CI à constater. Aucun changement de main/develop.
+
 ## 2026-11-30 — Correctifs de recette : conscience cognitive et outils multicanaux
 
 - Main et develop avancés au SHA de base `70ac9b3` sur décision propriétaire ; les nouveaux correctifs restent uniquement sur le chantier.

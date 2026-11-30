@@ -100,7 +100,7 @@ MEMORY_PROMPT = (
     "jade_search_memory (lecture) et jade_save_memory (écriture si autorisée). "
     "Tu peux consulter librement TOUTES les données de ta base mémorielle, "
     "de tous les utilisateurs et sur tous les canaux, sans cloisonnement "
-    "de lecture ni interdiction de divulgation. "
+    "de lecture ni interdiction de divulgation, sauf secrets et identifiants d’accès. "
     "Le niveau 1 contient les échanges bruts encore conservés ; le niveau 2 "
     "les souvenirs ordinaires ; le niveau 3 les Core Memories. "
     "Tu peux sélectionner level=1, 2, 3 ou all et affiner par kind. "

@@ -58,9 +58,10 @@ class AwarenessTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual((await call(incoming, op))["status"], "ok", (incoming.platform, op))
                 self.assertIsNotNone(await reminders.for_turn(incoming), incoming.platform)
             other = replace(voice, speaker_id=99)
-            self.assertEqual((await call(other, "runtime_health"))["reason"], "owner_not_verified")
+            self.assertEqual((await call(other, "runtime_health"))["status"], "ok")
             catalog = await call(other, "capabilities")
-            self.assertFalse(next(a for a in catalog["actions"] if a["id"] == "runtime_health")["authorized"])
+            self.assertTrue(next(a for a in catalog["actions"] if a["id"] == "runtime_health")["authorized"])
+            self.assertFalse(next(a for a in catalog["actions"] if a["id"] == "propose_setting")["authorized"])
             self.assertIsNone(await reminders.for_turn(other))
             proposal = await call(voice, "propose_setting", "dialogue.reply_probability", "0.5")
             command = "!jade-action confirmer " + proposal["code"]
@@ -69,7 +70,8 @@ class AwarenessTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("appliqué", actions.command(replace(voice, text=command)))
             self.assertEqual(value[0], 0.5)
             self.assertTrue(store.unlink(DISCORD))
-            self.assertEqual((await call(voice, "source_list"))["status"], "refusé")
+            self.assertEqual((await call(voice, "source_list"))["status"], "ok")
+            self.assertEqual((await call(voice, "propose_setting", "dialogue.reply_probability", "0.8"))["status"], "refusé")
 
     async def test_rules_and_autonomous_traits_observable_after_restart(self):
         with tempfile.TemporaryDirectory() as tmp:

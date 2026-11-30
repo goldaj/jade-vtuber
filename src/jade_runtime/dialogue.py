@@ -18,6 +18,7 @@ from .documents import DOCUMENT_PROMPT, DOCUMENT_ALLOWED_PROMPT, DOCUMENT_DENIED
 from .reminders import REMINDER_PROMPT
 from .session_logging import event
 from .memory_time import history_entry, render_history, utc_now
+from .disclosure import DISCLOSURE_PROMPT, redact_data, redact_text
 
 
 class Dialogue:
@@ -254,13 +255,14 @@ class Dialogue:
                                    "(environ 120 mots, soit ~320 tokens visibles au maximum). "
                                    "Ne commence pas une longue dissertation tronquée ; "
                                    "propose d'approfondir ensuite un point précis."
-                                 + identity.style_prompt)
+                                 + identity.style_prompt + DISCLOSURE_PROMPT)
                 trait_notes = ([{"role": "user", "content": identity.trait_context}]
                                if identity.trait_context else [])
                 messages = [{"role": "system", "content": system_prompt},
                             *[render_history(entry) for entry in selected_history], *memory_notes, *trait_notes, *context,
                             *[render_history(entry) for entry in context_messages],
                             {"role": "user", "content": user["content"]}]
+                messages = redact_data(messages)
                 event("llm_request", streaming=on_sentence is not None,
                       tools_available=can_use_tools, input_message_count=len(messages),
                       identity_version=identity.version)
@@ -296,9 +298,9 @@ class Dialogue:
                                     on_intent(intent_parser.intent)
                             answer_parts.append(visible)
                             for sentence in sentence_buffer.feed(visible):
-                                await on_sentence(sentence)
+                                await on_sentence(redact_text(sentence))
                     finally:
-                        event("llm_raw", streaming=True, raw_output="".join(raw_fragments))
+                        event("llm_raw", streaming=True, raw_output=redact_text("".join(raw_fragments)))
                         # Breaking out because Discord disconnected or the
                         # speech consumer failed must close the LLM response
                         # immediately, not wait for generator finalization.
@@ -308,9 +310,9 @@ class Dialogue:
                     tail = intent_parser.finish()
                     answer_parts.append(tail)
                     for sentence in sentence_buffer.feed(tail):
-                        await on_sentence(sentence)
+                        await on_sentence(redact_text(sentence))
                     for sentence in sentence_buffer.finish():
-                        await on_sentence(sentence)
+                        await on_sentence(redact_text(sentence))
                     answer = "".join(answer_parts)
                     selected_intent = intent_parser.intent
                 else:
@@ -319,9 +321,10 @@ class Dialogue:
                                 else await self.backend.complete(messages))
                     if not isinstance(response, str):
                         raise ValueError("chat backend returned an invalid response")
-                    event("llm_raw", streaming=False, raw_output=response)
+                    event("llm_raw", streaming=False, raw_output=redact_text(response))
                     decoded = parse_reply(response)
                     answer, selected_intent = decoded.text, decoded.intent
+                answer = redact_text(answer)
                 event("llm_parsed", intent=selected_intent, text=answer)
                 if on_timing is not None:
                     on_timing("llm_end")

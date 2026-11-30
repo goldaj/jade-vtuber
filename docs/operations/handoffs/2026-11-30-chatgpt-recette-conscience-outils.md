@@ -20,3 +20,11 @@ Décision propriétaire : aligner main et develop sur le chantier (fast-forward 
 - Génération de documents : le micro PC et Twitch n'ont pas de transport de pièces jointes. Choisir la destination et le comportement pour un spectateur Twitch non lié ; ne pas annoncer un fichier livré sans route. L'ancien HTTP local n'a pas d'identité propriétaire équivalente à celle de la PWA.
 - Continuité : les commandes de tâches/transfert existantes sont privées ; distinguer invocation explicite par le propriétaire sur un canal public et injection implicite de tâches privées. Décision à obtenir avant de changer la diffusion.
 - Missions/routines, vision et Stream GPT-Live restent suspendus. Aucun test matériel, appel payant ni base privée modifiée par cet agent. Aucun changement de statut Done.
+
+## Arbitrage propriétaire suivant — informations publiques et liberté d'action
+
+Les informations internes non sensibles sont consultables par tous : capacités, code versionné filtré, diagnostic agrégé, règles, traits, profil de voix, état corporel, réglages numériques et historique terminé sans codes. Toute demande hors propriétaire reste facultative ; Jade peut refuser explicitement. Seul le propriétaire vérifié peut confirmer une modification de réglage, imposer une correction de style ou une mémoire ordinaire. Les Core restent librement choisies.
+
+Interdiction de divulgation des secrets même au propriétaire. Filtrage local des valeurs de configuration connues et formes reconnaissables avant contexte classique/Live, résultats d'outils, lecture de code et texte/commandes. L'index Git reste borné aux fichiers suivis autorisés. Ce filtre est une défense en profondeur, non garantie de reconnaissance de secrets arbitraires, déguisés ou audio natif GPT-Live ; aucune lecture du coffre par le modèle.
+
+CI précédente 1c36499 : les trois workflows réussis. Nouveaux tests ajoutés ; nouvelle CI et recette réelle à constater. PR #65 en brouillon, aucun merge.

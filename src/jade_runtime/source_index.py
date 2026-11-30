@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 from pathlib import Path, PurePosixPath
+from .disclosure import redact_text, redact_data
 
 _MAX_FILE = 256_000
 _MAX_PATHS = 300
@@ -92,8 +93,8 @@ class SourceIndex:
                     return {"status": "refusé"}
                 selected = [p for p in paths if target.casefold() in p.casefold()]
                 page = selected[offset:offset + 35]
-                return {**base, "paths": page,
-                        "next_offset": offset + len(page) if offset + len(page) < len(selected) else None}
+                return redact_data({**base, "paths": page,
+                        "next_offset": offset + len(page) if offset + len(page) < len(selected) else None})
             # Require an exact allowlisted blob, no global scans or shell escapes.
             if operation not in ("source_read", "source_symbols") or target not in paths:
                 return {"status": "refusé"}
@@ -127,9 +128,10 @@ class SourceIndex:
                                        for name in names if not _EXCLUDED.search(name))
                 page = symbols[offset:offset + 35]
                 end = offset + len(page)
-                return {**base, "path": target, "symbols": page,
-                        "next_offset": end if end < len(symbols) else None}
-            lines = decoded.splitlines()
+                return redact_data({**base, "path": target, "symbols": page,
+                        "next_offset": end if end < len(symbols) else None})
+            # Filter before paging so a PEM cannot straddle pages.
+            lines = redact_text(decoded).splitlines()
             page = []
             remaining = 3500
             for n, line in enumerate(lines[offset:offset + 35], offset + 1):

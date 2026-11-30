@@ -6,6 +6,7 @@ from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
 import time
 from .dialogue import Dialogue
+from .disclosure import redact_text
 from .provider_contracts import describe_chat
 from .incidents import explain_incident
 from .messages import Incoming, Reply
@@ -568,7 +569,7 @@ class Runtime:
                     self._voice_delivery.release()
                     owns_voice = False
             if command_reply is not None:
-                reply = command_reply
+                reply = replace(command_reply, text=redact_text(command_reply.text))
             elif turn is None:
                 if isinstance(self.dialogue, Dialogue):
                     # Discord buffered voice has the same delivery boundary

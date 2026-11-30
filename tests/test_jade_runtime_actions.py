@@ -45,7 +45,9 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         history = await self.call("action_history")
         self.assertEqual(history["items"][0]["state"], "applied")
         self.assertNotIn("code", history["items"][0])
-        self.assertEqual((await self.call("action_history", source=self.other))["status"], "refusé")
+        public_history = await self.call("action_history", source=self.other)
+        self.assertEqual(public_history["status"], "ok")
+        self.assertNotIn("code", public_history["items"][0])
         self.assertIn("déjà", self.command(proposal["code"]))
         self.value = .3
         self.service = RuntimeActions(self.store, clock=lambda: self.clock)
@@ -97,7 +99,7 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.call("capabilities"))["capabilities"][0]["status"], "raccordé")
         self.assertIsNone(self.service.command(Incoming("mobile", "Goldaj", "exemple: !jade-action confirmer 12345678")))
 
-    async def test_supervision_is_owner_only_local_and_content_free(self):
+    async def test_supervision_is_public_local_and_content_free(self):
         from src.jade_runtime.dialogue import Dialogue
         from src.jade_runtime.orchestrator import Runtime
         from unittest.mock import Mock, AsyncMock
@@ -113,8 +115,8 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         probe = Mock(side_effect=runtime.supervision_status)
         self.service = RuntimeActions(self.store, health=probe)
         result = await self.call("runtime_health", source=self.other)
-        self.assertEqual(result["status"], "refusé")
-        probe.assert_not_called()
+        self.assertEqual(result["status"], "ok")
+        probe.assert_called_once()
         result = await self.call("runtime_health")
         self.assertEqual(result["status"], "ok")
         report = result["health"]
@@ -124,7 +126,7 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(report["cost_usd"])
         self.assertNotIn("private-fixture-channel", json.dumps(report))
         self.assertEqual(report["concurrency"]["queued"], 0)
-        self.assertEqual(probe.call_count, 1)
+        self.assertEqual(probe.call_count, 2)
         unavailable = RuntimeActions(self.store)
         self.service = unavailable
         self.assertEqual((await self.call("runtime_health"))["status"], "indisponible")

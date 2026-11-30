@@ -22,6 +22,7 @@ from .context_selection import select_context
 from .cognitive_feedback import render_rules
 from .memory_time import history_entry, render_history, utc_now
 from .dialogue import Dialogue
+from .disclosure import DISCLOSURE_PROMPT, redact_text
 from .intent_engine import IntentStreamParser, classify_live_intent, normalize_intent, voice_direction
 from .live_provider import LiveProviderError
 from .voice_identity import live_intent_direction
@@ -49,7 +50,7 @@ _LIVE_CONTRACT = (
     "pour obtenir le contexte mémoriel exact plutôt que d'inventer ; ne délègue pas chaque tour. "
     "Délègue les demandes de correction durable du style et de consultation des corrections ou traits au client ; "
     "l’apprentissage supervisé est une règle persistante de style, pas un réentraînement. "
-    "Délègue toute demande explicite de capacités réelles, autodiagnostic, état cognitif, réglages, "
+    "Si tu acceptes une demande de capacités réelles, autodiagnostic, état cognitif, réglages, "
     "confirmation d’action, code source ou état du corps AVANT de répondre sur leur disponibilité. "
     "Les outils classiques sont accessibles par cette délégation sur mobile et Discord. "
     "Ne confonds pas un refus d’autorisation avec une fonctionnalité inexistante. "
@@ -722,7 +723,8 @@ class LiveConversationBridge:
         identity = await self.runtime.dialogue.identity_snapshot()
         instructions = (identity.prompt
                         + self.runtime.dialogue.owner_note(incoming) + _LIVE_CONTRACT
-                        + identity.style_prompt + prepared.runtime_note)
+                        + identity.style_prompt + prepared.runtime_note + DISCLOSURE_PROMPT)
+        instructions = redact_text(instructions)
         # Never silently cut the approved personality. Fail before session cost.
         if len(instructions.encode("utf-8")) + 128 > 16384:
             raise ValueError("Live personality exceeds the conservative instruction budget")
@@ -752,7 +754,7 @@ class LiveConversationBridge:
             instructions=instructions,
             input=[{"type": "message", "role": entry["role"], "content": [{
                 "type": "output_text" if entry["role"] == "assistant" else "input_text",
-                "text": entry["content"],
+                "text": redact_text(entry["content"]),
             }]} for entry in messages],
             style_revision=_style_signature(identity.rules),
         )
@@ -1000,7 +1002,7 @@ class LiveConversationBridge:
                     prepared.reminder_action = _ReminderAction(prepared.reminder_action, guard)
                 prepared.runtime_action = guard.wrap("runtime_action", prepared.runtime_action)
                 if prepared.command_reply is not None:
-                    reply = prepared.command_reply
+                    reply = replace(prepared.command_reply, text=redact_text(prepared.command_reply.text))
                     state.memory_events.update(input_events)
                     await asyncio.to_thread(self.journal.mark_memory_use, state.context, input_events)
                 else:

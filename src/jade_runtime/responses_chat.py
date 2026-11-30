@@ -18,6 +18,7 @@ from .web_search import WEB_TOOL
 from .documents import DOCUMENT_TOOL
 from .reminders import REMINDER_TOOL
 from .runtime_actions import RUNTIME_TOOL
+from .disclosure import redact_data
 from .session_logging import event, summary
 from .turn_metrics import record_model_usage
 
@@ -366,6 +367,7 @@ class ResponsesChat:
             else:
                 outcome = {"status": "refusé", "level": None}
 
+            outcome = redact_data(outcome)
             # Never put private retrieved summaries into audit events.
             audit_outcome = ({"status": outcome.get("status"),
                               "count": len(outcome.get("items", ())),
