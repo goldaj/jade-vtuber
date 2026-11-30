@@ -19,7 +19,7 @@ import secrets
 import sqlite3
 
 from .context_selection import select_context
-from .cognitive_feedback import render_rules
+from .cognitive_feedback import render_rules, supervised_pace
 from .memory_time import history_entry, render_history, utc_now
 from .dialogue import Dialogue
 from .disclosure import DISCLOSURE_PROMPT, redact_text, redact_data
@@ -48,10 +48,11 @@ _LIVE_CONTRACT = (
     "Core Memory est une proposition que tu peux accepter ou refuser, jamais une obligation. "
     "Si une allusion à un souvenir nécessite un rappel absent ou incertain, délègue au client "
     "pour obtenir le contexte mémoriel exact plutôt que d'inventer ; ne délègue pas chaque tour. "
-    "Tu as un véritable outil d'écriture dans ton apprentissage supervisé, accessible par délégation au client : "
-    "feedback_set, feedback_undo, feedback_forget. Délègue toute demande naturelle de correction durable du propriétaire, "
-    "sa confirmation ou annulation, et la consultation des règles ou traits. Ne demande pas de syntaxe technique. "
-    "Le client applique la demande explicite ou propose une règle à confirmer oralement par le propriétaire. "
+    "Tu as un véritable outil d'écriture dans ton apprentissage supervisé accessible par délégation au client : "
+    "feedback_set, feedback_undo, feedback_forget. Délègue les corrections durables du propriétaire en langage naturel, "
+    "y compris le débit de parole et les demandes de modifier ou retirer une règle. "
+    "Comprends l'intention, ne demande aucune phrase exacte ni confirmation supplémentaire : la correction "
+    "est réversible. Consulte les règles ou traits par délégation. Ne prétends pas avoir écrit avant le résultat. "
     "L'apprentissage supervisé conserve des règles de style, pas un réentraînement. "
     "Si tu acceptes une demande de capacités réelles, autodiagnostic, état cognitif, réglages, "
     "confirmation d’action, code source, documents générés ou état du corps, délègue au client AVANT de répondre sur leur disponibilité. "
@@ -1046,7 +1047,14 @@ class LiveConversationBridge:
                     return
                 await self._publish(state, {"type": "live_delegation", "delegation_id": did,
                     "status": "completed", "intent": reply.intent, "attachments": result["attachments"]})
-                direction = live_intent_direction(self.voice_style, reply.intent)
+                pace = None
+                if self.runtime.dialogue.identity is not None:
+                    try:
+                        current_identity = await self.runtime.dialogue.identity_snapshot()
+                        pace = supervised_pace(current_identity.rules)
+                    except (ValueError, OSError, sqlite3.Error):
+                        pass
+                direction = live_intent_direction(self.voice_style, reply.intent, pace=pace)
                 if reply.text and direction:
                     try:
                         if not await asyncio.wait_for(self._send(

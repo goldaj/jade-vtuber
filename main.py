@@ -152,6 +152,9 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 components.validate_memory_path(store, memory_path)
             from src.jade_runtime.cognitive_identity import CognitiveIdentity
             dialogue.identity = CognitiveIdentity(store, prompt)
+            bind_voice = getattr(type(voice_services), "bind_supervised_identity", None)
+            if callable(bind_voice):
+                bind_voice(voice_services, dialogue.identity)
             if mic or mobile:
                 # Private microphone and authenticated mobile gateway are Goldaj.
                 await asyncio.to_thread(store.enable, ("microphone", "goldaj"))

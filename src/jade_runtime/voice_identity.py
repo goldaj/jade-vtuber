@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Protocol
 
 from .intent_engine import INTENTS, normalize_intent, voice_direction
+from .cognitive_feedback import PACE_SPEEDS, pace_instruction
 from .live_voice import (LiveVoice, LIVE_DELIVERY_PROMPT, FRIPONNE_PACE_PROMPT,
                          LIVE_VOICE_STYLE_PROMPTS)
 
@@ -133,8 +134,9 @@ def resolve_voice(adapter: VoiceProfileAdapter, *, identity=JADE_VOICE_IDENTITY,
 class ClassicVoiceAdapter:
     profile_version = 1
 
-    def __init__(self, settings):
+    def __init__(self, settings, *, pace=None):
         self.settings = settings
+        self.pace = pace
         realtime = settings.tts_model.startswith(("gpt-realtime", "gpt-4o-realtime"))
         # Pitch describes the existing separate local DSP, not a guarantee
         # that the host has the necessary filter installed.
@@ -143,7 +145,8 @@ class ClassicVoiceAdapter:
 
     def resolve(self, identity, intent):
         return ClassicVoiceMapping(identity, self.settings.voice,
-            self.settings.tts_speed, classic_pitch(self.settings), self.capabilities)
+            PACE_SPEEDS.get(self.pace, self.settings.tts_speed),
+            classic_pitch(self.settings), self.capabilities)
 
 
 class LiveVoiceAdapter:
@@ -163,8 +166,8 @@ class LiveVoiceAdapter:
         return LiveVoiceMapping(identity, self.selection, self.style, self.capabilities)
 
 
-def classic_voice(settings, *, identity=JADE_VOICE_IDENTITY, intent="neutral"):
-    return resolve_voice(ClassicVoiceAdapter(settings), identity=identity, intent=intent)
+def classic_voice(settings, *, identity=JADE_VOICE_IDENTITY, intent="neutral", pace=None):
+    return resolve_voice(ClassicVoiceAdapter(settings, pace=pace), identity=identity, intent=intent)
 
 
 def classic_pitch(settings):
@@ -176,8 +179,10 @@ def live_voice(name, custom_id, style, *, identity=JADE_VOICE_IDENTITY):
     return resolve_voice(LiveVoiceAdapter(name, custom_id, style), identity=identity)
 
 
-def live_intent_direction(style, label):
+def live_intent_direction(style, label, *, pace=None):
     intent = normalize_intent(label)
+    if pace in PACE_SPEEDS:
+        return pace_instruction(pace) + " " + voice_direction(intent)
     if style == "friponne":
         return FRIPONNE_PACE_PROMPT + (
             f" Joue l’intention « {intent} » en gardant ce débit." if intent != "neutral" else "")

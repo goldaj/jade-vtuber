@@ -170,6 +170,9 @@ class LiveConfig:
         }
         sections = [instructions] if instructions else []
         sections.extend(mapping.instruction_sections())
+        if "Débit vocal supervisé prioritaire" in instructions:
+            sections.append("La correction de débit vocal supervisée active prévaut sur le débit "
+                            "de base du profil vocal et les indications de rythme liées aux émotions.")
         session["instructions"] = "\n\n".join(sections)
         if len(session["instructions"].encode("utf-8")) > 16384:
             raise ValueError("Live instructions and vocal delivery exceed the conservative instruction budget")

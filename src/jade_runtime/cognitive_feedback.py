@@ -1,22 +1,22 @@
 """Explicit, verified-owner feedback with typed, reversible style preferences.
 
 No free-form prompt injection, training, permission changes or forced Core.
-Recognized owner requests may apply immediately. A model can map natural language
-to the same finite rule schema; ambiguous requests need a separate human confirmation.
+The LLM interprets the verified owner's natural language and may immediately
+write, replace, undo or forget a typed rule. No scripted confirmation for
+these reversible corrections. Authority and replay protection are local.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
 import re
-import time
 import unicodedata
 
 from .memory_time import utc_now
 from .disclosure import contains_secret
 
 STYLES = {
-    "concision": {"courte": "réponses plus concises", "normale": "longueur habituelle",
+    "concision": {"courte": "réponses plus concises, phrases courtes et directes", "normale": "longueur habituelle",
                   "detaillee": "réponses plus détaillées dans les limites de sortie"},
     "humour": {"moins": "moins de plaisanteries", "normal": "humour habituel",
                "plus": "davantage d'humour lorsque pertinent"},
@@ -24,7 +24,14 @@ STYLES = {
     "registre": {"familier": "registre familier", "neutre": "registre neutre", "formel": "registre formel"},
     "exemples": {"oui": "exemples utiles lorsque possible", "non": "éviter les exemples non demandés",
                  "auto": "exemples selon pertinence"},
+    "debit": {"lent": "parler lentement et distinctement, avec des pauses naturelles",
+              "normal": "parler à un débit naturel ordinaire, clairement articulé",
+              "rapide": "parler systématiquement rapidement du premier au dernier mot, avec peu de pauses et une articulation claire"},
 }
+# A single global spoken pace maps to the physical TTS control. Other
+# dimensions retain their four contextual scopes.
+GLOBAL_ONLY = frozenset({"debit"})
+PACE_SPEEDS = {"lent": 0.85, "normal": 1.0, "rapide": 1.5}
 SCOPES = {"global": "toute conversation", "technique": "sujets techniques",
           "creatif": "écriture et création", "quotidien": "conversation quotidienne"}
 _NATURAL = (
@@ -38,9 +45,12 @@ _NATURAL = (
     (r"(?:sois|tu sois) plus formelle", "registre", "formel"),
     (r"(?:donne|tu donnes|ajoute|tu ajoutes) (?:plus d exemples|des exemples)", "exemples", "oui"),
     (r"(?:evite|tu evites) les exemples", "exemples", "non"),
+    (r"(?:parle|tu parles) (?:plus vite|rapidement|plus rapidement|systematiquement rapidement)", "debit", "rapide"),
+    (r"(?:parle|tu parles) (?:moins vite|lentement|plus lentement)", "debit", "lent"),
+    (r"(?:parle|tu parles) (?:normalement|a un debit normal)", "debit", "normal"),
 )
 _HELP = ("Corrections durables possibles : !jade-correction liste ; "
-         "!jade-correction <concision|humour|ton|registre|exemples> <valeur> [global|technique|creatif|quotidien] ; "
+         "!jade-correction <concision|humour|ton|registre|exemples|debit> <valeur> [global|technique|creatif|quotidien] ; "
          "!jade-correction annuler <clé> [portée] ; !jade-correction effacer <clé> [portée].")
 
 
@@ -105,7 +115,7 @@ def tool_feedback_request(operation, target, value):
     if len(parts) != 2:
         return None
     key, scope = parts
-    if key not in STYLES or scope not in SCOPES:
+    if key not in STYLES or scope not in SCOPES or (key in GLOBAL_ONLY and scope != "global"):
         return None
     if (operation == "set" and value not in STYLES[key]) or (operation != "set" and value != ""):
         return None
@@ -113,48 +123,19 @@ def tool_feedback_request(operation, target, value):
 
 
 def feedback_catalog():
-    return {"keys": STYLES, "scopes": SCOPES}
+    return {"keys": STYLES, "scopes": SCOPES, "global_only": sorted(GLOBAL_ONLY)}
 
 
-def _human_text(text):
-    if not isinstance(text, str) or len(text) > 4000 or contains_secret(text):
+def supervised_pace(rules):
+    return next((value for _, key, scope, value in rules
+                 if key == "debit" and scope == "global" and value in PACE_SPEEDS), None)
+
+
+def pace_instruction(pace):
+    if pace not in PACE_SPEEDS:
         return ""
-    # No quoted example, code block, or compound multi-line command.
-    if any(c in text for c in ('"', "«", "»", "\n", ";", "\x60")):
-        return ""
-    text = _normalize(text).replace("-", " ")
-    return re.sub(r"^jade[, ]+\s*", "", text)
-
-
-def explicit_supervised_set(text):
-    """The actual human explicitly requests registration, not a quoted example.
-
-    The model maps the content only to the finite style vocabulary.
-    A vague reference, ordinary feedback, or removal request needs confirmation.
-    """
-    text = _human_text(text)
-    if not text:
-        return False
-    return bool(re.fullmatch(
-        r"(?:(?:peux tu|pourrais tu|est ce que tu peux|je veux que tu|j aimerais que tu) )?"
-        r"(?:ajoute|ajouter|ajoutes|rajoute|rajouter|rajoutes|enregistre|enregistrer|enregistres|inscris|inscrire|"
-        r"inscrives|note|noter|notes|memorise|memoriser|memorises)"
-        r"(?: (?:une|la|cette) (?:nouvelle )?correction| un (?:nouvel )?element)?"
-        r" (?:dans|a) (?:ton|tes|ta) "
-        r"(?:apprentissage supervise|entrainement supervise|corrections supervisees|"
-        r"regles de style|regles supervisees|registre de corrections)"
-        r"(?: la regle suivante| le fait| l element suivant)?\s*(?:que\b|:)\s*\S.*", text))
-
-
-def feedback_confirmation(text):
-    text = _human_text(text)
-    if re.fullmatch(r"(?:oui[, ]+)?(?:je confirme (?:cette|la) correction|"
-                    r"(?:enregistre|applique|valide) (?:cette|la) correction)", text):
-        return "confirm"
-    if re.fullmatch(r"(?:non[, ]+)?(?:annule (?:cette|la) proposition|"
-                    r"n enregistre pas (?:cette|la) correction)", text):
-        return "cancel"
-    return None
+    return ("Débit vocal supervisé prioritaire sur les consignes de rythme du profil vocal "
+            "et sur les indications d'émotion : " + STYLES["debit"][pace] + ".")
 
 
 def verified_feedback_owner(db, incoming):
@@ -168,116 +149,35 @@ def verified_feedback_owner(db, incoming):
     """, key).fetchone() else None
 
 
-def feedback_fingerprint(incoming, key):
+def feedback_fingerprint(incoming, key, request=None):
     msgid = str(getattr(incoming, "message_id", ""))[:128]
-    return (hashlib.sha256(repr((*key, incoming.platform, incoming.channel, msgid)).encode()).hexdigest()
-            if msgid else None)
+    if not msgid:
+        return None
+    base = (*key, incoming.platform, incoming.channel, msgid)
+    if request is None:
+        # Legacy events were keyed by turn; keep their replay protection.
+        return hashlib.sha256(repr(base).encode()).hexdigest()
+    # Voice message counters restart, so use the trusted session ID too.
+    # Multiple distinct corrections in the same human turn are allowed,
+    # but a replay cannot change the same rule twice.
+    return hashlib.sha256(repr((*base, incoming.voice_session_id,
+        request.key, request.scope)).encode()).hexdigest()
 
 
-def feedback_scope(incoming, key):
-    return hashlib.sha256(repr((*key, incoming.platform, incoming.channel,
-        incoming.voice_session_id, incoming.conversation_id, incoming.stream_session_id)).encode()).hexdigest()
-
-
-def _rule_baseline(db):
-    # Include the ordered history, not just its active values, so a change and
-    # undo cannot revive an earlier stale confirmation.
-    rows = db.execute("SELECT id,rule_key,scope,value,operation FROM cognitive_rules ORDER BY id").fetchall()
-    sequence = db.execute("SELECT seq FROM sqlite_sequence WHERE name='cognitive_rules'").fetchone()
-    return hashlib.sha256(repr((sequence[0] if sequence else 0,
-                               [tuple(row) for row in rows])).encode()).hexdigest()
-
-
-def _describe(request):
-    if request.operation == "set":
-        return STYLES[request.key][request.value] + " (" + SCOPES[request.scope] + ")"
-    return ("annuler la dernière correction" if request.operation == "undo" else
-            "effacer la correction et son historique") + " : " + request.key + " (" + SCOPES[request.scope] + ")"
-
-
-def discard_pending(db, incoming):
-    key = verified_feedback_owner(db, incoming)
-    if key is not None:
-        db.execute("DELETE FROM cognitive_feedback_pending WHERE source_scope=?",
-                   (feedback_scope(incoming, key),))
-
-
-def propose_or_apply_feedback(db, incoming, request, *, valid, now=None):
-    """Run inside the identity transaction. Only the original human turn authorizes."""
-    now = time.time() if now is None else now
+def write_feedback_from_tool(db, incoming, request, *, valid):
+    """The model interprets intent; trusted code verifies authority and fields."""
     key = verified_feedback_owner(db, incoming)
     if key is None:
         return {"status": "refusé", "reason": "owner_not_verified"}
-    fingerprint = feedback_fingerprint(incoming, key)
-    if not fingerprint or not valid():
+    if not feedback_fingerprint(incoming, key, request) or not valid():
         return {"status": "refusé", "reason": "unverified_turn"}
     if contains_secret(incoming.text):
         return {"status": "refusé", "reason": "secret_detected"}
-    parsed = parse_feedback(incoming.text)
-    exact = parsed is not None and (parsed.operation, parsed.key, parsed.scope, parsed.value) == (
-        request.operation, request.key, request.scope, request.value)
-    direct = exact or (parsed is None and request.operation == "set" and explicit_supervised_set(incoming.text))
-    if direct:
-        if db.execute("SELECT 1 FROM cognitive_feedback_events WHERE event_hash=?", (fingerprint,)).fetchone():
-            return {"status": "refusé", "reason": "event_already_used"}
-        result = apply_feedback(db, incoming, request)
-        discard_pending(db, incoming)
-        return {"status": "enregistré" if result.changed else "inchangé",
-                "changed": result.changed, "message": result.text}
-    source = feedback_scope(incoming, key)
-    db.execute("DELETE FROM cognitive_feedback_pending WHERE expires<=?", (now,))
-    previous = db.execute("SELECT * FROM cognitive_feedback_pending WHERE source_scope=?", (source,)).fetchone()
-    if db.execute("SELECT 1 FROM cognitive_feedback_events WHERE event_hash=?", (fingerprint,)).fetchone():
-        if (previous is None or previous["event_hash"] != fingerprint or
-                (previous["operation"], previous["rule_key"], previous["rule_scope"], previous["value"]) !=
-                (request.operation, request.key, request.scope, request.value)):
-            return {"status": "refusé", "reason": "event_already_used"}
-    else:
-        if previous is None and db.execute("SELECT count(*) FROM cognitive_feedback_pending").fetchone()[0] >= 16:
-            return {"status": "limite_atteinte"}
-        db.execute("INSERT INTO cognitive_feedback_events VALUES(?,?)", (fingerprint, utc_now()))
-        db.execute("""INSERT INTO cognitive_feedback_pending
-            (source_scope,event_hash,operation,rule_key,rule_scope,value,baseline,expires)
-            VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(source_scope) DO UPDATE SET
-            event_hash=excluded.event_hash,operation=excluded.operation,rule_key=excluded.rule_key,
-            rule_scope=excluded.rule_scope,value=excluded.value,baseline=excluded.baseline,expires=excluded.expires""",
-            (source, fingerprint, request.operation, request.key, request.scope, request.value,
-             _rule_baseline(db), now + 300))
-    return {"status": "confirmation_requise", "changed": False, "proposal": _describe(request),
-            "message": "Je propose : " + _describe(request) +
-                       ". Pour confirmer, dis « Oui, enregistre cette correction. » Rien n'a encore été enregistré."}
-
-
-def confirm_pending_feedback(db, incoming, decision, *, valid, now=None):
-    now = time.time() if now is None else now
-    key = verified_feedback_owner(db, incoming)
-    if key is None:
-        return FeedbackResult("Seul le propriétaire authentifié peut valider une correction durable.")
-    if not valid():
-        return FeedbackResult("Correction non appliquée : demande expirée.")
-    fingerprint = feedback_fingerprint(incoming, key)
-    if not fingerprint or db.execute("SELECT 1 FROM cognitive_feedback_events WHERE event_hash=?",
-                                     (fingerprint,)).fetchone():
-        return FeedbackResult("Cette confirmation n'est pas nouvelle.")
-    source = feedback_scope(incoming, key)
-    pending = db.execute("SELECT * FROM cognitive_feedback_pending WHERE source_scope=?", (source,)).fetchone()
-    if pending is None:
-        db.execute("INSERT INTO cognitive_feedback_events VALUES(?,?)", (fingerprint, utc_now()))
-        return FeedbackResult("Je n'ai pas de correction en attente sur ce canal.")
-    if pending["event_hash"] == fingerprint:
-        return FeedbackResult("Une confirmation humaine distincte est nécessaire.")
-    db.execute("DELETE FROM cognitive_feedback_pending WHERE source_scope=?", (source,))
-    if decision == "cancel":
-        db.execute("INSERT INTO cognitive_feedback_events VALUES(?,?)", (fingerprint, utc_now()))
-        return FeedbackResult("Proposition annulée. Aucune correction modifiée.")
-    if pending["expires"] <= now or pending["baseline"] != _rule_baseline(db):
-        db.execute("INSERT INTO cognitive_feedback_events VALUES(?,?)", (fingerprint, utc_now()))
-        return FeedbackResult("La proposition a expiré ou mes règles ont changé. Reformule la correction.")
-    request = tool_feedback_request(pending["operation"], pending["rule_key"] + "." + pending["rule_scope"],
-                                    pending["value"])
-    if request is None:
-        return FeedbackResult("Correction invalide. Aucune modification.")
-    return apply_feedback(db, incoming, request)
+    result = apply_feedback(db, incoming, request)
+    if result is None:
+        return {"status": "refusé", "reason": "owner_not_verified"}
+    return {"status": "enregistré" if result.changed else "inchangé",
+            "changed": result.changed, "message": result.text}
 
 
 def create_feedback_schema(db):
@@ -298,13 +198,9 @@ def create_feedback_schema(db):
             event_hash TEXT PRIMARY KEY, created_at TEXT NOT NULL
         )
     """)
-    db.execute("""
-        CREATE TABLE IF NOT EXISTS cognitive_feedback_pending (
-            source_scope TEXT PRIMARY KEY, event_hash TEXT NOT NULL,
-            operation TEXT NOT NULL, rule_key TEXT NOT NULL, rule_scope TEXT NOT NULL,
-            value TEXT NOT NULL, baseline TEXT NOT NULL, expires REAL NOT NULL
-        )
-    """)
+    # Retire uncommitted proposals from the previous confirmation workflow.
+    # Existing committed rules and their history are untouched.
+    db.execute("DROP TABLE IF EXISTS cognitive_feedback_pending")
 
 
 def active_rules(db) -> tuple:
@@ -317,7 +213,8 @@ def active_rules(db) -> tuple:
     # Corrupted/unknown values fail closed, never become instructions.
     return tuple((r["id"], r["rule_key"], r["scope"], r["value"]) for r in rows
                  if r["rule_key"] in STYLES and r["scope"] in SCOPES
-                 and r["value"] in STYLES[r["rule_key"]])
+                 and r["value"] in STYLES[r["rule_key"]]
+                 and (r["rule_key"] not in GLOBAL_ONLY or r["scope"] == "global"))
 
 
 def render_rules(rules, *, replacement=False) -> str:
@@ -326,10 +223,16 @@ def render_rules(rules, *, replacement=False) -> str:
     # No raw user text reaches this authoritative block.
     values = [f"{SCOPES[scope]} : {STYLES[key][value]}"
               for _, key, scope, value in rules]
-    return ("\nRègles supervisées de style Jade (version actuelle, remplace toute règle "
+    text = ("\nRègles supervisées de style Jade (version actuelle, remplace toute règle "
             "supervisée précédente ; la portée spécifique prévaut sur globale ; "
             "respecte toujours les limites de sécurité, droits et identité stable) : "
             + (" ; ".join(values) if values else "aucune règle supervisée.") + ".")
+    pace = supervised_pace(rules)
+    if pace is not None:
+        text += " " + pace_instruction(pace)
+    elif replacement:
+        text += " Sans correction de débit active, reprendre le rythme du profil vocal configuré."
+    return text
 
 
 @dataclass(frozen=True)
@@ -353,13 +256,17 @@ def apply_feedback(db, incoming, request: FeedbackRequest) -> FeedbackResult | N
         # A direct command cannot force a change for an unlinked speaker.
         # Natural suggestions continue into dialogue for Jade to decide.
         return FeedbackResult("Seul le propriétaire authentifié peut modifier mes règles durables.") if request.explicit else None
-    if request.key not in STYLES or request.scope not in SCOPES:
+    if (request.key not in STYLES or request.scope not in SCOPES
+            or (request.key in GLOBAL_ONLY and request.scope != "global")):
         return FeedbackResult(_HELP)
+    if contains_secret(incoming.text):
+        return FeedbackResult("Je ne peux pas enregistrer un secret d'accès dans mes corrections.")
     msgid = str(getattr(incoming, "message_id", ""))[:128]
     if msgid:
-        fingerprint = feedback_fingerprint(incoming, key)
-        if db.execute("SELECT 1 FROM cognitive_feedback_events WHERE event_hash=?",
-                      (fingerprint,)).fetchone():
+        fingerprint = feedback_fingerprint(incoming, key, request)
+        legacy = feedback_fingerprint(incoming, key)
+        if db.execute("SELECT 1 FROM cognitive_feedback_events WHERE event_hash IN (?,?)",
+                      (fingerprint, legacy)).fetchone():
             return FeedbackResult("Cette correction a déjà été traitée.")
         db.execute("INSERT INTO cognitive_feedback_events VALUES(?,?)", (fingerprint, utc_now()))
     previous = db.execute("""

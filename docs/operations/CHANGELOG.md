@@ -1,3 +1,8 @@
+## 2026-11-30 — DEV-067 : corrections naturelles immédiates et débit vocal
+
+- Suppression du parcours de propositions supervisées à phrase exacte : le LLM interprète la demande durable du propriétaire, et écrit/remplace/annule/efface immédiatement une règle typée et réversible. Autorité vérifiée dans la transaction, validité et rejeu par tour/règle ; ancienne attente de confirmation abandonnée sans effacer les corrections enregistrées. Aucun droit tiers ni changement du circuit de confirmations des réglages globaux.
+- Débit vocal global lent/normal/rapide, contrôle de vitesse classique OpenAI et consigne prioritaire GPT-Live (pas de garantie acoustique native). Retour au débit configuré après effacement. Phrases concises explicites. Tests synthétiques ajoutés ; CI et écoute réelle à constater. [Passation](handoffs/2026-11-30-chatgpt-recette-conscience-outils.md).
+
 ## 2026-11-30 — Validité des écritures supervisées en Live
 
 - La première CI a révélé le refus à tort d'une écriture lors d'une délégation Live : Work.valid() requiert la boucle propriétaire. Les transactions courtes supervisées sont désormais exécutées sur cette boucle, comme les réglages à chaud, avec contrôle d'expiration avant/après l'écriture. Test de délégation Live conservé. La première CI avait aussi un scénario de proposition périmée corrigé au commit précédent.

@@ -13,9 +13,7 @@ from .memory_time import known_timestamp, utc_now
 from .provider_contracts import IdentityTransactions
 from .autonomous_traits import active_traits, restore_trait, trait_context
 from .cognitive_feedback import (create_feedback_schema, active_rules, render_rules, parse_feedback,
-    apply_feedback, feedback_confirmation, confirm_pending_feedback, discard_pending,
-    tool_feedback_request, propose_or_apply_feedback, FeedbackResult,
-    verified_feedback_owner, feedback_fingerprint)
+    apply_feedback, tool_feedback_request, write_feedback_from_tool, FeedbackResult)
 
 PROFILE_SCHEMA = 1
 _MAX_PROMPT_BYTES = 1_048_576
@@ -135,36 +133,27 @@ class CognitiveIdentity:
             return self._read(db)
 
     def feedback(self, incoming, *, valid=lambda: True):
+        # Keep the optional deterministic command/fast path for old clients.
         request = parse_feedback(incoming.text)
-        decision = feedback_confirmation(incoming.text)
-        if request is None and decision is None:
+        if request is None:
             return None
         with self.store.transaction() as db:
             db.execute("BEGIN IMMEDIATE")
             if not valid():
                 return (FeedbackResult("Correction non appliquée : demande expirée."), None)
-            if decision is not None:
-                result = confirm_pending_feedback(db, incoming, decision, valid=valid)
-            else:
-                key = verified_feedback_owner(db, incoming)
-                fingerprint = feedback_fingerprint(incoming, key) if key else None
-                replayed = fingerprint and db.execute(
-                    "SELECT 1 FROM cognitive_feedback_events WHERE event_hash=?", (fingerprint,)).fetchone()
-                result = apply_feedback(db, incoming, request)
-                if request.operation in ("set", "undo", "forget") and result is not None and not replayed:
-                    discard_pending(db, incoming)
+            result = apply_feedback(db, incoming, request)
             if not valid():
                 raise TimeoutError("feedback turn expired")
             return (result, self._read(db).version if result and result.changed else None)
 
     def tool_feedback(self, incoming, operation, target, value, *, valid=lambda: True):
-        """Model can interpret a rule but cannot supply its own approval or identity."""
+        """Apply the model's interpretation of the current verified owner request."""
         request = tool_feedback_request(operation, target, value)
         if request is None:
             return {"status": "refusé", "reason": "invalid_feedback_rule"}
         with self.store.transaction() as db:
             db.execute("BEGIN IMMEDIATE")
-            result = propose_or_apply_feedback(db, incoming, request, valid=valid)
+            result = write_feedback_from_tool(db, incoming, request, valid=valid)
             if not valid():
                 raise TimeoutError("feedback turn expired")
             if result.get("status") in ("enregistré", "inchangé"):
