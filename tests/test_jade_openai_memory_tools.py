@@ -119,6 +119,40 @@ class OpenAIToolProtocol(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(before.closed)
         self.assertTrue(after.closed)
 
+    async def test_freeform_supervised_rule_uses_real_responses_tool_dispatch(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from src.jade_runtime.cognitive_identity import CognitiveIdentity
+        from src.jade_runtime.memory_store import MemoryStore
+        from src.jade_runtime.messages import Incoming
+        from src.jade_runtime.runtime_actions import RuntimeActions
+        from src.jade_runtime.web_search import ToolActions
+        with tempfile.TemporaryDirectory() as tmp:
+            store = MemoryStore(Path(tmp) / "memory.sqlite3")
+            store.enable(("microphone", "goldaj"))
+            identity = CognitiveIdentity(store, "Jade.")
+            runtime = RuntimeActions(store, identity=identity)
+            incoming = Incoming("mobile", "Goldaj", "Conserve cette règle de style.", message_id="free")
+            value = "Utiliser parfois le mot imaginaire « " + "é" * 260 + " » dans nos jeux de mots."
+            raw = json.dumps({"operation": "feedback_set", "target": "libre:mot-imaginaire.global",
+                              "value": value, "offset": 0})
+            self.assertGreater(len(raw), 1400)
+            service, provider = stub_service([
+                response(calls=[NS(type="function_call", call_id="rule_1",
+                                   name="jade_runtime_action", arguments=raw)]),
+                response("[INTENT:neutral] Préférence enregistrée."),
+            ])
+            out = await service.complete_with_tools(
+                [{"role": "user", "content": incoming.text}],
+                ToolActions(runtime_action=runtime.for_turn(incoming)))
+            self.assertIn("enregistrée", out)
+            result = json.loads(provider.calls[1]["input"][-1]["output"])
+            self.assertEqual(result["status"], "enregistré")
+            self.assertEqual(identity.snapshot().rules[0][3], value)
+            self.assertTrue(any(tool.get("name") == "jade_runtime_action"
+                                for tool in provider.calls[0]["tools"]))
+
     async def test_streaming_abstains_without_followup(self):
         spoken = "Salut."
         stream = FakeStream([

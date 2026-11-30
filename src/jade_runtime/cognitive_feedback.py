@@ -117,7 +117,7 @@ def is_free_key(key):
 def valid_rule_slot(key, scope):
     if is_free_key(key):
         # Natural context, conditions and exceptions belong in the rule text.
-        return scope == "global"
+        return scope == "global" and not contains_secret(key)
     return key in STYLES and scope in SCOPES and (key not in GLOBAL_ONLY or scope == "global")
 
 

@@ -37,6 +37,7 @@ class FeedbackToolTests(unittest.IsolatedAsyncioTestCase):
         self.actions = RuntimeActions(self.store, identity=self.identity)
 
     def incoming(self, text, mid="one", **kwargs):
+        kwargs.setdefault("force_reply", True)
         return Incoming("mobile", "Goldaj", text, message_id=mid, **kwargs)
 
     async def test_real_model_action_from_natural_owner_request_and_restart(self):

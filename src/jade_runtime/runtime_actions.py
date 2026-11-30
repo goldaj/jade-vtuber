@@ -67,6 +67,8 @@ RUNTIME_PROMPT = (
     "registre=familier/neutre/formel ; exemples=oui/non/auto ; debit=lent/normal/rapide. "
     "Portées global/technique/creatif/quotidien ; le débit vocal est global. Pour une préférence plus nuancée, "
     "conserve-la librement dans le registre au lieu de la réduire à une valeur approximative. "
+    "Même un retour contextuel comme « fais plus ça », « dis moins ça » ou « comporte-toi comme ça plus souvent » "
+    "peut être une correction durable : retrouve ce à quoi il fait référence dans l'échange. "
     "Aucune phrase exacte, commande ou seconde confirmation. Applique immédiatement et explique brièvement "
     "ce qui a vraiment été enregistré. Si le propriétaire te corrige, remplace, annule ou efface sur-le-champ. "
     "Demande une précision naturelle seulement si le sens est incomplet. "

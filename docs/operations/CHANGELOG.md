@@ -1,3 +1,8 @@
+## 2026-11-30 — DEV-067 : recettes du registre libre et actualisation Live
+
+- Retours contextuels (« fais plus ça ») explicités dans les consignes. Tests simulés mobiles corrigés pour refléter force_reply du transport réel. Recettes ajoutées pour l'adaptateur Responses et les nouvelles règles libres en Live.
+- Actualisation Live d'une révision volumineuse encadrée en plusieurs appends bornés avec début/fin ; pas de revendication d'application en cas d'échec. Pas de nouveau mode ni appel de fond. Les limites de contexte et les quatre actualisations existantes par session restent documentées ; réouverture nécessaire si dépassement. CI du précédent commit : erreurs de montage de deux tests mobiles ; nouvelle CI à constater.
+
 ## 2026-11-30 — DEV-067 : registre supervisé ouvert aux comportements libres
 
 - Le LLM crée des préférences libres en langage naturel avec un identifiant stable, contexte et exceptions, sans nouvelle catégorie codée. Le registre SQLite existant, révisions et annulations sont conservés ; lecture d'historique ajoutée. Contrôles techniques typés existants compatibles.

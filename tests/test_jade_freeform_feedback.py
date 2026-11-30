@@ -34,6 +34,7 @@ class FreeformTests(unittest.IsolatedAsyncioTestCase):
         self.actions = RuntimeActions(self.store, identity=self.identity)
 
     def source(self, text, mid, **kw):
+        kw.setdefault("force_reply", True)
         return Incoming("mobile", "Goldaj", text, message_id=mid, **kw)
 
     async def test_unanticipated_behavior_and_natural_revision_via_dialogue(self):

@@ -877,9 +877,21 @@ class LiveConversationBridge:
                 return True, notice
             state.identity_refreshes += 1
             try:
-                if not await self._send(state, send, "session.instructions.append", delegation_id,
-                                        render_rules(current.rules, replacement=True)):
-                    return False, ""
+                update = render_rules(current.rules, replacement=True)
+                # A free-form registry may exceed the safe single-append size.
+                # Frame a complete revision; an incomplete transfer is not a
+                # new authoritative preference snapshot.
+                if len(update.encode("utf-8")) <= 440:
+                    parts = [update]
+                else:
+                    parts = ["Début de la révision supervisée " + signature[:16]
+                             + " ; attends sa fin avant de remplacer les règles actives.",
+                             *_append_chunks(update, limit=400),
+                             "Fin de la révision supervisée " + signature[:16]
+                             + " ; applique maintenant cette version complète."]
+                for part in parts:
+                    if not await self._send(state, send, "session.instructions.append", delegation_id, part):
+                        return False, ""
             except (LiveProviderError, TimeoutError, ValueError, OSError):
                 state.failed_style_revision = signature
                 return True, notice

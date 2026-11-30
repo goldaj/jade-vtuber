@@ -846,6 +846,48 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("réponses plus détaillées", updates[0]["content"])
         self.assertEqual(self.classic, [])
 
+    async def test_freeform_preference_from_native_live_and_replacement(self):
+        from src.jade_runtime.cognitive_identity import CognitiveIdentity
+        from src.jade_runtime.runtime_actions import RuntimeActions
+        await self.close_and_flush("off")
+        identity = CognitiveIdentity(self.store, "Jade.")
+        self.runtime.dialogue.identity = identity
+        self.runtime.runtime_actions = RuntimeActions(self.store, identity=identity)
+        values = ["Taquiner Goldaj quand il perd une partie, sauf s'il paraît contrarié.",
+                  "Taquiner Goldaj une seule fois après une défaite amusante, sans insister."]
+        results = []
+        async def script(action):
+            result = await action.runtime_action(json.dumps({
+                "operation": "feedback_set", "target": "libre:taquinerie-jeu.global",
+                "value": values[len(results)], "offset": 0}), call_id="free-feedback")
+            results.append(result)
+            return "[INTENT:neutral] Correction enregistrée."
+        self.use_model(ToolModel(script))
+        seeded = await self.bridge.prepare_context("Goldaj", self.ctx["thread_id"])
+        self.assertIn("préférences comportementales libres", seeded["instructions"])
+        self.ctx = dict(self.ctx, session_id="free_feedback_live", generation=2,
+                        style_revision=seeded.style_revision)
+        await self.bridge.open_session(self.ctx)
+        await self.transcript("user", "Taquine-moi un peu plus souvent quand on joue, sauf si je suis contrarié.", 0, 1000)
+        await self.delegation("free-feedback-one", offset=1000)
+        self.assertEqual(results[0]["status"], "enregistré")
+        self.assertIn(values[0], identity.snapshot().style_prompt)
+        updates = [e["content"] for e in self.sent if e["type"] == "session.instructions.append"]
+        self.assertTrue(updates)
+        self.assertIn(values[0], "".join(updates))
+        self.assertTrue(all(len(item.encode("utf-8")) <= 440 for item in updates))
+        self.assertIn("Fin de la révision supervisée", updates[-1])
+        first_count = len(updates)
+        await self.transcript("assistant", "Compris, je vais te taquiner un peu plus.", 1100, 1500)
+        await self.transcript("user", "Finalement une seule fois par partie, c'est assez.", 2000, 3000)
+        await self.delegation("free-feedback-two", offset=3000)
+        self.assertEqual(results[1]["status"], "enregistré")
+        self.assertEqual(len(identity.snapshot().rules), 1)
+        updates = [e["content"] for e in self.sent if e["type"] == "session.instructions.append"]
+        self.assertIn(values[1], "".join(updates[first_count:]))
+        self.assertNotIn(values[0], "".join(updates[first_count:]))
+        self.assertEqual(self.classic, [])
+
     async def test_ambiguous_style_append_not_retried_or_replayed(self):
         from src.jade_runtime.cognitive_identity import CognitiveIdentity
         from src.jade_runtime.live_provider import LiveProviderError
