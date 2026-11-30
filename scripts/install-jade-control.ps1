@@ -77,6 +77,18 @@ $link.Save()
 
 if ($taskInstalled) {
     try {
+        # Updating the task definition does not reload the old Python process.
+        $task = Get-ScheduledTask -TaskName 'Jade Remote Control'
+        if ($task.State -eq 'Running') {
+            Stop-ScheduledTask -TaskName 'Jade Remote Control'
+            for ($attempt = 0; $attempt -lt 20; $attempt++) {
+                if ((Get-ScheduledTask -TaskName 'Jade Remote Control').State -ne 'Running') { break }
+                Start-Sleep -Milliseconds 250
+            }
+            if ((Get-ScheduledTask -TaskName 'Jade Remote Control').State -eq 'Running') {
+                throw 'Le contrôleur précédent ne s’est pas arrêté.'
+            }
+        }
         Start-ScheduledTask -TaskName 'Jade Remote Control'
         Start-Sleep -Seconds 2
         $task = Get-ScheduledTask -TaskName 'Jade Remote Control'

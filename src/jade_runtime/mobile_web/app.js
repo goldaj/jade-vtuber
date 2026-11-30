@@ -1182,9 +1182,15 @@
   const deploymentRestart = $("deployment-restart"), deploymentState = $("deployment-state");
   const deploymentLogs = $("deployment-logs");
   const deploymentLevel = $("deployment-level"), deploymentBranch = $("deployment-branch");
+  const deploymentBranchStatus = $("deployment-branch-status");
   deploymentLevel.value = preferences?.get("deploymentLevel", "all") ?? "all";
   let deploymentPending = false, deploymentPolling = null, deploymentRawLogs = "";
   let deploymentBranches = null, deploymentActiveBranch = "", deploymentAllowed = false;
+  let deploymentCatalogLoading = false, deploymentBranchApi = 0;
+
+  function branchCatalogMessage(message) {
+    if (deploymentBranchStatus) deploymentBranchStatus.textContent = message;
+  }
 
   function renderDeploymentBranches() {
     if (!deploymentBranch) return;
@@ -1198,29 +1204,46 @@
       deploymentBranch.appendChild(option);
     }
     deploymentBranch.value = names.includes(previous) ? previous : deploymentActiveBranch || names[0] || "";
-    deploymentBranch.disabled = !deploymentAllowed || !names.length || deploymentPending;
+    deploymentBranch.disabled = !deploymentAllowed || !names.length || deploymentPending ||
+      deploymentCatalogLoading || deploymentBranches === null || !deploymentBranchApi;
   }
 
   function deploymentButtons() {
     const branch = deploymentBranch?.value || deploymentActiveBranch;
     deploymentRestart.disabled = !deploymentAllowed || deploymentPending;
-    deploymentRun.disabled = deploymentRestart.disabled || !branch ||
+    deploymentRun.disabled = deploymentRestart.disabled || !branch || deploymentCatalogLoading ||
+      (branch !== deploymentActiveBranch && (!deploymentBranchApi || !deploymentBranches?.includes(branch))) ||
       (deploymentBranches !== null && !deploymentBranches.includes(branch));
   }
 
   async function loadDeploymentBranches() {
-    if (!deploymentBranch || !token || deploymentPending) return;
+    if (!deploymentBranch || !token || deploymentPending || deploymentCatalogLoading) return;
+    deploymentCatalogLoading = true;
+    branchCatalogMessage("Récupération des branches origin…");
+    renderDeploymentBranches();
+    deploymentButtons();
     try {
       const result = await controlRequest("branches");
       if (!Array.isArray(result.branches)) throw new Error("Liste de branches invalide.");
       deploymentBranches = result.branches.filter(name => typeof name === "string" && name);
+      if (result.source === "tracking_refs") {
+        branchCatalogMessage("Origin inaccessible (" + (result.error || "Git") +
+          ") : " + deploymentBranches.length + " branche(s) du dernier fetch. Actualise pour vérifier.");
+      } else if (result.source === "unavailable") {
+        branchCatalogMessage("Liste indisponible (" + (result.error || "Git") + "). Vérifie Git sur le PC.");
+      } else {
+        branchCatalogMessage(deploymentBranches.length + " branche(s) sur origin.");
+      }
     } catch (error) {
-      // Older controllers still support restarting the active branch.
       deploymentBranches = null;
-      deploymentState.textContent = "Liste des branches indisponible : " + error.message;
+      branchCatalogMessage(error.status === 404
+        ? "Contrôleur Windows obsolète : redémarre la tâche Jade Remote Control sur le PC."
+        : "Liste des branches indisponible : " + error.message);
+    } finally {
+      deploymentCatalogLoading = false;
+      renderDeploymentBranches();
+      deploymentButtons();
     }
-    renderDeploymentBranches();
-    deploymentButtons();
   }
 
   // Control runs outside Jade on Windows and stays online during a restart.
@@ -1238,7 +1261,11 @@
     if (response.status === 403) throw new Error("Accès administrateur refusé par Tailscale.");
     let result;
     try { result = await response.json(); } catch (_) { throw new Error("Réponse de contrôle invalide."); }
-    if (!response.ok) throw new Error(result.error || "Contrôleur Windows indisponible.");
+    if (!response.ok) {
+      const error = new Error(result.error || "Contrôleur Windows indisponible.");
+      error.status = response.status;
+      throw error;
+    }
     return result;
   }
 
@@ -1275,8 +1302,14 @@
       if (active && !deploymentActiveBranch && deploymentBranch) deploymentBranch.value = active;
       deploymentActiveBranch = active;
       deploymentAllowed = !!state.pycharm_run && phase === "idle";
+      // Protocol 1 also supports branch updates. Older pre-multibranch parents do not.
+      deploymentBranchApi = state.runner_branch_api || (state.controller_branch_api ? 0 : 1);
+      if (state.controller_branch_api && state.pycharm_run && !state.runner_branch_api) {
+        branchCatalogMessage("Session PyCharm ancienne : ferme puis relance le Run pour activer le choix de branche.");
+      }
       if (changed || !deploymentBranch?.value) renderDeploymentBranches();
-      if (deploymentBranch) deploymentBranch.disabled = !deploymentAllowed || !deploymentBranch.value;
+      if (deploymentBranch) deploymentBranch.disabled = !deploymentAllowed || !deploymentBranch.value ||
+        deploymentCatalogLoading || deploymentBranches === null || !deploymentBranchApi;
       deploymentButtons();
       deploymentRawLogs = typeof result.text === "string" ? result.text : "";
       renderDeploymentLogs();
@@ -1291,7 +1324,7 @@
   async function submitDeployment(operation) {
     if (deploymentPending || !token || !deploymentAllowed) return;
     const branch = deploymentBranch?.value || deploymentActiveBranch;
-    if (operation === "update" && (!branch || (deploymentBranches !== null && !deploymentBranches.includes(branch)))) return;
+    if (operation === "update" && (deploymentRun.disabled || !branch)) return;
     if (!window.confirm(operation === "update"
       ? "Mettre à jour la branche " + branch + " et relancer Jade dans PyCharm ?"
       : "Redémarrer Jade sur " + deploymentActiveBranch + " sans mise à jour ?")) return;
@@ -1300,7 +1333,7 @@
     deploymentRun.disabled = deploymentRestart.disabled = true;
     deploymentState.textContent = "Demande envoyée au contrôleur Windows…";
     try {
-      await controlRequest(operation, operation === "update" && deploymentBranches !== null
+      await controlRequest(operation, operation === "update" && deploymentBranches !== null && deploymentBranchApi
         ? {confirm:true, branch} : {confirm:true});
       deploymentState.textContent = "Opération demandée. Suivi dans cette console jusqu’à la reprise.";
     } catch (error) {

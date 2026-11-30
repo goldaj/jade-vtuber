@@ -84,6 +84,26 @@ def remote_branches(root: Path) -> list[str]:
     return sorted(names)
 
 
+def branch_catalog(root: Path) -> dict:
+    """Prefer live origin heads; if unreachable, label local tracking refs as stale."""
+    try:
+        return {"branches": remote_branches(root), "source": "origin", "error": None}
+    except GitRefusal as exc:
+        # Keep the error classification only (never raw Git stderr or URLs).
+        error = str(exc).split(":", 1)[0]
+    try:
+        prefix = "refs/remotes/origin/"
+        refs = git(root, "for-each-ref", "--format=%(refname)%09%(symref)", prefix).splitlines()
+        names = set()
+        for line in refs:
+            ref, _, symbolic = line.partition("\t")
+            if ref.startswith(prefix) and not symbolic and ref != prefix + "HEAD":
+                names.add(ref[len(prefix):])
+        return {"branches": sorted(names), "source": "tracking_refs", "error": error}
+    except GitRefusal:
+        return {"branches": [], "source": "unavailable", "error": error}
+
+
 def local_branch_sha(root: Path, branch: str) -> str | None:
     refs = git(root, "for-each-ref", "--format=%(refname)", "refs/heads/").splitlines()
     ref = "refs/heads/" + branch
@@ -247,6 +267,7 @@ class PycharmManager:
             state = dict(self.state)
         state["running"] = self.child is not None and self.child.poll() is None
         state["pycharm_run"] = True
+        state["runner_branch_api"] = 2
         return state
 
     def request(self, operation: str, branch: str | None = None) -> bool:
@@ -442,7 +463,7 @@ class PycharmManager:
                 pass
 
             def do_POST(self):
-                if self.path not in ("/status", "/restart", "/update"):
+                if self.path not in ("/status", "/restart", "/update", "/branches"):
                     return self.reply(404, {"error": "not_found"})
                 if not hmac.compare_digest(
                         self.headers.get("Authorization", ""),
@@ -462,6 +483,8 @@ class PycharmManager:
                     return self.reply(400, {"error": "invalid_body"})
                 if self.path == "/status":
                     return self.reply(200, manager.status())
+                if self.path == "/branches":
+                    return self.reply(200, branch_catalog(manager.root))
                 op = self.path.lstrip("/")
                 accepted = manager.request(op, body.get("branch"))
                 return self.reply(202 if accepted else 409, {"accepted": accepted})

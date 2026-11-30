@@ -18,7 +18,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener, ProxyHandler
 
-from src.jade_runtime.remote_pycharm import GitRefusal, remote_branches
+from src.jade_runtime.remote_pycharm import branch_catalog
 from src.jade_runtime.session_logging import redact
 from src.utility.private_config import environ
 
@@ -56,7 +56,7 @@ class ControlService:
             raise ValueError("invalid ports")
 
     def runner_request(self, operation: str, branch: str | None = None) -> tuple[int, dict]:
-        if operation not in ("status", "update", "restart"):
+        if operation not in ("status", "update", "restart", "branches"):
             raise ValueError("unsupported IPC operation")
         request = Request(
             f"http://127.0.0.1:{self.runner_port}/{operation}",
@@ -64,7 +64,8 @@ class ControlService:
             method="POST", headers={"Authorization": "Bearer " + self.ipc_token,
                                     "Content-Type": "application/json"})
         try:
-            with build_opener(ProxyHandler({})).open(request, timeout=3) as response:
+            with build_opener(ProxyHandler({})).open(
+                    request, timeout=115 if operation == "branches" else 3) as response:
                 return response.status, json.load(response)
         except HTTPError as exc:
             return exc.code, {"error": "pycharm_runner_rejected"}
@@ -74,10 +75,18 @@ class ControlService:
     def status(self) -> dict:
         code, state = self.runner_request("status")
         if code == 200:
-            return state
+            return {**state, "controller_branch_api": 2}
         return {"pycharm_run": False, "running": False, "phase": "offline",
-                "branch": None, "sha": None,
+                "branch": None, "sha": None, "controller_branch_api": 2,
                 "error": state.get("error", "pycharm_run_not_available")}
+
+    def branches(self) -> dict:
+        # PyCharm and git update share the same user environment and checkout.
+        code, result = self.runner_request("branches")
+        if code == 200 and isinstance(result.get("branches"), list):
+            return {**result, "via": "pycharm"}
+        # Rescue page remains available when Run is closed or still on an old version.
+        return {**branch_catalog(self.repo), "via": "controller"}
 
     def logs(self) -> str:
         path = self.log_dir / "jade-pycharm-console.log"
@@ -133,10 +142,7 @@ class ControlService:
                 if not self._authorized():
                     return self._json(401, {"error": "mobile_token_required"})
                 if path.endswith("/branches"):
-                    try:
-                        return self._json(200, {"branches": remote_branches(service.repo)})
-                    except GitRefusal:
-                        return self._json(503, {"error": "remote_branches_unavailable"})
+                    return self._json(200, service.branches())
                 return self._json(200, service.status() if path.endswith("/status")
                                   else {"text": service.logs()})
 

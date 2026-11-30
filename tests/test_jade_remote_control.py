@@ -69,6 +69,18 @@ class RealGitUpdateTests(unittest.TestCase):
         self.run_git(self.origin, "commit", "-am", "feature")
         self.run_git(self.origin, "switch", "develop")
 
+    def test_catalog_lists_origin_and_labels_tracking_refs_on_failure(self):
+        self.create_remote_feature()
+        self.assertEqual(remote_pycharm.branch_catalog(self.checkout),
+                         {"branches":["chantier/test","develop"], "source":"origin", "error":None})
+        self.run_git(self.checkout, "fetch", "origin")
+        with patch.object(remote_pycharm, "remote_branches",
+                          side_effect=remote_pycharm.GitRefusal("git_ls_remote_failed: private detail")):
+            result = remote_pycharm.branch_catalog(self.checkout)
+        self.assertEqual(result, {"branches":["chantier/test","develop"],
+                                 "source":"tracking_refs", "error":"git_ls_remote_failed"})
+        self.assertNotIn("HEAD", result["branches"])
+
     def test_remote_branch_switch_and_return_without_cross_branch_merge(self):
         self.create_remote_feature()
         self.assertEqual(remote_pycharm.remote_branches(self.checkout), ["chantier/test", "develop"])
@@ -206,6 +218,22 @@ class ControlTests(unittest.TestCase):
             self.assertFalse(snapshot["running"])
             self.assertIsNone(snapshot["branch"])
 
+    def test_catalog_prefers_runner_and_uses_controller_only_as_fallback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            service = ControlService(Path(folder), owner="owner@example.com",
+                origin="https://jade.example.ts.net", mobile_token="x"*40,
+                ipc_token="y"*40, log_dir=Path(folder))
+            payload = {"branches":["chantier/test","develop","main"],"source":"origin","error":None}
+            with patch.object(service, "runner_request", return_value=(200, payload)) as ipc, \
+                 patch("src.jade_runtime.remote_control.branch_catalog") as fallback:
+                self.assertEqual(service.branches(), {**payload, "via":"pycharm"})
+                ipc.assert_called_once_with("branches")
+                fallback.assert_not_called()
+            with patch.object(service, "runner_request", return_value=(404, {})), \
+                 patch("src.jade_runtime.remote_control.branch_catalog", return_value=payload) as fallback:
+                self.assertEqual(service.branches(), {**payload, "via":"controller"})
+                fallback.assert_called_once_with(service.repo)
+
     def test_http_branch_selection_keeps_owner_token_and_origin_checks(self):
         with tempfile.TemporaryDirectory() as folder:
             service = ControlService(Path(folder), owner="owner@example.com",
@@ -235,12 +263,12 @@ class ControlTests(unittest.TestCase):
                 finally:
                     connection.close()
 
-            with patch("src.jade_runtime.remote_control.remote_branches",
-                       return_value=["chantier/test", "develop"]) as branches, \
+            with patch.object(service, "branches",
+                       return_value={"branches":["chantier/test", "develop"], "source":"origin"}) as branches, \
                  patch.object(service, "runner_request", return_value=(202, {"accepted": True})) as ipc:
                 self.assertEqual(request("GET", "branches", override={"Authorization":"bad"})[0], 401)
                 branches.assert_not_called()
-                self.assertEqual(request("GET", "branches"), (200, {"branches":["chantier/test", "develop"]}))
+                self.assertEqual(request("GET", "branches"), (200, {"branches":["chantier/test", "develop"], "source":"origin"}))
                 self.assertEqual(request("POST", "update", {"confirm":True, "branch":"chantier/test"},
                                          {"Origin":"https://evil.example"})[0], 403)
                 self.assertEqual(request("POST", "update", {"confirm":1, "branch":"chantier/test"})[0], 400)

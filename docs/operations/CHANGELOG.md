@@ -1,3 +1,10 @@
+## 2026-11-30 — Diagnostic et récupération des branches origin dans Config
+
+- Retour propriétaire : seule develop est proposée alors que GitHub publie develop, main et chantier-architectural-jade. Le repli UI sur la branche active masquait l'échec du catalogue (message écrasé par le polling) ; cause précise sur le PC non observée.
+- Catalogue interrogé par le parent PyCharm, dans le même environnement Git que le fetch de mise à jour. Contrôleur indépendant en repli lorsque le parent est indisponible ; en cas d'échec origin, les refs de suivi locales sont identifiées explicitement comme dernier fetch, sans les confondre avec la liste distante. Le fetch ciblé vérifie toujours la branche choisie avant arrêt.
+- Config et page de secours : diagnostic persistant distinct du statut runtime, erreur 404 de contrôleur obsolète, verrouillage du choix sans catalogue, libellé Git multibranches. L'installateur redémarre désormais la tâche existante au lieu de laisser l'ancien processus Python en mémoire.
+- CI du premier lot (d8923ee) verte Linux/Windows, preview et scan de secrets ; tests complémentaires du catalogue, repli et diagnostic ajoutés, nouvelle CI et recette réelle à vérifier. REC-054 reste À valider. Aucun changement de main/chantier. [Passation](handoffs/2026-11-30-chatgpt-pycharm-multibranches.md).
+
 ## 2026-11-30 — PyCharm et contrôle mobile multibranches
 
 - Suppression du verrou de branche du lanceur PyCharm : toute branche Git nommée est acceptée ; le verrou d'instance unique et les options de Run restent inchangés.

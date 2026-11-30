@@ -37,3 +37,14 @@ Exécuter `scripts/uninstall-jade-control.ps1` depuis PowerShell. Le script arr�
 ## Premier chargement du contrôle multibranches
 
 Arrêter le Run, mettre à jour develop localement, redémarrer la tâche planifiée Windows Jade Remote Control (l'ancien processus conserve son ancien code), puis relancer le Run. Le parent PyCharm conserve son code en mémoire pendant les changements de branche. La page /control est chargée en mémoire par le contrôleur au démarrage : elle reste disponible lorsqu'une branche ancienne est sélectionnée. La PWA et un nouveau Run suivent en revanche le code du checkout ; pour avoir le sélecteur et le lanceur déverrouillé de manière permanente sur une autre branche, y intégrer ce correctif. Le contrôleur ne peut pas lancer un Run fermé.
+
+### Si seule la branche active apparaît
+
+La liste des branches est interrogée depuis le parent PyCharm, qui dispose du même Git que la mise à jour. Si origin ne répond pas, le dernier fetch local est explicitement signalé ; une branche disparue sera refusée lors du fetch ciblé. Si la liste est indisponible, la sélection est désactivée et le message reste visible malgré l'actualisation du statut. Une ancienne version du contrôleur peut encore répondre au statut mais ne pas connaître /api/branches (404). Après pull sur develop et arrêt du Run, exécuter dans PowerShell :
+
+```powershell
+Stop-ScheduledTask -TaskName 'Jade Remote Control'
+Start-ScheduledTask -TaskName 'Jade Remote Control'
+```
+
+Puis relancer le Run et rouvrir Config. Réinstaller le contrôleur redémarre aussi la tâche existante. Si l'erreur subsiste, relever le diagnostic du catalogue et vérifier `git ls-remote --heads origin` depuis le clone officiel. Ne pas publier de secrets ni d'URL privée.
