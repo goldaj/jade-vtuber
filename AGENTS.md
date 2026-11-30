@@ -1,5 +1,7 @@
 # Instructions du projet Jade — develop
 
+**Décision propriétaire du 30/11/2026 — consolidation :** le chantier se poursuit exclusivement sur `chantier-architectural-jade`, [PR #61](https://github.com/goldaj/jade-vtuber/pull/61) vers `develop` (brouillon, sans autorisation de fusion). Les références antérieures à la branche identité et à la PR #60 sont historiques et leurs preuves restent applicables au code inchangé. [Passation de consolidation](docs/operations/handoffs/2026-11-30-chatgpt-consolidation-architecturale.md). Les suspensions, critères de validation et protections de main/develop restent en vigueur. Le propriétaire seul supprime les anciennes branches.
+
 ## Avant toute modification du modèle 2D de Jade
 
 Pour chaque demande de modification du modèle 2D, quel que soit le travail prévu (dessin, découpage, texture, rig, animation ou physique), étudier avant la première retouche un tutoriel qui montre la technique concernée. Si le propriétaire a fourni un tutoriel pertinent, commencer par celui-ci. S’il ne demande pas de tutoriel, lui rappeler cette consigne et en chercher et étudier un de sa propre initiative. Indiquer brièvement le lien et le geste à appliquer à Jade, puis poursuivre le travail.

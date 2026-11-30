@@ -6,7 +6,9 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
-- [Audit correctif de la branche identité (30/11)](2026-11-30-chatgpt-audit-branche-identite.md) · PR #60, aucune extension de périmètre ni fusion ; lot 1 poussé, CI à constater.
+- [Consolidation architecturale (30/11)](2026-11-30-chatgpt-consolidation-architecturale.md) · branche `chantier-architectural-jade`, PR #61 remplaçant #60 ; tous historiques intégrés, aucun changement fonctionnel. Les références aux branches/PR précédentes ci-dessous sont historiques.
+
+- [Audit correctif de la branche identité (30/11)](2026-11-30-chatgpt-audit-branche-identite.md) · PR #60 historique, audit correctif terminé, CI du code verte ; contre-validation et intégration dans develop en attente via #61.
 
 - [Finalisation de l'incarnation portable (29/11)](2026-11-29-chatgpt-incarnation-portable.md) · PR #60, DEV-078/079 autorisés ; CI à constater, aucune fusion.
 
