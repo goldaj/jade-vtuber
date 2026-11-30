@@ -18,6 +18,7 @@ from .web_search import WEB_TOOL
 from .documents import DOCUMENT_TOOL
 from .reminders import REMINDER_TOOL
 from .runtime_actions import RUNTIME_TOOL
+from .cognitive_feedback import RUNTIME_ARGUMENT_LIMIT
 from .disclosure import redact_data, contains_secret_payload
 from .session_logging import event, summary
 from .turn_metrics import record_model_usage
@@ -360,7 +361,7 @@ class ResponsesChat:
                   and callable(getattr(action, "manage_reminder", None))):
                 outcome = await action.manage_reminder(call["arguments"])
             elif (name == "jade_runtime_action"
-                  and len(call["arguments"]) <= 1400
+                  and len(call["arguments"]) <= RUNTIME_ARGUMENT_LIMIT
                   and callable(getattr(action, "runtime_action", None))):
                 try:
                     outcome = await action.runtime_action(call["arguments"], call_id=call["call_id"])

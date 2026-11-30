@@ -13,7 +13,8 @@ from .memory_time import known_timestamp, utc_now
 from .provider_contracts import IdentityTransactions
 from .autonomous_traits import active_traits, restore_trait, trait_context
 from .cognitive_feedback import (create_feedback_schema, active_rules, render_rules, parse_feedback,
-    apply_feedback, tool_feedback_request, write_feedback_from_tool, FeedbackResult)
+    apply_feedback, tool_feedback_request, write_feedback_from_tool, FeedbackResult,
+    valid_rule_slot, valid_rule_value)
 
 PROFILE_SCHEMA = 1
 _MAX_PROMPT_BYTES = 1_048_576
@@ -162,6 +163,35 @@ class CognitiveIdentity:
                 result["rules"] = [{"key": key, "scope": scope, "value": value}
                                    for _, key, scope, value in state.rules]
             return result
+
+    def feedback_history(self, target="", offset=0):
+        """Public behavioral revision history without actor identities or prompts."""
+        if type(offset) is not int or not 0 <= offset < 10000:
+            return {"status": "refusé"}
+        params = ()
+        where = ""
+        if target:
+            parts = target.split(".")
+            if len(parts) != 2 or not valid_rule_slot(*parts):
+                return {"status": "refusé", "reason": "invalid_feedback_rule"}
+            where = "WHERE rule_key=? AND scope=?"
+            params = tuple(parts)
+        with self.store.transaction() as db:
+            rows = db.execute("""SELECT id,rule_key,scope,value,operation,created_at
+                FROM cognitive_rules """ + where + " ORDER BY id DESC LIMIT 21 OFFSET ?",
+                (*params, offset)).fetchall()
+        items = []
+        for row in rows[:20]:
+            if not valid_rule_slot(row["rule_key"], row["scope"]):
+                continue
+            value = row["value"]
+            if value is not None and not valid_rule_value(row["rule_key"], value):
+                value = "[contenu non disponible]"
+            items.append({"id": row["id"], "target": row["rule_key"] + "." + row["scope"],
+                          "value": value, "operation": row["operation"],
+                          "created_at": row["created_at"]})
+        return {"status": "ok", "items": items,
+                "next_offset": offset + 20 if len(rows) > 20 else None}
 
     def history(self) -> list[dict]:
         """Metadata only; do not disclose the prompt in operational logs."""

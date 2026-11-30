@@ -1,3 +1,8 @@
+## 2026-11-30 — DEV-067 : registre supervisé ouvert aux comportements libres
+
+- Le LLM crée des préférences libres en langage naturel avec un identifiant stable, contexte et exceptions, sans nouvelle catégorie codée. Le registre SQLite existant, révisions et annulations sont conservés ; lecture d'historique ajoutée. Contrôles techniques typés existants compatibles.
+- Autorité propriétaire vérifiée, règles subordonnées aux invariants et non exécutables, secrets exclus. Aucun changement de droits, de réglages globaux ou de Core. Tests synthétiques de créations imprévues, modification/oubli et persistance ; CI et recette réelle à constater. [Passation](handoffs/2026-11-30-chatgpt-recette-conscience-outils.md).
+
 ## 2026-11-30 — Cohérence du catalogue et du parcours naturel DEV-067
 
 - Lorsque l'outil d'écriture est raccordé au LLM, toute correction conversationnelle passe par son interprétation ; commandes techniques et repli déterministe sans outils restent disponibles. Le catalogue des actions indique explicitement que la demande actuelle du propriétaire constitue l'autorisation, sans confirmation supplémentaire. Test de parcours naturel et de métadonnées ajouté.

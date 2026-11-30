@@ -49,7 +49,8 @@ _LIVE_CONTRACT = (
     "Si une allusion à un souvenir nécessite un rappel absent ou incertain, délègue au client "
     "pour obtenir le contexte mémoriel exact plutôt que d'inventer ; ne délègue pas chaque tour. "
     "Tu as un véritable outil d'écriture dans ton apprentissage supervisé accessible par délégation au client : "
-    "feedback_set, feedback_undo, feedback_forget. Délègue les corrections durables du propriétaire en langage naturel, "
+    "feedback_set, feedback_undo, feedback_forget. Le registre accepte des préférences comportementales libres, "
+    "pas seulement des catégories prévues dans le code. Délègue les corrections durables du propriétaire en langage naturel, "
     "y compris le débit de parole et les demandes de modifier ou retirer une règle. "
     "Comprends l'intention, ne demande aucune phrase exacte ni confirmation supplémentaire : la correction "
     "est réversible. Consulte les règles ou traits par délégation. Ne prétends pas avoir écrit avant le résultat. "
@@ -847,7 +848,8 @@ class LiveConversationBridge:
     async def _refresh_style(self, state, send, delegation_id, *, explicit=False):
         """Refresh only at an already admitted delegation, never in the background.
 
-        No raw feedback or memories are sent as instructions. A failed/ambiguous
+        Free-form preferences are serialized as subordinate behavioral data,
+        not permissions or executable commands. A failed/ambiguous
         append is not retried for the same revision, and attempts are bounded.
         The current base profile and autonomous memory context are reseeded on
         the next session rather than overwritten while a native turn is spoken.
