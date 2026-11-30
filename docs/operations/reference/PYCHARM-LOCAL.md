@@ -2,7 +2,7 @@
 
 Ces configurations servent aux tests et au débogage ; le lancement autonome existant reste la méthode de production. Ne lancer qu'une seule instance de Jade à la fois : fermer la production avant un test PyCharm, et inversement.
 
-1. Ouvrir dans PyCharm le clone officiel `D:\Codex\projects\jade-officiel-public-20261102`, sur `develop`. Les configurations visent l'interpréteur `D:\Codex\caches\venvs\jade-runtime-d-20261114\Scripts\python.exe` ; si PyCharm ne le reconnaît pas, l'ajouter comme interpréteur existant dans les paramètres du projet et le sélectionner.
+1. Ouvrir dans PyCharm le clone officiel `D:\Codex\projects\jade-officiel-public-20261102`, sur la branche Git à tester (une branche nommée, pas HEAD détachée). Les configurations visent l'interpréteur `D:\Codex\caches\venvs\jade-runtime-d-20261114\Scripts\python.exe` ; si PyCharm ne le reconnaît pas, l'ajouter comme interpréteur existant dans les paramètres du projet et le sélectionner.
 2. Choisir **Jade - verification locale (sans connexion)** et cliquer sur Exécuter. Le préflight vérifie les dépendances et la configuration, sans appel réseau ni connexion Discord. Il utilise le même verrou que la production.
 3. Pour l'essai réel, arrêter toute instance Jade, puis choisir **Jade - Discord mobile (test)** et Exécuter ou Déboguer. L'onglet Run/Debug affiche la conversation et les messages techniques ; les points d'arrêt fonctionnent dans le processus principal. Un onglet **Jade - erreurs** est prévu pour les avertissements/erreurs Python dans `D:\Codex\private\jade-runtime\logs\jade-pycharm-diagnostics.log`. Ces essais utilisent Discord et OpenAI et peuvent facturer les appels.
 4. Arrêter l'exécution avec le bouton Stop de PyCharm avant de relancer la production autonome.
@@ -39,3 +39,8 @@ Dans **Run > Edit Configurations > discord & mobile** :
 Après lancement, contrôler `Get-NetTCPConnection -State Listen -LocalPort 8771,8772` et réactualiser l'onglet Profil de l'application. **8771 seul** = service Windows présent mais parent PyCharm absent ou non démarré. Les paramètres peuvent générer des appels facturés ; les tests hors ligne n'ouvrent aucun canal réel.
 
 > Note : les instructions historiques du début de ce document sur les points d'arrêt Debug concernent l'ancien lancement direct. Le contrôle distant actuel nécessite le Run persistant et ne conserve pas les breakpoints dans l'enfant Jade. La configuration locale discord & mobile est gérée dans PyCharm sur le PC et ne peut pas être modifiée depuis un simple push GitHub.
+
+
+## Sélection multibranche (30/11/2026)
+
+Le lanceur accepte toute branche Git nommée contenant ce correctif. Pour le premier chargement, arrêter Jade, mettre à jour develop dans PyCharm, relancer le contrôleur Windows (tâche Jade Remote Control) puis le Run habituel. Config mobile permet ensuite de choisir une branche origin et de la mettre à jour avant redémarrage. Pour tester une branche ancienne directement dans un nouveau Run, lui intégrer le correctif au préalable. Aucun changement de paramètres privés ou des drapeaux du Run. Voir [le guide du contrôle](REMOTE-PYCHARM-CONTROL-20261123.md).

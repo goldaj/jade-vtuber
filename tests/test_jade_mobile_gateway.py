@@ -643,6 +643,15 @@ class MobileAppAssetsTests(unittest.TestCase):
         self.assertIn("/vendor/live2dcubismcore.min.js",
                       (WEB_ROOT / "login-guard.js").read_text(encoding="utf-8"))
 
+    def test_public_r21_cellular_transport_when_node_is_installed(self):
+        node = shutil.which("node")
+        if node is None:
+            self.skipTest("Node.js not installed")
+        script = Path(__file__).resolve().with_name("mobile_r21_public_assets_test.js")
+        process = subprocess.run([node, str(script)], capture_output=True, timeout=30)
+        self.assertEqual(process.returncode, 0,
+                         (process.stdout + process.stderr).decode("utf-8", "replace"))
+
     def test_js_syntax_when_node_is_installed(self):
         node = shutil.which("node")
         if node is None:

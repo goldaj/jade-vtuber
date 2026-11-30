@@ -117,12 +117,15 @@
         <p><a href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noopener noreferrer">Voir la facturation OpenAI</a></p>
       </details>
       <details class="identity-panel" id="deployment-panel">
-        <summary>Gestion GIT de la branche develop</summary>
+        <summary>Gestion Git des branches</summary>
         <p id="deployment-state" role="status">État non interrogé.</p>
+        <label for="deployment-branch">Branche Git</label>
+        <select id="deployment-branch" class="deployment-branch" disabled><option value="">Chargement…</option></select>
+        <p id="deployment-branch-status" role="status">Liste des branches non interrogée.</p>
         <div class="deployment-actions" role="group" aria-label="Administration à distance">
-          <button type="button" id="deployment-load">Actualiser l'état</button>
-          <button type="button" id="deployment-run">Mettre à jour et redémarrer</button>
-          <button type="button" id="deployment-restart">Redémarrer sans mise à jour</button>
+          <button type="button" id="deployment-load">Actualiser l'état et les branches</button>
+          <button type="button" id="deployment-run" disabled>Mettre à jour / changer de branche et redémarrer</button>
+          <button type="button" id="deployment-restart" disabled>Redémarrer la branche active</button>
         </div>
         <div class="deployment-log-controls">
           <label for="deployment-level">Afficher</label>

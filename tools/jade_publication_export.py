@@ -28,6 +28,7 @@ PUBLIC_TEST_FIXTURES = frozenset({
     "tests/mobile_live_app_test.js",
     "tests/mobile_config_app_test.js",
     "tests/mobile_preferences_test.js",
+    "tests/mobile_r21_public_assets_test.js",
 })
 # Only these reviewed mobile UI files enter the PRIVATE preview.
 # Never include SDK vendor binaries, LFS model art or private configuration.

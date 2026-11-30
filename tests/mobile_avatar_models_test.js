@@ -165,6 +165,26 @@ function client({data = catalogue(), transport = "ok", withUi = true, storage = 
   assert.deepEqual(failed.lifecycle, ["stop", "select", "resume"]);
   assert.equal(failed.window.JadePreferences.get("avatarModel"), undefined, "a failed r21 load is not saved");
 
+  const fallbackMessage = "Jade r21 n’a pas pu être chargée. Le modèle classique est rétabli.";
+  const fallback = client({data:catalogue(true)}); await fallback.ready;
+  fallback.renderer({status:"ready", modelId:"classic", requestedId:"next", message:fallbackMessage},
+    async (id, update) => {
+      await update({status:"loading",modelId:null,requestedId:id,message:"Chargement…"});
+      await update({status:"ready",modelId:"classic",requestedId:id,message:fallbackMessage});
+      return false;
+    });
+  await fallback.room.emit("jade-avatar-state");
+  assert.equal(fallback.status.textContent,fallbackMessage,"startup fallback must be visible");
+  await fallback.change("next");
+  assert.equal(fallback.status.textContent,fallbackMessage);
+  assert.equal(fallback.window.JadePreferences.get("avatarModel"),undefined);
+  assert.equal(fallback.selector.disabled,false);
+
+  const missingBundle = client({data:catalogue(false)}); await missingBundle.ready;
+  missingBundle.renderer({status:"ready",modelId:"classic",requestedId:"classic",message:""});
+  await missingBundle.room.emit("jade-avatar-state");
+  assert.match(missingBundle.status.textContent,/r21 indisponible sur le serveur/);
+
   const thrown = client({data:catalogue(true)}); await thrown.ready;
   thrown.renderer({status:"error", modelId:null, requestedId:"next", message:"Erreur précédente."},
     async () => { throw new Error("unexpected renderer failure"); });
@@ -209,7 +229,7 @@ function client({data = catalogue(), transport = "ok", withUi = true, storage = 
   const settle = () => new Promise(resolve => setImmediate(resolve));
   for (const failure of [502, 503, 504, "network-error", "aborted", "timeout"]) {
     const a = client({data:catalogue(true), transport:[failure, "ok"]});
-    if (failure === "timeout") a.fireTimer(5000);
+    if (failure === "timeout") a.fireTimer(15000);
     await settle();
     assert.equal(a.requests.length, 1, "retry waits a short delay");
     a.fireTimer(250);
@@ -228,11 +248,11 @@ function client({data = catalogue(), transport = "ok", withUi = true, storage = 
   assert.equal(classic.window.JadeModelCatalog.defaultId, "classic", "recovery preserves explicit r20 selection");
 
   const exhausted = client({data:catalogue(true), transport:"timeout"});
-  exhausted.fireTimer(5000);
+  exhausted.fireTimer(15000);
   await settle();
   exhausted.fireTimer(250);
   await settle();
-  exhausted.fireTimer(5000);
+  exhausted.fireTimer(15000);
   await settle();
   assert.equal(exhausted.timers.size, 0, "a second failure leaves no retry or expiry timer");
   await exhausted.ready;

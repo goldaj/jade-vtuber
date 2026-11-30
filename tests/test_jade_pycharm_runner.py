@@ -14,6 +14,17 @@ from tools import jade_pycharm_runner as runner
 
 
 class SelectedRunModeTests(unittest.TestCase):
+    def test_any_named_branch_is_allowed(self):
+        for name in ("develop", "main", "chantier-architectural-jade", "feature/test"):
+            with patch.object(runner.subprocess, "run") as run:
+                run.return_value.stdout = name + "\n"
+                runner.check_git_branch(Path("."))
+        with patch.object(runner.subprocess, "run") as run:
+            run.return_value.stdout = "\n"
+            with self.assertRaises(runner.LaunchError):
+                runner.check_git_branch(Path("."))
+
+
     def test_existing_test_configuration_keeps_its_legacy_flags(self):
         self.assertEqual(runner.selected_modes([]), (False, runner.MODES))
         self.assertEqual(runner.selected_modes(["--preflight-only"]), (True, runner.MODES))
@@ -30,7 +41,7 @@ class SelectedRunModeTests(unittest.TestCase):
     def test_custom_configuration_is_forwarded_to_preflight_and_manager(self):
         requested = ["--live", "--discord", "--discord-voice", "--voice", "--mobile"]
         with patch.object(runner.sys, "argv", ["runner", *requested]), \
-             patch.object(runner, "check_develop"), \
+             patch.object(runner, "check_git_branch"), \
              patch.object(runner, "single_instance", return_value=nullcontext()), \
              patch.object(runner, "check_other_runtime"), \
              patch.object(runner, "load_environment") as loaded, \
@@ -72,7 +83,7 @@ class EnvironmentTests(unittest.TestCase):
 
     def test_preflight_mode_does_not_run_the_live_runtime(self):
         with patch.object(runner.sys, "argv", ["runner", "--preflight-only"]), \
-             patch.object(runner, "check_develop"), patch.object(runner, "single_instance", return_value=nullcontext()), \
+             patch.object(runner, "check_git_branch"), patch.object(runner, "single_instance", return_value=nullcontext()), \
              patch.object(runner, "check_other_runtime"), patch.object(runner, "load_environment"), \
              patch.object(runner.os, "chdir"), \
              patch.object(runner.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as preflight, \

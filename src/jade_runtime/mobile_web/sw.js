@@ -7,11 +7,134 @@ self.addEventListener("install", () => { self.skipWaiting(); });
 self.addEventListener("activate", event => {
   event.waitUntil(self.clients.claim());
 });
+// Only content-addressed, published r21 binaries can enter this cache.
+// The server reserves this namespace and verifies the exact public SHA-256.
+// Everything else, including the catalogue, manifest, salon and API, remains
+// network-only. No private model override or credentials are persisted.
+const R21_CACHE = "jade-r21-public-assets-v1";
+const PUBLIC_R21 = /^\/models\/next\/public-v1\/([0-9a-f]{64})\/[A-Za-z0-9_.-]+\.(png|moc3)$/;
+const PART_BYTES = 1048576;
+const MAX_ASSET_BYTES = 40000000;
+const MAX_CACHE_ENTRIES = 4;
+const PART_TIMEOUT_MS = 60000;
+
+function unavailable(status = 503) {
+  const error = new Error("r21 public asset unavailable");
+  error.status = status;
+  return error;
+}
+
+async function readPart(url, start, total, mime) {
+  const end = start + PART_BYTES - 1;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve, 500 * attempt));
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), PART_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, {
+        method:"GET", mode:"same-origin", credentials:"omit", cache:"no-store",
+        redirect:"error", headers:{Range:"bytes=" + start + "-" + end}, signal:controller.signal
+      });
+      if (![200,206].includes(response.status)) {
+        const error = unavailable(response.status);
+        if (![429,500,502,503,504].includes(response.status)) error.permanent = true;
+        await response.body?.cancel().catch(() => {});
+        throw error;
+      }
+      if ((response.headers.get("Content-Type") || "").split(";")[0].trim() !== mime) {
+        await response.body?.cancel().catch(() => {});
+        throw unavailable();
+      }
+      const lengthHeader = response.headers.get("Content-Length");
+      const length = lengthHeader === null ? null : Number(lengthHeader);
+      if (length !== null && (!Number.isSafeInteger(length) || length < 1 || length > MAX_ASSET_BYTES)) {
+        await response.body?.cancel().catch(() => {});
+        throw unavailable();
+      }
+      // A proxy ignoring the Range header can still return a full asset on
+      // the first request. It must pass the same final SHA-256 verification.
+      if (response.status === 200) {
+        if (start !== 0) {
+          await response.body?.cancel().catch(() => {});
+          throw unavailable();
+        }
+        const data = new Uint8Array(await response.arrayBuffer());
+        if (data.length < 1 || data.length > MAX_ASSET_BYTES ||
+            (length !== null && data.length !== length)) throw unavailable();
+        return {data,total:data.length};
+      }
+      const range = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(response.headers.get("Content-Range") || "");
+      const size = range ? Number(range[3]) : 0;
+      if (!range || !Number.isSafeInteger(size) || size < 1 || size > MAX_ASSET_BYTES ||
+          (total !== null && size !== total) || Number(range[1]) !== start ||
+          Number(range[2]) !== Math.min(end, size - 1) ||
+          (length !== null && length !== Number(range[2]) - start + 1)) {
+        await response.body?.cancel().catch(() => {});
+        throw unavailable();
+      }
+      const data = new Uint8Array(await response.arrayBuffer());
+      if (data.length !== Number(range[2]) - start + 1 || data.length > PART_BYTES)
+        throw unavailable();
+      return {data,total:size};
+    } catch (error) {
+      if (error?.permanent || attempt === 2) throw error;
+    } finally { clearTimeout(timeout); }
+  }
+  throw unavailable();
+}
+
+async function publicAsset(url, match) {
+  let cache;
+  try {
+    cache = await caches.open(R21_CACHE);
+    const cached = await cache.match(url);
+    if (cached) return cached;
+  } catch (_) { /* Quota/storage failure must not block network loading. */ }
+  try {
+    const mime = match[2] === "png" ? "image/png" : "application/octet-stream";
+    const first = await readPart(url, 0, null, mime);
+    const bytes = new Uint8Array(first.total);
+    bytes.set(first.data);
+    for (let offset = first.data.length; offset < bytes.length;) {
+      const part = await readPart(url, offset, bytes.length, mime);
+      bytes.set(part.data, offset);
+      offset += part.data.length;
+    }
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    const hex = Array.from(digest, value => value.toString(16).padStart(2, "0")).join("");
+    if (hex !== match[1]) throw unavailable();
+    const response = new Response(bytes, {status:200, headers:{
+      "Content-Type":mime, "Content-Length":String(bytes.length),
+      "Cache-Control":"no-store", "X-Content-Type-Options":"nosniff"
+    }});
+    if (cache) {
+      try {
+        await cache.put(url, response.clone());
+        const keys = await cache.keys();
+        for (const key of keys.slice(0, Math.max(0, keys.length - MAX_CACHE_ENTRIES))) {
+          await cache.delete(key);
+        }
+      } catch (_) { /* Return the verified asset even when storage is full. */ }
+    }
+    return response;
+  } catch (error) {
+    // Preserve final access/missing-file errors, without leaking private data.
+    const status = [400,401,403,404,416].includes(error?.status) ? error.status : 503;
+    return new Response(null, {status, headers:{"Cache-Control":"no-store"}});
+  }
+}
+
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  event.respondWith(fetch(event.request, {cache:"no-store"}));
+  const match = PUBLIC_R21.exec(url.pathname);
+  if (match && !url.search && !url.hash && !event.request.headers.has("Authorization") &&
+      !event.request.headers.has("Range") && typeof crypto !== "undefined" && crypto.subtle) {
+    event.respondWith(publicAsset(url.href, match));
+  } else {
+    event.respondWith(fetch(event.request, {cache:"no-store"}));
+  }
 });
 self.addEventListener("push", event => {
   let payload = {};

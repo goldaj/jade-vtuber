@@ -3,6 +3,7 @@
 "use strict";
 (() => {
   let occupied = false;
+  let loading = false;
   let cleanupFailure = null;
 
   function localAsset(path, manifest) {
@@ -44,7 +45,7 @@
 
   async function readManifest(manifest, retry) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const timeout = setTimeout(() => controller.abort(), 30000);
     try {
       let response;
       try {
@@ -62,7 +63,7 @@
     return readManifest(manifest, false);
   }
 
-  async function load(profile) {
+  async function loadOnce(profile, attempt) {
     if (occupied) throw cleanupFailure || new Error("Dispose the previous model before loading another");
     const PIXI = window.PIXI;
     if (!PIXI?.live2d?.Live2DModel?.fromSync || !PIXI.Texture?.from)
@@ -124,10 +125,9 @@
         }
       }
       settings.url = manifest.href;
-      // Adapter setup starts textures in parallel with the MOC and can lose
-      // their handles on failure. Own them first and drain every load before
-      // proceeding; the adapter then reuses the valid entries in Pixi's cache.
-      const pending = refs.Textures.map(path => {
+      // Own textures before handing the model to the SDK. On r21 the large
+      // atlases must not compete for bandwidth or the gateway's connections.
+      const loadTexture = path => {
         try {
           const texture = PIXI.Texture.from(localAsset(path, manifest), {
             resourceOptions:{autoLoad:false, crossorigin:"anonymous"}
@@ -136,10 +136,19 @@
           return texture.baseTexture.valid ? Promise.resolve(texture)
             : Promise.resolve(texture.baseTexture.resource.load()).then(() => texture);
         } catch (error) { return Promise.reject(error); }
-      });
-      const loaded = await Promise.allSettled(pending);
-      const failure = loaded.find(result => result.status === "rejected");
-      if (failure) throw failure.reason;
+      };
+      try {
+        if (profile.id === "next") {
+          for (const path of refs.Textures) await loadTexture(path);
+        } else {
+          const loaded = await Promise.allSettled(refs.Textures.map(loadTexture));
+          const failure = loaded.find(result => result.status === "rejected");
+          if (failure) throw failure.reason;
+        }
+      } catch (error) {
+        attempt.retryable = true;
+        throw error;
+      }
       const restoreRuntime = guardCoreConstruction(PIXI, settings);
       try {
         await new Promise((resolve, reject) => {
@@ -148,6 +157,13 @@
             onLoad:resolve, onError:reject
           });
         });
+      } catch (error) {
+        // The adapter uses XHR for the MOC and auxiliary JSON. Retry network
+        // failures, not corrupt models or incompatible Core construction.
+        attempt.retryable = ["NetworkError", "AbortError", "TimeoutError"].includes(error?.name) ||
+          [0, 502, 503, 504].includes(error?.status) ||
+          /network error|failed to fetch|failed to load|load error|http (502|503|504)/i.test(error?.message || "");
+        throw error;
       } finally { restoreRuntime(); }
       return Object.freeze({model:candidate, dispose});
     } catch (error) {
@@ -158,6 +174,23 @@
       }
       throw error;
     }
+  }
+  async function load(profile) {
+    if (occupied || loading)
+      throw cleanupFailure || new Error("Dispose the previous model before loading another");
+    loading = true;
+    try {
+      const attempt = {retryable:false};
+      try { return await loadOnce(profile, attempt); }
+      catch (error) {
+        // loadOnce disposes every acquired resource before returning an error.
+        // Keep the exclusive load reservation throughout the retry delay.
+        if (profile.id !== "next" || !attempt.retryable || occupied || error?.cleanupFailed)
+          throw error;
+        await new Promise(resolve => setTimeout(resolve, 500));
+        return await loadOnce(profile, {retryable:false});
+      }
+    } finally { loading = false; }
   }
   window.JadeAvatarModelLoader = Object.freeze({load});
 })();

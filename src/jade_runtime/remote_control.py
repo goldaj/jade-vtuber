@@ -1,8 +1,8 @@
 """Hidden, standalone Windows control plane for the Jade PyCharm Run session.
 
 Tailscale Serve adds the /control path while the existing / route continues
-to reach Jade's mobile gateway.  No shell commands or branch names arrive from
-the phone; the PyCharm Run process is the *only* owner of Jade.
+to reach Jade's mobile gateway. Only validated branch selections, not commands,
+are forwarded; the PyCharm Run process is the *only* owner of Jade.
 """
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener, ProxyHandler
 
+from src.jade_runtime.remote_pycharm import branch_catalog
 from src.jade_runtime.session_logging import redact
 from src.utility.private_config import environ
 
@@ -40,6 +41,11 @@ class ControlService:
                    for t in (mobile_token, ipc_token)):
             raise ValueError("missing private mobile/IPC credentials")
         self.repo = repo.resolve()
+        # Preserve the rescue UI while the checkout changes beneath this process.
+        try:
+            self.control_page = CONTROL_PAGE.read_bytes()
+        except OSError:
+            self.control_page = None
         self.owner = owner.casefold()
         self.origin = origin
         self.mobile_token, self.ipc_token = mobile_token, ipc_token
@@ -49,15 +55,17 @@ class ControlService:
                 and port != runner_port):
             raise ValueError("invalid ports")
 
-    def runner_request(self, operation: str) -> tuple[int, dict]:
-        if operation not in ("status", "update", "restart"):
+    def runner_request(self, operation: str, branch: str | None = None) -> tuple[int, dict]:
+        if operation not in ("status", "update", "restart", "branches"):
             raise ValueError("unsupported IPC operation")
         request = Request(
-            f"http://127.0.0.1:{self.runner_port}/{operation}", data=b"{}",
+            f"http://127.0.0.1:{self.runner_port}/{operation}",
+            data=json.dumps({"branch": branch} if branch is not None else {}).encode("utf-8"),
             method="POST", headers={"Authorization": "Bearer " + self.ipc_token,
                                     "Content-Type": "application/json"})
         try:
-            with build_opener(ProxyHandler({})).open(request, timeout=3) as response:
+            with build_opener(ProxyHandler({})).open(
+                    request, timeout=115 if operation == "branches" else 3) as response:
                 return response.status, json.load(response)
         except HTTPError as exc:
             return exc.code, {"error": "pycharm_runner_rejected"}
@@ -67,10 +75,18 @@ class ControlService:
     def status(self) -> dict:
         code, state = self.runner_request("status")
         if code == 200:
-            return state
+            return {**state, "controller_branch_api": 2}
         return {"pycharm_run": False, "running": False, "phase": "offline",
-                "branch": "develop", "sha": None,
+                "branch": None, "sha": None, "controller_branch_api": 2,
                 "error": state.get("error", "pycharm_run_not_available")}
+
+    def branches(self) -> dict:
+        # PyCharm and git update share the same user environment and checkout.
+        code, result = self.runner_request("branches")
+        if code == 200 and isinstance(result.get("branches"), list):
+            return {**result, "via": "pycharm"}
+        # Rescue page remains available when Run is closed or still on an old version.
+        return {**branch_catalog(self.repo), "via": "controller"}
 
     def logs(self) -> str:
         path = self.log_dir / "jade-pycharm-console.log"
@@ -118,15 +134,15 @@ class ControlService:
                     return self._json(403, {"error": "tailscale_owner_required"})
                 path = self._path()
                 if path == "/":
-                    try:
-                        body = CONTROL_PAGE.read_bytes()
-                    except OSError:
+                    if service.control_page is None:
                         return self._json(503, {"error": "page_unavailable"})
-                    return self._body(200, body, "text/html; charset=utf-8")
-                if path not in ("/api/status", "/api/logs"):
+                    return self._body(200, service.control_page, "text/html; charset=utf-8")
+                if path not in ("/api/status", "/api/logs", "/api/branches"):
                     return self._json(404, {"error": "not_found"})
                 if not self._authorized():
                     return self._json(401, {"error": "mobile_token_required"})
+                if path.endswith("/branches"):
+                    return self._json(200, service.branches())
                 return self._json(200, service.status() if path.endswith("/status")
                                   else {"text": service.logs()})
 
@@ -144,14 +160,18 @@ class ControlService:
                     return self._json(400, {"error": "json_required"})
                 try:
                     length = int(self.headers.get("Content-Length", "0"))
-                    if length != 16:
-                        # Exact JSON payload: {"confirm":true}, no branch.
+                    if not 2 <= length <= 8192:
                         return self._json(400, {"error": "confirmation_required"})
-                    if json.loads(self.rfile.read(length)) != {"confirm": True}:
+                    body = json.loads(self.rfile.read(length))
+                    if (not isinstance(body, dict) or body.get("confirm") is not True
+                            or (set(body) != {"confirm"} and (
+                                path != "/api/update" or set(body) != {"confirm", "branch"}
+                                or not isinstance(body["branch"], str)
+                                or not 1 <= len(body["branch"]) <= 1024))):
                         return self._json(400, {"error": "confirmation_required"})
                 except (OSError, ValueError, UnicodeDecodeError):
                     return self._json(400, {"error": "invalid_request"})
-                code, payload = service.runner_request(path.rsplit("/", 1)[1])
+                code, payload = service.runner_request(path.rsplit("/", 1)[1], body.get("branch"))
                 return self._json(code, payload)
 
             def _json(self, code, data):

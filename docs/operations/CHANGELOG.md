@@ -1,3 +1,35 @@
+## 2026-11-30 — Synchronisation de chantier-architectural-jade avec develop (contrôle multibranches)
+
+- Fusion de develop jusqu'à `96893ff` sur le chantier sans écraser ses travaux d'identité, de continuité cognitive, de mémoire, de contrats ou d'incarnation. Correctifs r21 sur réseau mobile, chargement des atlas, pilotage PyCharm, choix des branches et diagnostic origin intégrés. Les deux historiques sont conservés.
+- Raccordement des modifications non chevauchantes dans la passerelle, l'UI et les tests ; documentation et backlog du chantier conservés, ajout de REC-054 et normalisation des rangs. Aucun changement de main ou develop. CI de la fusion à vérifier ; aucune recette réelle Windows/Android n'est revendiquée.
+
+## 2026-11-30 — Diagnostic et récupération des branches origin dans Config
+
+- Retour propriétaire : seule develop est proposée alors que GitHub publie develop, main et chantier-architectural-jade. Le repli UI sur la branche active masquait l'échec du catalogue (message écrasé par le polling) ; cause précise sur le PC non observée.
+- Catalogue interrogé par le parent PyCharm, dans le même environnement Git que le fetch de mise à jour. Contrôleur indépendant en repli lorsque le parent est indisponible ; en cas d'échec origin, les refs de suivi locales sont identifiées explicitement comme dernier fetch, sans les confondre avec la liste distante. Le fetch ciblé vérifie toujours la branche choisie avant arrêt.
+- Config et page de secours : diagnostic persistant distinct du statut runtime, erreur 404 de contrôleur obsolète, verrouillage du choix sans catalogue, libellé Git multibranches. L'installateur redémarre désormais la tâche existante au lieu de laisser l'ancien processus Python en mémoire.
+- CI du premier lot (d8923ee) verte Linux/Windows, preview et scan de secrets ; tests complémentaires du catalogue, repli et diagnostic ajoutés, nouvelle CI et recette réelle à vérifier. REC-054 reste À valider. Aucun changement de main/chantier. [Passation](handoffs/2026-11-30-chatgpt-pycharm-multibranches.md).
+
+## 2026-11-30 — PyCharm et contrôle mobile multibranches
+
+- Suppression du verrou de branche du lanceur PyCharm : toute branche Git nommée est acceptée ; le verrou d'instance unique et les options de Run restent inchangés.
+- Config mobile et page de secours : liste des branches publiées sur origin, branche active et SHA, mise à jour/changement puis relance dans le même Run, redémarrage simple de la branche active et logs. Liste interrogée à l'ouverture/actualisation, pas à chaque polling.
+- Contrôleur privé et IPC : mêmes protections Tailscale/Bearer/origine et validation des noms Git ; fetch ciblé puis arrêt, switch sans écrasement, avance rapide uniquement, Git LFS et synchronisation Poetry si nécessaire. Dépôt sale refusé pour changement de branche ; aucun reset, stash, push ni merge entre branches. Les branches anciennes n'embarquent pas la nouvelle UI ; la page de secours est conservée en mémoire par le contrôleur chargé.
+- Tests ciblés ajoutés (Git réel, lanceur, queue, API authentifiée et UI mobile) ; CI et recette réelle Windows/Android restent à vérifier. Les données SQLite privées sont partagées selon la configuration existante : sauvegarde préalable recommandée pour une branche dont les migrations diffèrent. Premier chargement : pull local sur develop, redémarrage du contrôleur Windows et du Run. Aucune modification de main ni de chantier dans ce lot.
+- REC-054 P1 / À valider suit la nouvelle recette sans rouvrir REC-037 historique. [Passation](handoffs/2026-11-30-chatgpt-pycharm-multibranches.md) · [Guide](reference/REMOTE-PYCHARM-CONTROL-20261123.md).
+
+## 2026-11-30 — r21 : réseau cellulaire et cache graphique vérifié
+
+- Le propriétaire précise que r21 fonctionne en Wi-Fi mais échoue sur le réseau mobile. Les quatre binaires publics r21 v49.1 (26,31 Mo) étaient entièrement retransférés à chaque ouverture à cause de la politique réseau uniquement.
+- Le serveur expose uniquement les quatre objets Git LFS publics exacts sous des URL adressées par SHA-256, après validation du paquet. Le worker télécharge les fichiers par plages de 1 Mio, retente individuellement les blocs interrompus (trois tentatives maximum, 60 s par tentative), vérifie l'empreinte complète et conserve au plus quatre fichiers graphiques dans un cache local. Les modèles personnalisés, modifications locales, routes privées et métadonnées restent sans cache.
+- Les délais du catalogue et du manifeste passent de 5/15 s à 15/30 s. Le serveur accepte des plages bornées seulement pour les binaires publics, avec la vérification d'identité Tailscale inchangée. Sans worker actif, le fichier entier reste disponible avec une tolérance accrue aux blocages d'écriture. Aucun changement de rig ou de qualité graphique.
+- Tests synthétiques serveur et worker : plages, transfert interrompu/tronqué, cache réutilisé, intégrité, quotas, refus d'accès, données privées et modèle personnalisé. Exécution CI et essai réel Wi-Fi → 4G/5G à confirmer. [Passation](handoffs/2026-11-30-chatgpt-correctif-chargement-r21.md#complément--réseau-mobile)
+
+## 2026-11-30 — Correctif du chargement r21 pour les démonstrations
+
+- Sur la PWA, le r21 charge ses atlas successivement. Un échec de texture ou de transport SDK déclenche au plus une nouvelle tentative complète, après libération des ressources et sans charger deux modèles simultanément. Les erreurs de manifeste conservent leur traitement distinct. Config affiche le diagnostic de repli ou d'indisponibilité du paquet.
+- Les références du manifeste v49.1 sont toutes présentes dans l'arbre Git ; les binaires demeurent sous Git LFS. Aucune modification du rig, des animations, de la voix, ni de `main`. Tests Node ciblés ajoutés ; exécution CI et essai réel Android à vérifier. [Passation](handoffs/2026-11-30-chatgpt-correctif-chargement-r21.md)
+
 ## 2026-11-30 — Synchronisation de chantier-architectural-jade avec develop
 
 - Fusion des deux commits de develop (jusqu’à `1f1eb715`) : plans et références graphiques r21, passations et index. Conservation du backlog du chantier : les 18 normalisations de dépendances de develop y sont déjà couvertes, sans écraser les statuts, suspensions ni dépendances architecturales plus précises. Aucun changement de code d’exécution, de modèle ou de politique. CI à constater.

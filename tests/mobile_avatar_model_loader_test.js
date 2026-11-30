@@ -31,7 +31,8 @@ function client({manifest, setup = "success", textureGates = {}, brokenCleanup =
     assert.equal(options.resourceOptions.autoLoad,false);
     if (!textures.get(url)?.baseTexture) {
       const filename = new URL(url).pathname.split("/").at(-1);
-      const gate = textureGates[filename];
+      const gate = Array.isArray(textureGates[filename])
+        ? textureGates[filename].shift() : textureGates[filename];
       const baseTexture = {valid:false,resource:{load() {
         return (gate?.promise || Promise.resolve()).then(() => {baseTexture.valid = true;});
       }}};
@@ -64,6 +65,11 @@ function client({manifest, setup = "success", textureGates = {}, brokenCleanup =
     models.push(model);
     Promise.resolve().then(() => {
       if (setup === "partial-error") throw new Error("MOC failed before internal model");
+      if (setup === "network-error" && calls === 1) {
+        const error = new Error("MOC download interrupted");
+        error.name = "NetworkError";
+        throw error;
+      }
       const core = {__moc:{release(){mocReleases++;}},release(){
         coreReleases++;
         if (brokenCleanup) throw new Error("core release failed");
@@ -107,17 +113,42 @@ function client({manifest, setup = "success", textureGates = {}, brokenCleanup =
   await assert.rejects(missing.loader.load(profile),/Model manifest unavailable/);
   assert.equal(missing.fetches,1,"a missing model is not retried");
 
-  // Failure in one image cannot free the slot while another image is in flight.
+  // A slow first atlas must not launch another download; a failed second
+  // atlas releases both handles before a fresh, exclusive attempt.
   const first = deferred(), second = deferred();
-  const failedTexture = client({textureGates:{"a.png":first,"b.png":second}});
+  const failedTexture = client({textureGates:{"a.png":[first],"b.png":[second]}});
   const pending = failedTexture.loader.load(profile);
   pending.catch(() => {});
-  await flush(); first.reject(new Error("texture download failed")); await flush();
-  assert.equal(failedTexture.calls,0);
-  assert([...failedTexture.textures.values()].every(texture => texture.destroyed === 0));
+  await flush();
+  assert.deepEqual(failedTexture.events,["texture-create:a.png"]);
   await assert.rejects(failedTexture.loader.load(profile),/Dispose the previous/);
-  second.resolve(); await assert.rejects(pending,/texture download failed/);
-  assert([...failedTexture.textures.values()].every(texture => texture.destroyed === 1));
+  first.resolve(); await flush();
+  assert.deepEqual(failedTexture.events,["texture-create:a.png","texture-create:b.png"]);
+  const failedHandles = [...failedTexture.textures.values()];
+  second.reject(new Error("texture download failed")); await flush();
+  assert.equal(failedTexture.calls,0);
+  assert(failedHandles.every(texture => texture.destroyed === 1));
+  await assert.rejects(failedTexture.loader.load(profile),/Dispose the previous/);
+  const recoveredLease = await pending;
+  assert.equal(failedTexture.calls,1);
+  assert.equal(failedTexture.fetches,2);
+  assert([...failedTexture.textures.values()].every(texture => texture.destroyed === 0));
+  recoveredLease.dispose();
+
+  const failedGate = {promise:Promise.reject(new Error("atlas unavailable"))};
+  failedGate.promise.catch(() => {});
+  const failedAgain = client({textureGates:{"a.png":failedGate}});
+  await assert.rejects(failedAgain.loader.load(profile),/atlas unavailable/);
+  assert.equal(failedAgain.fetches,2,"retry is bounded");
+  assert.equal(failedAgain.calls,0);
+  assert([...failedAgain.textures.values()].every(texture => texture.destroyed === 1));
+
+  const interruptedMoc = client({setup:"network-error"});
+  (await interruptedMoc.loader.load(profile)).dispose();
+  assert.equal(interruptedMoc.calls,2);
+  assert(interruptedMoc.models[0].containerDestroyed,"partial SDK candidate released before retry");
+  assert.equal(interruptedMoc.coreReleases,1);
+  assert.equal(interruptedMoc.mocReleases,1);
 
   for (const setup of ["partial-error","full-error","constructor-error"]) {
     const broken = client({setup});

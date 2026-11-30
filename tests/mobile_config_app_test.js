@@ -10,7 +10,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 function harness(storage = new Map(), device = {permission:"default", subscription:null}) {
   const elements = new Map(), requests = [], stops = [], intervals = [];
   let serial = 0, permissionRequests = 0, audioContexts = 0, captureRequests = 0, subscribeFailure = false;
-  let discordEnabled = true, discordFailure = false;
+  let discordEnabled = true, discordFailure = false, branchFailure = false, trackingRefs = false;
   let options;
   function node(id) {
     const classes = new Set();
@@ -59,7 +59,7 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
     async stop(reason) { stops.push(reason); emit({active:false, capture:"closed", lease_state:"closed"}); }};
   const interval = fn => { intervals.push(fn); return intervals.length; };
   const window = {document, navigator, location:{hash:""}, crypto:{randomUUID:() => "thread-" + (++serial)},
-    isSecureContext:true, PushManager:class {}, Notification,
+    isSecureContext:true, PushManager:class {}, Notification, confirm:() => true,
     localStorage:{getItem:key => storage.get(key) ?? null, setItem:(key, value) => storage.set(key, value)},
     setTimeout, clearTimeout, setInterval:interval, clearInterval() {}, addEventListener() {},
     JadeAvatar:{setMouth() {}, setSpeaking() {}, setIntent() {}, resetIntent() {}, resize() {}},
@@ -79,7 +79,12 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
         if (body.action === "subscribe" && subscribeFailure)
           return {status:503, ok:false, json:async () => ({message:"Inscription refusée"})};
       } else if (url === "/api/chat") result = {reply:"Réponse silencieuse", intent:"neutral"};
-      else if (url === "/control/api/status") result = {phase:"idle", branch:"develop", pycharm_run:true, running:true};
+      else if (url === "/control/api/status") result = {phase:"idle", branch:"develop", pycharm_run:true, running:true, controller_branch_api:2, runner_branch_api:2};
+      else if (url === "/control/api/branches") {
+        if (branchFailure) return {status:404, ok:false, json:async () => ({error:"not_found"})};
+        result = {branches:["chantier-architectural-jade","develop","main"],
+          source:trackingRefs ? "tracking_refs" : "origin", error:trackingRefs ? "git_ls_remote_failed" : null};
+      }
       else if (url === "/control/api/logs") result = {text:"INFO Started\nWARNING Warning\nERROR Failure"};
       else if (url === "/api/billing") result = {status:"ok", today:{usd:"1.25"}, month:{usd:"12.50"}, checked_at:"2026-11-27T08:00:00Z"};
       else if (url === "/api/discord/live") {
@@ -102,6 +107,8 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
     get audioContexts() { return audioContexts; }, get captureRequests() { return captureRequests; },
     set subscribeFailure(value) { subscribeFailure = value; },
     set discordFailure(value) { discordFailure = value; },
+    set branchFailure(value) { branchFailure = value; },
+    set trackingRefs(value) { trackingRefs = value; },
     async login() { window.JadeMobileApp.login("private-in-memory-bearer"); await tick(); },
     async config() { element("nav-profile").handlers.click(); await tick(); }};
 }
@@ -160,6 +167,29 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
   disabled.element("deployment-panel").open = true;
   await disabled.element("deployment-load").handlers.click();
   assert.equal(disabled.element("deployment-logs").scrollTop, 300, "new logs always scroll to the bottom");
+  const branch = disabled.element("deployment-branch");
+  assert.deepEqual(branch.children.map(option => option.value), ["chantier-architectural-jade","develop","main"]);
+  assert.equal(branch.value, "develop");
+  assert.match(disabled.element("deployment-branch-status").textContent, /3 branche/);
+  disabled.branchFailure = true;
+  await disabled.element("deployment-load").handlers.click();
+  assert.match(disabled.element("deployment-branch-status").textContent, /Contrôleur Windows obsolète/);
+  assert.equal(branch.disabled, true);
+  assert.deepEqual(branch.children.map(option => option.value), ["develop"]);
+  disabled.branchFailure = false;
+  disabled.trackingRefs = true;
+  await disabled.element("deployment-load").handlers.click();
+  assert.match(disabled.element("deployment-branch-status").textContent, /dernier fetch/);
+  disabled.trackingRefs = false;
+  await disabled.element("deployment-load").handlers.click();
+  branch.value = "chantier-architectural-jade";
+  branch.handlers.change();
+  await disabled.element("deployment-load").handlers.click();
+  assert.equal(branch.value, "chantier-architectural-jade", "polling preserves branch selection");
+  await disabled.element("deployment-run").handlers.click();
+  assert.deepEqual(disabled.requests.filter(r => r.url === "/control/api/update").at(-1).body,
+    {confirm:true, branch:"chantier-architectural-jade"});
+  await tick();
   disabled.element("deployment-level").value = "error";
   disabled.element("deployment-level").handlers.change();
   assert.equal(disabled.element("deployment-logs").textContent, "ERROR Failure");
