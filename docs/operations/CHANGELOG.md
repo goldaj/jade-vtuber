@@ -1,3 +1,12 @@
+## 2026-11-30 — Synchronisation de chantier-architectural-jade avec develop
+
+- Fusion des deux commits de develop (jusqu’à `1f1eb715`) : plans et références graphiques r21, passations et index. Conservation du backlog du chantier : les 18 normalisations de dépendances de develop y sont déjà couvertes, sans écraser les statuts, suspensions ni dépendances architecturales plus précises. Aucun changement de code d’exécution, de modèle ou de politique. CI à constater.
+
+## 2026-11-30 — Plans d’animation et références r21
+
+- Publication des plans locaux du haut du buste, de la passation Surprise et des planches de travail. Les références graphiques restent sous `jade-modeling/reports` et Surprise reste en préparation dans DEV-057 et ART-016.
+- Normalisation des dépendances du backlog pour rétablir son contrôle d’intégrité. [Passation d’intégration](handoffs/2026-11-30-codex-integration-travail-local.md)
+
 ## 2026-11-30 — Audit PR #60 : cohérence historique et état corporel
 
 - L'historique RAM de la voix Discord classique tamponnée attend la livraison effective, comme les voies vocales progressives. Échec après tentative : marqueur d'interruption seulement, pas de réponse réputée prononcée. Une expiration avant livraison ne passe plus pour un succès.

@@ -28,6 +28,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 - [DEV-056 · Horodatage des mémoires et recettes restantes (29/11)](2026-11-29-chatgpt-memoire-horodatage-recettes.md) · Nouvelle carte P1 / À faire pour N1/N2/N3 ; ancien stock conservé sans reconstitution. Inventaire des validations encore ouvertes après l’acceptation du r21.
 - [Audit des statuts et validation du r21 livré (29/11)](2026-11-29-chatgpt-audit-statuts-validation-r21.md) · Treize cartes r21 clôturées sur validation explicite du propriétaire ; travaux Windows, refonte faciale et critères Live distincts conservés.
 
+- [Mission Sol · vingt expressions du haut du buste](2026-11-27-codex-triggers-18.md) · Conduite des vingt variantes, pilotes, fabrication et recette sur téléphone. [Notice de développement de Surprise, dixième intention](2026-11-29-sol-integration-surprise.md).
+
 - [Nettoyage du dépôt et point de retour](2026-11-27-codex-nettoyage-depot.md) · État de référence, inventaire et changements vérifiés.
 
 - [REC-053 / ART-014 · Neuf intentions et dix-huit variantes r21](2026-11-27-chatgpt-intentions-r21-implementation.md) · Réalisation de Triste/Colère, non-régression des sept intentions sur r21, preuves automatisées et rendu réel local ; refonte faciale native ART-015 reportée selon la décision propriétaire.
