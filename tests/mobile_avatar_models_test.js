@@ -165,6 +165,26 @@ function client({data = catalogue(), transport = "ok", withUi = true, storage = 
   assert.deepEqual(failed.lifecycle, ["stop", "select", "resume"]);
   assert.equal(failed.window.JadePreferences.get("avatarModel"), undefined, "a failed r21 load is not saved");
 
+  const fallbackMessage = "Jade r21 n’a pas pu être chargée. Le modèle classique est rétabli.";
+  const fallback = client({data:catalogue(true)}); await fallback.ready;
+  fallback.renderer({status:"ready", modelId:"classic", requestedId:"next", message:fallbackMessage},
+    async (id, update) => {
+      await update({status:"loading",modelId:null,requestedId:id,message:"Chargement…"});
+      await update({status:"ready",modelId:"classic",requestedId:id,message:fallbackMessage});
+      return false;
+    });
+  await fallback.room.emit("jade-avatar-state");
+  assert.equal(fallback.status.textContent,fallbackMessage,"startup fallback must be visible");
+  await fallback.change("next");
+  assert.equal(fallback.status.textContent,fallbackMessage);
+  assert.equal(fallback.window.JadePreferences.get("avatarModel"),undefined);
+  assert.equal(fallback.selector.disabled,false);
+
+  const missingBundle = client({data:catalogue(false)}); await missingBundle.ready;
+  missingBundle.renderer({status:"ready",modelId:"classic",requestedId:"classic",message:""});
+  await missingBundle.room.emit("jade-avatar-state");
+  assert.match(missingBundle.status.textContent,/r21 indisponible sur le serveur/);
+
   const thrown = client({data:catalogue(true)}); await thrown.ready;
   thrown.renderer({status:"error", modelId:null, requestedId:"next", message:"Erreur précédente."},
     async () => { throw new Error("unexpected renderer failure"); });

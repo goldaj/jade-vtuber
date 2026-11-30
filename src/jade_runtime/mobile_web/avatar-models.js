@@ -14,6 +14,7 @@
   let profiles = fallback;
   let defaultId = "classic";
   let loaded = false;
+  let catalogueIssue = "";
   let selecting = false;
   const get = id => profiles.find(profile => profile.id === id) || null;
 
@@ -67,8 +68,10 @@
     // The selected option describes the model actually on screen, including
     // rollback after a failed switch, never the last requested filename.
     selector.value = get(state?.modelId)?.id || "";
+    const recovered = state?.status === "ready" && state.modelId !== state.requestedId && state.message;
     status.textContent = failure || (state?.status === "error"
-      ? state.message || "Le modèle n’a pas pu être chargé. Tu peux réessayer." : "");
+      ? state.message || "Le modèle n’a pas pu être chargé. Tu peux réessayer."
+      : recovered || (state?.status === "ready" ? catalogueIssue : ""));
     status.hidden = !status.textContent;
   }
 
@@ -106,7 +109,9 @@
     } finally {
       resumeControls?.();
       selecting = false;
-      if (failure && avatar.state.status === "error" && avatar.state.message && avatar.state.message !== previousMessage) failure = "";
+      if (failure && avatar.state.message &&
+          ((avatar.state.status === "error" && avatar.state.message !== previousMessage) ||
+           (avatar.state.status === "ready" && avatar.state.modelId !== avatar.state.requestedId))) failure = "";
       syncState(failure);
     }
   });
@@ -142,6 +147,10 @@
     if (validProfiles) {
       profiles = validProfiles;
       defaultId = data.defaultId;
+      if (!get("next")?.available)
+        catalogueIssue = "Jade r21 indisponible sur le serveur. Vérifie le paquet du modèle et Git LFS sur le PC, puis recharge le salon.";
+    } else {
+      catalogueIssue = "Le catalogue des modèles n’a pas pu être chargé. Recharge le salon pour réessayer.";
     }
     loaded = true;
     renderOptions();

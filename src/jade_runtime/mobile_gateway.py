@@ -410,7 +410,11 @@ class MobileGateway:
             _, model = self._second_model_files()
             available = True
             idle = "Idle" if model["FileReferences"].get("Motions", {}).get("Idle") else None
-        except (OSError, ValueError, TypeError, KeyError, RuntimeError):
+        except (OSError, ValueError, TypeError, KeyError, RuntimeError) as error:
+            # Keep paths and private configuration out of the logs. The
+            # catalogue can report a fallback even when HTTP itself succeeds.
+            reason = "Git LFS asset not materialized" if str(error) == "model asset not materialized" else type(error).__name__
+            LOG.warning("Mobile r21 bundle unavailable (%s)", reason)
             available, idle = False, None
         return {"version": 1, "defaultId": "next" if available else "classic", "models": [
             {"id": "classic", "label": "Jade classique (r20)", "available": True,

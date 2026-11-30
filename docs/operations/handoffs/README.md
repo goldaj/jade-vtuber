@@ -6,6 +6,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Correctif du chargement r21 pour les démonstrations (30/11)](2026-11-30-chatgpt-correctif-chargement-r21.md) · Reprise bornée des téléchargements, diagnostic de repli ; recette réelle Android restante.
+
 - [Second arbitrage autonomie, identité et incarnation (29/11)](2026-11-29-chatgpt-arbitrage-autonomie-incarnation.md) · 34 évolutions priorisées, 16 nouvelles DEV et trois compléments, 15 P3/P4 ; aucune réalisation engagée.
 
 - [Arbitrage personnalisation de Jade (29/11)](2026-11-29-chatgpt-brainstorm-personnalisation-jade.md) · Huit DEV P1/P2 à qualifier, onze P3/P4 au catalogue ; trois idées écartées. Aucun développement ni appel API engagé.

@@ -1,3 +1,8 @@
+## 2026-11-30 — Correctif du chargement r21 pour les démonstrations
+
+- Sur la PWA, le r21 charge ses atlas successivement. Un échec de texture ou de transport SDK déclenche au plus une nouvelle tentative complète, après libération des ressources et sans charger deux modèles simultanément. Les erreurs de manifeste conservent leur traitement distinct. Config affiche le diagnostic de repli ou d'indisponibilité du paquet.
+- Les références du manifeste v49.1 sont toutes présentes dans l'arbre Git ; les binaires demeurent sous Git LFS. Aucune modification du rig, des animations, de la voix, ni de `main`. Tests Node ciblés ajoutés ; exécution CI et essai réel Android à vérifier. [Passation](handoffs/2026-11-30-chatgpt-correctif-chargement-r21.md)
+
 ## 2026-11-30 — Plans d’animation et références r21
 
 - Publication des plans locaux du haut du buste, de la passation Surprise et des planches de travail. Les références graphiques restent sous `jade-modeling/reports` et Surprise reste en préparation dans DEV-057 et ART-016.
