@@ -124,7 +124,7 @@
       // A brief mobile connection failure should not select the fallback for the whole page.
       if (attempt > 0) await new Promise(resolve => window.setTimeout(resolve, 250));
       const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), 5000);
+      const timeout = window.setTimeout(() => controller.abort(), 15000);
       try {
         const response = await fetch("/assets/avatar-models.json", {
           mode:"same-origin", credentials:"omit", cache:"no-store", signal:controller.signal

@@ -229,7 +229,7 @@ function client({data = catalogue(), transport = "ok", withUi = true, storage = 
   const settle = () => new Promise(resolve => setImmediate(resolve));
   for (const failure of [502, 503, 504, "network-error", "aborted", "timeout"]) {
     const a = client({data:catalogue(true), transport:[failure, "ok"]});
-    if (failure === "timeout") a.fireTimer(5000);
+    if (failure === "timeout") a.fireTimer(15000);
     await settle();
     assert.equal(a.requests.length, 1, "retry waits a short delay");
     a.fireTimer(250);
@@ -248,11 +248,11 @@ function client({data = catalogue(), transport = "ok", withUi = true, storage = 
   assert.equal(classic.window.JadeModelCatalog.defaultId, "classic", "recovery preserves explicit r20 selection");
 
   const exhausted = client({data:catalogue(true), transport:"timeout"});
-  exhausted.fireTimer(5000);
+  exhausted.fireTimer(15000);
   await settle();
   exhausted.fireTimer(250);
   await settle();
-  exhausted.fireTimer(5000);
+  exhausted.fireTimer(15000);
   await settle();
   assert.equal(exhausted.timers.size, 0, "a second failure leaves no retry or expiry timer");
   await exhausted.ready;

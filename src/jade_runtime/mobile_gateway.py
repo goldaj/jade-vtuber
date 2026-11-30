@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from functools import lru_cache
 from io import BytesIO
+import hashlib
 import hmac
 import json
 import logging
@@ -35,6 +37,31 @@ DEFAULT_MODEL = ROOT / "jade-modeling/runtime-installed/Jade_professional_r20_id
 R21_MODEL = (ROOT / "jade-modeling/assets/live2d/r21_professional_art/livraison"
              / "Jade_r21_v45_1/Jade_r21_v45")
 R21_EXPRESSIONS = ("Blink", "WinkL", "WinkR", "Surprised")
+# Only the exact four published r21 v49.1 LFS objects may be kept on a
+# phone. Local replacements and custom bundles always stay network-only.
+# Update these from the approved public LFS pointers on a model release.
+R21_PUBLIC_ASSETS = {
+    "mobile/visage-continu-v49-033196b5b3/Jade_r21_mobile.moc3":
+        ("033196b5b31c5e12885fb2d70b371354e0f2c3e1965dbc92e55e57d0ece5b875", 2637504),
+    "mobile/visage-continu-v49-033196b5b3/texture_00.png":
+        ("e12ef61ca6c0326ae663a65acc9622b14470ec1935810f2e95002c4ecfbc8947", 11874322),
+    "Jade_r21_v45.4096/texture_01.png":
+        ("86fad58408ab161a87722635730f9a1e1fb5ab8d44b81fcf2cfe61b8b09eee41", 4468925),
+    "mobile/visage-continu-v49-033196b5b3/texture_02.png":
+        ("bf88f9b0314ec590063ee47504f093be5cea17134b00bc5a06714800b3d4a1f4", 7329579),
+}
+R21_PUBLIC_PREFIX = "public-v1/"
+R21_PUBLIC_ROUTE = re.compile(r"public-v1/([0-9a-f]{64})/[A-Za-z0-9_.-]+\.(?:png|moc3)\Z")
+R21_PART_BYTES = 1_048_576
+
+
+@lru_cache(maxsize=32)
+def _public_asset_digest(path: Path, size: int, modified: int, changed: int) -> str:
+    # Metadata keys invalidate the memo on edits; serving also verifies the
+    # bytes themselves, so an alias cannot expose a modified private asset.
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
 SESSION = re.compile(r"[A-Za-z0-9_-]{8,64}\Z")
 MODEL_FILE = re.compile(r"[A-Za-z0-9_./-]{1,140}\Z")
 MAX_WAV = 1_000_000  # 20s of 16kHz mono PCM16, plus a small header.
@@ -168,10 +195,11 @@ class MobileGateway:
     @staticmethod
     def _headers(code: int, content_type: str, size: int) -> bytes:
         reason = {
-            200: "OK", 202: "Accepted", 400: "Bad Request", 401: "Unauthorized",
+            200: "OK", 202: "Accepted", 206: "Partial Content",
+            400: "Bad Request", 401: "Unauthorized",
             403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed",
             409: "Conflict",
-            413: "Payload Too Large", 429: "Too Many Requests",
+            413: "Payload Too Large", 416: "Range Not Satisfiable", 429: "Too Many Requests",
             503: "Service Unavailable", 504: "Gateway Timeout",
         }.get(code, "Error")
         return (f"HTTP/1.1 {code} {reason}\r\n"
@@ -184,13 +212,17 @@ class MobileGateway:
                 "Referrer-Policy: no-referrer\r\n"
                 f"Content-Security-Policy: {CSP}\r\n\r\n").encode("ascii")
 
-    async def _send(self, writer, code: int, payload: bytes, content_type="application/json; charset=utf-8"):
-        writer.write(self._headers(code, content_type, len(payload)))
+    async def _send(self, writer, code: int, payload: bytes, content_type="application/json; charset=utf-8",
+                    *, extra_headers: bytes = b"", drain_timeout: float = 5):
+        headers = self._headers(code, content_type, len(payload))
+        if extra_headers:
+            headers = headers[:-2] + extra_headers + b"\r\n"
+        writer.write(headers)
         for start in range(0, len(payload), 65536):
             writer.write(payload[start:start + 65536])
-            await asyncio.wait_for(writer.drain(), timeout=5)
+            await asyncio.wait_for(writer.drain(), timeout=drain_timeout)
         if not payload:
-            await asyncio.wait_for(writer.drain(), timeout=5)
+            await asyncio.wait_for(writer.drain(), timeout=drain_timeout)
 
     async def _download_document(self, writer, route: str):
         if self.document_store is None:
@@ -330,6 +362,7 @@ class MobileGateway:
 
         def local_asset(name: str, directory: Path = base) -> Path:
             if (not isinstance(name, str) or not MODEL_FILE.fullmatch(name)
+                    or name.startswith(R21_PUBLIC_PREFIX)
                     or any(part in ("", ".", "..") for part in name.split("/"))):
                 raise ValueError("invalid model asset reference")
             if directory.is_symlink() or not directory.is_dir():
@@ -403,6 +436,23 @@ class MobileGateway:
                 include(filename, {".json"}, self.web_root)
                 expressions.append({"Name": name, "File": filename})
             refs["Expressions"] = expressions
+
+            def public_alias(name):
+                expected = R21_PUBLIC_ASSETS.get(name)
+                if expected is None:
+                    return name
+                path, directory = allowed[name]
+                digest, size = expected
+                stat = path.stat()
+                if (stat.st_size != size or _public_asset_digest(
+                        path, size, stat.st_mtime_ns, stat.st_ctime_ns) != digest):
+                    return name  # Local artwork must never enter the persistent cache.
+                alias = f"{R21_PUBLIC_PREFIX}{digest}/{path.name}"
+                allowed[alias] = (path, directory)
+                return alias
+
+            refs["Moc"] = public_alias(refs["Moc"])
+            refs["Textures"] = [public_alias(name) for name in textures]
         return allowed, model
 
     def _avatar_models(self) -> dict:
@@ -425,7 +475,8 @@ class MobileGateway:
              "presentation": "full", "classicIntents": False, "idleMotion": idle},
         ]}
 
-    async def _static(self, writer, route: str):
+    async def _static(self, writer, route: str, *, range_header: str | None = None):
+        public_match = None
         if route == "/assets/avatar-models.json":
             await self._json(writer, 200, await asyncio.to_thread(self._avatar_models))
             return
@@ -478,6 +529,8 @@ class MobileGateway:
                 return
             if second:
                 path, base = allowed[filename]
+                if self.second_model_dir is None:
+                    public_match = R21_PUBLIC_ROUTE.fullmatch(filename)
             else:
                 base = self.model_dir
                 path = base.joinpath(*PurePosixPath(filename).parts)
@@ -503,6 +556,32 @@ class MobileGateway:
                 raise FileNotFoundError("git lfs pull required")
         except OSError:
             await self._json(writer, 404, {"error": "asset missing or LFS not installed"})
+            return
+        if public_match:
+            # The URL is content-addressed. Never return different bytes for it,
+            # even if a local edit happened between validation and read_bytes().
+            if await asyncio.to_thread(lambda: hashlib.sha256(data).hexdigest()) != public_match.group(1):
+                await self._json(writer, 503, {"error": "r21 public asset changed"})
+                return
+            total = len(data)
+            if range_header is not None:
+                # One bounded range only, with an explicit end, no multipart.
+                part = re.fullmatch(r"bytes=([0-9]{1,8})-([0-9]{1,8})", range_header)
+                start, end = (map(int, part.groups()) if part else (-1, -1))
+                if not 0 <= start <= end or start >= total or end - start + 1 > R21_PART_BYTES:
+                    await self._send(writer, 416, b"", mime,
+                                     extra_headers=f"Content-Range: bytes */{total}\r\n".encode("ascii"))
+                    return
+                end = min(end, total - 1)
+                await self._send(
+                    writer, 206, data[start:end + 1], mime, drain_timeout=30,
+                    extra_headers=(f"Accept-Ranges: bytes\r\nContent-Range: bytes {start}-{end}/{total}\r\n"
+                                   ).encode("ascii"))
+                return
+            # A browser without an active worker can still load the entire
+            # asset; only public artwork receives a longer write deadline.
+            await self._send(writer, 200, data, mime, drain_timeout=30,
+                             extra_headers=b"Accept-Ranges: bytes\r\n")
             return
         await self._send(writer, 200, data, mime)
 
@@ -933,7 +1012,7 @@ class MobileGateway:
                     from .mobile_duplex import duplex_session
                     await duplex_session(self, reader, writer, headers)
                     return
-                await self._static(writer, route)
+                await self._static(writer, route, range_header=headers.get("range"))
                 return
             if route not in ("/api/chat", "/api/voice", "/api/link", "/api/billing", "/api/metrics",
                               "/api/push", "/api/reminders", "/api/auth", DISCORD_LIVE_ROUTE) and route not in LIVE_POST_ROUTES:

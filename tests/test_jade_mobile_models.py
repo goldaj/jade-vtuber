@@ -1,5 +1,6 @@
 """Private PWA r21 routes use synthetic bundles only; no renderer or API."""
 import asyncio
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -57,13 +58,15 @@ class MobileModelSlotTests(unittest.IsolatedAsyncioTestCase):
         if self.gateway.connections:
             await asyncio.gather(*self.gateway.connections, return_exceptions=True)
 
-    async def request(self, path: str, *, owner="owner@example.test", bearer=False):
+    async def request(self, path: str, *, owner="owner@example.test", bearer=False, byte_range=None):
         reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
         headers = [f"GET {path} HTTP/1.1", f"Host: 127.0.0.1:{self.port}"]
         if owner is not None:
             headers.append(f"Tailscale-User-Login: {owner}")
         if bearer:
             headers.append("Authorization: Bearer " + "x" * 40)
+        if byte_range is not None:
+            headers.append("Range: " + byte_range)
         writer.write(("\r\n".join(headers) + "\r\n\r\n").encode("ascii"))
         await writer.drain()
         raw = await asyncio.wait_for(reader.read(), 5)
@@ -150,6 +153,53 @@ class MobileModelSlotTests(unittest.IsolatedAsyncioTestCase):
         status, _, _ = await self.request("/models/next/Jade.moc3")
         self.assertEqual(status, 404)
         self.assertEqual(json.loads((self.r21 / "Jade_r21_v45.model3.json").read_text()), native)
+
+    async def test_public_r21_ranges_require_exact_published_bytes_and_owner(self):
+        native = bundle(self.r21)
+        write_manifest(self.r21, native)
+        (self.r21 / "Jade_r21_mobile.model3.json").write_text(json.dumps(native), encoding="utf-8")
+        moc = self.r21 / "Jade.moc3"
+        data = b"MOC3" + b"x" * (1_048_576 + 50)
+        moc.write_bytes(data)
+        digest = hashlib.sha256(data).hexdigest()
+        alias = f"public-v1/{digest}/Jade.moc3"
+        with patch("src.jade_runtime.mobile_gateway.R21_PUBLIC_ASSETS",
+                   {"Jade.moc3": (digest, len(data))}):
+            status, body, _ = await self.request("/models/next/Jade.model3.json")
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(body)["FileReferences"]["Moc"], alias)
+            self.assertEqual(json.loads(body)["FileReferences"]["Textures"], native["FileReferences"]["Textures"])
+            url = "/models/next/" + alias
+            status, body, headers = await self.request(url, byte_range="bytes=0-1048575")
+            self.assertEqual((status, body), (206, data[:1048576]))
+            self.assertIn(f"Content-Range: bytes 0-1048575/{len(data)}".encode(), headers)
+            self.assertIn(b"Cache-Control: no-store", headers)
+            status, body, _ = await self.request(url, byte_range="bytes=1048576-2097151")
+            self.assertEqual((status, body), (206, data[1048576:]))
+            status, body, _ = await self.request(url)
+            self.assertEqual((status, body), (200, data))
+            for invalid in ("bytes=0-1048576", "bytes=-500", "bytes=0-4,9-20", "bytes=9999999-9999999"):
+                status, _, _ = await self.request(url, byte_range=invalid)
+                self.assertEqual(status, 416)
+            status, _, _ = await self.request(url, byte_range="bytes=0-4", owner="stranger@example.test")
+            self.assertEqual(status, 403)
+
+            # A same-size local modification cannot use the published alias.
+            moc.write_bytes(data[:-1] + b"y")
+            status, body, _ = await self.request("/models/next/Jade.model3.json")
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(body)["FileReferences"]["Moc"], "Jade.moc3")
+            status, _, _ = await self.request(url)
+            self.assertEqual(status, 404)
+            moc.write_bytes(data)
+            self.gateway.second_model_dir = self.r21
+            status, body, _ = await self.request("/models/next/Jade.model3.json")
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(body)["FileReferences"]["Moc"], "Jade.moc3")
+            status, _, _ = await self.request(url)
+            self.assertEqual(status, 404)
+            status, body, _ = await self.request("/models/next/Jade.moc3", byte_range="bytes=0-4")
+            self.assertEqual((status, body), (200, data))
 
     async def test_missing_or_partial_bundle_makes_r21_unavailable(self):
         self.gateway.second_model_dir = self.root / "missing"
