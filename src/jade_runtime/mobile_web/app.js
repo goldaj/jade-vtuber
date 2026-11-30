@@ -1271,6 +1271,8 @@
         (state.error ? " · Erreur : " + state.error : "");
       const active = state.branch || "";
       const changed = active !== deploymentActiveBranch;
+      // The branch list may arrive before the first status response.
+      if (active && !deploymentActiveBranch && deploymentBranch) deploymentBranch.value = active;
       deploymentActiveBranch = active;
       deploymentAllowed = !!state.pycharm_run && phase === "idle";
       if (changed || !deploymentBranch?.value) renderDeploymentBranches();
@@ -1315,8 +1317,7 @@
       deploymentPolling = null;
     }
     if (deploymentPanel.open) {
-      refreshDeployment();
-      loadDeploymentBranches();
+      refreshDeployment().then(loadDeploymentBranches);
       deploymentPolling = window.setInterval(refreshDeployment, 3000);
     }
   });

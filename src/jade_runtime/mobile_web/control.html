@@ -87,6 +87,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55dvh;overflow:auto;b
       $("logs").textContent = logs.text || "Pas encore de logs.";
       allowed = !!state.pycharm_run && state.phase === "idle";
       if (active !== (state.branch || "") || !$("branch").value) {
+        if (state.branch && !active) $("branch").value = state.branch;
         active = state.branch || "";
         renderBranches();
       }
@@ -106,7 +107,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55dvh;overflow:auto;b
     $("refresh").disabled = false;
     if (timer) clearInterval(timer);
     branches = null; active = ""; allowed = false; renderBranches();
-    timer = setInterval(refresh, 2500); refresh(); loadBranches();
+    timer = setInterval(refresh, 2500); refresh().then(loadBranches);
   };
   $("refresh").onclick = async () => { await refresh(); await loadBranches(); };
   $("branch").onchange = buttons;

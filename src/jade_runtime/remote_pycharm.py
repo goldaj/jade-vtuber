@@ -61,8 +61,13 @@ def git(root: Path, *args: str, timeout: int = 90) -> str:
 def validate_branch(root: Path, branch: str) -> str:
     """Only literal, valid branch names; no revision expressions or options."""
     if (not isinstance(branch, str) or not branch or len(branch) > 1024
-            or branch.startswith("-") or branch in ("HEAD", "@")):
+            or branch.startswith("-") or branch in ("HEAD", "@")
+            or any(ord(char) < 32 or ord(char) == 127 for char in branch)):
         raise GitRefusal("invalid_branch")
+    try:
+        branch.encode("utf-8")
+    except UnicodeError:
+        raise GitRefusal("invalid_branch") from None
     git(root, "check-ref-format", "refs/heads/" + branch)
     return branch
 
@@ -352,6 +357,8 @@ class PycharmManager:
         plan = None
         try:
             changed_dependencies = self.dependencies_pending
+            if operation == "restart" and changed_dependencies:
+                raise RuntimeError("update_required_to_sync_dependencies")
             if operation == "update":
                 plan = plan_branch_update(self.root, branch)
                 with self.lock:
@@ -415,10 +422,12 @@ class PycharmManager:
             self._control_log("Échec : " + message, error=True)
             # On a preflight/fetch failure, the original runtime was never stopped.
             if self.child is None or self.child.poll() is not None:
-                try:
-                    self._start_child()  # Restart current checkout, do not reset history.
-                except Exception:
-                    pass
+                # Do not start a child using dependencies known to be unsynchronised.
+                if not self.dependencies_pending:
+                    try:
+                        self._start_child()  # Restart current checkout, do not reset history.
+                    except Exception:
+                        pass
             with self.lock:
                 self.state["error"] = message
                 self.state["result"] = "failed"

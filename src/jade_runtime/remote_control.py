@@ -42,7 +42,10 @@ class ControlService:
             raise ValueError("missing private mobile/IPC credentials")
         self.repo = repo.resolve()
         # Preserve the rescue UI while the checkout changes beneath this process.
-        self.control_page = CONTROL_PAGE.read_bytes()
+        try:
+            self.control_page = CONTROL_PAGE.read_bytes()
+        except OSError:
+            self.control_page = None
         self.owner = owner.casefold()
         self.origin = origin
         self.mobile_token, self.ipc_token = mobile_token, ipc_token
@@ -122,6 +125,8 @@ class ControlService:
                     return self._json(403, {"error": "tailscale_owner_required"})
                 path = self._path()
                 if path == "/":
+                    if service.control_page is None:
+                        return self._json(503, {"error": "page_unavailable"})
                     return self._body(200, service.control_page, "text/html; charset=utf-8")
                 if path not in ("/api/status", "/api/logs", "/api/branches"):
                     return self._json(404, {"error": "not_found"})

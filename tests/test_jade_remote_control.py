@@ -1,6 +1,9 @@
 """Offline coverage for the private PyCharm Run control plane."""
 import asyncio
+import http.client
+import json
 from pathlib import Path
+import threading
 import tempfile
 import shutil
 import subprocess
@@ -202,6 +205,49 @@ class ControlTests(unittest.TestCase):
             self.assertFalse(snapshot["pycharm_run"])
             self.assertFalse(snapshot["running"])
             self.assertIsNone(snapshot["branch"])
+
+    def test_http_branch_selection_keeps_owner_token_and_origin_checks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            service = ControlService(Path(folder), owner="owner@example.com",
+                origin="https://jade.example.ts.net", mobile_token="x"*40,
+                ipc_token="y"*40, log_dir=Path(folder))
+            service.port = 0
+            server = service.server()
+            worker = threading.Thread(target=server.serve_forever, daemon=True)
+            worker.start()
+            self.addCleanup(server.server_close)
+            self.addCleanup(worker.join, 5)
+            self.addCleanup(server.shutdown)
+            port = server.server_address[1]
+            headers = {"Tailscale-User-Login":"owner@example.com",
+                       "Authorization":"Bearer " + "x"*40,
+                       "Origin":"https://jade.example.ts.net",
+                       "Content-Type":"application/json"}
+
+            def request(method, path, body=None, override=None):
+                connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                try:
+                    connection.request(method, "/control/api/" + path,
+                        body=None if body is None else json.dumps(body),
+                        headers={**headers, **(override or {})})
+                    response = connection.getresponse()
+                    return response.status, json.loads(response.read())
+                finally:
+                    connection.close()
+
+            with patch("src.jade_runtime.remote_control.remote_branches",
+                       return_value=["chantier/test", "develop"]) as branches, \
+                 patch.object(service, "runner_request", return_value=(202, {"accepted": True})) as ipc:
+                self.assertEqual(request("GET", "branches", override={"Authorization":"bad"})[0], 401)
+                branches.assert_not_called()
+                self.assertEqual(request("GET", "branches"), (200, {"branches":["chantier/test", "develop"]}))
+                self.assertEqual(request("POST", "update", {"confirm":True, "branch":"chantier/test"},
+                                         {"Origin":"https://evil.example"})[0], 403)
+                self.assertEqual(request("POST", "update", {"confirm":1, "branch":"chantier/test"})[0], 400)
+                self.assertEqual(request("POST", "restart", {"confirm":True, "branch":"chantier/test"})[0], 400)
+                ipc.assert_not_called()
+                self.assertEqual(request("POST", "update", {"confirm":True, "branch":"chantier/test"})[0], 202)
+                ipc.assert_called_once_with("update", "chantier/test")
 
     def test_logs_are_bounded_and_not_arbitrary_paths(self):
         with tempfile.TemporaryDirectory() as folder:
