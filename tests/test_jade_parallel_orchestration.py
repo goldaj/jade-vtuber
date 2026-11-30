@@ -314,3 +314,26 @@ class ParallelRuntimeTests(unittest.IsolatedAsyncioTestCase):
             await asyncio.wait_for(runtime.idle(), 2)
         self.assertIn("RuntimeError", str(captured.output))
         self.assertNotIn("synthetic-confidential-marker", str(captured.output))
+
+    async def test_failed_buffered_discord_audio_never_enters_history_as_spoken(self):
+        requests = []
+        class Backend:
+            async def complete(self, messages):
+                requests.append(list(messages))
+                return "unconfirmed-synthetic" if len(requests) == 1 else "confirmed-synthetic"
+        async def deliver(reply):
+            if reply.text == "unconfirmed-synthetic":
+                raise RuntimeError("unconfirmed voice transport")
+        dialogue = Dialogue(Backend(), "Jade")
+        runtime = Runtime(dialogue, deliver)
+        await runtime.start()
+        self.addAsyncCleanup(runtime.stop, graceful=False)
+        await runtime.submit(source("voice", "first", platform="discord_voice", message_id="one"))
+        await asyncio.wait_for(runtime.idle(), 2)
+        await runtime.submit(source("voice", "second", platform="discord_voice", message_id="two"))
+        await asyncio.wait_for(runtime.idle(), 2)
+        self.assertEqual(len(requests), 2)
+        self.assertNotIn("unconfirmed-synthetic", repr(requests[1]))
+        self.assertIn("réponse vocale interrompue ou non diffusée", repr(requests[1]))
+        history = dialogue.history[source("voice", "second", platform="discord_voice").history_key]
+        self.assertIn("confirmed-synthetic", repr(history))

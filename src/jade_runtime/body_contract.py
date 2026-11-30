@@ -50,8 +50,9 @@ class BodyResult:
     reason: str = ""
 
     def __post_init__(self):
-        if self.status not in ("accepted", "started", "confirmed", "unavailable",
-                               "refused", "interrupted", "unknown"):
+        if (self.status not in ("accepted", "started", "confirmed", "unavailable",
+                                "refused", "interrupted", "unknown")
+                or not isinstance(self.reason, str)):
             raise ValueError("invalid body result")
 
 
@@ -67,17 +68,21 @@ async def dispatch_body(backend: BodyBackend, command: BodyCommand):
     """Fail closed for unsupported gestures; never infer successful playback."""
     if type(command) is not BodyCommand:
         return BodyResult("refused", "invalid_command")
-    version = getattr(backend, "body_version", None)
-    capabilities = getattr(backend, "capabilities", None)
+    try:
+        version = getattr(backend, "body_version", None)
+        capabilities = getattr(backend, "capabilities", None)
+        dispatch = getattr(backend, "dispatch", None)
+    except Exception:
+        return BodyResult("refused", "incompatible_adapter")
     if (type(version) is not int or version != BODY_VERSION
             or type(capabilities) is not frozenset or not capabilities <= _VALUES.keys()
-            or not callable(getattr(backend, "dispatch", None))):
+            or not callable(dispatch)):
         return BodyResult("refused", "incompatible_adapter")
     if command.kind not in capabilities:
         return BodyResult("unavailable", "unsupported_capability")
     try:
-        result = await backend.dispatch(command)
-    except (OSError, RuntimeError):
+        result = await dispatch(command)
+    except Exception:
         # The renderer may already have acted; never retry or switch bodies.
         # Cancellation is intentionally not swallowed.
         return BodyResult("unknown", "adapter_failure")
@@ -106,6 +111,7 @@ class BodyObservations:
                 or not isinstance(value["phase"], str) or value["phase"] not in _PHASES
                 or not isinstance(value["intent"], str) or value["intent"] not in INTENTS
                 or type(value["visible"]) is not bool
+                or (value["model"] == "r21" and value["phase"] == "unavailable")
                 or (value["model"] == "unavailable" and
                     (value["phase"] != "unavailable" or value["visible"] or value["intent"] != "neutral"))):
             raise ValueError("invalid body observation")

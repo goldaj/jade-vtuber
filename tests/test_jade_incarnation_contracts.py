@@ -48,6 +48,8 @@ class IncarnationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(observations.snapshot()["phase"], "started")
         with self.assertRaises(ValueError):
             observations.report({**value, "model": "unavailable"})
+        with self.assertRaises(ValueError):
+            observations.report({**value, "phase": "unavailable"})
         now[0] += 91
         self.assertEqual(observations.snapshot()["status"], "périmé")
         self.assertNotIn("visible", observations.snapshot())
@@ -104,6 +106,20 @@ class IncarnationTests(unittest.IsolatedAsyncioTestCase):
             return {"status": "confirmed"}
         backend.dispatch = malformed
         self.assertEqual((await dispatch_body(backend, command)).status, "unknown")
+        async def failed_validation(command):
+            raise ValueError("renderer returned invalid data after action")
+        backend.dispatch = failed_validation
+        self.assertEqual((await dispatch_body(backend, command)).status, "unknown")
+        with self.assertRaises(ValueError):
+            BodyResult("confirmed", {"invalid": True})
+        class BrokenDeclaration:
+            body_version = 1
+            @property
+            def capabilities(self):
+                raise OSError("renderer unavailable")
+            async def dispatch(self, command):
+                raise AssertionError("negotiation must fail before dispatch")
+        self.assertEqual((await dispatch_body(BrokenDeclaration(), command)).status, "refused")
 
     def test_multiple_browser_states_never_imply_one_body(self):
         now = [100.0]

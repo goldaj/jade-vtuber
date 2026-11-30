@@ -1,3 +1,8 @@
+## 2026-11-30 — Audit PR #60 : cohérence historique et état corporel
+
+- L'historique RAM de la voix Discord classique tamponnée attend la livraison effective, comme les voies vocales progressives. Échec après tentative : marqueur d'interruption seulement, pas de réponse réputée prononcée. Une expiration avant livraison ne passe plus pour un succès.
+- Une exception d'adaptateur corporel après dispatch reste un résultat inconnu, y compris erreur de validation ; annulation propagée, pas de rejeu. Déclaration de capacité illisible refusée avant dispatch, raison résultat typée, rapport r21 incompatible avec phase indisponible refusé. Tests hors ligne, aucune modification du moteur ou de l'avatar.
+
 ## 2026-11-30 — Audit PR #60 : reprise Live, confirmation et intégrité mémoire
 
 - Une exception de type runtime issue d'un adaptateur Live après envoi et sans ID est traitée comme une création incertaine persistante, jamais comme un refus définitif. Motifs terminaux fournisseur limités au vocabulaire technique.

@@ -535,6 +535,7 @@ class Runtime:
         reminder_action = None
         destinations = ()
         owns_voice = False
+        deferred_buffered = False
         try:
             prepared = await self.prepare_turn(
                 item.message, turn_id=item.turn, on_timing=self.mark_timing, valid=item.valid)
@@ -565,8 +566,12 @@ class Runtime:
                 reply = command_reply
             elif turn is None:
                 if isinstance(self.dialogue, Dialogue):
+                    # Discord buffered voice has the same delivery boundary
+                    # as early/Stream voice: generated text is not spoken text.
+                    deferred_buffered = (item.message.platform == "discord_voice"
+                                         or (item.stream_binding is not None and item.message.platform == "twitch"))
                     reply = await self.dialogue.respond(item.message, valid=item.valid,
-                                                        defer_history=(item.stream_binding is not None and item.message.platform in ("twitch", "discord_voice")),
+                                                        defer_history=deferred_buffered,
                                                         on_timing=self.mark_timing,
                                                         memory_context=memory_context,
                                                         history_messages=history_messages,
@@ -623,7 +628,9 @@ class Runtime:
                     item.result.set_exception(RuntimeError("message not accepted"))
                 else:
                     item.result.set_result(reply.text)
-            if reply is not None and item.valid():
+            if reply is not None:
+                if not item.valid():
+                    raise TimeoutError("message expired")
                 if item.voice_lane and not owns_voice:
                     await self._voice_delivery.acquire()
                     owns_voice = True
@@ -647,10 +654,9 @@ class Runtime:
                                                            reply.text if played else None)
                 committed = True
             if (turn is None and reply is not None and command_reply is None
-                    and item.stream_binding is not None
-                    and item.message.platform in ("twitch", "discord_voice")
-                    and isinstance(self.dialogue, Dialogue) and item.valid()):
+                    and deferred_buffered and item.valid()):
                 await self.dialogue.commit_stream_response(item.message, reply.text)
+                committed = True
             if owns_voice:
                 self._voice_delivery.release()
                 owns_voice = False
@@ -670,6 +676,11 @@ class Runtime:
                 await turn.abort()
                 if not committed and turn.has_submitted:
                     await self.dialogue.commit_stream_response(item.message, None)
+            elif (deferred_buffered and not committed and item.delivery_started
+                  and item.stream_binding is None and item.valid()):
+                # Retain only the interruption marker for an attempted
+                # ordinary voice delivery, not the unconfirmed response.
+                await self.dialogue.commit_stream_response(item.message, None)
             raise
         finally:
             if owns_voice:
