@@ -450,7 +450,10 @@ class RuntimeActions:
                         return {"status": "indisponible"}
                     if args["offset"] != 0:
                         return {"status": "refusé", "reason": "invalid_feedback_rule"}
-                    result = await asyncio.to_thread(self.identity.tool_feedback, incoming,
+                    # Like owner-confirmed hot settings, a short local write is
+                    # serialized on the owning event loop: validity may consult
+                    # the current loop, Live lease and stream binding.
+                    result = self.identity.tool_feedback(incoming,
                         op.removeprefix("feedback_"), target, args["value"], valid=valid)
                     if result.get("changed") and result.get("revision"):
                         invoke.identity_revision = result["revision"]

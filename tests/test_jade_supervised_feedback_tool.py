@@ -168,3 +168,17 @@ class FeedbackToolTests(unittest.IsolatedAsyncioTestCase):
             "J'aimerais que tu enregistres dans ton apprentissage supervisé que je préfère des exemples.",
         ):
             self.assertTrue(explicit_supervised_set(text), text)
+
+
+    async def test_validity_callback_can_require_owning_event_loop(self):
+        import asyncio
+        loop = asyncio.get_running_loop()
+        valid = lambda: asyncio.get_running_loop() is loop
+        incoming = self.incoming("Jade, ajoute à ton apprentissage supervisé que je préfère un ton direct.",
+                                 "loop-tool")
+        result = await self.actions.for_turn(incoming, valid=valid)(
+            args(target="ton.global", value="direct"))
+        self.assertEqual(result["status"], "enregistré")
+        result, _ = self.identity.feedback(self.incoming("Désormais, sois plus concise.", "loop-command"),
+                                          valid=valid)
+        self.assertTrue(result.changed)

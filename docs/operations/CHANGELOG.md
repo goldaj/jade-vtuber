@@ -1,3 +1,7 @@
+## 2026-11-30 — Validité des écritures supervisées en Live
+
+- La première CI a révélé le refus à tort d'une écriture lors d'une délégation Live : Work.valid() requiert la boucle propriétaire. Les transactions courtes supervisées sont désormais exécutées sur cette boucle, comme les réglages à chaud, avec contrôle d'expiration avant/après l'écriture. Test de délégation Live conservé. La première CI avait aussi un scénario de proposition périmée corrigé au commit précédent.
+
 ## 2026-11-30 — Renforcement de la recette supervisée naturelle
 
 - Variantes de formulation naturelle supplémentaires (rajouter, un élément, le fait que) ; refus des préférences non représentables dans le registre typé, protection du rejeu d'une confirmation sans proposition et invalidation après une mutation suivie d'un effacement. Tests de confirmation et de portée revus, aucun changement des réglages globaux.
