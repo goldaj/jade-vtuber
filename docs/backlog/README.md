@@ -90,12 +90,12 @@ Huit cartes nouvelles **À qualifier**, sans lancement de développement : DEV-0
 | Type | Vue | Objet | Nombre actuel |
 | --- | --- | --- | ---: |
 | `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 56 |
-| `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 52 |
+| `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 53 |
 | `OPS` | [Installation/Ops](03-INSTALLATION-OPS.md) | Préparer PC/Android, dépendances, comptes, sécurité, maintenance Git et passations | 16 |
 | `ART` | [Production 2D](04-PRODUCTION-2D.md) | Finir le dessin/rig/physique/animations/export r21 | 16 |
-| **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **140** |
+| **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **141** |
 
-Le décompte porte sur les cartes canoniques uniques de la vue priorisée ; les rappels d’une carte dans les tableaux de preuves ne constituent pas des cartes supplémentaires. La vue REC contient 53 identifiants canoniques, dont REC-028 classée sans suite : 52 restent dans la vue priorisée.
+Le décompte porte sur les cartes canoniques uniques de la vue priorisée ; les rappels d’une carte dans les tableaux de preuves ne constituent pas des cartes supplémentaires. La vue REC contient 54 identifiants canoniques, dont REC-028 classée sans suite : 53 restent dans la vue priorisée.
 
 **Definition of Done officielle :** [lire les règles de clôture](DEFINITION_OF_DONE.md). Toute carte n'est **Done** que si les cinq exigences sont satisfaites, dont validation explicite par **Codex (tous ses modèles et sous-agents) OU le propriétaire**, **au moins un des deux**. L'intervention humaine n'est plus obligatoire si Codex a validé. La présence du code ou d'une CI verte ne clôture pas à elle seule une recette physique.
 
