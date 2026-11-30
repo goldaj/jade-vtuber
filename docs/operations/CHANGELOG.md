@@ -1,3 +1,10 @@
+## 2026-11-30 — Audit PR #60 : reprise Live, confirmation et intégrité mémoire
+
+- Une exception de type runtime issue d'un adaptateur Live après envoi et sans ID est traitée comme une création incertaine persistante, jamais comme un refus définitif. Motifs terminaux fournisseur limités au vocabulaire technique.
+- Une confirmation d'action dont le rollback échoue est consommée dans le registre même après cet échec, afin d'éviter une nouvelle tentative au redémarrage ; les erreurs SQLite de consultation échouent sans divulgation.
+- Préserve les résultats statut-seul du journal Live hors rétention ; corrige la découverte du test PCM sans rejeu et contrôle une consommation effective.
+- Les contradictions déjà présentes dans le jeu borné de candidats restent accompagnées de leurs deux témoins même après troncature. Le transfert SQLite refuse un fichier sans les tables/colonnes minimales Jade, et ne publie pas d'archive dépassant la limite d'import. Tests synthétiques ; aucune donnée réelle, fonctionnalité, suspension ou politique modifiée. CI à constater.
+
 ## 2026-11-30 — Audit PR #60 : corrections de livraison, négociation et confidentialité Live
 
 - Corrige la sélection de l'audio anticipé selon la capacité chat effectivement négociée, et l'obsolescence du choix d'arbitrage si les têtes changent. Les flux PCM sélectionnés renvoient le résultat de lecture réel, sans fallback WAV en cas d'échec ; fermeture des sources et validation de l'itérateur anticipé. Une livraison vocale Discord non confirmée ne déclenche plus de sauvegarde/curation de l'échange. Exception de fournisseur journalisée par type seul.

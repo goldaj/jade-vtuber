@@ -39,10 +39,19 @@ def _check(path: Path) -> int:
         status = db.execute("PRAGMA integrity_check").fetchone()
         foreign = db.execute("PRAGMA foreign_key_check").fetchone()
         version = db.execute("PRAGMA user_version").fetchone()[0]
+        # SQLite integrity and user_version alone do not identify a Jade DB.
+        required = {"persons": {"id", "created_at"},
+                    "identities": {"platform", "account_id", "person_id"},
+                    "memories": {"id", "person_id", "kind", "scope", "summary"}}
+        tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        valid_schema = all(table in tables and columns <= {row[1] for row in db.execute(
+            f"PRAGMA table_info({table})")} for table, columns in required.items())
     if status != ("ok",) or foreign is not None:
         raise ValueError("corrupt memory database")
     if version not in (1, 2, 3, 4, 5, 6, 7, 8, 9):
         raise ValueError("unsupported Jade memory schema version")
+    if not valid_schema:
+        raise ValueError("missing Jade memory schema")
     return version
 
 
@@ -83,6 +92,8 @@ def export_memory(db_path: str | Path, archive_path: str | Path) -> Path:
         with zipfile.ZipFile(zip_tmp, mode="w", compression=zipfile.ZIP_DEFLATED) as bundle:
             bundle.writestr(DB_NAME, raw)
             bundle.writestr(MANIFEST_NAME, json.dumps(manifest, sort_keys=True))
+        if zip_tmp.stat().st_size > MAX_ARCHIVE_BYTES:
+            raise ValueError("memory archive exceeds portable archive limit")
         # The exclusive existence check above is for normal usage. Import does
         # not overwrite; export must not overwrite an existing archive either.
         if output.exists():

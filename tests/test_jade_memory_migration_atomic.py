@@ -182,3 +182,14 @@ class MemoryMigrationTests(unittest.TestCase):
                 import_memory(archive, blocked)
             self.assertFalse(blocked.exists())
             self.assertEqual(sidecar.read_bytes(), b"synthetic stale sidecar")
+
+    def test_unrelated_sqlite_with_jade_version_is_not_a_valid_backup(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root).resolve()
+            original, archive = root / "foreign.sqlite3", root / "backup.zip"
+            with closing(sqlite3.connect(original)) as db, db:
+                db.execute("CREATE TABLE unrelated (id INTEGER PRIMARY KEY)")
+                db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+            with self.assertRaisesRegex(ValueError, "missing Jade memory schema"):
+                export_memory(original, archive)
+            self.assertFalse(archive.exists())

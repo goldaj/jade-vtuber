@@ -55,6 +55,23 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("appliqué", self.command(rollback["code"]))
         self.assertEqual(self.value, .3)
 
+    async def test_failed_rollback_consumes_confirmation_across_restart(self):
+        calls = []
+        def broken_write(value):
+            calls.append(value)
+            raise RuntimeError("synthetic failed write")
+        self.service = RuntimeActions(self.store, clock=lambda: self.clock)
+        self.service.register_setting(HotSetting("dialogue.reply_probability", 0, 1,
+                                                 lambda: self.value, broken_write))
+        proposal = await self.call("propose_setting", value="0.5")
+        self.assertIn("retour arrière non confirmé", self.command(proposal["code"]))
+        self.assertEqual(calls, [.5, .3])
+        self.assertEqual((await self.call("action_history"))["items"][0]["state"], "failed")
+        self.service = RuntimeActions(self.store, clock=lambda: self.clock)
+        self.service.register_setting(self.binding)
+        self.assertIn("failed", self.command(proposal["code"]))
+        self.assertEqual(self.value, .3)
+
     async def test_refusal_expiry_stale_and_revoke(self):
         self.assertEqual((await self.call("propose_setting", value="0.9", source=self.other))["status"], "refusé")
         for value in ("true", "1.1", "NaN", "\"0.9\""):

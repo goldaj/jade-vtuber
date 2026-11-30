@@ -595,6 +595,13 @@ class LiveSessionManager:
                 await self._closed_without_create(session)
             elif session.provider_id and not session.abandoned:
                 await self._request_close(session, "live_open_failed", keep_arm=False, wait=False)
+            elif not session.provider_id:
+                # A substituted adapter may raise the runtime error type too.
+                # Once the request has been sent, absence of an ID is not a
+                # definitive rejection; persist the same uncertainty barrier.
+                self._invalidate(session.owner, "creation_unconfirmed")
+                await self._request_close(session, "creation_unconfirmed", keep_arm=False, wait=False)
+                raise LiveSessionError("creation_unconfirmed", 503) from None
             raise
         except BaseException as exc:
             session.abandoned = True
@@ -718,7 +725,10 @@ class LiveSessionManager:
                 await self._unknown_cost(session.reservation_id)
         if kind == "session.closed":
             session.phase = "closed"
-            session.reason = session.reason if session.abandoned else str(event.get("reason", "provider_closed"))[:80]
+            provider_reason = event.get("reason")
+            if not session.abandoned:
+                session.reason = (provider_reason if isinstance(provider_reason, str)
+                                  and provider_reason in TECHNICAL_REASONS else "provider_closed")
             try:
                 await asyncio.to_thread(self.registry.save, session)
             except Exception:

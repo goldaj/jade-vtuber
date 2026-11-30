@@ -408,6 +408,13 @@ def annotate_claim_search(db, result, *, level, kind, now):
             distinct.setdefault((row["value"], row["polarity"]), row)
         # Show different versions first, so repeated observations cannot hide them.
         first = list(distinct.values())[:8]
+        # A known conflict within the bounded candidate set must not disappear
+        # merely because unrelated values are more recent. Keep both witnesses.
+        if _literal_status(items, claim.predicate) == "contested" and _literal_status(first, claim.predicate) != "contested":
+            witnesses = next(( (a, b) for a in distinct.values() for b in distinct.values()
+                               if a is not b and ((a["value"] == b["value"] and a["polarity"] != b["polarity"])
+                                   or (claim.predicate == "birth_date" and a["value"] != b["value"]))), ())
+            first = [*witnesses, *[row for row in first if row not in witnesses]][:8]
         visible = first + [row for row in items if row not in first][:8-len(first)]
         output.append({"category": claim.category, "subject_label": claim.subject,
                        "predicate": claim.predicate, "confidence": "unverified",

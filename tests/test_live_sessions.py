@@ -580,6 +580,29 @@ class LiveSessionManagerTests(unittest.IsolatedAsyncioTestCase):
             await self.manager.arm(OWNER, CLIENT, THREAD)
         self.assertEqual(len(self.provider.creations), 1)
 
+    async def test_runtime_typed_provider_failure_after_create_is_unknown(self):
+        self.provider.create_error = LiveSessionError("synthetic private adapter detail")
+        await self.arm()
+        with self.assertRaises(LiveSessionError) as raised:
+            await self.create()
+        self.assertEqual(raised.exception.code, "creation_unconfirmed")
+        self.assertEqual(self.manager.snapshot(OWNER)["session_state"], "opening_unknown")
+        self.assertEqual(self.ledger.snapshot()["unknown_records"], 1)
+        self.assertEqual(self.provider.channels, {})
+        with self.assertRaises(LiveSessionError):
+            await self.manager.arm(OWNER, CLIENT, THREAD)
+        self.assertEqual(len(self.provider.creations), 1)
+
+    async def test_provider_terminal_reason_is_not_persisted_as_free_text(self):
+        await self.arm()
+        await self.create()
+        canary = "synthetic-private-provider-detail"
+        await self.provider.emit(self.session.provider_id, {
+            "type": "session.closed", "event_id": "terminal-audit",
+            "reason": canary, "usage": {"seconds": 0}})
+        await self.until(lambda: self.session.closed.is_set() and self.session.reason == "provider_closed")
+        self.assertNotIn(canary, repr(self.manager.snapshot(OWNER)))
+
     async def test_unknown_creation_survives_restart_without_automatic_retry(self):
         self.provider.create_error = LiveProviderError("offline_timeout", ambiguous=True)
         await self.arm()

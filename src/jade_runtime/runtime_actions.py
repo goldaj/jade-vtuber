@@ -12,6 +12,7 @@ import json
 import math
 import re
 import secrets
+import sqlite3
 import time
 from typing import Callable
 
@@ -346,20 +347,24 @@ class RuntimeActions:
             return f"Réglage {name} effectivement appliqué : {before} → {after}."
         except Exception:
             if applied is not None:
+                rollback_failed = False
                 try:
                     applied.write(before)
                     if applied.read() != before:
                         raise ValueError("rollback readback mismatch")
                 except Exception:
+                    rollback_failed = True
                     self.load_errors.add(applied.name)
-                    return "Échec de l'action et retour arrière non confirmé ; réglage désactivé."
-                # Do not let the same confirmation retry a partially attempted effect.
+                # Record the failed attempt even if rollback itself failed.
+                # Otherwise a restart clears load_errors and revives the code.
                 try:
                     with self.store.transaction() as db:
                         db.execute("UPDATE jade_action_requests SET state='failed',completed=? WHERE code=? AND state='pending'",
                                    (self.clock(), code))
                 except Exception:
                     self.load_errors.add(applied.name)
+                if rollback_failed:
+                    return "Échec de l'action et retour arrière non confirmé ; réglage désactivé."
             return "Action non confirmée ; aucune relance automatique."
 
     def for_turn(self, incoming, *, valid=lambda: True):
@@ -423,7 +428,7 @@ class RuntimeActions:
                     result = await asyncio.wait_for(asyncio.to_thread(self.source.query, op, target, args["offset"]),
                                                     timeout=spec.timeout_seconds)
                     return result if valid() and self._is_owner(incoming) else {"status": "annulé"}
-            except (ValueError, TypeError, OSError, RuntimeError):
+            except (ValueError, TypeError, OSError, RuntimeError, sqlite3.Error):
                 return {"status": "refusé"}
             return {"status": "refusé"}
 

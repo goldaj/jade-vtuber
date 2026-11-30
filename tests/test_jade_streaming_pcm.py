@@ -501,22 +501,22 @@ class StreamOutputTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((Path(directory) / "subtitle.txt").read_text(encoding="utf-8"), "")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     async def test_unconfirmed_pcm_returns_false_without_retrying_wav(self):
         class Services:
             def __init__(self):
                 self.calls = 0
             async def stream_speech_pcm(self, text):
                 self.calls += 1
-                yield b"\\x01\\x00"
+                yield bytes((1, 0))
             async def synthesize_wav(self, text):
                 raise AssertionError("PCM must not be retried as WAV")
         services = Services()
+        async def unconfirmed(stream, source):
+            async for _ in stream:
+                pass
+            return False
         bridge = types.SimpleNamespace(reply_authorized=lambda source: True,
-            play_pcm_stream_for_reply=AsyncMock(return_value=False),
+            play_pcm_stream_for_reply=AsyncMock(side_effect=unconfirmed),
             mark_voice_reply_played=AsyncMock())
         source = Incoming("discord_voice", "Fixture", "question", speaker_id=1,
                           voice_session_id="a" * 32)
@@ -524,5 +524,10 @@ if __name__ == "__main__":
             output = SpeechOutput(services, types.SimpleNamespace(mode="none"),
                 Path(directory) / "subtitle.txt", secondary_player=bridge, strict_routes=True)
             self.assertIs(await output.speak(Reply(source, "réponse")), False)
+            self.assertEqual(services.calls, 1)
             bridge.play_pcm_stream_for_reply.assert_awaited_once()
             bridge.mark_voice_reply_played.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -172,3 +172,20 @@ class FactRecallIntegrationTests(unittest.IsolatedAsyncioTestCase):
             updated = store.search_structured_global(query="1992", limit=1)["structured_claims"]["groups"][0]
             self.assertEqual(updated["status"], "candidate")
             self.assertNotIn(conflicting, str(updated))
+
+    async def test_bounded_projection_keeps_known_conflicting_witnesses(self):
+        with tempfile.TemporaryDirectory() as root:
+            store = MemoryStore(Path(root).resolve() / "memory.sqlite3")
+            store.enable(OWNER)
+            for summary in ("Goldaj habite à Paris", "Goldaj n’habite pas à Paris",
+                            "Goldaj habite à Lyon", "Goldaj habite à Lille",
+                            "Goldaj habite à Nantes", "Goldaj habite à Nice",
+                            "Goldaj habite à Metz", "Goldaj habite à Brest",
+                            "Goldaj habite à Rouen", "Goldaj habite à Tours",
+                            "Goldaj habite à Dijon"):
+                self.assertTrue(store.put(OWNER, kind="ordinary", scope="person", summary=summary))
+            group = store.search_structured_global(query="habite", limit=15)["structured_claims"]["groups"][0]
+            self.assertEqual(group["status"], "contested")
+            self.assertLessEqual(len(group["observations"]), 8)
+            self.assertEqual({row["polarity"] for row in group["observations"] if row["value"] == "paris"},
+                             {"positive", "negative"})

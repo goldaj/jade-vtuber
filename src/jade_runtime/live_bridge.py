@@ -345,11 +345,11 @@ class LiveJournal:
             payload = _json({"status": "result_not_retained"})
         with self._db() as db:
             # Do not let a delayed completion repopulate redacted contents.
-            db.execute("UPDATE live_operations SET state=?,result_json=CASE WHEN EXISTS ("
+            db.execute("UPDATE live_operations SET state=?,result_json=CASE WHEN ?=0 OR EXISTS ("
                        "SELECT 1 FROM live_sessions s WHERE s.session_key=live_operations.session_key "
                        "AND s.retain=1) THEN ? ELSE '{}' END,updated_at=? "
                        "WHERE operation_key=? AND state NOT IN ('committed','refused')",
-                       (state, payload, _now(), operation_key))
+                       (state, int(bool(retain)), payload, _now(), operation_key))
 
     def close(self, context, reason):
         with self._db() as db:
