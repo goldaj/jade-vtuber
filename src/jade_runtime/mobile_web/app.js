@@ -1518,6 +1518,7 @@
     streamModeToggle.checked = false;
     streamModeToggle.disabled = true;
     streamModeStatus.textContent = "";
+    streamModeStatus.hidden = true;
   }
   async function refreshStreamMode(enabled) {
     if (!token || !streamModeToggle || streamModeRequest) return;
@@ -1538,14 +1539,16 @@
         discord_unavailable:"Rejoins le vocal Discord de Jade.",
         owner_voice_required:"Le compte Discord lié doit être seul avec Jade dans le vocal.",
         voice_busy:"Jade est occupée. Réessaie après la réponse.",
-        destination_lost:"Stream suspendu. Désactive puis réactive le mode.",
-        unavailable:"Mode Stream indisponible."
+        destination_lost:"Stream suspendu. Désactive puis réactive le mode."
       };
-      streamModeStatus.textContent = reasons[result.reason] ||
-        (result.state === "active" ? "Stream actif : réponse vocale sur Discord." : "Stream désactivé.");
+      streamModeStatus.textContent = result.reason === "unavailable" ? "" :
+        (reasons[result.reason] ||
+         (result.state === "active" ? "Stream actif : réponse vocale sur Discord." : "Stream désactivé."));
+      streamModeStatus.hidden = !streamModeStatus.textContent;
     } catch (_) {
       if (controller.signal.aborted) return;
       streamModeStatus.textContent = "Impossible de confirmer l’état du Stream.";
+      streamModeStatus.hidden = false;
     } finally {
       if (streamModeRequest === controller) {
         streamModeRequest = null;

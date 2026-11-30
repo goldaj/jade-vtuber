@@ -22,6 +22,14 @@ class MobileUiLayoutContract(unittest.TestCase):
             self.assertNotIn(fragment, HTML)
         self.assertNotIn("Les rappels envoyés restent visibles", JS)
 
+    def test_stream_labels_are_simplified_without_removing_toggle(self):
+        self.assertIn('id="stream-mode-enabled"', HTML)
+        self.assertNotIn("Le vocal Discord pourra être diffusé", HTML)
+        self.assertNotIn("stream-mode-warning", HTML + JS)
+        self.assertNotIn("Mode Stream indisponible.", JS)
+        self.assertIn('result.reason === "unavailable" ? ""', JS)
+        self.assertIn('streamModeStatus.hidden = !streamModeStatus.textContent', JS)
+
     def test_one_microphone_moves_between_accueil_and_chat(self):
         self.assertEqual(HTML.count('id="mic"'), 1)
         room_bottom = HTML.split('<div class="room-bottom">', 1)[1].split("</div>", 1)[0]

@@ -1,3 +1,8 @@
+## 2026-11-30 — Config mobile : simplification des libellés Stream
+
+- Sur chantier-architectural-jade uniquement, suppression de l'avertissement statique sur le vocal Discord et de la mention générique « Mode Stream indisponible. ». Le statut vide est masqué, les diagnostics spécifiques et le verrouillage du bouton en cas d'indisponibilité sont conservés.
+- Tests de contrat HTML/JS et scénario Config hors ligne mis à jour. CI à vérifier ; aucun changement du routage, des conditions d'activation ou de develop/main.
+
 ## 2026-11-30 — Synchronisation de chantier-architectural-jade avec develop (contrôle multibranches)
 
 - Fusion de develop jusqu'à `96893ff` sur le chantier sans écraser ses travaux d'identité, de continuité cognitive, de mémoire, de contrats ou d'incarnation. Correctifs r21 sur réseau mobile, chargement des atlas, pilotage PyCharm, choix des branches et diagnostic origin intégrés. Les deux historiques sont conservés.

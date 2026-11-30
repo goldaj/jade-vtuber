@@ -87,6 +87,7 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
       }
       else if (url === "/control/api/logs") result = {text:"INFO Started\nWARNING Warning\nERROR Failure"};
       else if (url === "/api/billing") result = {status:"ok", today:{usd:"1.25"}, month:{usd:"12.50"}, checked_at:"2026-11-27T08:00:00Z"};
+      else if (url === "/api/stream") result = {enabled:false, available:false, reason:"unavailable"};
       else if (url === "/api/discord/live") {
         if (body && discordFailure) return {status:503, ok:false, json:async () => ({error:"unavailable"})};
         if (body) discordEnabled = body.enabled;
@@ -161,6 +162,9 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
   assert.equal(reopened.device.subscription, null);
   assert.equal(reopened.window.JadePreferences.get("notificationsEnabled"), false);
   const disabled = harness(reopened.storage, reopened.device); await disabled.login(); await disabled.config();
+  assert.equal(disabled.element("stream-mode-status").textContent, "");
+  assert.equal(disabled.element("stream-mode-status").hidden, true);
+  assert.equal(disabled.element("stream-mode-enabled").disabled, true, "unavailable Stream remains disabled");
   assert.equal(disabled.element("notifications-enabled").checked, false);
   assert.equal(disabled.permissionRequests, 0, "disabled notifications stay disabled after reopening");
 
