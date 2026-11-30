@@ -14,7 +14,8 @@ from .provider_contracts import IdentityTransactions
 from .autonomous_traits import active_traits, restore_trait, trait_context
 from .cognitive_feedback import (create_feedback_schema, active_rules, render_rules, parse_feedback,
     apply_feedback, feedback_confirmation, confirm_pending_feedback, discard_pending,
-    tool_feedback_request, propose_or_apply_feedback, FeedbackResult)
+    tool_feedback_request, propose_or_apply_feedback, FeedbackResult,
+    verified_feedback_owner, feedback_fingerprint)
 
 PROFILE_SCHEMA = 1
 _MAX_PROMPT_BYTES = 1_048_576
@@ -145,8 +146,12 @@ class CognitiveIdentity:
             if decision is not None:
                 result = confirm_pending_feedback(db, incoming, decision, valid=valid)
             else:
+                key = verified_feedback_owner(db, incoming)
+                fingerprint = feedback_fingerprint(incoming, key) if key else None
+                replayed = fingerprint and db.execute(
+                    "SELECT 1 FROM cognitive_feedback_events WHERE event_hash=?", (fingerprint,)).fetchone()
                 result = apply_feedback(db, incoming, request)
-                if request.operation in ("set", "undo", "forget") and result is not None:
+                if request.operation in ("set", "undo", "forget") and result is not None and not replayed:
                     discard_pending(db, incoming)
             if not valid():
                 raise TimeoutError("feedback turn expired")

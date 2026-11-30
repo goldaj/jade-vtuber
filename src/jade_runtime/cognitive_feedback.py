@@ -137,13 +137,13 @@ def explicit_supervised_set(text):
         return False
     return bool(re.fullmatch(
         r"(?:(?:peux tu|pourrais tu|est ce que tu peux|je veux que tu|j aimerais que tu) )?"
-        r"(?:ajoute|ajouter|ajoutes|enregistre|enregistrer|enregistres|inscris|inscrire|"
+        r"(?:ajoute|ajouter|ajoutes|rajoute|rajouter|rajoutes|enregistre|enregistrer|enregistres|inscris|inscrire|"
         r"inscrives|note|noter|notes|memorise|memoriser|memorises)"
-        r"(?: (?:une|la|cette) (?:nouvelle )?correction)?"
+        r"(?: (?:une|la|cette) (?:nouvelle )?correction| un (?:nouvel )?element)?"
         r" (?:dans|a) (?:ton|tes|ta) "
         r"(?:apprentissage supervise|entrainement supervise|corrections supervisees|"
         r"regles de style|regles supervisees|registre de corrections)"
-        r"(?: la regle suivante)?\s*(?:que\b|:)\s*\S.*", text))
+        r"(?: la regle suivante| le fait| l element suivant)?\s*(?:que\b|:)\s*\S.*", text))
 
 
 def feedback_confirmation(text):
@@ -183,7 +183,9 @@ def _rule_baseline(db):
     # Include the ordered history, not just its active values, so a change and
     # undo cannot revive an earlier stale confirmation.
     rows = db.execute("SELECT id,rule_key,scope,value,operation FROM cognitive_rules ORDER BY id").fetchall()
-    return hashlib.sha256(repr([tuple(row) for row in rows]).encode()).hexdigest()
+    sequence = db.execute("SELECT seq FROM sqlite_sequence WHERE name='cognitive_rules'").fetchone()
+    return hashlib.sha256(repr((sequence[0] if sequence else 0,
+                               [tuple(row) for row in rows])).encode()).hexdigest()
 
 
 def _describe(request):
@@ -216,6 +218,8 @@ def propose_or_apply_feedback(db, incoming, request, *, valid, now=None):
         request.operation, request.key, request.scope, request.value)
     direct = exact or (parsed is None and request.operation == "set" and explicit_supervised_set(incoming.text))
     if direct:
+        if db.execute("SELECT 1 FROM cognitive_feedback_events WHERE event_hash=?", (fingerprint,)).fetchone():
+            return {"status": "refusé", "reason": "event_already_used"}
         result = apply_feedback(db, incoming, request)
         discard_pending(db, incoming)
         return {"status": "enregistré" if result.changed else "inchangé",
@@ -258,6 +262,7 @@ def confirm_pending_feedback(db, incoming, decision, *, valid, now=None):
     source = feedback_scope(incoming, key)
     pending = db.execute("SELECT * FROM cognitive_feedback_pending WHERE source_scope=?", (source,)).fetchone()
     if pending is None:
+        db.execute("INSERT INTO cognitive_feedback_events VALUES(?,?)", (fingerprint, utc_now()))
         return FeedbackResult("Je n'ai pas de correction en attente sur ce canal.")
     if pending["event_hash"] == fingerprint:
         return FeedbackResult("Une confirmation humaine distincte est nécessaire.")

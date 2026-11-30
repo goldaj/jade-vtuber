@@ -1,3 +1,7 @@
+## 2026-11-30 — Renforcement de la recette supervisée naturelle
+
+- Variantes de formulation naturelle supplémentaires (rajouter, un élément, le fait que) ; refus des préférences non représentables dans le registre typé, protection du rejeu d'une confirmation sans proposition et invalidation après une mutation suivie d'un effacement. Tests de confirmation et de portée revus, aucun changement des réglages globaux.
+
 ## 2026-11-30 — Corrections supervisées réellement accessibles en langage naturel
 
 - DEV-067/038/069 : ajout des opérations typées d'écriture, annulation et effacement au runtime commun. Demande explicite du propriétaire vérifié, sinon proposition confirmable naturellement sur un tour distinct ; idempotence, expiration, portée et contrôle de l'historique en SQLite. Pas de modification des droits ni du prompt libre.

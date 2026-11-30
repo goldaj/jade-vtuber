@@ -101,8 +101,9 @@ class FeedbackToolTests(unittest.IsolatedAsyncioTestCase):
             Incoming("twitch", "Alias", text, account_id=TWITCH[1], channel="channel", message_id="twitch"),
         )
         for index, source in enumerate(sources):
-            result = await self.actions.for_turn(source)(args(target="ton.global",
-                         value="direct" if index % 2 == 0 else "doux"))
+            value = "direct" if index % 2 == 0 else "doux"
+            source = replace(source, text=text.replace("ton direct", "ton " + value))
+            result = await self.actions.for_turn(source)(args(target="ton.global", value=value))
             self.assertEqual(result["status"], "enregistré", source.platform)
         bad = replace(sources[2], account_id="999", author="Goldaj", message_id="spoof")
         self.assertEqual((await self.actions.for_turn(bad)(args()))["reason"], "owner_not_verified")
@@ -115,7 +116,8 @@ class FeedbackToolTests(unittest.IsolatedAsyncioTestCase):
                                                                     value="admin")))["status"], "refusé")
         self.assertEqual((await self.actions.for_turn(incoming)(args(target="exemples.global", value="oui")))["status"],
                          "confirmation_requise")
-        self.identity.feedback(self.incoming("Désormais, sois plus concise.", "other"))
+        self.identity.feedback(Incoming("microphone", "Goldaj", "Désormais, sois plus concise.",
+                                        message_id="other"))
         result, _ = self.identity.feedback(self.incoming("Oui, applique cette correction.", "confirm"))
         self.assertIn("expiré", result.text)
         self.assertEqual(len(self.identity.snapshot().rules), 1)
@@ -146,3 +148,23 @@ class FeedbackToolTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.identity.snapshot().rules)
         with self.store.transaction() as db:
             self.assertEqual(db.execute("SELECT count(*) FROM cognitive_rules WHERE rule_key='concision'").fetchone()[0], 0)
+
+
+    async def test_old_confirmation_cannot_confirm_future_proposal(self):
+        old = self.incoming("Oui, enregistre cette correction.", "old-confirm")
+        self.assertFalse(self.identity.feedback(old)[0].changed)
+        proposed = self.incoming("Je préfère moins de blagues sur le code.", "new-proposal")
+        self.assertEqual((await self.actions.for_turn(proposed)(
+            args(target="humour.technique", value="moins")))["status"], "confirmation_requise")
+        self.assertFalse(self.identity.feedback(old)[0].changed)
+        self.assertFalse(self.identity.snapshot().rules)
+        self.assertTrue(self.identity.feedback(self.incoming("Oui, enregistre cette correction.",
+                                                              "new-confirm"))[0].changed)
+
+    async def test_explicit_supervised_registration_variants(self):
+        for text in (
+            "Jade, peux-tu rajouter à ton entraînement supervisé le fait que tu dois détailler le code ?",
+            "Ajoute un élément dans tes corrections supervisées : moins de blagues sur le code.",
+            "J'aimerais que tu enregistres dans ton apprentissage supervisé que je préfère des exemples.",
+        ):
+            self.assertTrue(explicit_supervised_set(text), text)
