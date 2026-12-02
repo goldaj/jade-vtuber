@@ -388,8 +388,12 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             await self.transcript("user", "Une phrase volatile confidentielle.")
             await self.transcript("assistant", "Un retour volatile.", 1100, 1500)
             await self.close_and_flush("off")
-        self.assertFalse(any("live_transcript_raw" in item.getMessage()
-                             for item in captured.records))
+        # Operator diagnostics and memory retention are deliberately separate.
+        raw = [json.loads(item.getMessage()) for item in captured.records]
+        final = [item for item in raw if item.get("event") == "live_transcript_raw"
+                 and item.get("phase") == "session_closed"]
+        self.assertEqual(final[0]["input_text"], "Une phrase volatile confidentielle.")
+        self.assertEqual(final[1]["raw_output"], "Un retour volatile.")
         self.assertFalse(any(row["delta"] for row in self.journal_rows("live_events")))
         self.assertEqual(self.store.recent_conversation_turns(OWNER, "person"), [])
         volatile = self.runtime.dialogue.history[("mobile", self.ctx["thread_id"])]

@@ -1,8 +1,8 @@
 ## 2026-12-02 — Traces conversationnelles complètes dans la console et les fichiers
 
 - Les événements de conversation sélectionnée, réponse brute du dialogue, corps décodé Responses (y compris les réponses incomplètes) et réponse finale sont visibles dans la console locale et le fichier de session. Les événements d'audit non conversationnels restent réservés au fichier.
-- Live : transcription brute regroupée au changement de locuteur puis reconstitution finale horodatée à la clôture, seulement pour les sessions dont la conservation est autorisée. Pas d'audio brut ni d'en-têtes ou de secrets ; masquage best effort et logs privés.
-- Tests synthétiques ajoutés pour les deux destinations, absence de troncature, protection des secrets, déduplication et non-conservation Live. Pas d'exécution locale du dépôt ni d'appel facturé ; CI et recette sur le poste à constater. [Passation](handoffs/2026-12-02-chatgpt-traces-conversationnelles.md).
+- Live : transcription brute regroupée au changement de locuteur puis reconstitution finale horodatée à la clôture, indépendamment de la conservation en mémoire, sur les transcriptions effectivement reçues. Pas d'audio brut ni d'en-têtes ou de secrets ; masquage best effort et logs privés.
+- Précision propriétaire : aucun masquage de conversation privée dans les diagnostics locaux ; auteur, canal, identifiants de messages et texte présents, y compris hors mémoire. Tests synthétiques ajoutés pour les deux destinations, absence de troncature, protection des secrets, déduplication et indépendance de la conservation mémoire Live. Pas d'exécution locale du dépôt ni d'appel facturé ; CI et recette sur le poste à constater. [Passation](handoffs/2026-12-02-chatgpt-traces-conversationnelles.md).
 
 ## 2026-11-30 — Pointage de recette propriétaire sur develop
 

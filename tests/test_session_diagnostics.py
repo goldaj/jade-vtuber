@@ -66,6 +66,9 @@ def test_private_session_file_and_conversation_console(tmp_path, capsys, monkeyp
                         for line in output.splitlines() if " jade.audit " in line]
             incoming = next(item for item in payloads if item["event"] == "input_selected")
             assert "ceci contient" in incoming["input_text"]
+            assert incoming["source_author"] == "Goldaj"
+            assert incoming["source_channel"] == "private"
+            assert incoming["source_is_private"] is True
             assert next(item for item in payloads if item["event"] == "llm_raw")["raw_output"] == raw
             provider = next(item for item in payloads if item["event"] == "openai_raw_response")
             assert provider["response"]["status"] == "incomplete"

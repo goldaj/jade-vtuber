@@ -63,12 +63,8 @@ class TurnLoggingTests(unittest.TestCase):
             item = records(captured)[0]
             self.assertEqual(item["source_platform"], platform)
             self.assertEqual(item["source_modality"], modality)
-            if platform in ("microphone", "local_http"):
-                self.assertEqual(item["source_author"], "[privé]")
-                self.assertEqual(item["input_text"], "[contenu privé masqué]")
-            else:
-                self.assertEqual(item["source_author"], "Éloïse")
-                self.assertEqual(item["input_text"], "Salut\nJade")
+            self.assertEqual(item["source_author"], "Éloïse")
+            self.assertEqual(item["input_text"], "Salut\nJade")
             self.assertNotIn("\n", captured.records[0].message)
 
     def test_link_confirmation_code_is_masked_in_structured_input_logs(self):
@@ -113,7 +109,7 @@ class TurnLoggingTests(unittest.TestCase):
         self.assertEqual(item["delivery_status"], "planned_not_confirmed")
         self.assertEqual(reply.text, "Bonjour !")
 
-    def test_private_dialogues_never_log_text_or_transport_identifiers(self):
+    def test_all_dialogues_log_text_and_transport_identifiers_locally(self):
         samples = [
             Incoming("discord", "Alice secrète", "Conversation privée confidentielle",
                      channel="unique-dm", message_id="private-123",
@@ -128,10 +124,11 @@ class TurnLoggingTests(unittest.TestCase):
                 record_reply(9, Reply(source, "Un contenu privé en réponse"),
                              ("discord_text",))
             emitted = "\n".join(rec.message for rec in captured.records)
-            for secret in (source.text, source.author, source.channel,
-                           source.message_id, "Un contenu privé en réponse"):
-                self.assertNotIn(secret, emitted)
-            self.assertIn("[contenu privé masqué]", emitted)
+            for content in (source.text, source.author, source.channel,
+                            source.message_id, "Un contenu privé en réponse"):
+                self.assertIn(content, emitted)
+            self.assertTrue(records(captured)[0]["source_is_private"])
+            self.assertNotIn("[contenu privé masqué]", emitted)
 
     def test_written_channels_never_plan_tts_with_all_voice_outputs_enabled(self):
         for platform, text_flag in (("discord", "discord_text"),
@@ -256,9 +253,7 @@ class RuntimeTurnLoggingTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("[INTENT:label]", model_messages[0][0]["content"])
                 self.assertEqual(delivered[0].intent, "serious")
                 self.assertEqual(delivered[0].text, "Une réponse vérifiée.")
-                expected = ("[contenu privé masqué]"
-                            if platform in ("microphone", "local_http")
-                            else "[INTENT:serious] Une réponse vérifiée.")
+                expected = "[INTENT:serious] Une réponse vérifiée."
                 self.assertEqual(events[1]["reply_with_intent"], expected)
                 self.assertEqual(events[1]["intent"], "serious")
                 self.assertNotIn("[INTENT:", delivered[0].text)

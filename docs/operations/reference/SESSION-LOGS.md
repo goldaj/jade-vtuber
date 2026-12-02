@@ -18,11 +18,12 @@ Quand le web est activé, Jade crée séparément un fichier `.jsonl` par démar
 
 **Console IDE (en direct, locale et confidentielle)** :
 - démarrage du processus et configuration non secrète ;
-- input_selected : numéro de tour, plateforme (discord, discord_voice, twitch, mobile, microphone, local_http, console), médium (text/voice) et texte intégral sélectionné, transcriptions comprises ;
+- input_selected : numéro de tour, plateforme (discord, discord_voice, twitch, mobile, microphone, local_http, console), médium (text/voice), auteur, canal, identifiant de message et texte intégral sélectionné, transcriptions comprises. Aucun masquage fondé sur le caractère privé du canal ;
+- discord_transport_input : message Discord observé par le connecteur avant sa décision de participation, avec auteur et canal, y compris les MP ;
 - llm_raw : texte brut intégral fourni au dialogue, avant suppression des balises d'intention, y compris les fragments reçus en cas d'interruption ;
 - openai_raw_response : corps décodé de la réponse Responses (sorties, appels d'outils, statuts et usage exposés par le SDK), avant validation y compris les réponses incomplètes ; les champs secrets, audio et contenu chiffré sont masqués ;
 - reply_planned : destinations, médias, intention et texte final prévu, y compris les réponses locales sans appel LLM ;
-- live_transcript_raw : texte natif avant suppression des balises d'intention, reconstitué au changement de locuteur puis intégralement à la clôture (phase session_closed, référence finale ; peut reprendre des textes précédemment affichés). Les sessions sans consentement de conservation ne sont pas tracées. Les fragments sont regroupés sans prétendre identifier des tours définitifs du fournisseur ;
+- live_transcript_raw : texte natif avant suppression des balises d'intention, reconstitué au changement de locuteur puis intégralement à la clôture (phase session_closed, référence finale ; peut reprendre des textes précédemment affichés). La journalisation locale est indépendante de l'inscription et de la conservation dans la mémoire de Jade ; elle trace les transcriptions effectivement reçues, sans modifier les règles d'admission ou de capture vocale. Les fragments sont regroupés sans prétendre identifier des tours définitifs du fournisseur ;
 - delivery_outcome : transfert réussi vers le connecteur ou échec ; ce n'est pas la confirmation qu'un destinataire a entendu ou lu ;
 - turn_outcome, avertissements, erreurs et tracebacks Python complets ;
 - llm_output_limit_reached : dépassement du plafond de tokens Responses, avec `configured_cap`, `output_tokens` et `reasoning_tokens` lorsque disponibles, sans contenu de réponse ;
@@ -32,7 +33,7 @@ Quand le web est activé, Jade crée séparément un fichier `.jsonl` par démar
 
 **Fichier de session (détaillé, local)** :
 - toutes les traces précédentes, horodatées ;
-- contenu des messages entrants, dont les transcriptions vocales autorisées ;
+- contenu des messages entrants et transcriptions effectivement reçues, y compris les canaux privés et les sessions Live sans mémoire active ;
 - discord_transport_input et discord_policy_decision : messages Discord reçus, y compris ceux non retenus pour une réponse ;
 - requêtes OpenAI avec modèle et activation des outils, réponses brutes et intentions avant/après parsing ;
 - llm_raw et llm_parsed ; fragments partiels disponibles lors d'une erreur de streaming, appels et résultats d'outils de mémoire ;
@@ -54,7 +55,9 @@ Les événements structurés sont des objets JSON sur une ligne, précédés de 
 
 Si !jade-memoire etat fonctionne mais qu'un message normal échoue, regarder en priorité l'appel chat.complete_with_tools ou chat.stream_with_tools.
 
-## Confidentialité
+## Confidentialité et décision propriétaire du 02/12/2026
+
+Aucun filtrage des échanges selon leur caractère public/privé, ni selon leur conservation en mémoire, dans les journaux locaux de diagnostic. Les règles de capture, d'admission, de mémoire et de destination des réponses restent inchangées. Ce choix ne donne aucun droit de consulter les journaux à un interlocuteur de Jade ; leur accès reste réservé au propriétaire. Seuls les secrets techniques reconnaissables sont masqués dans les textes.
 
 La console IDE, sa copie dans les journaux du lanceur PyCharm et les logs détaillés contiennent intentionnellement des paroles et échanges privés. **Ils doivent rester sur une machine privée et ne pas être publiés ni partagés tels quels.** Les clés OpenAI au format sk-..., les jetons GitHub connus, les en-têtes Bearer et quelques secrets courants sont masqués par une protection best effort, qui n'est pas un anonymiseur exhaustif.
 

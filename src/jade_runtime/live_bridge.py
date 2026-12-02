@@ -468,9 +468,7 @@ class _Session:
 
 
 def _trace_live_chunks(state, chunks, *, phase):
-    """Raw text only, before intent removal; never record non-retained sessions."""
-    if not state.retain:
-        return
+    """Local operator diagnostics, independent of memory enrollment or retention."""
     try:
         groups = []
         for chunk in sorted(chunks, key=lambda c: (c["start_ms"], c["seq"])):
@@ -841,7 +839,7 @@ class LiveConversationBridge:
                 # The adapter exposes transcript deltas, not reliable final turns.
                 # Trace a coalesced previous role when the speaker changes, never
                 # each token (which could split a secret across log records).
-                if state.retain and state.chunks and state.chunks[-1]["role"] != native.role:
+                if state.chunks and state.chunks[-1]["role"] != native.role:
                     previous = []
                     for chunk in reversed(state.chunks):
                         if chunk["role"] == native.role:

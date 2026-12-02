@@ -24,7 +24,7 @@ _SUMMARY = logging.getLogger("jade.summary")
 # Unrelated audit events (memory contents, SQL metadata, tool results) stay file-only.
 _CONSOLE_AUDIT_EVENTS = frozenset({
     "input_selected", "reply_planned", "llm_raw", "openai_raw_response",
-    "live_transcript_raw",
+    "live_transcript_raw", "discord_transport_input",
 })
 _PRIVATE_PAYLOAD_KEYS = frozenset({
     "authorization", "password", "passwd", "passphrase", "api_key",
@@ -134,8 +134,7 @@ def bind_turn(turn: int, incoming):
     return _CONTEXT.set({
         "turn": turn,
         "source_platform": incoming.platform,
-        "source_channel": "[privé]" if (incoming.platform in ("mobile", "microphone", "local_http")
-            or (incoming.platform == "discord" and incoming.private_channel)) else incoming.channel,
+        "source_channel": incoming.channel,
     })
 
 
