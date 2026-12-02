@@ -15,3 +15,10 @@ Demande propriétaire : afficher les messages entrants et retours bruts complets
 Tests ajoutés dans test_session_diagnostics.py et test_live_bridge.py ; tests de turn_logging adaptés à l'absence de masquage des conversations privées. L'environnement de chat n'a pas d'accès Git direct au dépôt ni de checkout exécutable ; aucune exécution des tests, validation Codex, recette PC/mobile/Discord ou dépense revendiquée. Contrôler la CI de la PR puis reproduire un tour classique, un tour streaming et un échange Live avec ou sans conservation mémoire. Aucun changement de statut de recette existante.
 
 [Guide des journaux](../reference/SESSION-LOGS.md).
+
+## Correctif du retour de recette Live (02/12)
+
+- La PR #66 n'était pas fusionnée : develop à `f5b8b0e` ne contenait pas les premiers changements. Les six checks de `cba84e6` sont réussis.
+- Ajout des événements `live_diagnostics_started`, `live_transcript_delta` et `live_intent_selected`, visibles dans les deux destinations ; snapshot final avant l'écriture mémoire. La progression émet le nouveau texte disponible après masquage sur le texte assemblé, en conservant le dernier mot potentiellement incomplet jusqu'à une frontière. Les snapshots de changement de locuteur et de fermeture restent complets, hors secrets techniques.
+- L'intention enregistrée est exactement celle déjà sélectionnée par le runtime : `native_classifier`, `native_tag` ou `delegated_reply`. Aucun changement du contrat audio, des animations, de la mémoire, des règles de capture ou du coût. Les tests ajoutés contrôlent les événements sans fermer la session, les trois provenances et les deux destinations, ainsi qu'un secret fragmenté.
+- Validation du nouveau commit : vérifier CI, puis redémarrer Jade sur la version intégrée ; en Live, chercher d'abord live_diagnostics_started, puis live_transcript_delta et live_intent_selected. La présence du marqueur de démarrage sans transcription indique qu'aucun transcript accepté n'est encore arrivé au pont. La recette physique reste à effectuer sur le poste du propriétaire.

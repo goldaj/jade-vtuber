@@ -1,3 +1,10 @@
+## 2026-12-02 — Diagnostics Live pendant la parole et intentions explicites
+
+- Retour propriétaire : les logs Live ne sont pas visibles pendant l'échange et aucune balise d'intention n'est lisible. La PR #66 précédente était toujours ouverte, avec six contrôles verts, donc absente de develop.
+- Progression textuelle Live dès les fragments disponibles, sans attendre la fermeture ou l'autre locuteur ; mot incomplet conservé en attente d'une frontière, puis instantanés bruts complets existants. Identifiant de session commun, déduplication et masquage des secrets conservés.
+- Journalisation de la véritable intention sélectionnée (`[INTENT:label]`, provenance modèle explicite / classificateur local / délégation), sans inventer de balise brute ni modifier les décisions avatar. Trace de démarrage Live. Tests synthétiques ajoutés pour progression avant fermeture, balise réelle et calculée, délégation, clé fragmentée et visibilité console/fichier.
+- Aucun appel API supplémentaire ; CI du nouveau SHA et recette physique non encore constatées à l'écriture. [Passation](handoffs/2026-12-02-chatgpt-traces-conversationnelles.md).
+
 ## 2026-12-02 — Traces conversationnelles complètes dans la console et les fichiers
 
 - Les événements de conversation sélectionnée, réponse brute du dialogue, corps décodé Responses (y compris les réponses incomplètes) et réponse finale sont visibles dans la console locale et le fichier de session. Les événements d'audit non conversationnels restent réservés au fichier.

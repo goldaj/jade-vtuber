@@ -222,11 +222,17 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all("intent_hint" not in segment for segment in self.published[-1]["segments"]))
 
     async def test_delegated_intent_wins_over_native_transcript_for_its_reply(self):
-        await self.transcript("user", "Vérifie et explique-moi.", 0, 1000)
-        await self.delegation()
-        await self.transcript("assistant", "C'est génial, j'ai trouvé quelque chose !", 1200, 1800)
-        await self.transcript("user", "Et pour l'autre ?", 2000, 2500)
-        await self.transcript("assistant", "Pas de panique, on peut regarder.", 2800, 3500)
+        with self.assertLogs("jade.audit", level="INFO") as captured:
+            await self.transcript("user", "Vérifie et explique-moi.", 0, 1000)
+            await self.delegation()
+            await self.transcript("assistant", "C'est génial, j'ai trouvé quelque chose !", 1200, 1800)
+            await self.transcript("user", "Et pour l'autre ?", 2000, 2500)
+            await self.transcript("assistant", "Pas de panique, on peut regarder.", 2800, 3500)
+        records = [json.loads(record.getMessage()) for record in captured.records]
+        selected = [item for item in records if item["event"] == "live_intent_selected"]
+        self.assertEqual([(item["intent_tag"], item["intent_origin"]) for item in selected],
+                         [("[INTENT:curious]", "delegated_reply"),
+                          ("[INTENT:reassuring]", "native_classifier")])
         self.assertEqual([event["intent"] for event in self.published if event["type"] == "live_delegation"],
                          ["curious"])
         self.assertEqual([event["intent"] for event in self.published if event["type"] == "live_intent"],
@@ -360,6 +366,39 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         await self.runtime.dialogue.respond(incoming, **prepared.dialogue_arguments())
         self.assertIn("Tsuki", str(self.model.requests[-1]))
 
+    async def test_live_progress_and_selected_intent_visible_without_closing_session(self):
+        with self.assertLogs("jade.audit", level="INFO") as captured:
+            await self.transcript("user", "Bonjour Jade !", 0, 100)
+            await self.transcript("assistant", "Trop ", 300, 400)
+            event = await self.transcript("assistant", "bien !", 400, 500)
+            await self.bridge.handle_event(event, self.ctx, self.send)
+        records = [json.loads(record.getMessage()) for record in captured.records]
+        progress = [item for item in records if item["event"] == "live_transcript_delta"]
+        self.assertEqual([item["input_text"] for item in progress if item["role"] == "user"],
+                         ["Bonjour Jade !"])
+        self.assertEqual("".join(item["raw_output"] for item in progress
+                                 if item["role"] == "assistant"), "Trop bien !")
+        intents = [item for item in records if item["event"] == "live_intent_selected"]
+        self.assertEqual(len(intents), 1)
+        self.assertEqual(intents[0]["intent_tag"], "[INTENT:excited]")
+        self.assertEqual(intents[0]["intent_origin"], "native_classifier")
+        self.assertEqual(intents[0]["source_platform"], "mobile")
+        self.assertEqual(intents[0]["live_session"], progress[0]["live_session"])
+        self.assertFalse(any(item.get("phase") == "session_closed" for item in records))
+        self.assertEqual(self.model.requests, [])
+
+    async def test_live_progress_does_not_log_a_split_credential(self):
+        with self.assertLogs("jade.audit", level="INFO") as captured:
+            await self.transcript("user", "Voici sk-abc", 0, 100)
+            await self.transcript("user", "defghijklmnopqrstuvwxyz ", 100, 200)
+            await self.transcript("assistant", "Merci.", 300, 400)
+        records = [json.loads(record.getMessage()) for record in captured.records]
+        lines = [item.get("input_text", "") for item in records
+                 if item["event"] in ("live_transcript_delta", "live_transcript_raw")]
+        self.assertIn("Voici ", lines)
+        self.assertNotIn("sk-abc", "".join(lines))
+        self.assertNotIn("defghijklmnopqrstuvwxyz", "".join(lines))
+
     async def test_live_raw_trace_reassembles_and_deduplicates_before_intent_cleanup(self):
         with self.assertLogs("jade.audit", level="INFO") as captured:
             first = await self.transcript("user", "Bonjour ", 0, 100)
@@ -369,6 +408,9 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             await self.transcript("assistant", "ful] Salut !", 400, 500)
             await self.close_and_flush("off")
         raw = [json.loads(record.getMessage()) for record in captured.records]
+        intents = [item for item in raw if item.get("event") == "live_intent_selected"]
+        self.assertEqual([item["intent_tag"] for item in intents], ["[INTENT:playful]"])
+        self.assertEqual(intents[0]["intent_origin"], "native_tag")
         raw = [item for item in raw if item.get("event") == "live_transcript_raw"]
         self.assertEqual([item["input_text"] for item in raw
                           if item["phase"] == "role_change"], ["Bonjour Jade !"])
