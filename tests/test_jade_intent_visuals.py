@@ -30,9 +30,8 @@ class VisualContractTests(unittest.TestCase):
             choices = contract["intents"][intent]
             self.assertEqual(len(choices), 2, intent)
             # The r21 has its own A/B face, acting and motion parameters. The
-            # shared expression name is only a safe fallback: both sad variants
-            # stay sad, and both angry variants stay angry.
-            if intent not in {"sad", "angry"}:
+            # three newest pairs use the same compatible expression as fallback.
+            if intent not in {"sad", "angry", "surprised"}:
                 self.assertNotEqual(choices[0]["expression"], choices[1]["expression"])
             self.assertNotEqual(choices[0]["text"], choices[1]["text"])
             self.assertIn(choices[0]["expression"], EXPRESSIONS)
@@ -41,9 +40,10 @@ class VisualContractTests(unittest.TestCase):
                 self.assertNotIn(choice["text"], captions)
                 captions.add(choice["text"])
         self.assertEqual(first, EXPRESSIONS)
-        self.assertEqual(len(captions), 18)
+        self.assertEqual(len(captions), 20)
         self.assertEqual({v["expression"] for v in contract["intents"]["sad"]}, {"Sad"})
         self.assertEqual({v["expression"] for v in contract["intents"]["angry"]}, {"Angry"})
+        self.assertEqual({v["expression"] for v in contract["intents"]["surprised"]}, {"Surprised"})
 
     def test_unknown_label_has_trusted_neutral_fallback(self):
         self.assertEqual(reaction_for_intent("untrusted data"), reaction_for_intent("neutral"))
@@ -59,7 +59,7 @@ class VisualContractTests(unittest.TestCase):
         self.assertFalse(public_visual_contract(False)["enabled"])
         self.assertTrue(public_visual_contract(True)["enabled"])
 
-    def test_mobile_js_parses_and_avoids_double_intent_trigger(self):
+    def test_mobile_scripts_parse(self):
         node = shutil.which("node")
         if not node:
             self.skipTest("Node.js unavailable: JS syntax checked in browser recipe")
@@ -69,8 +69,6 @@ class VisualContractTests(unittest.TestCase):
                     [node, "--check", str(WEB_ROOT / name)],
                     text=True, capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
-        app_source = (WEB_ROOT / "app.js").read_text(encoding="utf-8")
-        self.assertEqual(app_source.count("avatar().setIntent("), 1)
 
     def test_mobile_adapter_reads_shared_palette_not_separate_expressions(self):
         source = (WEB_ROOT / "avatar.js").read_text(encoding="utf-8")

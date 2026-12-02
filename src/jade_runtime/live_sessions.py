@@ -23,11 +23,12 @@ import time
 from .live_config import LiveConfig
 from .live_provider import LiveProviderError, validate_sdp, validate_live_session_result, _session_id
 from .session_logging import event as audit_event
-from .turn_metrics import TurnMetrics
+from .turn_metrics import TurnMetrics, bind_metrics, reset_metrics
 
 LOG = logging.getLogger("jade.live.sessions")
 IDENTIFIER = re.compile(r"[A-Za-z0-9_-]{8,96}\Z")
 INACTIVE_PHASES = ("closed", "retired_unconfirmed")
+NORMAL_PLAYBACK_ENDS = frozenset(("idle", "provider_closed", "mute", "muted_draining"))
 TECHNICAL_REASONS = frozenset((
     "opening", "waiting_for_speech", "idle", "mute", "muted_draining", "muted_drain_timeout",
     "mode_off", "user_stop", "text", "classic_voice", "background", "heartbeat_expired",
@@ -155,6 +156,7 @@ class ProviderSession:
     keep_arm: bool = False
     abandoned: bool = False
     ever_input: bool = False
+    expression_decisions: bool = False
     channel: object = None
     open_task: asyncio.Task | None = None
     sideband_task: asyncio.Task | None = None
@@ -376,6 +378,7 @@ class LiveSessionManager:
         if state["session_state"] == "closing" and state["lease_state"] == "closed":
             reasons.append("previous_session_not_closed")
         result.update(enabled=self.config.enabled, available=not reasons,
+                      visual_intent_sync=bool(getattr(self.bridge, "select_expression", None)),
                       reason=reasons[0] if reasons else "ready", reasons=reasons,
                       usage=usage,
                       heartbeat_seconds=self.config.heartbeat_seconds,
@@ -470,6 +473,12 @@ class LiveSessionManager:
             await self.stop_owner(owner, "control_disconnected")
 
     async def heartbeat(self, owner, client_id, lease_id, event):
+        terminal = self._leases.get(owner)
+        if (terminal and terminal.state == "closed" and terminal.reason in NORMAL_PLAYBACK_ENDS
+                and terminal.client_id == client_id and terminal.lease_id == lease_id):
+            # A heartbeat sent before the terminal snapshot can cross it on the wire.
+            # Reaffirm the closed state without renewing the lease or reporting a fatal incident.
+            return {"type": "state", **self.snapshot(owner)}
         lease = self._lease(owner, client_id, lease_id)
         seq = event.get("seq")
         if type(seq) is not int or not 0 <= seq <= 2**53 or seq <= lease.seq:
@@ -549,7 +558,7 @@ class LiveSessionManager:
     def _context(self, session):
         value = {"owner": session.owner, "thread_id": session.thread_id,
                  "session_id": session.provider_id, "handle": session.handle,
-                 "generation": session.generation,
+                 "generation": session.generation, "expression_decisions": session.expression_decisions,
                  "valid": lambda: self._valid(session)}
         if session.style_revision is not None:
             value["style_revision"] = session.style_revision
@@ -572,10 +581,29 @@ class LiveSessionManager:
             session.style_revision = getattr(context, "style_revision", None)
             if not self._valid(session):
                 raise LiveSessionError("live_opening_abandoned")
-            config = self.config.session_config(**context)
+            config = self.config.session_config(
+                **context, expression_decisions=callable(getattr(self.bridge, "handle_event", None))
+            )
             sent = True
-            result = validate_live_session_result(await self.provider.create_session(sdp, config))
+            try:
+                result = await self.provider.create_session(sdp, config)
+            except LiveProviderError as exc:
+                # Only a definitive refusal of the optional triggers can lead
+                # to a second offer. An ambiguous call may already be billable.
+                refused_trigger = ((exc.code == "live_decisions_permission_denied" and exc.status_code in (401, 403))
+                                   or (exc.code == "live_decisions_unsupported" and exc.status_code == 400))
+                if not refused_trigger or exc.ambiguous or exc.session_id or "triggers" not in config:
+                    raise
+                sent = False
+                if not self._valid(session):
+                    raise LiveSessionError("live_opening_abandoned") from None
+                self._trace(session, exc.code)
+                config = {key: value for key, value in config.items() if key != "triggers"}
+                sent = True
+                result = await self.provider.create_session(sdp, config)
+            result = validate_live_session_result(result)
             session.provider_id = result["session_id"]
+            session.expression_decisions = "triggers" in config
             self._trace(session, "live_sdp_ready")
             if not await self._persist(session):
                 await self._request_close(session, "live_state_unavailable", keep_arm=False, wait=False)
@@ -748,6 +776,8 @@ class LiveSessionManager:
             self._broadcast(session.owner, {"type": "incident", "code": "live_provider_error",
                                            "session_id": session.handle})
             await self.stop_owner(session.owner, "live_provider_error", wait=False)
+        elif kind == "decision.event" and not session.expression_decisions:
+            return
         elif self.bridge and self._valid(session):
             await _call(self.bridge.handle_event, event, self._context(session),
                         lambda payload: self.send(session.handle, payload))
@@ -767,6 +797,30 @@ class LiveSessionManager:
 
     async def _unknown_cost(self, reservation_id):
         await self._observe_usage("mark_unknown", reservation_id)
+
+    async def choose_expression(self, select, context):
+        # A visual decision is a small, tool-free request. Account for it
+        # separately from delegated tools, without delaying audible playback on SQLite.
+        key = "expression:" + secrets.token_hex(16)
+        self.metrics.begin(key, "mobile", "live_expression", self.metrics.clock())
+        token = bind_metrics(self.metrics, key)
+        status = "unknown"
+        try:
+            result = await select(context)
+            status = "completed"
+            return result
+        except asyncio.CancelledError:
+            status = "cancelled"
+            raise
+        finally:
+            reset_metrics(token)
+            row = self.metrics.pending.get(key, {})
+            usage = {k: row[k] for k in ("input_tokens", "output_tokens") if k in row}
+            self.metrics.end(key, status)
+            async def account():
+                await self._observe_usage("reserve", key, 0, "backend")
+                await self._observe_usage("record_backend_usage", key, usage, status)
+            self._spawn(account(), "jade-live-expression-usage")
 
     async def reserve_delegation(self, context, delegation_id):
         """Admit one bounded backend operation without a financial gate.
@@ -824,6 +878,8 @@ class LiveSessionManager:
             return
         projection = dict(event)
         kind = projection.get("type")
+        if kind == "decision.event":
+            return  # Native Decisions are private provider envelopes, never mobile projections.
         # A last transcript snapshot may reconcile this same lease after close;
         # actions/intents from an abandoned generation must never reach the UI.
         if kind != "live_transcript" and not self._valid(session):
@@ -839,10 +895,22 @@ class LiveSessionManager:
             if projection.get("attachments"):
                 self._broadcast(session.owner, {"type": "attachments", "session_id": session.handle,
                                                 "attachments": projection["attachments"]})
+            if not projection.get("intent") or session.expression_decisions or getattr(self.bridge, "select_expression", None):
+                return  # Delivery receipt; the turn's facial decision has its own event.
             projection["type"] = "intent"
         self._broadcast(session.owner, projection)
 
     async def observe_playback(self, owner, client_id, lease_id, observation):
+        handle = observation.get("session_id")
+        previous = self._sessions.get(handle) if isinstance(handle, str) else None
+        current = self._leases.get(owner)
+        if (previous and previous.phase == "closed" and previous.reason in NORMAL_PLAYBACK_ENDS
+                and current and current.lease_id == lease_id == previous.lease_id
+                and previous.owner == owner and previous.client_id == client_id
+                and observation.get("state") in ("playing", "drained")):
+            # RTP playout can outlast the provider. A late observation belongs to
+            # that receiver alone, even if the same lease already has a new session.
+            return
         lease = self._lease(owner, client_id, lease_id)
         session = self._sessions.get(lease.session) if lease.session else None
         if not session or observation.get("session_id") != session.handle:

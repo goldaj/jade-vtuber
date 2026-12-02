@@ -1,10 +1,13 @@
 import json
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 
+from src.jade_runtime.intent_engine import INTENT_DISPLAY_NAMES
 from src.jade_runtime.memory_store import MemoryStore
 from src.jade_runtime.messages import Incoming
+from src.jade_runtime.responses_chat import ResponsesChat
 from src.jade_runtime.runtime_actions import Capability, HotSetting, RuntimeActions
 from src.jade_runtime.source_index import allowed_path
 
@@ -98,6 +101,19 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         self.value = .7
         self.assertEqual((await self.call("capabilities"))["capabilities"][0]["status"], "raccordé")
         self.assertIsNone(self.service.command(Incoming("mobile", "Goldaj", "exemple: !jade-action confirmer 12345678")))
+
+    async def test_capabilities_tool_returns_configured_expressions_without_a_renderer(self):
+        response = {"output": [{"type": "function_call", "name": "jade_runtime_action",
+                                "call_id": "catalog", "arguments": json.dumps({
+                                    "operation": "capabilities", "target": "", "value": "", "offset": 0})}]}
+        actions = SimpleNamespace(runtime_action=self.service.for_turn(self.other))
+        output, = await ResponsesChat(None, None)._prepare_tool_outputs(response, actions)
+        self.assertEqual((output["type"], output["call_id"]), ("function_call_output", "catalog"))
+        catalog = json.loads(output["output"])["intent_catalog"]
+        self.assertEqual(catalog["display_names_fr"], dict(INTENT_DISPLAY_NAMES))
+        self.assertEqual(catalog["display_names_fr"]["surprised"], "surprise")
+        self.assertEqual(catalog["mobile_r21_variants"], ["A", "B"])
+        self.assertEqual((await self.call("body_state", source=self.other))["status"], "inconnu")
 
     async def test_supervision_is_public_local_and_content_free(self):
         from src.jade_runtime.dialogue import Dialogue

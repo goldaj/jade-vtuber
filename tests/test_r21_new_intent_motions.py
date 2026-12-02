@@ -1,4 +1,4 @@
-"""Asset contracts for all eighteen r21 intent motions; no legacy r20 fixture.
+"""Asset contracts for all twenty r21 intent motions; no legacy r20 fixture.
 
 These tests check runnable Cubism curves and source/export integrity. They do
 not replace observation of the rendered character or a native Cubism export.
@@ -13,18 +13,27 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 BUNDLE = ROOT / "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1"
 MODEL = BUNDLE / "Jade_r21_v45"
-INTENTS = ("neutral", "playful", "excited", "curious", "tender", "reassuring", "serious", "sad", "angry")
+INTENTS = ("neutral", "playful", "excited", "curious", "tender", "reassuring", "serious", "sad", "angry", "surprised")
 NEW_INTENTS = ("sad", "angry")
-# Ranges observed on the shipped r21 v49.1 through Cubism Core. Parameters
-# driven by tracking/audio/physics are deliberately absent from new motions.
+MOBILE_PILOTS = {
+    ("playful", "A"): ("Jade_playful_A_clin", {"ParamEyeROpen"}),
+    ("angry", "B"): ("Jade_angry_B_refus", {"ParamEyeLOpen", "ParamEyeROpen"}),
+}
+# Ranges on the shipped r21 v49.1. The two mobile pilots contribute
+# eyelid multipliers to the renderer; the natural blink still closes fully.
 BOUNDS = {
     **{f"ParamAngle{axis}": (-30, 30) for axis in "XYZ"},
     **{f"ParamBodyAngle{axis}": (-10, 10) for axis in "XYZ"},
     **{name: (-1, 1) for name in (
-        "ParamEyeBallX", "ParamEyeBallY", "ParamBrowLY", "ParamBrowRY",
+        "ParamEyeBallX", "ParamEyeBallY", "ParamBrowLY", "ParamBrowRY", "ParamBrowLAngle", "ParamBrowRAngle",
         "ParamJadeIdleLean", "ParamJadeWeightShift")},
+    **{name: (-1, 1) for name in (
+        "ParamMouthForm", "ParamJadeEarFoldL","ParamJadeEarFoldR", "ParamJadeEarFollowL","ParamJadeEarFollowR",
+        "ParamJadeHairLockL","ParamJadeHairLockR","ParamJadeHairBangCenterL","ParamJadeHairBangCenterR",
+        "ParamJadeHairAhoge","ParamJadeHairBackTips")},
     **{name: (0, 1) for name in (
-        "ParamJadeLegRelaxL", "ParamJadeLegRelaxR", "ParamJadeEarTwitchL", "ParamJadeEarTwitchR", "ParamBreath")},
+        "ParamJadeLegRelaxL", "ParamJadeLegRelaxR", "ParamJadeEarTwitchL", "ParamJadeEarTwitchR", "ParamBreath",
+        "ParamEyeLOpen", "ParamEyeROpen","ParamJadeRefusalLidL","ParamJadeRefusalLidR")},
 }
 
 
@@ -78,45 +87,66 @@ class R21IntentMotionTests(unittest.TestCase):
             with self.subTest(manifest=filename):
                 manifest = read(MODEL / filename)
                 groups = manifest["FileReferences"]["Motions"]
-                self.assertEqual(set(groups) - {"Idle"}, {name.title() for name in INTENTS})
+                intents = INTENTS if filename == "Jade_r21_mobile.model3.json" else INTENTS[:-1]
+                self.assertEqual(set(groups) - {"Idle"}, {name.title() for name in intents})
                 paths = []
-                for name in INTENTS:
+                for name in intents:
                     entries = groups[name.title()]
                     self.assertEqual(len(entries), 2, name)
                     for variant, entry in zip("AB", entries):
                         path = MODEL / entry["File"]
                         self.assertTrue(path.is_file(), path)
-                        self.assertEqual(path.name, f"Jade_{name}_{variant}.motion3.json")
+                        stem = f"Jade_{name}_{variant}"
+                        if filename == "Jade_r21_mobile.model3.json" and (name, variant) in MOBILE_PILOTS:
+                            stem = MOBILE_PILOTS[name, variant][0]
+                        if filename == "Jade_r21_mobile.model3.json":
+                            self.assertTrue(path.name.startswith(stem))
+                            self.assertEqual(path.parent, MODEL / "mobile")
+                        else:
+                            self.assertEqual(path.name, f"{stem}.motion3.json")
                         paths.append(path)
-                self.assertEqual(len(set(paths)), 18)
-                # New curves are shared between the mobile and portable r21
-                # package, so maintaining one cannot silently leave the other stale.
+                self.assertEqual(len(set(paths)), len(intents) * 2)
+                # The portable manifest retains the accepted full-body clips.
                 for name in NEW_INTENTS:
                     self.assertTrue(all(x["File"].startswith("mobile/") for x in groups[name.title()]))
 
-    def test_eighteen_mobile_motions_have_valid_bounded_curves_and_free_blink_lipsync(self):
-        known = {p["Id"] for p in read(MODEL / "Jade_r21_v45.cdi3.json")["Parameters"]}
+    def test_twenty_mobile_motions_have_valid_bounded_curves_and_free_blink_lipsync(self):
+        manifest = read(MODEL / "Jade_r21_mobile.model3.json")
+        known = {p["Id"] for p in read(MODEL / manifest["FileReferences"]["DisplayInfo"])["Parameters"]}
+        groups = read(MODEL / "Jade_r21_mobile.model3.json")["FileReferences"]["Motions"]
         for name in INTENTS:
-            for variant in "AB":
+            for index, variant in enumerate("AB"):
                 with self.subTest(intent=name, variant=variant):
-                    motion = read(MODEL / "mobile" / f"Jade_{name}_{variant}.motion3.json")
+                    motion = read(MODEL / groups[name.title()][index]["File"])
                     meta = motion["Meta"]
                     self.assertEqual(motion["Version"], 3)
                     self.assertFalse(meta["Loop"])
                     self.assertTrue(meta["AreBeziersRestricted"])
                     self.assertGreater(meta["Duration"], 0)
-                    self.assertGreater(meta["FadeInTime"], 0)
-                    self.assertGreater(meta["FadeOutTime"], 0)
+                    self.assertGreaterEqual(meta["FadeInTime"], 0)
+                    self.assertGreaterEqual(meta["FadeOutTime"], 0)
                     self.assertEqual(meta["CurveCount"], len(motion["Curves"]))
                     ids = [c["Id"] for c in motion["Curves"]]
                     self.assertEqual(len(set(ids)), len(ids))
                     self.assertLessEqual(set(ids), known)
-                    self.assertFalse(set(ids) & {"ParamMouthOpenY", "ParamMouthForm", "ParamEyeLOpen", "ParamEyeROpen"})
+                    pilot = MOBILE_PILOTS.get((name, variant))
+                    eyelids = set(ids) & {"ParamEyeLOpen", "ParamEyeROpen"}
+                    if pilot:
+                        self.assertEqual(eyelids, pilot[1])
+                    else:
+                        self.assertIn("ParamMouthForm", ids)
+                        self.assertEqual(meta["FadeOutTime"], 0)
+                    self.assertFalse(set(ids) & {"ParamMouthOpenY", "ParamAngleX", "ParamBodyAngleX",
+                        "ParamBodyAngleY", "ParamBodyAngleZ", "ParamJadeLegRelaxL", "ParamJadeLegRelaxR",
+                        "ParamJadeIdleLean", "ParamJadeWeightShift", "ParamJadeArmFollow", "ParamBreath"})
                     segment_count, point_count = 0, len(ids)
                     for curve in motion["Curves"]:
                         self.assertEqual(curve["Target"], "Parameter")
-                        self.assertEqual(curve["Segments"][:2], [0, 0])
-                        self.assertEqual(curve["Segments"][-2:], [meta["Duration"], 0])
+                        rest = 1 if curve["Id"] in eyelids else 0
+                        self.assertEqual(curve["Segments"][:2], [0, rest])
+                        self.assertEqual(curve["Segments"][-2], meta["Duration"])
+                        if pilot:
+                            self.assertEqual(curve["Segments"][-1], rest)
                         low, high = BOUNDS[curve["Id"]]
                         for kind, points in segments(curve):
                             segment_count += 1
@@ -131,7 +161,7 @@ class R21IntentMotionTests(unittest.TestCase):
                                 t0, t1 = points[0][0], points[-1][0]
                                 self.assertAlmostEqual(points[1][0], t0 + (t1-t0)/3, places=5)
                                 self.assertAlmostEqual(points[2][0], t0 + 2*(t1-t0)/3, places=5)
-                        # Sample all 18 real exports at frame cadence; not just key values.
+                        # Sample the actual exported curves at frame cadence; not just key values.
                         for frame in range(math.ceil(meta["Duration"] * 60) + 1):
                             value = value_at(curve, frame / 60)
                             self.assertGreaterEqual(value, low - 1e-6)
@@ -140,6 +170,7 @@ class R21IntentMotionTests(unittest.TestCase):
                     self.assertEqual(meta["TotalPointCount"], point_count)
 
     def test_new_variants_have_distinct_choreography_not_only_different_speed(self):
+        # These original Sad/Angry clips are still used by the portable package.
         for name in NEW_INTENTS:
             with self.subTest(intent=name):
                 motions = [read(MODEL / "mobile" / f"Jade_{name}_{v}.motion3.json") for v in "AB"]
@@ -155,12 +186,42 @@ class R21IntentMotionTests(unittest.TestCase):
                     self.assertTrue({"ParamEyeBallX", "ParamEyeBallY", "ParamAngleY",
                                      "ParamJadeIdleLean", "ParamJadeEarTwitchL", "ParamJadeEarTwitchR"} <= set(track))
 
+    def test_mobile_surprise_ears_keep_the_two_storyboard_silhouettes(self):
+        manifest = read(MODEL / "Jade_r21_mobile.model3.json")
+        for letter, entry in zip("AB", manifest["FileReferences"]["Motions"]["Surprised"]):
+            curves = {curve["Id"]: curve for curve in read(MODEL / entry["File"])["Curves"]}
+            for side in "LR":
+                fold = curves[f"ParamJadeEarFold{side}"]
+                follow = curves[f"ParamJadeEarFollow{side}"]
+                with self.subTest(letter=letter, side=side):
+                    for time in (.12, 1.38):
+                        self.assertAlmostEqual(value_at(fold, time), 0)
+                        self.assertAlmostEqual(value_at(follow, time), 0)
+                    for time in (.38, .47, .60):
+                        if letter == "A":
+                            self.assertLess(value_at(fold, time), -.9)
+                            self.assertGreater(value_at(follow, time), .9)
+                            self.assertGreater(value_at(curves[f"ParamJadeEarTwitch{side}"], time), .9)
+                        else:
+                            self.assertLess(.15, value_at(fold, time))
+                            self.assertLess(value_at(fold, time), .4)
+                            self.assertLess(value_at(follow, time), -.1)
+                            self.assertNotIn(f"ParamJadeEarTwitch{side}", curves)
+
+    def test_sad_b_closes_both_eyes_with_one_synchronised_accent(self):
+        manifest = read(MODEL / "Jade_r21_mobile.model3.json")
+        motion = read(MODEL / manifest["FileReferences"]["Motions"]["Sad"][1]["File"])
+        lids = {curve["Id"]: curve for curve in motion["Curves"] if curve["Id"] in {"ParamEyeLOpen", "ParamEyeROpen"}}
+        self.assertEqual(lids["ParamEyeLOpen"]["Segments"], lids["ParamEyeROpen"]["Segments"])
+        self.assertEqual(value_at(lids["ParamEyeLOpen"], .56), 0)
+        self.assertGreater(value_at(lids["ParamEyeLOpen"], 1.08), .7)
+
     def test_editable_sources_reproduce_new_exports(self):
         path = ROOT / "jade-modeling/tools/export_r21_intent_motions.py"
         spec = importlib.util.spec_from_file_location("export_r21_intent_motions", path)
         exporter = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(exporter)
-        for name in NEW_INTENTS:
+        for name in INTENTS:
             source = BUNDLE / "Edition/mobile-intentions" / f"Jade_{name}.psd2live-motions.json"
             self.assertEqual(len(exporter.export_file(source, MODEL / "mobile", check=True)), 2)
 

@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, patch
 
 import httpx2
 from openai.types.live.data_channel_config import DataChannelConfig
+from openai.types.live.decision_trigger import DecisionTrigger
 
 from src.jade_runtime.live_config import LiveConfig
 from src.jade_runtime.live_provider import LiveProviderError, OpenAILiveProvider, MAX_SDP_BYTES
@@ -42,7 +43,7 @@ class LiveProviderTests(unittest.IsolatedAsyncioTestCase):
 
         async with httpx2.AsyncClient(transport=httpx2.MockTransport(respond)) as http:
             provider = OpenAILiveProvider("unit-test-key", http_client=http)
-            config = LiveConfig().session_config(instructions="private context")
+            config = LiveConfig().session_config(instructions="private context", expression_decisions=True)
             result = await provider.create_session(SDP, config)
         self.assertEqual(result, {"session_id": "live_original_123", "sdp": SDP, "expires_at": None})
         self.assertEqual(len(captured), 1)
@@ -52,6 +53,8 @@ class LiveProviderTests(unittest.IsolatedAsyncioTestCase):
         # Validate the actual HTTP payload against the pinned provider SDK,
         # independently of the fake provider and Jade's own configuration.
         DataChannelConfig.model_validate(body["session"]["client"]["data_channel"], strict=True)
+        for trigger in body["session"]["triggers"]:
+            DecisionTrigger.model_validate(trigger, strict=True)
         self.assertEqual(body, {"session": config, "transport": {"type": "webrtc", "sdp": SDP}})
         self.assertNotIn("unit-test-key", str(result))
 
@@ -131,13 +134,19 @@ class LiveProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("sensitive", str(raised.exception))
         self.assertIsNone(raised.exception.__cause__)
 
-    async def test_empty_custom_voice_bad_history_and_paid_triggers_are_rejected_locally(self):
+    async def test_empty_custom_voice_bad_history_and_foreign_triggers_are_rejected_locally(self):
         http = AsyncMock()
         provider = OpenAILiveProvider("unit-test-key", http_client=http)
         base = LiveConfig().session_config()
         invalid_voice = copy.deepcopy(base)
         invalid_voice["audio"]["output"]["voice"] = {"id": ""}
         variants = [invalid_voice, dict(base, triggers=[{"type": "decisions"}])]
+        changed_choices = LiveConfig().session_config(expression_decisions=True)
+        changed_choices["triggers"][0]["decisions"]["questions"][0]["choices"].pop()
+        variants.append(changed_choices)
+        leaked_events = LiveConfig().session_config(expression_decisions=True)
+        leaked_events["client"]["data_channel"]["allowed_server_events"].append({"type": "decision.event"})
+        variants.append(leaked_events)
         for history in ([{"role": "system", "content": [{"type": "input_text", "text": "bad"}]}],
                         [{"role": "user", "content": "plain string"}],
                         [{"role": "user", "content": [{"type": "input_image", "text": "bad"}]}],
@@ -147,6 +156,31 @@ class LiveProviderTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(config=config), self.assertRaises(LiveProviderError):
                 await provider.create_session(SDP, config)
         http.post.assert_not_awaited()
+
+    async def test_only_exact_trigger_refusals_are_classified_for_voice_fallback(self):
+        missing = {"code": "insufficient_permissions", "message": "Missing scopes: api.decisions.write"}
+        unsupported = {"code": "unknown_parameter", "param": "session.triggers"}
+        generic = "session_creation_rejected"
+        for status, error, enabled, expected in (
+                (403, missing, True, "live_decisions_permission_denied"),
+                (401, missing, True, "live_decisions_permission_denied"),
+                (403, dict(missing, message="Missing scopes: api.decisions.write api.live.write"), True, generic),
+                (403, dict(missing, code="invalid_api_key"), True, generic),
+                (403, missing, False, generic),
+                (400, unsupported, True, "live_decisions_unsupported"),
+                (400, dict(unsupported, code="unsupported_parameter", param="triggers"), True, "live_decisions_unsupported"),
+                (400, dict(unsupported, param="session.model"), True, generic),
+                (400, dict(unsupported, code="invalid_value"), True, generic),
+                (400, unsupported, False, generic),
+                (500, missing, True, generic),
+                (429, missing, True, generic)):
+            http = AsyncMock()
+            http.post.return_value = httpx2.Response(status, json={"error": error})
+            provider = OpenAILiveProvider("unit-test-key", http_client=http)
+            with self.subTest(status=status, error=error, enabled=enabled), self.assertRaises(LiveProviderError) as raised:
+                await provider.create_session(SDP, LiveConfig().session_config(expression_decisions=enabled))
+            self.assertEqual(raised.exception.code, expected)
+            http.post.assert_awaited_once()
 
     async def test_status_errors_do_not_retry_or_expose_provider_error_bodies(self):
         for status, ambiguous in ((401, False), (422, False), (429, False), (408, True), (500, True), (307, True)):

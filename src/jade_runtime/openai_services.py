@@ -48,6 +48,9 @@ class OpenAIServices:
     async def complete(self, messages: list[dict[str, str]]) -> str:
         return await self._responses.complete(messages)
 
+    async def select_live_expression(self, context):
+        return await self._responses.select_live_expression(context)
+
     async def complete_stream(self, messages: list[dict[str, str]]):
         async with aclosing(self._responses.complete_stream(messages)) as stream:
             async for fragment in stream:

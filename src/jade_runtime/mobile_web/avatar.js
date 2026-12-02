@@ -1,5 +1,5 @@
 /* Private Live2D Web renderer. The server's palette supplies the caption and
- * classic expressions. r21 holds a face pose around a single A/B motion.
+ * classic expressions. r21 plays one A/B accent and holds its expression.
  */
 "use strict";
 (() => {
@@ -47,143 +47,206 @@
   const counts = Object.create(null);
   const R21_MOTIONS = Object.freeze({
     neutral:"Neutral", playful:"Playful", excited:"Excited", curious:"Curious",
-    tender:"Tender", reassuring:"Reassuring", serious:"Serious", sad:"Sad", angry:"Angry",
+    tender:"Tender", reassuring:"Reassuring", serious:"Serious", sad:"Sad", angry:"Angry", surprised:"Surprised",
   });
-  // Held poses are independent of the voice envelope and automatic blink.
-  const R21_FACES = Object.freeze({
-    neutral:     {mouth:.06,  mouthAtFullOpen:0,   browL:.04,  browR:.02,  caption:"Échange paisible"},
-    playful:     {mouth:.40,  mouthAtFullOpen:.26, browL:.16, browR:.08, caption:"Petite malice"},
-    excited:     {mouth:.56,  mouthAtFullOpen:.29, browL:.40,  browR:.36,  caption:"Élan enthousiaste"},
-    curious:     {mouth:-.28, mouthAtFullOpen:0,   browL:.13,  browR:.13,  caption:"Attention intriguée"},
-    tender:      {mouth:.23,  mouthAtFullOpen:.06, browL:-.06, browR:-.10, caption:"Douceur"},
-    reassuring:  {mouth:.34,  mouthAtFullOpen:.16, browL:.09,  browR:.07,  caption:"Présence apaisante"},
-    serious:     {mouth:-.74, browL:-.12, browR:-.12, caption:"Concentration tranquille"},
-    sad:         {mouth:-1,   mouthAtFullOpen:-.82, browL:.20, browR:.16, caption:"Peine retenue"},
-    angry:       {mouth:-.90, mouthAtFullOpen:-.66, browL:-.40, browR:-.36, caption:"Indignation"},
-  });
-  // Each row contains a parameter and its A/B offsets. A single offset is shared.
-  // The brow accent in Playful A is already in its motion.
-  const R21_ACTING = Object.freeze({
-    neutral: {
-      face: [
-        ["ParamBrowLAngle", -.03],
-        ["ParamBrowRAngle", -.02],
-      ],
-      posture: [["ParamBodyAngleX", .45, -.45]],
-      aperture: [[.99, .99], [.98, .99]],
-    },
-    playful: {
-      face: [
-        ["ParamEyeBallX", -.10, .10],
-        ["ParamBrowLAngle", -.23],
-        ["ParamBrowRAngle", -.13],
-        ["ParamBrowLY", 0, .16],
-      ],
-      posture: [["ParamBodyAngleZ", -2.4, 2.4]],
-      aperture: [[.91, .97], [.97, .91]],
-    },
-    excited: {
-      face: [
-        ["ParamEyeBallY", .05],
-        ["ParamBrowLAngle", -.19, -.14],
-        ["ParamBrowRAngle", -.15, -.20],
-      ],
-      posture: [
-        ["ParamBodyAngleZ", .65, -.65],
-        ["ParamJadeIdleLean", .09, .06],
-      ],
-      aperture: [[1, 1], [1, 1]],
-    },
-    curious: {
-      face: [
-        ["ParamEyeBallX", .10, -.10],
-        ["ParamBrowLY", .30, .04],
-        ["ParamBrowRY", .04, .30],
-        ["ParamBrowLAngle", -.19, .08],
-        ["ParamBrowRAngle", .08, -.19],
-      ],
-      posture: [["ParamBodyAngleZ", -1.3, 1.3]],
-      aperture: [[.99, .91], [.91, .99]],
-    },
-    tender: {
-      face: [
-        ["ParamEyeBallX", -.05, .05],
-        ["ParamEyeBallY", -.10, -.06],
-        ["ParamBrowLAngle", .11, .08],
-        ["ParamBrowRAngle", .09, .11],
-      ],
-      posture: [["ParamBodyAngleZ", -.65, .75]],
-      aperture: [[.87, .93], [.93, .89]],
-    },
-    reassuring: {
-      face: [
-        ["ParamEyeBallY", .02],
-        ["ParamBrowLAngle", -.12, -.09],
-        ["ParamBrowRAngle", -.09, -.12],
-      ],
-      posture: [["ParamBodyAngleX", .60, -.75]],
-      aperture: [[.95, .96], [.96, .95]],
-    },
-    serious: {
-      face: [
-        ["ParamBrowLAngle", .16],
-        ["ParamBrowRAngle", .14],
-      ],
-      posture: [["ParamBodyAngleX", .7, -.7]],
-      aperture: [[.98, .98], [.98, .98]],
-    },
-    sad: {
-      face: [
-        ["ParamEyeBallX", -.07, .09],
-        ["ParamEyeBallY", -.24, -.19],
-        ["ParamBrowLAngle", .50, .44],
-        ["ParamBrowRAngle", .44, .50],
-      ],
-      posture: [["ParamBodyAngleZ", -1.2, 1.2]],
-      aperture: [[.74, .78], [.78, .72]],
-    },
-    angry: {
-      face: [
-        ["ParamEyeBallX", -.04, .04],
-        ["ParamBrowLAngle", -.58, -.52],
-        ["ParamBrowRAngle", -.52, -.58],
-      ],
-      posture: [["ParamBodyAngleX", .9, -.9]],
-      aperture: [[.82, .87], [.88, .81]],
-    },
-  });
-  // Signed lifts of the left and right ears, in seconds from the first expression.
-  // Each gesture settles into a held pose until the reply fades.
-  const R21_EAR_GESTURES = Object.freeze({
-    neutral: {keys:[[.36,.13,.10], [.92,.03,.03]]},
-    playful: {mirror:true, keys:[
-      [.24,.40,-.10], [.50,.52,.20], [.85,-.13,.34], [1.24,.12,.02], [1.72,.05,-.06],
-    ]},
-    excited: {keys:[
-      [.31,.53,.48], [.62,.19,.22], [.94,.59,.55], [1.40,.22,.25], [1.88,.13,.14],
-    ]},
-    curious: {mirror:true, keys:[
-      [.29,.45,-.11], [.61,.48,-.23], [1.08,.27,-.17], [1.56,.19,-.12],
-    ]},
-    tender: {keys:[[.59,-.16,-.19], [1.20,-.26,-.23], [1.91,-.16,-.14]]},
-    reassuring: {keys:[[.31,-.07,-.08], [.95,.24,.22], [1.52,.15,.14], [2.10,.07,.07]]},
-    serious: {keys:[[.30,-.22,-.24], [.63,-.37,-.34], [1.01,-.17,-.17], [1.53,-.13,-.13]]},
-    sad: {mirror:true, keys:[
-      [.65,-.25,-.21], [1.35,-.47,-.42], [2.10,-.38,-.34], [2.80,-.30,-.27],
-    ]},
-    angry: {mirror:true, keys:[
-      [.18,-.50,-.44], [.43,-.28,-.34], [.72,-.54,-.48], [1.25,-.32,-.28], [1.80,-.25,-.23],
-    ]},
-  });
+  const R21_CAPTIONS = {
+    neutral:"Échange paisible", playful:"Petite malice", excited:"Élan enthousiaste",
+    curious:"Attention intriguée", tender:"Douceur", reassuring:"Présence apaisante",
+    serious:"Concentration tranquille", sad:"Peine retenue", angry:"Indignation", surprised:"Surprise",
+  };
   const R21_EAR_BREATH = [
     {id:"ParamJadeEarFollowL", side:0, delayMs:130, gain:.34},
     {id:"ParamJadeEarFollowR", side:1, delayMs:185, gain:.30},
   ];
+  // Extra channels for the authored wink and refusal accents.
+  const R21_UPPER_FACE = {
+    playful: {index:0, mouth:.40, mouthAtFullOpen:.26, brows:[.16,.08], aperture:[1, 1], browAngles:[-.09, -.04],
+      ears:{keys:[[.10,0,.10], [.30,0,.95], [.44,0,.98], [.66,0,.93],
+        [.84,0,.63], [1.06,0,.18], [1.24,0,0]]},
+      fold:{keys:[[.11,0,0], [.23,0,-.14], [.36,0,-.32], [.50,0,-.32],
+        [.68,0,-.25], [.87,0,-.14], [1.04,0,-.05], [1.18,0,0]]}},
+    angry: {index:1, mouth:-.90, mouthAtFullOpen:-.66, brows:[-.40,-.36], aperture:[.76,.88], browAngles:[-.44,-.32],
+      ears:{keys:[[.10,-.13,-.11], [.32,-.86,-.80], [.50,-.80,-.69],
+        [.84,-.69,-.32], [1.14,-.64,-.15], [1.45,-.60,-.14]]},
+      fold:{keys:[[.10,.30,.24], [.32,1,.92], [.50,.97,.86],
+        [.84,.86,.46], [1.14,.77,.24], [1.45,.75,.19]]},
+      lidTension:{keys:[[.08,.22,.17], [.29,1,.78], [.50,.98,.76],
+        [.84,.84,.64], [1.14,.74,.57]]}},
+  };
+  const NATIVE_FACE_PAIRS = {
+    fold:["ParamJadeEarFoldL","ParamJadeEarFoldR"],
+    lidTension:["ParamJadeRefusalLidL","ParamJadeRefusalLidR"],
+  };
+  // Sustained speech poses, L/R in native model coordinates. A then B.
+  // Each entry is an absolute destination for the local expression contribution.
+  // Crossfade to it from the visible accent so shared channels are applied once.
+  const R21_HELD_FACE = {
+    neutral: [
+      {mouth:-.08, eyes:[1,1], brows:[.045,.025], browAngles:[0,0], ears:[0,0]},
+      {mouth:-.08, eyes:[.97,.97], brows:[.02,.02], browAngles:[0,0], ears:[-.025,-.025], fold:[.12,.12]},
+    ],
+    playful: [
+      {mouth:.42, eyes:[1,1], brows:[.16,.22], browAngles:[-.09,.06], ears:[0,.68], fold:[0,-.35]},
+      {mouth:.49, eyes:[.86,.97], brows:[-.10,.22], browAngles:[-.22,0], ears:[.03,.12], fold:[-.10,-.22]},
+    ],
+    excited: [
+      {mouth:.63, eyes:[1.06,1.06], brows:[.53,.53], browAngles:[.03,.03], ears:[.29,.29], fold:[-.58,-.58]},
+      {mouth:.77, eyes:[.94,.97], brows:[.62,.56], browAngles:[.08,.08], ears:[.20,.12], fold:[-.45,-.33]},
+    ],
+    curious: [
+      {mouth:-.27, eyes:[.95,.95], brows:[.07,.55], browAngles:[-.04,.25], ears:[0,.91], tips:[0,.86], fold:[0,-.86]},
+      {mouth:-.46, eyes:[1.01,1.01], brows:[.55,-.14], browAngles:[.29,0], ears:[.12,.12], fold:[-.28,-.28]},
+    ],
+    tender: [
+      {mouth:.29, eyes:[.75,.75], brows:[.20,.20], browAngles:[.29,.29], ears:[-.10,-.10], fold:[.48,.48]},
+      {mouth:.12, eyes:[.84,.84], brows:[.13,.11], browAngles:[.16,.16], ears:[.08,.08], fold:[-.32,-.32]},
+    ],
+    reassuring: [
+      {mouth:.20, eyes:[.91,.91], brows:[.10,.10], browAngles:[.07,.07], ears:[-.06,-.06], fold:[.39,.39]},
+      {mouth:.16, eyes:[.95,.95], brows:[.16,.16], browAngles:[.10,.10], ears:[.10,.12], fold:[-.36,-.39]},
+    ],
+    serious: [
+      {mouth:-.65, eyes:[.76,.76], brows:[-.23,-.23], browAngles:[-.05,-.05], ears:[.15,.15], fold:[-.39,-.39]},
+      {mouth:-.58, eyes:[.94,.94], brows:[.14,.14], browAngles:[.035,.035], ears:[.08,.08], fold:[-.25,-.25]},
+    ],
+    sad: [
+      {mouth:-.88, eyes:[.75,.75], brows:[.31,.31], browAngles:[.66,.66], ears:[-.13,-.13], fold:[.59,.61]},
+      {mouth:-.75, eyes:[.85,.85], brows:[.30,.30], browAngles:[.55,.49], ears:[-.06,-.11], fold:[.35,.47]},
+    ],
+    angry: [
+      {mouth:-.81, eyes:[.80,.80], brows:[-.54,-.54], browAngles:[-.69,-.69], ears:[.10,.10], fold:[-.95,-.95], lidTension:[.38,.38]},
+      {mouth:-.90, eyes:[.76,.88], brows:[-.42,-.36], browAngles:[-.48,-.33], ears:[0,0], fold:[1,.92], lidTension:[.74,.57]},
+    ],
+    surprised: [
+      {mouth:-.37, eyes:[1.12,1.12], brows:[.72,.72], browAngles:[.18,.18], ears:[.98,.98], tips:[1,1], fold:[-.98,-.98]},
+      {mouth:-.70, eyes:[1.11,1.11], brows:[.76,.76], browAngles:[.12,.12], ears:[-.24,-.24], fold:[.27,.27]},
+    ],
+  };
+  // The downloaded gesture is optional. Only use this still pose if its
+  // request actually fails. A cold download must not flash a different face.
+  const fallbackMouth = {neutral:.06, playful:.40, excited:.56, curious:-.28, tender:.23,
+    reassuring:.34, serious:-.74, sad:-1, angry:-.90, surprised:-.20};
+  const hairAccents = ["ParamJadeHairLockL","ParamJadeHairLockR","ParamJadeHairBangCenterL",
+    "ParamJadeHairBangCenterR","ParamJadeHairAhoge","ParamJadeHairBackTips"];
+  // Eyelids are multipliers on the live blink. Other tracks are offsets from
+  // the current pose, except MouthForm, which selects the expression's lip shape.
+  const LOCAL_MOTION_IDS = ["ParamEyeLOpen","ParamEyeROpen","ParamAngleZ","ParamAngleY","ParamAngleX",
+    "ParamJadeEarTwitchL","ParamJadeEarTwitchR","ParamBrowLY","ParamBrowRY",
+    "ParamBrowLAngle","ParamBrowRAngle","ParamMouthForm","ParamEyeBallX","ParamEyeBallY",
+    "ParamJadeEarFollowL","ParamJadeEarFollowR",...Object.values(NATIVE_FACE_PAIRS).flat(),...hairAccents];
+  const mouthFormIndex = LOCAL_MOTION_IDS.indexOf("ParamMouthForm");
+  const earTracks = ["ParamJadeEarFollowL","ParamJadeEarFollowR","ParamJadeEarTwitchL","ParamJadeEarTwitchR",
+    ...NATIVE_FACE_PAIRS.fold];
+  const browTracks = ["ParamBrowLY","ParamBrowRY","ParamBrowLAngle","ParamBrowRAngle"];
+  // Local accent tracks in seconds from the first rendered motion frame. Values
+  // replace the corresponding clip channel before blending into the held face.
+  // In a front view, the character's R side appears on the left of the display.
+  const R21_ACCENT_TIMING = {
+    neutral: [
+      {
+        ParamEyeBallX: [[0,0],[.07,0],[.20,.85],[.29,.94],[.78,.92],[.87,.88],[1.01,.22],[1.08,-.03],[1.17,0]],
+        ParamEyeBallY: [[0,0],[.09,0],[.27,.07],[.83,.07],[1.12,0]],
+      },
+      null,
+    ],
+    playful: [
+      {
+        ParamAngleZ: [[0,0],[.075,-.45],[.15,.8],[.29,6.45],[.41,7.5],[.78,7.2],[.86,6.8],[.98,3.8],[1.10,-.3],[1.17,0]],
+      },
+      {
+        ParamEyeBallX: [[0,0],[.07,0],[.22,-.92],[.78,-.89],[.86,-.84],[.99,-.26],[1.08,.04],[1.16,0]],
+        ParamEyeBallY: [[0,0],[.11,0],[.26,.07],[.81,.06],[1.09,0]],
+      },
+    ],
+    curious: [
+      null,
+      {
+        ParamJadeEarFoldL: [[0,0],[.09,.12],[.23,.56],[.34,.69],[.77,.67],[.86,.60],[1.01,0],[1.13,-.34],[1.27,-.25]],
+        ParamJadeEarFoldR: [[0,0],[.09,.12],[.23,.56],[.34,.69],[.77,.67],[.86,.60],[1.01,0],[1.13,-.34],[1.27,-.25]],
+        ParamJadeEarTwitchL: [[0,0],[.82,0],[.93,.035],[1.12,.33],[1.30,.21]],
+        ParamJadeEarTwitchR: [[0,0],[.82,0],[.93,.035],[1.12,.33],[1.30,.21]],
+      },
+    ],
+    tender: [
+      {
+        ParamAngleZ: [[0,0],[.10,.4],[.27,5.4],[.42,7.7],[.71,7.8],[.85,7.55],[.98,5.4],[1.12,1.3],[1.23,0]],
+      },
+      {
+        ParamEyeBallY: [[0,0],[.105,-.18],[.25,-.54],[.36,-.59],[.78,-.56],[.87,-.50],[1.01,-.16],[1.12,.025],[1.22,0]],
+        ParamEyeLOpen: [[0,1],[.12,.9],[.25,.76],[.38,.73],[.81,.75],[.91,.76],[1.12,.85],[1.26,.84]],
+        ParamEyeROpen: [[0,1],[.12,.9],[.25,.76],[.38,.73],[.81,.75],[.91,.76],[1.12,.85],[1.26,.84]],
+        ParamBrowLY: [[0,0],[.13,.14],[.30,.25],[.77,.24],[.87,.22],[1.16,.13]],
+        ParamBrowRY: [[0,0],[.15,.10],[.32,.20],[.79,.19],[.89,.18],[1.18,.11]],
+        ParamBrowLAngle: [[0,0],[.16,.08],[.36,.20],[.82,.20],[1.18,.16]],
+        ParamBrowRAngle: [[0,0],[.16,.08],[.36,.20],[.82,.20],[1.18,.16]],
+        ParamJadeEarFoldR: [[0,0],[.08,.10],[.14,.16],[.27,-.19],[.43,-.50],[.82,-.48],[.94,-.44],[1.19,-.32]],
+      },
+    ],
+    reassuring: [
+      {
+        ParamAngleY: [[0,0],[.09,-.65],[.24,-4.8],[.38,-7.25],[.78,-7.1],[.87,-6.8],[1.01,-4.6],[1.15,-1.1],[1.23,0]],
+        ParamEyeLOpen: [[0,1],[.12,.92],[.29,.84],[.43,.82],[.80,.82],[.90,.84],[1.14,.94],[1.24,.93]],
+        ParamEyeROpen: [[0,1],[.12,.92],[.29,.84],[.43,.82],[.80,.82],[.90,.84],[1.14,.94],[1.24,.93]],
+        ParamBrowLY: [[0,0],[.11,.12],[.26,.21],[.72,.20],[.85,.19],[1.15,.10]],
+        ParamBrowRY: [[0,0],[.11,.12],[.26,.21],[.72,.20],[.85,.19],[1.15,.10]],
+        ParamJadeEarFoldL: [[0,0],[.30,0],[.43,.13],[.61,.48],[.75,.58],[.99,.56],[1.16,.48],[1.35,.39]],
+        ParamJadeEarFoldR: [[0,0],[.30,0],[.43,.13],[.61,.48],[.75,.58],[.99,.56],[1.16,.48],[1.35,.39]],
+      },
+      {
+        ParamEyeLOpen: [[0,1],[.13,.88],[.27,.84],[.73,.85],[.84,.85],[.98,.93],[1.10,.985],[1.24,.97]],
+        ParamEyeROpen: [[0,1],[.13,.88],[.27,.84],[.73,.85],[.84,.85],[.98,.93],[1.10,.985],[1.24,.97]],
+      },
+    ],
+    serious: [
+      null,
+      {
+        ParamJadeEarFoldL: [[0,0],[.10,.03],[.23,.20],[.38,.35],[.54,.39],[.80,.38],[.90,.32],[1.04,.04],[1.16,-.27],[1.25,-.31],[1.42,-.25]],
+        ParamJadeEarFoldR: [[0,0],[.10,.03],[.23,.20],[.38,.35],[.54,.39],[.80,.38],[.90,.32],[1.04,.04],[1.16,-.27],[1.25,-.31],[1.42,-.25]],
+      },
+    ],
+  };
+  const R21_PERMANENT_AXES = {
+    curious: [[...earTracks,...browTracks,"ParamMouthForm","ParamEyeLOpen","ParamEyeROpen"],
+      [...browTracks,"ParamMouthForm"]],
+    tender: [[...earTracks,...browTracks,"ParamMouthForm"]],
+    angry: [earTracks,[...earTracks,...browTracks]],
+  };
+  // Surprise keeps the ear pose reached at the shock. The hair follows its
+  // original recoil, while the actual ear channels stop returning to rest.
+  const surpriseEars = [0,1].map(index => Object.fromEntries(earTracks.map(id => {
+    const pose = R21_HELD_FACE.surprised[index];
+    const pair = id.includes("Follow") ? pose.ears : id.includes("Twitch") ? pose.tips : pose.fold;
+    return [id, [[0,0],[.17,0],[index ? .38 : .34,pair?.[id.endsWith("L") ? 0 : 1] ?? 0]]];
+  })));
+  function heldFace(intent, index) {
+    const {eyes, brows, browAngles, ears, tips = [0,0], mouth, ...native} = R21_HELD_FACE[intent][index];
+    const values = {
+      ParamEyeLOpen:eyes[0], ParamEyeROpen:eyes[1],
+      ParamBrowLY:brows[0], ParamBrowRY:brows[1],
+      ParamBrowLAngle:browAngles[0], ParamBrowRAngle:browAngles[1],
+      ParamJadeEarFollowL:ears[0], ParamJadeEarFollowR:ears[1],
+      ParamJadeEarTwitchL:tips[0], ParamJadeEarTwitchR:tips[1],
+      ParamMouthForm:mouth,
+    };
+    for (const [key, ids] of Object.entries(NATIVE_FACE_PAIRS)) {
+      if (native[key]) {
+        values[ids[0]] = native[key][0];
+        values[ids[1]] = native[key][1];
+      }
+    }
+    return LOCAL_MOTION_IDS.map(id => values[id] ?? 0);
+  }
   const EAR_BREATH_REST = .43;
   const FACE_FADE_IN_MS = 140;
   const FACE_FADE_OUT_MS = 220;
   const FACE_AFTER_AUDIO_MS = 600;
   const FACE_TEXT_MS = 1500;
+  const CURIOUS_EAR_RELEASE_MS = 230;
+  const CURIOUS_EAR_RISE_MS = 250;
+  const CURIOUS_EAR_SWAP_MS = CURIOUS_EAR_RELEASE_MS + CURIOUS_EAR_RISE_MS;
+  // Both approved pilot clips reach their identifying pose at 380 ms.
+  const PILOT_PEAK_MS = 380;
+  const PILOT_SILENT_HOLD_MS = 650;
   const FORCE_MOTION = 3;
   const R21_MOTION_PARAMETERS = [
     "ParamAngleX", "ParamAngleY", "ParamAngleZ", "ParamBodyAngleX", "ParamBodyAngleZ",
@@ -212,14 +275,44 @@
     if (typeof Event === "function") document.dispatchEvent?.(new Event("jade-body-state"));
   }
 
-  function playObservedReply(reply) {
-    const result = playMotion(reply.group, reply.index, FORCE_MOTION);
-    Promise.resolve(result).then(started => {
-      if (r21Reply === reply && reply.fadeAt === null)
-        publishBody(started === true ? "started" : "not_confirmed", reply.intent);
-    }).catch(() => {
-      if (r21Reply === reply && reply.fadeAt === null) publishBody("not_confirmed", reply.intent);
-    });
+  function localAccent(motion) {
+    const Queue = window.PIXI.live2d.CubismMotionQueueManager;
+    if (!Queue || !motion?.updateParameters) return null;
+    // Let Cubism evaluate the original curves, fades and timing on neutral
+    // channels. The base motion manager remains free to play the standing Idle.
+    const queue = new Queue();
+    const values = new Float32Array(LOCAL_MOTION_IDS.length);
+    const channels = {
+      getParameterIndex: id => LOCAL_MOTION_IDS.indexOf(id),
+      getParameterValueByIndex: i => values[i],
+      setParameterValueByIndex: (i, value) => { values[i] = value; },
+    };
+    queue.startMotion(motion, false, 0);
+    return {queue, sample(seconds) {
+      values.fill(0);
+      values[0] = values[1] = 1;
+      return queue.doUpdateMotion(channels, seconds) ? values : null;
+    }};
+  }
+
+  function releaseAccent() {
+    if (!r21Reply?.accent) return;
+    r21Reply.accent.queue.release();
+    r21Reply.accent = null;
+  }
+
+  function playObservedReply(reply, motion) {
+    reply.accent = localAccent(motion);
+    const duration = motion?.getDuration?.();
+    // Let the identifying wink, head movement or ear flick play first.
+    // Finish the handoff before Cubism's end fade drops the clip entirely.
+    const end = duration > 0 ? Math.max(.80, duration - .18) : 1.10;
+    reply.holdAt = end;
+    reply.holdFrom = Math.max(.72, end - .52);
+    if (!reply.accent) {
+      reply.failed = true;
+      publishBody("not_confirmed", reply.intent);
+    }
   }
 
   function loadMotion(group, index) {
@@ -307,8 +400,16 @@
   function replyPoseWeight(reply, now) {
     const progress = reply.fadeAt === null
       ? clamp((now - reply.preparedAt) / FACE_FADE_IN_MS, 0, 1)
-      : clamp((reply.fadeAt + FACE_FADE_OUT_MS - now) / FACE_FADE_OUT_MS, 0, 1);
+      : clamp((reply.fadeAt + reply.exitGestureMs + FACE_FADE_OUT_MS - now) / FACE_FADE_OUT_MS, 0, 1);
     return easePose(progress);
+  }
+
+  function sampleAccentKeys(keys, age) {
+    const next = keys.findIndex(([time]) => time > age);
+    if (next < 0) return keys.at(-1)[1];
+    if (next === 0) return keys[0][1];
+    const [start, from] = keys[next - 1], [end, to] = keys[next];
+    return from + (to - from) * easePose((age - start) / (end - start));
   }
 
   function profileSmileOpening(core, opening, mouthForm) {
@@ -334,25 +435,34 @@
     return gesture.mirror && variant === 1 ? [right,left] : [left,right];
   }
 
-  function applyActingOffsets(core, parameters, variant, weight) {
-    for (const [id, a, b = a] of parameters) {
-      core.addParameterValueById(id, variant === 0 ? a : b, weight);
-    }
-  }
-
-  function bindR21MotionPlayback(internal, idleGroup) {
+  function bindR21MotionPlayback(mounted, idleGroup) {
+    const internal = mounted.internalModel;
+    const details = window.JadeR21FaceDetails?.bind(mounted);
     const manager = internal.motionManager;
     const core = internal.coreModel;
-    const defaultParameters = typeof core.getParameterDefaultValue === "function"
-      ? R21_MOTION_PARAMETERS.map(id => core.getParameterIndex(id))
-        .filter(index => index >= 0 && index < core.getParameterCount())
-        .map(index => [index, core.getParameterDefaultValue(index)])
-      : [];
+    const defaultParameters = [], headAxes = [];
+    if (typeof core.getParameterDefaultValue === "function") {
+      for (const id of R21_MOTION_PARAMETERS) {
+        const index = core.getParameterIndex(id);
+        if (index < 0 || index >= core.getParameterCount()) continue;
+        const base = core.getParameterDefaultValue(index);
+        if (id.startsWith("ParamAngle")) headAxes.push({index, base, saved:null});
+        else defaultParameters.push([index, base]);
+      }
+    }
     const resetMotionParameters = () => {
       // The SDK saves the last motion's pose. Start each frame at the rig's
       // neutral values so an interrupted gesture can fade out even if the
       // incoming motion has no curve for one of its parameters.
       for (const [index, value] of defaultParameters) core.setParameterValueByIndex(index, value);
+      // Discard only the angle contributed by our last saved motion frame.
+      // A new tracking input is a new base pose; SDK focus is also free to
+      // add its current target after this stage, before the final face draw.
+      for (const axis of headAxes) {
+        const current = core.getParameterValueByIndex(axis.index);
+        if (current !== axis.saved) axis.base = current;
+        core.setParameterValueByIndex(axis.index, axis.base);
+      }
     };
     const onMotionLoaded = (group, index, motion) => {
       if (group === idleGroup && index === 0) {
@@ -377,51 +487,204 @@
       const delta = lastBlinkUpdate === null ? 0 : Math.min(.1, (now - lastBlinkUpdate) / 1000);
       lastBlinkUpdate = now;
       blink?.updateParameters(core, delta);
-      if (r21Reply?.acting) {
-        // Apply the posture before physics so hair, clothes and arms follow it.
-        applyActingOffsets(core, r21Reply.acting.posture, r21Reply.index, replyPoseWeight(r21Reply, now));
-      }
       applyShake(core, now);
+      for (const axis of headAxes) axis.saved = core.getParameterValueByIndex(axis.index);
     };
+    // Older MOCs share this reader. Only bind channels authored into the
+    // loaded rig; Cubism can otherwise allocate virtual IDs for absent axes.
+    const rawIds = core.getModel?.()?.parameters?.ids ?? [];
+    const nativePairs = Object.entries(NATIVE_FACE_PAIRS).filter(([, ids]) => ids.every(id => rawIds.includes(id)));
+    const hasNativeFold = nativePairs.some(([key]) => key === "fold");
+    const optional = new Set([...Object.values(NATIVE_FACE_PAIRS).flat(), ...hairAccents]);
+    const blendIds = LOCAL_MOTION_IDS.filter(id => !optional.has(id) || rawIds.includes(id));
+    const accentIndices = blendIds.map(id => LOCAL_MOTION_IDS.indexOf(id));
+    const faceBase = new Float32Array(blendIds.length);
     const updateFace = () => {
       const now = performance.now();
-      const weight = r21Reply ? replyPoseWeight(r21Reply, now) : 0;
+      let weight = r21Reply ? replyPoseWeight(r21Reply, now) : 0;
+      const upperFace = r21Reply?.upperFace;
+      let accentTime = now - (r21Reply?.accentDelay || 0);
+      if (r21Reply?.syncPeak && r21Reply.accentAt !== null && accentTime >= r21Reply.accentAt + PILOT_PEAK_MS) {
+        const firstPeak = r21Reply.peakAt === null;
+        if (firstPeak) r21Reply.peakAt = now;
+        if (firstPeak || r21Reply.onPrepared || (!speaking && now - r21Reply.peakAt < PILOT_SILENT_HOLD_MS)) {
+          // A slow frame must still show the wink/refusal. If audio is late,
+          // keep this drawing briefly, then resume from its actual position.
+          accentTime = r21Reply.accentAt + PILOT_PEAK_MS;
+          r21Reply.accentDelay = now - accentTime;
+        } else r21Reply.syncPeak = false;
+      }
+      let accent = null;
+      if (r21Reply?.accent) {
+        accent = r21Reply.accent.sample(accentTime / 1000);
+        if (accent && r21Reply.accentAt === null) {
+          r21Reply.accentAt = now;
+          publishBody("started", r21Reply.intent);
+        }
+        if (r21Reply.accent.queue.isFinished()) releaseAccent();
+      }
+      const transitionStart = r21Reply?.accentAt ?? (r21Reply?.failed ? r21Reply.preparedAt : now);
+      const transition = easePose(clamp((now - transitionStart) / FACE_FADE_IN_MS, 0, 1));
+      if (r21Reply?.previousFace) weight = Math.min(weight, transition);
       let opening = mouth;
+      if (r21Reply) {
+        blendIds.forEach((id, i) => { faceBase[i] = core.getParameterValueById(id); });
+      }
       if (earResponses.length) {
         // Read the same breath as the chest, after the SDK and physics. The
         // SDK restores parameters after drawing, so these offsets never stack.
         const breath = hasBreath ? core.getParameterValueById("ParamBreath") : EAR_BREATH_REST;
         const elapsed = lastEarUpdate === null ? 0 : clamp(now - lastEarUpdate, 0, 100);
         lastEarUpdate = now;
-        const gesture = r21Reply
-          ? earGestureAt(r21Reply.ears, (now - r21Reply.preparedAt) / 1000, r21Reply.index)
+        const earStart = upperFace ? r21Reply.accentAt : null;
+        // The refusal folds each ear down at its hinge on the new rig.
+        // On older models, the signed follow still performs the gesture.
+        const nativeRefusalFold = hasNativeFold && upperFace === R21_UPPER_FACE.angry;
+        const gesture = earStart != null && !nativeRefusalFold
+          ? earGestureAt(upperFace.ears, (accentTime - earStart) / 1000, r21Reply.index)
           : null;
         for (const ear of earResponses) {
           ear.breath ??= breath;
           ear.breath += (breath - ear.breath) * -Math.expm1(-elapsed / ear.delayMs);
           const physicalFollow = core.getParameterValueById(ear.id);
-          const lift = (ear.breath - EAR_BREATH_REST) * ear.gain + (gesture?.[ear.side] ?? 0) * weight;
+          const breathing = (ear.breath - EAR_BREATH_REST) * ear.gain;
+          const lift = breathing + (gesture?.[ear.side] ?? 0) * weight;
           // Reserve room for the head follow, even at the peak of an accent.
           core.addParameterValueById(ear.id, lift * (1 - Math.abs(physicalFollow)));
+          // A replacement captures only the departing gesture. Breathing
+          // continues independently on both sides of the transition.
+          if (r21Reply) faceBase[blendIds.indexOf(ear.id)] += breathing * (1 - Math.abs(physicalFollow));
         }
       }
       if (r21Reply) {
-        const {pose, acting, index} = r21Reply;
-        const openForm = pose.mouthAtFullOpen ?? pose.mouth;
-        const mouthForm = pose.mouth + (openForm - pose.mouth) * mouth;
+        const {index, intent, previousFace:previous, heldFace:held, permanentAxes, timing} = r21Reply;
+        const previousWeight = previous ? 1 - transition : 0;
+        const age = r21Reply.accentAt == null ? 0 : (accentTime - r21Reply.accentAt) / 1000;
+        const holdMix = r21Reply.accentAt == null ? 0 :
+          easePose(clamp((age - r21Reply.holdFrom) / (r21Reply.holdAt - r21Reply.holdFrom), 0, 1));
+        const permanentMix = r21Reply.accentAt == null ? 0 : Math.max(holdMix, transition);
+        const swapAge = r21Reply.exitGestureMs && r21Reply.fadeAt !== null ? now - r21Reply.fadeAt : 0;
+        const originalEar = 1 - easePose(clamp(swapAge / CURIOUS_EAR_RELEASE_MS, 0, 1));
+        const otherEar = easePose(clamp((swapAge - CURIOUS_EAR_RELEASE_MS) / CURIOUS_EAR_RISE_MS, 0, 1));
+        const current = details?.sample(intent, index, age);
+        const outgoing = r21Reply.previousDetails;
+        let mouthForm = accent?.[mouthFormIndex] ?? (r21Reply.failed ? fallbackMouth[r21Reply.intent] : 0);
+        if (upperFace) {
+          mouthForm = upperFace.mouth + (upperFace.mouthAtFullOpen - upperFace.mouth) * mouth;
+          for (const [side, prefix] of ["L","R"].entries()) {
+            core.addParameterValueById("ParamBrow" + prefix + "Y", upperFace.brows[side], weight);
+            core.addParameterValueById("ParamBrow" + prefix + "Angle", upperFace.browAngles[side], weight);
+            core.multiplyParameterValueById("ParamEye" + prefix + "Open", upperFace.aperture[side], weight);
+          }
+        }
+        const mouthMix = permanentAxes.has("ParamMouthForm") ? permanentMix : holdMix;
+        mouthForm += (held[mouthFormIndex] - mouthForm) * mouthMix;
+        if (intent === "surprised") {
+          // A silent presentation can have one gasp. Pauses and the end of
+          // an actual reply use the same closed lips instead of restarting it.
+          opening = mouth * easePose(clamp((mouth - .04) / .045, 0, 1));
+          // The held surprise catches a quiet syllable at the lips. A loud
+          // vowel still articulates, and neither gesture delays the voice.
+          const hold = (current?.holdLips ?? 0) * weight;
+          opening *= 1 - hold * (1 - easePose(clamp((mouth - .12) / .34, 0, 1)));
+          if (!speaking && !r21Reply.heardVoice) {
+            opening = Math.max(opening, (current?.restOpening ?? 0) * weight);
+          }
+          // Use one quiet, level lip line throughout the pause. The native
+          // neutral artwork has lifted corners unless MouthForm lowers them.
+          const quietForm = -.70;
+          mouthForm = quietForm + (mouthForm - quietForm) * easePose(clamp(opening / .16, 0, 1));
+        } else {
+          opening = profileSmileOpening(core, mouth, mouthForm * weight);
+        }
         core.setParameterValueById("ParamMouthForm", mouthForm, weight);
-        opening = profileSmileOpening(core, mouth, mouthForm * weight);
-        core.addParameterValueById("ParamBrowLY", pose.browL, weight);
-        core.addParameterValueById("ParamBrowRY", pose.browR, weight);
-        if (acting) {
-          applyActingOffsets(core, acting.face, index, weight);
-          const [left, right] = acting.aperture[index];
-          // Scale the aperture after blinking. A fully closed lid stays closed.
-          core.multiplyParameterValueById("ParamEyeLOpen", left, weight);
-          core.multiplyParameterValueById("ParamEyeROpen", right, weight);
+        if (accent || (timing && r21Reply.accentAt !== null)) {
+          blendIds.forEach((id, i) => {
+            const keys = timing?.[id];
+            const value = keys ? sampleAccentKeys(keys, age) : accent?.[accentIndices[i]];
+            if (value === undefined) return;
+            if (i < 2) core.multiplyParameterValueById(id, value, weight);
+            else if (value && id !== "ParamMouthForm") {
+              const room = id.startsWith("ParamAngle")
+                ? clamp((30 - Math.sign(value) * faceBase[i]) / 10, 0, 1) : 1;
+              core.addParameterValueById(id, value * room, weight);
+            }
+          });
+        }
+        if (upperFace && r21Reply.accentAt != null) {
+          const age = (accentTime - r21Reply.accentAt) / 1000;
+          for (const [key, ids] of nativePairs) {
+            if (!upperFace[key]) continue;
+            const [left, right] = earGestureAt(upperFace[key], age, index);
+            core.addParameterValueById(ids[0], left, weight);
+            core.addParameterValueById(ids[1], right, weight);
+          }
+        }
+        // Blend the outgoing expression relative to the *current* base.
+        // Multiplicative eyelid apertures let a spontaneous blink win even
+        // halfway through a wink → refusal transition.
+        if (!r21Reply.shownFace) {
+          r21Reply.shownFace = new Float32Array(blendIds.length);
+          r21Reply.shownFace[0] = r21Reply.shownFace[1] = 1;
+        }
+        const shown = r21Reply.shownFace;
+        blendIds.forEach((id, i) => {
+          const base = faceBase[i];
+          const keys = timing?.[id];
+          // A retimed track can finish its action beyond the original blend.
+          const mix = permanentAxes.has(id) ? permanentMix : keys
+            ? holdMix * easePose(clamp((age - keys.at(-1)[0]) / .14, 0, 1))
+            : holdMix;
+          if (mix && id !== "ParamMouthForm") {
+            const value = core.getParameterValueById(id);
+            let heldValue = held[accentIndices[i]] ?? 0;
+            if (!hasNativeFold && upperFace === R21_UPPER_FACE.angry) {
+              if (id === "ParamJadeEarFollowL") heldValue = -.86;
+              if (id === "ParamJadeEarFollowR") heldValue = -.80;
+            }
+            if (swapAge && earTracks.includes(id)) {
+              // Cubism R is the left of the image. Let it return to neutral
+              // before lifting L, so the two gestures never overlap.
+              heldValue = id.endsWith("R") ? heldValue * originalEar :
+                held[LOCAL_MOTION_IDS.indexOf(id.slice(0,-1) + "R")] * otherEar;
+            }
+            const offset = i < 2 ? base * (heldValue - 1) : heldValue;
+            core.setParameterValueById(id, value + (base + offset * weight - value) * mix);
+          }
+          if (previousWeight) {
+            const delta = i < 2 ? base * (previous[i] - 1) : previous[i];
+            core.addParameterValueById(id, delta, previousWeight);
+          }
+          const value = core.getParameterValueById(id);
+          if (i >= 2) shown[i] = value - base;
+          else if (base > .0001) shown[i] = value / base;
+        });
+        if (details) {
+          const displayed = r21Reply.shownDetails ??= {};
+          for (const key of ["wide", "round", "quietLine", "tear", "depth"]) {
+            displayed[key] = (current?.[key] ?? 0) * weight + (outgoing?.[key] ?? 0) * previousWeight;
+          }
+          details.set(displayed, {jawOpening:opening, leftOpen:core.getParameterValueById("ParamEyeLOpen"),
+            rightOpen:core.getParameterValueById("ParamEyeROpen")});
+        }
+        if (!previousWeight) {
+          r21Reply.previousFace = null;
+          r21Reply.previousDetails = null;
         }
       }
+      if (details && !r21Reply) details.set(null);
       core.setParameterValueById("ParamMouthOpenY", opening);
+      const prepared = r21Reply?.onPrepared;
+      // updateFace runs during the actual model draw. Resolve a Live cue
+      // after its pose has blended in and the local Cubism accent is underway.
+      if (prepared && r21Reply.fadeAt === null && weight >= .99) {
+        const age = r21Reply.accentAt === null ? 0 : accentTime - r21Reply.accentAt;
+        if (r21Reply.accentAt === null || age < (upperFace ? 230 : 60)) return;
+        if (upperFace === R21_UPPER_FACE.playful &&
+            core.getParameterValueById("ParamEyeLOpen") - core.getParameterValueById("ParamEyeROpen") < .3) return;
+        r21Reply.onPrepared = null;
+        prepared();
+      }
     };
     internal.eyeBlink = undefined;
     internal.on?.("beforeMotionUpdate", resetMotionParameters);
@@ -429,6 +692,7 @@
     internal.on?.("beforeModelUpdate", updateFace);
     manager?.on?.("motionLoaded", onMotionLoaded);
     return () => {
+      details?.destroy();
       internal.off?.("beforeMotionUpdate", resetMotionParameters);
       internal.off?.("afterMotionUpdate", updateMotionEffects);
       internal.off?.("beforeModelUpdate", updateFace);
@@ -461,6 +725,7 @@
   function returnToIdle() {
     clearReplyTimers();
     pendingIntent = "neutral";
+    releaseAccent();
     r21Reply = null;
     mood.textContent = "Jade est attentive.";
     applyExpression("Neutral");
@@ -486,8 +751,7 @@
         // a delayed gesture queued behind an Idle that is already playing.
         void reply.motionReady.then(motion => {
           if (r21Reply !== reply || reply.fadeAt !== null) return;
-          if (motion) playObservedReply(reply);
-          else publishBody("not_confirmed", reply.intent);
+          playObservedReply(reply, motion);
         });
       } else {
         playObservedReply(reply);
@@ -499,14 +763,16 @@
 
   function finishReply(hadAudio) {
     const reply = r21Reply;
-    if (!reply || resetTimer !== null) return;
+    if (!reply) return;
+    if (hadAudio) reply.heardVoice = true;
+    if (resetTimer !== null) return;
     startReplyMotion();
     const hold = hadAudio ? FACE_AFTER_AUDIO_MS : FACE_TEXT_MS;
     resetTimer = setTimeout(() => {
       if (r21Reply !== reply) return;
       reply.fadeAt = performance.now();
       stopReplyMotion();
-      resetTimer = setTimeout(returnToIdle, FACE_FADE_OUT_MS);
+      resetTimer = setTimeout(returnToIdle, reply.exitGestureMs + FACE_FADE_OUT_MS);
     }, hold);
   }
 
@@ -681,6 +947,7 @@
     },
     setSpeaking(value) {
       speaking = Boolean(value);
+      if (speaking && r21Reply) r21Reply.heardVoice = true;
       if (activeProfile?.id !== "next" && !speaking && pendingIntent !== "neutral") returnToIdle();
       if (speaking && r21Reply?.fadeAt === null && resetTimer !== null) {
         clearTimeout(resetTimer);
@@ -710,24 +977,37 @@
       stopReplyMotion();
       returnToIdle();
     },
-    setIntent(label, {deferMotion = false} = {}) {
+    setIntent(label, {deferMotion = false, variant, onPrepared} = {}) {
       pendingIntent = label;
       if (!palette?.enabled) return;
       const key = Object.hasOwn(palette.intents, label) ? label : "neutral";
       const reactions = palette.intents[key];
       if (!Array.isArray(reactions) || !reactions.length) return;
       const r21 = activeProfile?.id === "next";
-      const index = r21 ? Math.floor(Math.random() * 2) : (counts[key] || 0);
+      let index = counts[key] || 0;
+      if (r21) {
+        const requested = ["A", "B"].indexOf(variant);
+        index = requested >= 0 ? requested : Math.floor(Math.random() * 2);
+      }
       if (!r21) counts[key] = index + 1;
       const choice = reactions[index % reactions.length];
       if (!choice || typeof choice.text !== "string") return;
       clearReplyTimers();
       if (r21) {
-        const pose = R21_FACES[key], group = R21_MOTIONS[key];
-        r21Reply = {pose, group, index, intent:key, acting:R21_ACTING[key], ears:R21_EAR_GESTURES[key],
-          preparedAt:performance.now(), fadeAt:null, motionStarted:false,
+        const group = R21_MOTIONS[key];
+        const upperFace = R21_UPPER_FACE[key]?.index === index ? R21_UPPER_FACE[key] : null;
+        const previousFace = r21Reply?.shownFace ?? r21Reply?.previousFace;
+        const previousDetails = r21Reply?.shownDetails;
+        releaseAccent();
+        r21Reply = {group, index, intent:key, previousDetails, heldFace:heldFace(key,index),
+          permanentAxes:new Set(R21_PERMANENT_AXES[key]?.[index]),
+          timing:key === "surprised" ? surpriseEars[index] : R21_ACCENT_TIMING[key]?.[index],
+          exitGestureMs:key === "curious" && index === 0 ? CURIOUS_EAR_SWAP_MS : 0,
+          upperFace, previousFace, shownFace:null, accentAt:null, accent:null, onPrepared,
+          syncPeak:Boolean(upperFace && onPrepared), peakAt:null, accentDelay:0,
+          preparedAt:performance.now(), fadeAt:null, motionStarted:false, heardVoice:speaking,
           motionReady:loadMotion(group, index)};
-        mood.textContent = pose.caption;
+        mood.textContent = R21_CAPTIONS[key];
         publishBody("accepted", key);
         if (!deferMotion) startReplyMotion();
         return true;
@@ -1134,7 +1414,7 @@
     resize();
     fallback.classList.add("hidden");
     if (typeof Event === "function") room?.dispatchEvent?.(new Event("jade-avatar-ready"));
-    if (profile.id === "next") releaseMotionBindings = bindR21MotionPlayback(next.internalModel, profile.idleMotion);
+    if (profile.id === "next") releaseMotionBindings = bindR21MotionPlayback(next, profile.idleMotion);
     if (profile.idleMotion) playMotion(profile.idleMotion, 0,
       profile.id === "next" ? window.PIXI?.live2d?.MotionPriority?.IDLE ?? 1 : undefined);
     syncRenderVisibility();

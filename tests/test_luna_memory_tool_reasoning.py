@@ -612,24 +612,25 @@ def test_owner_link_detachment_immediately_revokes_mandatory_privilege(tmp_path)
         expected_person_id=store.account(other)) == "inactive"
 
 
-def test_log_event_accepts_tool_name_without_crashing(monkeypatch):
+def test_log_event_accepts_tool_name_without_crashing(caplog):
     """Regression: the previous event(name, **fields) broke each memory call."""
     import json
+    import logging
     from src.jade_runtime import session_logging
-    logged = []
-    monkeypatch.setattr(
-        session_logging._AUDIT, "info",
-        lambda fmt, payload: logged.append(json.loads(payload)))
-    session_logging.event("memory_tool_result", call_index=0,
-                          name="jade_save_memory", call_id="call-01",
-                          outcome={"status": "enregistré"},
-                          confirmation_waited=False)
-    assert logged == [{
+    with caplog.at_level(logging.INFO, logger="jade.audit"):
+        session_logging.event("memory_tool_result", call_index=0,
+                              name="jade_save_memory", call_id="call-01",
+                              outcome={"status": "enregistré"},
+                              confirmation_waited=False)
+    record, = (r for r in caplog.records if r.name == "jade.audit")
+    assert record.jade_event_type == "memory_tool_result"
+    assert record.jade_structured is True
+    assert json.loads(record.getMessage()) == {
         "event": "memory_tool_result", "call_index": 0,
         "name": "jade_save_memory", "call_id": "call-01",
         "outcome": {"status": "enregistré"},
         "confirmation_waited": False,
-    }]
+    }
 
 
 def test_memory_tool_only_continuation_survives_audit_with_name_field():

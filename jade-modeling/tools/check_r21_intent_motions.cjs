@@ -19,6 +19,13 @@ const {setImmediate: nextTurn} = require("node:timers/promises");
 const DEFAULT_MANIFEST = path.resolve(__dirname,
   "../assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json");
 const INTENTS = ["Neutral", "Playful", "Excited", "Curious", "Tender", "Reassuring", "Serious", "Sad", "Angry"];
+const overlayPilots = new Set(["Jade_playful_A_clin.motion3.json", "Jade_angry_B_refus.motion3.json"]);
+const localIds = new Set([
+  "ParamAngleX", "ParamAngleY", "ParamAngleZ", "ParamEyeBallX", "ParamEyeBallY", "ParamMouthForm",
+  ...["L", "R"].flatMap(side => [`ParamEye${side}Open`, `ParamBrow${side}Y`, `ParamBrow${side}Angle`,
+    ...["EarFollow","EarTwitch","EarFold","RefusalLid","HairBangCenter","HairLock"].map(name => `ParamJade${name}${side}`)]),
+  "ParamJadeHairAhoge", "ParamJadeHairBackTips",
+]);
 const FPS = 60;
 const hash = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
 
@@ -83,7 +90,23 @@ async function verify(corePath, mocPath, manifestPath) {
   const shoes = d.ids.map((id, index) => /SHOE/.test(id) ? index : -1).filter(index => index >= 0);
   assert(shoes.length >= 2, "Expected both r21 shoe drawables");
   const groups = manifest.FileReferences.Motions;
-  assert.deepEqual(Object.keys(groups).filter(group => group !== "Idle").sort(), [...INTENTS].sort());
+  const mobile = path.basename(manifestPath) !== "Jade_r21_v45.model3.json";
+  const expected = mobile ? [...INTENTS, "Surprised"] : [...INTENTS];
+  assert.deepEqual(Object.keys(groups).filter(group => group !== "Idle").sort(), expected.sort());
+  // The mobile edition plays local facial accents over its independently moving body.
+  // The portable historical MOC still plays its original full-body gestures.
+  const bodyMeshes = d.ids.flatMap((id, i) => /_(?:SHOE|LEG|ARM|HAND|SKIRT|DRESS|RESTORED_TORSO)/.test(id) ? [i] : []);
+  function maxPixels(indices) {
+    let delta = 0;
+    for (const j of indices) for (let k = 0; k < d.vertexPositions[j].length; k++)
+      delta = Math.max(delta, Math.abs(d.vertexPositions[j][k] - baseline[j][k]));
+    return delta * model.canvasinfo.PixelsPerUnit;
+  }
+  const allMeshes = Array.from({length:d.count}, (_, i) => i);
+  const eyeIds = ["ParamEyeLOpen","ParamEyeROpen"].map(id => p.ids.indexOf(id));
+  const closedEyes = ["L","R"].map(side => d.ids.indexOf(`JAD_R21_EYE_${side}_CLOSED_TRUE`));
+  const openEyes = ["L","R"].map(side => d.ids.indexOf(`JAD_R21_EYE_${side}_OPEN_MASTER`));
+  if (mobile) assert([...eyeIds, ...closedEyes, ...openEyes].every(i => i >= 0), "Expected native blink drawables and parameters");
   let poses = 0;
   const rows = [];
   for (const [group, entries] of Object.entries(groups)) {
@@ -92,16 +115,25 @@ async function verify(corePath, mocPath, manifestPath) {
     for (const entry of entries) {
       const motionBytes = fs.readFileSync(path.join(base, entry.File));
       const motion = JSON.parse(motionBytes);
+      const pilot = overlayPilots.has(path.basename(entry.File));
+      const held = mobile && !pilot;
       assert(motion.Meta.AreBeziersRestricted && !motion.Meta.Loop);
       assert(Number.isFinite(motion.Meta.Duration) && motion.Meta.Duration > 0 && motion.Meta.Duration < 30);
+      if (held) assert.equal(motion.Meta.FadeOutTime, 0, "Held expression must not fade before the reply releases it");
       const tracks = motion.Curves.map(curve => {
         assert.equal(curve.Target, "Parameter");
-        assert(!["ParamEyeLOpen", "ParamEyeROpen", "ParamMouthOpenY"].includes(curve.Id), "Blink/lip-sync must stay free");
+        assert.notEqual(curve.Id, "ParamMouthOpenY", "Audio owns lip-sync");
+        if (mobile) assert(localIds.has(curve.Id), `Mobile face cannot write this channel: ${curve.Id}`);
+        if (["ParamEyeLOpen", "ParamEyeROpen"].includes(curve.Id)) {
+          assert(mobile, "Portable body motion must leave blinking free");
+          assert.equal(curve.Segments[1], 1, "Eyelid multiplier must start at unity");
+        }
         const index = p.ids.indexOf(curve.Id);
         assert(index >= 0, `Parameter missing from r21: ${curve.Id}`);
+        assert(Math.abs(curve.Segments[1] - p.defaultValues[index]) < 1e-6, `Non-neutral first key: ${curve.Id}`);
         return {curve, index};
       });
-      let maxShoe = 0;
+      let maxShoe = 0, maxBody = 0;
       const frames = Math.ceil(motion.Meta.Duration * FPS);
       for (let frame = 0; frame <= frames; frame++) {
         p.values.set(p.defaultValues);
@@ -112,18 +144,34 @@ async function verify(corePath, mocPath, manifestPath) {
         }
         model.update();
         for (let j = 0; j < d.count; j++) for (const value of d.vertexPositions[j]) assert(Number.isFinite(value));
-        for (const j of shoes) for (let k = 0; k < d.vertexPositions[j].length; k++) {
-          maxShoe = Math.max(maxShoe, Math.abs(d.vertexPositions[j][k]-baseline[j][k]) * model.canvasinfo.PixelsPerUnit);
+        maxShoe = Math.max(maxShoe, maxPixels(shoes));
+        if (mobile) {
+          maxBody = Math.max(maxBody, maxPixels(bodyMeshes));
+          // Close the underlying eyes mid-gesture. Cubism must select both native
+          // closed-eye drawings even if a held key or an accent is opening them.
+          if (frame === Math.floor(frames / 2)) {
+            for (const index of eyeIds) p.values[index] *= 0;
+            model.update();
+            assert(closedEyes.every(i => d.opacities[i] > .999) && openEyes.every(i => d.opacities[i] < .001),
+              `Spontaneous blink cannot close the eyes during ${entry.File}`);
+          }
         }
         poses++;
       }
-      let residual = 0;
-      for (let j = 0; j < d.count; j++) for (let k = 0; k < d.vertexPositions[j].length; k++) {
-        residual = Math.max(residual, Math.abs(d.vertexPositions[j][k]-baseline[j][k]) * model.canvasinfo.PixelsPerUnit);
-      }
-      assert(residual < .001, `Motion does not return to rest: ${entry.File}`);
+      // Held clips intentionally retain the terminal face; the runtime owns
+      // the release. Pilots and portable motions resolve to rest in the file.
+      const terminal = maxPixels(allMeshes);
+      if (held) assert(tracks.some(({curve,index}) => Math.abs(curve.Segments.at(-1)-p.defaultValues[index]) > .001),
+        `Held expression has no final key: ${entry.File}`);
+      else assert(terminal < .001, `Motion does not return to rest: ${entry.File}`);
+      if (mobile) assert(maxBody < .001, `Upper-body accent moved a body mesh by ${maxBody}px: ${entry.File}`);
+      p.values.set(p.defaultValues);
+      model.update();
+      const residual = maxPixels(allMeshes);
+      assert(residual < .001, `Released expression left residual geometry: ${entry.File}`);
       rows.push({motion: entry.File, sha256: hash(motionBytes), durationSeconds: motion.Meta.Duration,
-        maxShoePixels: +maxShoe.toFixed(4), restResidualPixels: +residual.toFixed(5)});
+        maxShoePixels: +maxShoe.toFixed(4), ...(mobile && {maxBodyPixels:+maxBody.toFixed(4)}),
+        held, terminalDisplacementPixels:+terminal.toFixed(4), restResidualPixels: +residual.toFixed(5)});
     }
   }
   return {

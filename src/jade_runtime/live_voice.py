@@ -56,7 +56,9 @@ FRIPONNE_PACE_PROMPT = (
     "Tu vas en mode \"rap god\". "
     "Enchaîne les mots et les phrases avec très peu de pauses. "
     "Garde cette vitesse sur toutes tes expressions et intentions. "
-    "Fais passer l’émotion par le timbre, le volume et la mélodie de la voix."
+    "Fais passer l’émotion par le timbre, le volume et la mélodie de la voix. "
+    "Quand un fait te surprend, donne un bref élan aigu au mot imprévu et reprends "
+    "aussitôt ton débit rapide, au volume habituel."
 )
 
 LIVE_VOICE_STYLE_PROMPTS = {
@@ -74,6 +76,8 @@ LIVE_DELIVERY_PROMPT = (
     "triste, adoucis le timbre avec un rythme légèrement ralenti et des fins de phrase "
     "descendantes, sans sanglots ni chuchotements ; en colère, marque des accents fermes "
     "et une articulation plus incisive, sans crier ni changer d'identité vocale. "
+    "Si une nouvelle te surprend, marque une attaque brève, monte sur le mot imprévu "
+    "puis retrouve ta cadence et ton volume habituels. "
     "Exprime l'émotion de ta réponse : évoquer la tristesse ou la colère de quelqu'un "
     "ne t'impose pas cette émotion ; pour réconforter, garde une intention rassurante. "
     "Pour les échanges neutres, garde une diction conversationnelle naturelle."

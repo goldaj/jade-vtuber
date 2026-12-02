@@ -24,7 +24,7 @@ _SUMMARY = logging.getLogger("jade.summary")
 # Unrelated audit events (memory contents, SQL metadata, tool results) stay file-only.
 _CONSOLE_AUDIT_EVENTS = frozenset({
     "input_selected", "reply_planned", "llm_raw", "openai_raw_response",
-    "live_transcript_raw", "live_transcript_delta", "live_intent_selected",
+    "live_transcript_raw", "live_transcript_delta", "live_intent_selected", "live_intent_unavailable",
     "live_diagnostics_started", "discord_transport_input",
 })
 _PRIVATE_PAYLOAD_KEYS = frozenset({

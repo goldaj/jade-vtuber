@@ -147,6 +147,8 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../src/jade_runtime/mo
   assert.equal(played[1].when, clockMs / 1000,"a late packet resumes without an added pause");
   assert.equal(performanceEvents.filter(([event]) => event === "gesture").length, 1,
     "the same gesture follows the whole reply, even after a network gap");
+  assert.equal(performanceEvents.filter(([event]) => event === "pose").length, 1,
+    "the face is selected only once across both PCM chunks");
   assert.equal(performanceEvents.some(([event]) => event === "finish"), false,
     "server done must wait for the last scheduled sound");
   played.at(-1).onended();

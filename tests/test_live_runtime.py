@@ -1,8 +1,10 @@
 """Offline end-to-end Live wiring with real Runtime, usage records and tools."""
 import asyncio
 from contextlib import asynccontextmanager
+from dataclasses import replace
 import json
 from pathlib import Path
+import re
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -10,8 +12,10 @@ from unittest.mock import patch
 import sqlite3
 
 from src.jade_runtime.dialogue import Dialogue
+from src.jade_runtime import intent_engine
 from src.jade_runtime.documents import DocumentService
-from src.jade_runtime.live_config import LiveConfig
+from src.jade_runtime.live_config import DECISION_QUESTION, LiveConfig
+from src.jade_runtime.live_voice import FRIPONNE_PACE_PROMPT
 from src.jade_runtime.live_sessions import LiveSessionError
 from src.jade_runtime.live_runtime import create_mobile_live
 from src.jade_runtime.memory_service import MemoryService
@@ -79,6 +83,11 @@ class FakeProvider:
 class Model:
     def __init__(self):
         self.requests = []
+        self.visual_requests = []
+
+    async def select_live_expression(self, context):
+        self.visual_requests.append(context)
+        return {"intent": "tender", "variant": None}
 
     async def complete(self, messages):
         self.requests.append(messages)
@@ -149,6 +158,52 @@ class LiveRuntimeIntegrationTests(unittest.IsolatedAsyncioTestCase):
         await self.documents.close()
         self.temp.cleanup()
 
+    async def test_native_mobile_publishes_llm_choice_on_the_phone_control_channel(self):
+        self.assertTrue((await self.manager.capabilities("Goldaj"))["visual_intent_sync"])
+        await self.channel.events.put({"type": "session.input_transcript.delta", "event_id": "input-1",
+            "delta": "Et toi ?", "start_ms": 0, "end_ms": 400})
+        await self.channel.events.put({"type": "session.output_transcript.delta", "event_id": "output-1",
+            "delta": "Je suis là.", "start_ms": 700, "end_ms": 1100})
+        async def next_event(kind):
+            while True:
+                event = await self.control.get()
+                if event["type"] == kind:
+                    return event
+        pending = await asyncio.wait_for(next_event("intent_pending"), 3)
+        choice = await asyncio.wait_for(next_event("intent"), 3)
+        self.assertEqual(choice["intent"], "tender")
+        self.assertEqual(choice["turn_id"], pending["turn_id"])
+        self.assertEqual(choice["session_id"], self.handle)
+        self.assertEqual(len(self.model.visual_requests), 1)
+        self.assertEqual(self.model.visual_requests[0][-1]["text"], "Je suis là.")
+
+    async def test_native_mobile_decisions_reaches_phone_before_the_first_assistant_fragment(self):
+        source_id = "early-input"
+        self.assertIn("triggers", self.provider.created[-1])
+        await self.channel.events.put({"type": "session.input_transcript.delta", "event_id": source_id,
+            "delta": "Tu ne devineras jamais !", "start_ms": 0, "end_ms": 400})
+        await self.channel.events.put({
+            "type": "decision.event", "event_id": "early-decision",
+            "delegation_id": None, "trigger_id": "trigger-early",
+            "source_event_type": "session.input_transcript.delta", "source_event_id": source_id,
+            "event": {"type": "decision.completed", "decision": {"answers": [
+                {"type": "choice", "name": DECISION_QUESTION, "choice": "surprised"},
+            ]}},
+        })
+
+        async def next_choice():
+            while True:
+                event = await self.control.get()
+                if event["type"] == "intent":
+                    return event
+
+        choice = await asyncio.wait_for(next_choice(), 5)
+        self.assertEqual(choice["intent"], "surprised")
+        self.assertEqual(choice["session_id"], self.handle)
+        self.assertNotIn("variant", choice)
+        self.assertEqual(self.model.visual_requests, [])
+        self.assertEqual(self.channel.sent, [])
+
     async def test_provider_to_tools_to_chat_and_memory_then_classic(self):
         transcript = {"type": "session.input_transcript.delta", "event_id": "input-1",
             "delta": "Prépare les notes de notre monde Sora.", "start_ms": 0, "end_ms": 1000}
@@ -157,7 +212,9 @@ class LiveRuntimeIntegrationTests(unittest.IsolatedAsyncioTestCase):
         await self.channel.events.put(transcript)
         await self.channel.events.put(delegation)
         await self.channel.events.put(delegation)  # Replayed sideband event.
-        await eventually(lambda: any(e["type"] == "session.commentary.append" for e in self.channel.sent))
+        # This path commits real tool, memory and journal writes before projecting the reply.
+        await eventually(lambda: any(e["type"] == "session.commentary.append" for e in self.channel.sent),
+                         timeout=5)
         await eventually(lambda: not self.manager._sessions[self.handle].pending_delegations)
         await eventually(lambda: any(len(state.chunks) > 1 for state in self.bridge.sessions.values()))
         self.assertEqual(self.classic, [])
@@ -195,6 +252,44 @@ class LiveRuntimeIntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Les notes du monde Sora", str(self.model.requests[-1]))
         self.assertEqual(self.manager.snapshot("Goldaj")["lease_state"], "closed")
         self.assertEqual(sum(e["type"] == "session.close" for e in self.channel.sent), 1)
+
+    async def test_resumed_mobile_voice_knows_its_catalogue_despite_a_stale_spoken_answer(self):
+        stale = "Mes cinq expressions sont playful, technical, happy, angry et neutral."
+        for role, content, start in (("input", "Quelles sont tes expressions ?", 0),
+                                     ("output", stale, 500)):
+            await self.channel.events.put({"type": f"session.{role}_transcript.delta",
+                "event_id": f"previous-{role}", "delta": content,
+                "start_ms": start, "end_ms": start + 300})
+        await eventually(lambda: any(len(s.chunks) == 2 for s in self.bridge.sessions.values()))
+        await self.manager.close("Goldaj", self.client, self.lease, reason="text_selected")
+        await eventually(lambda: self.manager._sessions[self.handle].closed.is_set())
+        if self.bridge._flush_tasks:
+            await asyncio.gather(*self.bridge._flush_tasks)
+        calls_before_reopening = (len(self.model.requests), len(self.model.visual_requests))
+
+        self.manager.config = replace(self.manager.config, voice_id="voice_test_friponne", voice_style="friponne")
+        lease = await self.manager.arm("Goldaj", self.client, self.thread)
+        await self.manager.subscribe("Goldaj", self.client, lease["lease_id"])
+        await self.manager.create_session("Goldaj", self.client, self.thread, lease["lease_id"],
+                                          "request_live_0002", SDP)
+        self.assertEqual(len(self.provider.created), 2)
+        payload = self.provider.created[-1]
+        history = [part["text"] for item in payload["input"] if item["role"] == "assistant"
+                   for part in item["content"]]
+        self.assertTrue(any(stale in text for text in history), history)
+        for config in self.provider.created:
+            instructions = config["instructions"]
+            self.assertIn("neutral (neutre)", instructions)
+            self.assertEqual(instructions.count(intent_engine.INTENT_CATALOG_PROMPT), 1)
+            self.assertNotIn(stale, instructions)
+            self.assertNotIn("[INTENT:", instructions)
+        entries = re.findall(r"\b([a-z]+) \(([^()]+)\)", intent_engine.INTENT_CATALOG_PROMPT)
+        self.assertCountEqual(entries, intent_engine.INTENT_DISPLAY_NAMES.items())
+        self.assertEqual(dict(entries)["playful"], "enjouée")
+        self.assertTrue({"technical", "happy"}.isdisjoint(dict(entries)))
+        self.assertIn(FRIPONNE_PACE_PROMPT, payload["instructions"])
+        self.assertEqual(payload["audio"]["output"]["voice"], {"id": "voice_test_friponne"})
+        self.assertEqual((len(self.model.requests), len(self.model.visual_requests)), calls_before_reopening)
 
     async def test_old_session_projection_cannot_reach_new_thread(self):
         context = self.manager._context(self.manager._sessions[self.handle])

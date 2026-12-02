@@ -1,5 +1,11 @@
 # Jade r21 — reprise au 25 novembre 2026
 
+**Tenue de parole mobile, 2 décembre.** Les vingt gestes conduisent à des poses de parole A/B propres à leur intention. Les oreilles, les paupières, les sourcils et les commissures restent expressifs pendant la réplique et relâchent ensemble à la sortie. Le contrôle WebGL à 12 s couvre une pause, une reprise et le retour au repos. [Planche des vingt tenues à 9 s](reports/expressions_mobile/Jade_expressions_20_tenue_mobile.png) · [Conduite](CONDUITE_20_VARIANTES.md)
+
+**Surprise sur mobile, 2 décembre.** Les deux planches approuvées fixent le sursaut A aux oreilles dressées et le sursaut retenu B aux oreilles abaissées. Le maillage nommé `SOCKET_SKIN` contient l’iris, la pupille et les reflets. L’animation de surprise contracte cette pièce dans l’ouverture des paupières. La [planche du lecteur mobile](reports/expressions_mobile/Jade_surprise_phases_mobile.png) montre les deux variantes au même instant du geste. Verdict sur appareil physique à recueillir.
+
+**Reprise du 2 décembre · Expressions mobiles par paire.** Le propriétaire juge les deux pilotes suffisants pour cette étape. Il demande de garder les petites retouches pour plus tard et de livrer chaque intention par paire, Surprise comprise. Les dix intentions du modèle debout ont chacune deux motions du haut du buste. Une réponse choisit une seule lettre. Les paupières se composent avec le clignement, les traits suivent le visage orienté et la voix conserve son articulation. Les gestes partent de la pose visible, tiennent pendant la réplique puis se relâchent. Le paquet mobile utilise le MOC v49.2. Enthousiaste B reste à juger en mouvement sur le téléphone. Curieuse B et Tendre B gardent leurs réserves artistiques. Reprendre ensuite les retouches relevées par le propriétaire, puis la phase corps. Les microgestes d’idle restent en basse priorité. [Planches de recette](reports/expressions_mobile) · [Conduite](CONDUITE_20_VARIANTES.md)
+
 Le propriétaire a donné le feu vert à la production le 25 novembre et a confié la recette visuelle à Codex. [Plan directeur](MODEL2D_MASTER_PLAN.md) · [État de reprise](MODEL2D_CODEX_STATE.md)
 
 ## Base à ouvrir

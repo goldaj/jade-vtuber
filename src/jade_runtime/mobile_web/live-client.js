@@ -31,6 +31,8 @@
   const publicReason = code => publicReasons[code] || "Le mode Live est momentanément indisponible. Réessaie dans quelques instants.";
   const closingReasons = {closing:"previous_session_not_closed", close_unconfirmed:"close_unconfirmed",
     opening_unknown:"creation_unconfirmed"};
+  const visualIntents = new Set(["neutral","playful","excited","curious","tender","reassuring","serious","sad","angry","surprised"]);
+  const normalEnds = new Set(["", "idle", "provider_closed", "mute", "muted_draining"]);
   function closureReason(phase, reason) {
     return closingReasons[phase] || (Object.values(closingReasons).includes(reason) ? reason : "");
   }
@@ -67,6 +69,9 @@
     let context = null, media = null, source = null, worklet = null, destination = null;
     let peer = null, dataChannel = null, remoteAudio = null, remoteSource = null, analyser = null, playbackFrame = null;
     let openingTimer = null, drainTimer = null, disconnectTimer = null;
+    let remoteTail = null, visualTurn = "", visualDelivered = false;
+    let retiredSession = false, retiredLease = false;
+    const retiredVisualTurns = new Set();
     let opening = false, speechActive = false, playbackActive = false, lastAudible = -Infinity;
     let pendingResponse = false, sentSpeech = false, closePromise = null, heldSession = null;
     let pendingWake = false, wakeStarted = null;
@@ -242,14 +247,15 @@
       try { socket.send(JSON.stringify(value)); return true; } catch (_) { return false; }
     }
     function observePlayback(kind) {
-      if (heldSession) sendControl({type:"playback", session_id:heldSession, state:kind});
+      if (heldSession && !retiredSession && !retiredLease)
+        sendControl({type:"playback", session_id:heldSession, state:kind});
     }
     function heartbeat(submittedSpeech = false) {
-      if (!controlReady) return;
+      if (!controlReady || retiredLease) return;
       lastHeartbeat = clock();
       sendControl({type:"heartbeat", seq:++heartbeatSeq, visible:!doc.hidden,
         capture:state.capture === "armed" ? "armed" : "closed",
-        playback_active:playbackActive, speech_active:submittedSpeech || speechActive});
+        playback_active:playbackActive && !retiredSession, speech_active:submittedSpeech || speechActive});
     }
     function stopCapture() {
       state.capture = "closed";
@@ -269,6 +275,7 @@
       }
     }
     function stopOutput(interrupted = true) {
+      if (remoteTail) { cancelLater(remoteTail.timer); remoteTail = null; }
       if (interrupted && (playbackActive || pendingResponse)) {
         observePlayback("interrupted");
         callbacks("onInterruption", heldSession, playbackActive ? "interrupted" : "delivery_unknown");
@@ -304,22 +311,27 @@
       }
       dataChannel = null;
       heldSession = null;
+      if (visualTurn) callbacks("onIntentCancelled", visualTurn);
+      visualTurn = ""; visualDelivered = false; retiredVisualTurns.clear();
       if (!pendingWake) wakeStarted = null;
       pendingResponse = sentSpeech = false;
       state.session_id = null;
     }
-    function releaseAudio() {
+    function releaseAudio(interrupted = true) {
       stopCapture();
-      closePeer();
+      closePeer(interrupted);
       if (context) {
         context.onstatechange = null;
         Promise.resolve(context.close()).catch(() => {});
       }
       context = null;
     }
-    function closeControl() {
+    function stopHeartbeats() {
       if (heartbeatTimer !== null) env.clearInterval(heartbeatTimer);
       heartbeatTimer = null;
+    }
+    function closeControl() {
+      stopHeartbeats();
       controlReady = false;
       if (socket) {
         socket.onopen = socket.onmessage = socket.onclose = socket.onerror = null;
@@ -327,10 +339,10 @@
       }
       socket = null;
     }
-    function finishLease(reason, sessionState = "absent") {
+    function finishLease(reason, sessionState = "absent", interrupted = true) {
       cancelLater(drainTimer); drainTimer = null;
       epoch++;
-      releaseAudio();
+      releaseAudio(interrupted);
       closeControl();
       leaseId = leaseThread = null;
       pendingWake = false; wakeStarted = null;
@@ -341,9 +353,73 @@
       if (closure) waitForClose(closure);
       publish();
     }
+    // The control channel can announce the end before the final RTP packets
+    // reach the unmuted media element. Keep that element and its peer attached
+    // through the tail; the microphone has its own independent lifetime.
+    function afterRemoteTail(finish, closingLease = false) {
+      if (!remoteAudio || !analyser) { finish(); return; }
+      if (remoteTail) {
+        if (closingLease) remoteTail.finish = finish;
+        return;
+      }
+      const start = clock();
+      const tail = remoteTail = {finish, timer:null};
+      const samples = new Float32Array(analyser.fftSize);
+      let quietSince = start;
+      function listen() {
+        if (remoteTail !== tail) return;
+        analyser.getFloatTimeDomainData(samples);
+        let power = 0;
+        for (const sample of samples) power += sample * sample;
+        const now = clock();
+        if (Math.sqrt(power / samples.length) > .0004) quietSince = now;
+        if (now - quietSince < 650 && now - start < 8000) {
+          tail.timer = later(listen, 40);
+          return;
+        }
+        remoteTail = null;
+        tail.finish();
+      }
+      listen();
+    }
+    function finishRemotePeer(generation) {
+      retiredSession = true;
+      if (!remoteTail && state.capture === "armed" && !pendingWake) worklet?.port.postMessage({type:"local"});
+      afterRemoteTail(() => {
+        closePeer(false);
+        if (pendingWake && state.session_state === "absent" && state.capture === "armed") {
+          pendingWake = false;
+          void openSession(generation);
+        }
+        publish();
+      });
+    }
+    function handleVisualIntent(event) {
+      if (!["intent_pending","intent","intent_unavailable"].includes(event.type)) return;
+      if (event.type === "intent" && !visualIntents.has(event.intent)) return;
+      const id = event.turn_id == null ? "" : String(event.turn_id);
+      if (id && retiredVisualTurns.has(id)) return;
+      if (id && id !== visualTurn) {
+        if (visualTurn) {
+          retiredVisualTurns.add(visualTurn);
+          callbacks("onIntentCancelled", visualTurn);
+        }
+        visualTurn = id; visualDelivered = false;
+      }
+      // Only a delivered choice consumes the turn; the native decision can
+      // still arrive after the fallback reported it could not choose.
+      if (event.type !== "intent" || (id && visualDelivered)) return;
+      visualDelivered = true;
+      const cue = {};
+      if (id) cue.turnId = id;
+      if (event.variant === "A" || event.variant === "B") cue.variant = event.variant;
+      // Rendering is best-effort. The native WebRTC speaker never waits for it.
+      try { Promise.resolve(options.onIntent?.(event.intent, cue)).catch(() => {}); } catch (_) {}
+    }
     function acceptSnapshot(value, generation) {
       if (!value || generation !== epoch) return;
       if (value.session_state === "closed") value = {...value, session_state:"absent"};
+      if (retiredLease) return;
       preference(value);
       if (generation !== epoch || !leaseId) return;
       if (value.lease_id && value.lease_id !== leaseId) return;
@@ -352,17 +428,25 @@
       if (value.reason) state.reason = value.reason;
       if (value.session_id) { state.session_id = value.session_id; heldSession ||= value.session_id; }
       if (value.lease_state === "closed" || value.lease_state === "expired") {
-        finishLease(value.reason, value.session_state || "absent");
+        retiredLease = retiredSession = true;
+        stopHeartbeats();
+        if (value.lease_state === "closed" && normalEnds.has(value.reason || "")) {
+          stopCapture();
+          afterRemoteTail(() => finishLease(value.reason, value.session_state || "absent", false), true);
+        } else finishLease(value.reason, value.session_state || "absent");
         return;
       }
       if (value.lease_state === "draining") stopCapture();
       if (value.session_state === "closing" && state.lease_state === "armed" && peer) {
-        closePeer(false);
-        worklet?.port.postMessage({type:"local"});
+        if (normalEnds.has(value.reason || "")) finishRemotePeer(generation);
+        else { closePeer(false); worklet?.port.postMessage({type:"local"}); }
       }
       if (value.session_state === "absent" && (!opening || heldSession) && (peer || heldSession)) {
-        closePeer(false);
-        if (state.capture === "armed" && !pendingWake) worklet?.port.postMessage({type:"local"});
+        if (normalEnds.has(value.reason || "")) finishRemotePeer(generation);
+        else {
+          closePeer(false);
+          if (state.capture === "armed" && !pendingWake) worklet?.port.postMessage({type:"local"});
+        }
       }
       if (["close_unconfirmed", "opening_unknown"].includes(value.session_state)) {
         // A missing provider terminal must never leave a local microphone or
@@ -371,7 +455,7 @@
         finishLease(value.reason || value.session_state, value.session_state);
         return;
       }
-      if (value.session_state === "absent" && pendingWake && state.capture === "armed") {
+      if (value.session_state === "absent" && pendingWake && !remoteTail && state.capture === "armed") {
         pendingWake = false;
         void openSession(generation);
       }
@@ -387,6 +471,7 @@
         const timeout = later(() => failed(new Error("La supervision Live ne répond pas.")), leaseMs());
         function failed(error) {
           cancelLater(timeout);
+          if (settled && retiredLease) return; // Normal terminal; speaker is draining locally.
           if (!settled) { settled = true; reject(error); }
           if (generation === epoch && leaseId) void stop("control_lost", {message:error.message});
         }
@@ -429,6 +514,7 @@
             acceptSnapshot(event.state || event, generation);
           } else if (event.type === "preference") preference(event);
           else if (event.type === "incident") {
+            if (retiredLease && remoteTail && ["invalid_or_expired_live_lease", "stale_live_playback"].includes(event.code)) return;
             state.message = publicReasons[event.code] || event.message || "La conversation Live a été interrompue.";
             state.reason = event.code || "incident";
             publish();
@@ -436,13 +522,14 @@
           } else if (event.session_id && event.session_id === heldSession) {
             if (event.type === "transcript" || event.type === "live_transcript") callbacks("onTranscript", event);
             else if (event.type === "attachments") callbacks("onAttachments", event);
-            else if (event.type === "intent") callbacks("onIntent", event.intent || "neutral");
+            else handleVisualIntent(event);
           }
         };
       });
     }
     function installOutput(stream, generation, connection) {
       if (generation !== epoch || peer !== connection || !context || !options.getSoundEnabled?.()) return;
+      if (remoteAudio?.srcObject === stream || remoteTail) return;
       const replacedActiveOutput = playbackActive;
       stopOutput(false);
       // Attach the remote track to the browser's media player. Some Chromium
@@ -489,6 +576,7 @@
       animate();
     }
     async function openSession(generation) {
+      if (remoteTail && state.capture === "armed") { pendingWake = true; wakeStarted ??= clock(); return; }
       if (opening || peer || state.capture !== "armed" || state.lease_state !== "armed") return;
       if (wakeStarted === null) wakeStarted = clock();
       if (["closing", "close_unconfirmed", "opening_unknown"].includes(state.session_state)) {
@@ -496,6 +584,7 @@
         return;
       }
       opening = true;
+      retiredSession = false;
       pendingResponse = true;
       state.session_state = "opening";
       state.message = "";
@@ -519,9 +608,9 @@
           if (event.type === "session.closed") {
             // The server may close an idle remote generation while preserving
             // the local arm lease. Await its authoritative terminal snapshot.
-            closePeer(false);
-            state.session_state = "closing";
-            if (state.capture === "armed") worklet?.port.postMessage({type:"local"});
+            if (state.session_state !== "absent") state.session_state = "closing";
+            if (state.lease_state === "draining") stopHeartbeats();
+            finishRemotePeer(generation);
             publish();
           }
         };
@@ -530,14 +619,20 @@
           const stream = event.streams?.[0] || new env.MediaStream([event.track]);
           installOutput(stream, generation, connection);
           if (event.track) event.track.onended = () => {
-            if (generation === epoch && peer === connection) void stop("media_ended");
+            if (generation === epoch && peer === connection && remoteAudio?.srcObject === stream && !remoteTail) {
+              retiredSession = true;
+              afterRemoteTail(() => { if (generation === epoch && peer === connection) void stop("media_ended", {outputEnded:true}); });
+            }
           };
         };
         const connectionChanged = () => {
           if (generation !== epoch || peer !== connection) return;
           const failed = [connection.connectionState, connection.iceConnectionState]
             .some(value => ["failed", "disconnected", "closed"].includes(value));
-          if (failed) { void stop("media_lost", {message:"La liaison audio est interrompue. Micro coupé."}); return; }
+          if (failed) {
+            if (!remoteTail) void stop("media_lost", {message:"La liaison audio est interrompue. Micro coupé."});
+            return;
+          }
           if (connection.connectionState === "connected" ||
               ["connected", "completed"].includes(connection.iceConnectionState)) {
             if (!opening) return;
@@ -574,6 +669,7 @@
           closureReason(state.session_state, state.reason)) return false;
       if (!options.getSoundEnabled?.()) { message("sound_off", "Réactive la voix dans Config pour parler en Live."); return false; }
       const generation = ++epoch;
+      retiredLease = false;
       const bearer = options.getToken?.();
       const requestedThread = options.getThread?.();
       state.capture = "requesting";
@@ -669,10 +765,10 @@
     async function stop(reason = "user_stop", config = {}) {
       // Physical capture/output are revoked synchronously, before any fetch.
       const id = leaseId, bearer = options.getToken?.();
-      const shouldClose = Boolean(id);
+      const shouldClose = Boolean(id) && !retiredLease;
       const previousClosure = closureReason(state.session_state, state.reason);
       epoch++;
-      releaseAudio();
+      releaseAudio(config.outputEnded !== true);
       closeControl();
       cancelLater(drainTimer); drainTimer = null;
       leaseId = leaseThread = null;

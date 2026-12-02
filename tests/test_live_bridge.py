@@ -15,6 +15,7 @@ from src.jade_runtime.dialogue import Dialogue
 from src.jade_runtime.documents import DocumentService
 from src.jade_runtime.intent_engine import INTENTS, voice_direction
 from src.jade_runtime.live_bridge import LiveConversationBridge, LiveJournalConflict
+from src.jade_runtime.live_config import DECISION_QUESTION
 from src.jade_runtime.live_provider import LiveProviderError
 from src.jade_runtime.live_voice import FRIPONNE_PACE_PROMPT
 from src.jade_runtime.memory_service import MemoryService
@@ -238,6 +239,136 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([event["intent"] for event in self.published if event["type"] == "live_intent"],
                          ["reassuring"])
 
+    async def test_mobile_delegation_follows_ack_with_dialogue_models_own_intent(self):
+        classified = []
+        async def choose(messages):
+            classified.append(messages[-1]["text"])
+            return {"intent":"curious", "variant":"B"}
+
+        await self.close_and_flush("off")
+        self.ctx.update(session_id="live_session_delegated", generation=2)
+        self.bridge.select_expression = choose
+        self.bridge.legacy_intent_estimation = False
+        await self.bridge.open_session(self.ctx)
+        with self.assertLogs("jade.audit", level="INFO") as captured:
+            await self.transcript("user", "Vérifie ça.", 100, 500)
+            await self.transcript("assistant", "Une seconde.", 690, 1050)
+            active = next(s for s in self.bridge.sessions.values() if s.context["generation"] == 2)
+            await active.visual.task
+            self.model.answer = "[INTENT:angry] C’est inacceptable."
+            await self.delegation("result", 500)
+            await self.transcript("assistant", " C’est", 1300, 1440)
+            await self.transcript("assistant", " inacceptable.", 1440, 1800)
+        audit = [json.loads(record.getMessage()) for record in captured.records]
+        selected = [record for record in audit if record["event"] == "live_intent_selected"]
+        self.assertEqual([(r["intent"], r["intent_origin"]) for r in selected],
+                         [("curious", "mobile_llm"), ("angry", "delegated_reply")])
+        self.assertEqual((selected[0]["turn_id"], selected[0]["variant"]), ("face-1", "B"))
+        self.assertEqual((selected[1]["turn_id"], selected[1]["delegation_id"]), ("face-2", "result"))
+        cues = [e for e in self.published if e["type"] == "live_intent"]
+        self.assertEqual([(r["turn_id"], r["intent"]) for r in selected],
+                         [(e["turn_id"], e["intent"]) for e in cues])
+        self.assertEqual([(e["turn_id"], e["intent"]) for e in cues], [("face-1","curious"), ("face-2","angry")])
+        self.assertEqual(cues[-1]["continues_turn_id"], "face-1")
+        self.assertEqual(classified, ["Une seconde."])
+        self.assertTrue(any(voice_direction("angry") in e.get("content", "") for e in self.sent))
+
+    async def test_mobile_stale_delegation_cannot_log_or_project_an_expression(self):
+        entered, release = asyncio.Event(), asyncio.Event()
+        self.release_events.append(release)
+
+        class Delayed(Model):
+            async def complete(self, messages):
+                entered.set()
+                await release.wait()
+                return "[INTENT:angry] Voici le premier résultat."
+
+        async def choose(messages):
+            return {"intent":"curious", "variant":None}
+
+        await self.close_and_flush("off")
+        self.ctx.update(session_id="live_session_interrupted", generation=2)
+        self.bridge.select_expression = choose
+        self.bridge.legacy_intent_estimation = False
+        self.use_model(Delayed())
+        await self.bridge.open_session(self.ctx)
+        active = next(s for s in self.bridge.sessions.values() if s.context["generation"] == 2)
+        with self.assertLogs("jade.audit", level="INFO") as captured:
+            await self.transcript("user", "Vérifie ça.", 100, 500)
+            await self.transcript("assistant", "Une seconde.", 690, 1050)
+            await active.visual.task
+            await self.delegation("old_result", 500, wait=False)
+            await asyncio.wait_for(entered.wait(), 5)
+            await self.transcript("user", "Parlons plutôt d'autre chose.", 1500, 1700)
+            await self.transcript("assistant", "Je t'écoute.", 1800, 2100)
+            await active.visual.task
+            release.set()
+            await self.finish_tasks()
+        self.assertTrue(any(e.get("delegation_id") == "old_result" and e.get("status") == "completed"
+                            for e in self.published))
+        audit = [json.loads(record.getMessage()) for record in captured.records]
+        selected = [(r["turn_id"], r["intent"]) for r in audit if r["event"] == "live_intent_selected"]
+        projected = [(e["turn_id"], e["intent"]) for e in self.published if e["type"] == "live_intent"]
+        self.assertEqual(selected, [("face-1", "curious"), ("face-2", "curious")])
+        self.assertEqual(projected, selected)
+
+    async def test_mobile_failed_selector_logs_unavailable_without_an_invented_intent(self):
+        async def unavailable(_context):
+            raise TimeoutError()
+
+        await self.close_and_flush("off")
+        self.ctx.update(session_id="live_session_unavailable", generation=2)
+        self.bridge.select_expression = unavailable
+        self.bridge.legacy_intent_estimation = False
+        await self.bridge.open_session(self.ctx)
+        with self.assertLogs("jade.audit", level="INFO") as captured:
+            await self.transcript("assistant", "Trop bien !", 100, 600)
+            active = next(s for s in self.bridge.sessions.values() if s.context["generation"] == 2)
+            await active.visual.task
+        audit = [json.loads(record.getMessage()) for record in captured.records]
+        outcomes = [r for r in audit if r["event"].startswith("live_intent_")]
+        self.assertEqual([(r["event"], r["turn_id"]) for r in outcomes],
+                         [("live_intent_unavailable", "face-1")])
+        self.assertNotIn("intent", outcomes[0])
+        self.assertNotIn("intent_tag", outcomes[0])
+        self.assertEqual([e["type"] for e in self.published if e["type"] in
+                          {"intent_unavailable", "live_intent"}], ["intent_unavailable"])
+
+    async def test_mobile_decisions_project_intent_from_trusted_sideband_before_assistant_text(self):
+        requests = []
+
+        async def choose(messages):
+            requests.append(messages)
+            return {"intent": "neutral", "variant": None}
+
+        await self.close_and_flush("off")
+        self.ctx.update(session_id="live_session_decisions", generation=2, expression_decisions=True)
+        self.bridge.select_expression = choose
+        self.bridge.legacy_intent_estimation = False
+        await self.bridge.open_session(self.ctx)
+        source = await self.transcript("user", "Tu ne devineras jamais ce qui s'est passé.", 100, 500)
+        decision = {
+            "type": "decision.event", "event_id": "decision-1",
+            "delegation_id": None, "trigger_id": "trigger-1",
+            "source_event_type": source["type"], "source_event_id": source["event_id"],
+            "event": {"type": "decision.completed", "decision": {"answers": [
+                {"type": "choice", "name": DECISION_QUESTION, "choice": "surprised"},
+            ]}},
+        }
+        with self.assertLogs("jade.audit", level="INFO") as captured:
+            await self.bridge.handle_event(decision, self.ctx, self.send)
+        audit = json.loads(captured.records[0].getMessage())
+        self.assertEqual(audit["intent_origin"], "live_decisions_input")
+        self.assertEqual(self.published[-1]["type"], "live_intent")
+        self.assertEqual(self.published[-1]["intent"], "surprised")
+        self.assertNotIn("variant", self.published[-1])
+        self.assertNotIn("source_event_id", self.published[-1])
+        await self.bridge.handle_event(decision, self.ctx, self.send)
+        await self.transcript("assistant", "Ah bon ?", 680, 800)
+        self.assertEqual(len([e for e in self.published if e["type"] == "live_intent"]), 1)
+        self.assertEqual(requests, [])
+        self.assertEqual(self.sent, [])
+
     async def test_new_native_intents_wait_for_fragments_and_keep_comfort_distinct(self):
         def intentions():
             return [event["intent"] for event in self.published if event["type"] == "live_intent"]
@@ -263,7 +394,7 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_every_delegated_intent_wins_and_its_voice_cue_stays_silent(self):
         labels = ("sad", "neutral", "angry", "playful", "excited", "curious",
-                  "tender", "reassuring", "serious")
+                  "tender", "reassuring", "serious", "surprised")
         self.assertEqual(set(labels), INTENTS)
         for index, label in enumerate(labels):
             with self.subTest(intent=label):
@@ -287,9 +418,9 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(any(event["type"] == "live_intent" for event in self.published))
         self.assertEqual(self.classic, [])
 
-    async def test_friponne_keeps_rapid_delivery_for_delegated_sad_and_neutral_replies(self):
+    async def test_friponne_keeps_rapid_delivery_across_delegated_moods(self):
         self.bridge.voice_style = "friponne"
-        for index, intent in enumerate(("sad", "neutral")):
+        for index, intent in enumerate(("sad", "surprised", "neutral")):
             with self.subTest(intent=intent):
                 offset = index * 3000
                 ident = f"friponne_{intent}"
@@ -307,7 +438,7 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual([event["content"] for event in delivered
                                   if event["type"] == "session.commentary.append"], [spoken])
         self.assertEqual([event["intent"] for event in self.published if event["type"] == "live_delegation"],
-                         ["sad", "neutral"])
+                         ["sad", "surprised", "neutral"])
 
     async def test_native_opening_moods_do_not_depend_on_transcript_chunking(self):
         cases = (
@@ -647,7 +778,7 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.published[-1]["segments"][0]["text"], "Bonjour.")
 
     async def test_new_intent_metadata_survives_fragmented_live_transcripts(self):
-        for index, label in enumerate(("sad", "angry")):
+        for index, label in enumerate(("sad", "angry", "surprised")):
             with self.subTest(intent=label):
                 offset = index * 3000
                 await self.transcript("user", "À toi.", offset, offset + 500)

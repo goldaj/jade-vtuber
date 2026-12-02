@@ -19,6 +19,7 @@ import re
 from typing import AsyncContextManager, AsyncIterator, Protocol, TypedDict
 from urllib.parse import quote
 
+from .live_config import mobile_expression_triggers
 from .live_voice import LiveVoice
 
 
@@ -131,8 +132,8 @@ def _session_config(value: object) -> dict:
         raise LiveProviderError("live_storage_must_be_disabled")
     if not isinstance(result.get("delegation"), dict) or result["delegation"].get("type") != "client":
         raise LiveProviderError("live_requires_client_delegation")
-    if result.get("triggers"):
-        raise LiveProviderError("automatic_live_triggers_disabled")
+    if result.get("triggers", []) != [] and result["triggers"] != mobile_expression_triggers():
+        raise LiveProviderError("unsupported_live_triggers")
     history = result.get("input", [])
     if not isinstance(history, list) or len(history) > 128:
         raise LiveProviderError("invalid_live_history")
@@ -178,6 +179,8 @@ def _session_config(value: object) -> dict:
                 or set(selector) - {"type", "response_event"}
                 or not isinstance(selector.get("type"), str)
                 or not 1 <= len(selector["type"]) <= 256):
+            raise LiveProviderError("live_ui_events_must_be_allowlisted")
+        if selector["type"] == "decision.event":
             raise LiveProviderError("live_ui_events_must_be_allowlisted")
         if selector["type"] == "response.event":
             if (not isinstance(selector.get("response_event"), str)
@@ -282,17 +285,30 @@ class OpenAILiveProvider:
                 # Server errors and redirects provide no trustworthy creation outcome.
                 refused = status in (400, 401, 403, 404, 405, 413, 415, 422, 429)
                 code = "session_creation_rejected"
-                if status == 429:
+                if status in (400, 401, 403, 429):
                     # Retain only a known error category, never the provider's
                     # message, response body, request or account identifiers.
                     try:
                         payload = response.json()
                         error = payload.get("error") if isinstance(payload, dict) else None
                         category = error.get("code") if isinstance(error, dict) else None
-                        if isinstance(category, str) and category in (
+                        if status == 429 and isinstance(category, str) and category in (
                                 "insufficient_quota", "billing_hard_limit_reached",
                                 "quota_exceeded"):
                             code = "live_quota_exceeded"
+                        if (status == 400 and config.get("triggers")
+                                and category in ("unknown_parameter", "unsupported_parameter")
+                                and error.get("param") in ("session.triggers", "triggers")):
+                            code = "live_decisions_unsupported"
+                        if (status in (401, 403) and config.get("triggers") and isinstance(error, dict)
+                                and category in (None, "insufficient_permissions", "insufficient_scope",
+                                                 "missing_scope", "permission_denied")):
+                            message = error.get("message")
+                            if (isinstance(message, str) and len(message) <= 4096
+                                    and set(re.findall(r"\bapi\.[\w.-]+\b", message)) == {"api.decisions.write"}
+                                    and re.search(r"\b(?:missing|insufficient|required|requires|denied)\b",
+                                                  message, re.IGNORECASE)):
+                                code = "live_decisions_permission_denied"
                     except (ValueError, TypeError):
                         pass
                 raise LiveProviderError(code,

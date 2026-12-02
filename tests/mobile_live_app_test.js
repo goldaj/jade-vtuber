@@ -52,6 +52,7 @@ const live = {
 };
 const closeTimers = new Map();
 let closeTimerId = 0, recoveries = 0;
+let now = 0;
 live.recover = async () => { recoveries++; return live.refresh(); };
 const window = {document, location:{hash:""}, crypto:{randomUUID:() => "thread-" + (++serial)},
   setTimeout(fn, ms) { const id = ++closeTimerId; closeTimers.set(id, {fn, ms}); return id; },
@@ -63,7 +64,7 @@ const window = {document, location:{hash:""}, crypto:{randomUUID:() => "thread-"
     finishReply:value => avatarEvents.push(["finish", value]), resize() {}},
   AudioContext:class { resume() { return Promise.resolve(); } },
 };
-const sandbox = {window, document, navigator:{}, crypto:window.crypto, performance:{now:() => 0},
+const sandbox = {window, document, navigator:{}, crypto:window.crypto, performance:{now:() => now},
   AbortController, btoa, setTimeout, clearTimeout, setInterval:() => 1, clearInterval() {},
   requestAnimationFrame:() => 1, cancelAnimationFrame() {}, URL, Blob, console,
   async fetch(url, options) {
@@ -215,24 +216,184 @@ function expectLiveColor(phase) {
   const livesFinished = avatarEvents.filter(event => event[0] === "finish").length;
   liveOptions.onPlayback(0, false);
   assert.equal(avatarEvents.filter(event => event[0] === "finish").length, livesFinished);
-  liveOptions.onIntent("excited");
-  assert.equal(avatarEvents.at(-1)[2].deferMotion, true, "the next reply waits for audible audio");
-  liveOptions.onPlayback(.5, true);
-  assert.deepEqual(avatarEvents.at(-1), ["motion", 0], "the next reply in the same session animates when audible");
-  liveOptions.onPlayback(.4, true);
-  assert.deepEqual(avatarEvents.at(-1), ["speaking", true], "audio frames never restart the gesture");
-
-  for (const intent of ["sad", "angry"]) {
-    liveOptions.onPlayback(0, false);
+  for (const intent of ["playful", "angry"]) {
+    const first = avatarEvents.length;
     liveOptions.onIntent(intent);
-    assert.equal(avatarEvents.at(-1)[1], intent, "new intentions reach the same avatar path as the original seven");
-    assert.equal(avatarEvents.at(-1)[2].deferMotion, true);
-    const motions = avatarEvents.filter(event => event[0] === "motion").length;
+    assert.equal(avatarEvents[first][1], intent);
+    assert.equal(avatarEvents[first][2].deferMotion, false, "a late transcript starts its gesture in silence");
+    assert(!Object.hasOwn(avatarEvents[first][2], "variant"), "spontaneous replies retain their A/B draw");
+    assert.deepEqual(avatarEvents[first + 1], ["finish", false], "the silent pose has a bounded hold");
+    liveOptions.onPlayback(0, false);
     liveOptions.onPlayback(.5, true);
     liveOptions.onPlayback(.3, true);
-    assert.equal(avatarEvents.filter(event => event[0] === "motion").length, motions + 1,
-      `${intent}: one r21 motion starts when its audio is played`);
+    liveOptions.onPlayback(0, false);
+    const received = avatarEvents.slice(first);
+    assert.equal(received.filter(event => event[0] === "intent").length, 1, "one variant draw per cue");
+    assert(!received.some(event => event[0] === "motion"), "later speech never starts the old cue");
+    assert.deepEqual(received.at(-1), ["finish", true], "speech resumes ownership of the hold until it ends");
   }
+  liveOptions.onIntent("angry");
+  liveOptions.onInterruption("s1", "interrupted");
+  assert.deepEqual(avatarEvents.at(-1), ["reset"], "interruption cancels even a silent cue");
+  emitState({session_state:"active", session_id:"s1"});
+  liveOptions.onIntent("playful");
+  emitState({session_state:"active", session_id:"s2"});
+  assert.deepEqual(avatarEvents.at(-1), ["reset"], "replacing the session clears its expression");
+  const bodyCommands = [];
+  window.JadeAvatar.bodyState = {model:"r21"};
+  window.JadeAvatar.applyBodyCommand = (command, options) => {
+    bodyCommands.push({command, options});
+    return {status:"accepted"};
+  };
+  for (const [intent, variant] of [["playful","A"], ["angry","B"]]) {
+    const receipt = liveOptions.onIntent(intent, {variant});
+    const received = bodyCommands.at(-1);
+    assert.equal(received.command.value, intent);
+    assert(!Object.hasOwn(received.options, "variant"), "a live cue cannot override the local random draw");
+    assert.equal(received.options.deferMotion, false);
+    received.options.onPrepared();
+    assert.equal(await receipt, true);
+  }
+  const spontaneous = liveOptions.onIntent("playful");
+  assert(!Object.hasOwn(bodyCommands.at(-1).options, "variant"), "a regular cue also selects randomly");
+  const beforeEarlyPose = avatarEvents.length;
+  bodyCommands.at(-1).options.onPrepared();
+  assert.equal(await spontaneous, true);
+  now += 4500;
+  liveOptions.onPlayback(0,false);
+  assert(!avatarEvents.slice(beforeEarlyPose).some(ev => ev[0] === "finish"),
+    "the prepared standing model holds its pose across a late first syllable");
+
+  const renderer = window.JadeAvatar;
+  delete window.JadeAvatar;
+  const oldCue = liveOptions.onIntent("playful", {variant:"A"});
+  const coldCue = liveOptions.onIntent("angry", {variant:"B"});
+  assert.equal(await oldCue, false, "only the latest request survives SDK bootstrap");
+  const total = bodyCommands.length;
+  renderer.state = {status:"loading",requestedId:"next"};
+  window.JadeAvatar = renderer;
+  documents["jade-body-state"]();
+  assert.equal(bodyCommands.length, total, "a loading model cannot accept an expression");
+  renderer.state = {status:"ready",modelId:"next"};
+  documents["jade-body-state"]();
+  documents["jade-body-state"]();
+  assert.equal(bodyCommands.length, total+1, "readiness delivers one command");
+  assert.equal(bodyCommands.at(-1).command.value,"angry");
+  assert(!Object.hasOwn(bodyCommands.at(-1).options, "variant"));
+  let visible = false;
+  coldCue.then(result=>{visible=result;});
+  await tick();
+  assert.equal(visible,false,"acceptance alone cannot open the audio gate");
+  bodyCommands.at(-1).options.onPrepared();
+  assert.equal(await coldCue,true);
+  renderer.state = {status:"loading",requestedId:"next"};
+  const lateCue = liveOptions.onIntent("angry");
+  emitState({speech_active:true});
+  assert.equal(await lateCue,false,"the next input cannot inherit an old pending reaction");
+  emitState({speech_active:false});
+  const timedOut = liveOptions.onIntent("playful");
+  const expiry = [...closeTimers.values()].find(timer=>timer.ms===6000);
+  expiry.fn();
+  assert.equal(await timedOut,false, "the voice gate receives explicit failure if r21 never mounts");
+  const interrupted = liveOptions.onIntent("angry");
+  liveOptions.onInterruption("s2","interrupted");
+  assert.equal(await interrupted,false);
+  const changed = liveOptions.onIntent("playful");
+  emitState({session_state:"standby",session_id:null});
+  assert.equal(await changed,false);
+  renderer.state = {status:"ready",modelId:"next"};
+  documents["jade-body-state"]();
+  assert.equal(bodyCommands.length,total+1,"a timeout or interruption cannot replay on remount");
+  const interruptedFrame = liveOptions.onIntent("playful", {turnId:"turn-3"});
+  const preparingFrame = bodyCommands.at(-1).options.onPrepared;
+  const beforeCancel = avatarEvents.length;
+  liveOptions.onIntentCancelled("turn-2");
+  assert.equal(avatarEvents.length,beforeCancel,"a stale network cancellation cannot reset the next turn");
+  liveOptions.onIntentCancelled("turn-3");
+  assert.equal(await interruptedFrame,false);
+  assert.deepEqual(avatarEvents.at(-1),["reset"]);
+  const afterCancel = avatarEvents.length;
+  preparingFrame();
+  assert.equal(avatarEvents.length,afterCancel,"a late draw cannot release or replay an interrupted turn");
+  liveOptions.onPlayback(.65,true);
+  const commandCount = bodyCommands.length;
+  const midSpeech = liveOptions.onIntent("playful", {turnId:"turn-4",variant:"A"});
+  assert.equal(bodyCommands.length,commandCount+1,"a late decision starts immediately while Jade is speaking");
+  const activeFace = bodyCommands.at(-1);
+  assert.equal(activeFace.options.deferMotion,false);
+  liveOptions.onPlayback(.48,true);
+  assert.deepEqual(avatarEvents.at(-2),["mouth",.48],"lip-sync continues through preparation");
+  const beforeDraw = avatarEvents.length;
+  activeFace.options.onPrepared();
+  assert.equal(await midSpeech,true);
+  assert.equal(avatarEvents.length,beforeDraw,"the active voice keeps ownership of the displayed pose");
+  liveOptions.onPlayback(0,false);
+  for (const pause of [1500, 2000]) {
+    now += pause;
+    liveOptions.onPlayback(0,false);
+    liveOptions.onPlayback(.4,true);
+    assert.deepEqual(avatarEvents.at(-2),["mouth",.4],"the next word drives the lips immediately");
+    now += 7000;
+    liveOptions.onPlayback(.3,true);
+    liveOptions.onPlayback(0,false);
+  }
+  now += 2999;
+  liveOptions.onPlayback(0,false);
+  assert(!avatarEvents.slice(beforeDraw).some(ev => ev[0] === "finish" || ev[0] === "reset"),
+    "two long breaths and continued speech keep the original gesture");
+  assert.equal(bodyCommands.length,commandCount+1,"resumption does not draw another variant");
+  liveOptions.onPlayback(.004,false);
+  now += 2500;
+  liveOptions.onPlayback(0,false);
+  assert.deepEqual(avatarEvents.at(-1),["speaking",false],"even a soft last word extends the gesture");
+  now += 500;
+  liveOptions.onPlayback(0,false);
+  assert.deepEqual(avatarEvents.at(-1),["finish",true],"continuous silence finally releases the reply");
+  now += 450;
+  liveOptions.onPlayback(.004,false);
+  assert.deepEqual(avatarEvents.slice(-2),[["mouth",.004],["speaking",true]],
+    "a quiet syllable during the 600 ms hold cancels release without exaggerating lip-sync");
+  assert.equal(bodyCommands.length,commandCount+1);
+  const afterSpeech = avatarEvents.length;
+  liveOptions.onIntentCancelled("turn-3");
+  assert.equal(avatarEvents.length,afterSpeech);
+  liveOptions.onIntentCancelled("turn-4");
+  assert.deepEqual(avatarEvents.at(-1),["reset"],"the new turn releases an already rendered face");
+  const afterRelease = avatarEvents.length;
+  liveOptions.onPlayback(.28,true);
+  assert.deepEqual(avatarEvents.slice(afterRelease),[["mouth",.28],["speaking",true]]);
+  assert.equal(bodyCommands.length,commandCount+1,"a new syllable cannot revive the old gesture");
+  const lastWord = liveOptions.onIntent("angry",{turnId:"turn-5",variant:"B"});
+  liveOptions.onPlayback(0,false);
+  const beforeLastDraw = avatarEvents.length;
+  bodyCommands.at(-1).options.onPrepared();
+  assert.equal(await lastWord,true);
+  assert.equal(avatarEvents.length,beforeLastDraw,"a pause coinciding with the drawn frame is not an ending");
+  now += 3000;
+  liveOptions.onPlayback(0,false);
+  assert.deepEqual(avatarEvents.at(-1),["finish",true],"a final word ending during preparation gets the audio release");
+  emitState({speech_active:true});
+  const earlyTurn = liveOptions.onIntent("curious",{turnId:"early"});
+  const earlyFrame = bodyCommands.at(-1).options.onPrepared;
+  const earlyCount = bodyCommands.length;
+  const sinceEarly = avatarEvents.length;
+  // The local VAD can rise repeatedly across small pauses in one user utterance.
+  emitState({speech_active:false});
+  emitState({speech_active:true});
+  earlyFrame();
+  assert.equal(await earlyTurn,true,"user speech can resume while the matching face is preparing");
+  emitState({speech_active:false});
+  emitState({speech_active:true});
+  assert(!avatarEvents.slice(sinceEarly).some(e=>e[0]==="reset"),"the current identified cue survives a local VAD edge");
+  liveOptions.onPlayback(.4,true);
+  assert.deepEqual(avatarEvents.at(-1),["speaking",true]);
+  assert.equal(bodyCommands.length,earlyCount,"the first syllable does not replay the expression");
+  liveOptions.onIntentCancelled("early");
+  assert.deepEqual(avatarEvents.at(-1),["reset"],"a different confirmed turn still releases this face");
+  emitState({speech_active:false});
+  delete renderer.state;
+  delete window.JadeAvatar.bodyState;
+  delete window.JadeAvatar.applyBodyCommand;
 
   let resolveClose;
   pendingClose = new Promise(resolve => { resolveClose = resolve; });

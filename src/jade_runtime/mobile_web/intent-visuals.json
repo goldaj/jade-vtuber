@@ -90,6 +90,16 @@
         "expression": "Angry",
         "text": "Protestation vive"
       }
+    ],
+    "surprised": [
+      {
+        "expression": "Surprised",
+        "text": "Sursaut de surprise"
+      },
+      {
+        "expression": "Surprised",
+        "text": "Sursaut retenu"
+      }
     ]
   }
 }

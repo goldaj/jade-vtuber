@@ -6,6 +6,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Déclenchement anticipé des expressions mobiles (2/12)](2026-12-02-codex-intention-mobile-decisions.md) · Raccordement Decisions en local et recette sur téléphone à confirmer.
+
 - [Recette conscience de soi et outils multicanaux (30/11)](2026-11-30-chatgpt-recette-conscience-outils.md) · Lot intégré sur develop ; DEV-067 et DEV-056 Done, six points acceptés ; recette restante directement sur develop.
 
 - [Contrôle PyCharm multibranches (30/11)](2026-11-30-chatgpt-pycharm-multibranches.md) · Déverrouillage local, sélecteur origin Config et /control ; recette Windows/Android restante.
@@ -34,7 +36,7 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 - [DEV-056 · Horodatage des mémoires et recettes restantes (29/11)](2026-11-29-chatgpt-memoire-horodatage-recettes.md) · Nouvelle carte P1 / À faire pour N1/N2/N3 ; ancien stock conservé sans reconstitution. Inventaire des validations encore ouvertes après l’acceptation du r21.
 - [Audit des statuts et validation du r21 livré (29/11)](2026-11-29-chatgpt-audit-statuts-validation-r21.md) · Treize cartes r21 clôturées sur validation explicite du propriétaire ; travaux Windows, refonte faciale et critères Live distincts conservés.
 
-- [Mission Sol · vingt expressions du haut du buste](2026-11-27-codex-triggers-18.md) · Conduite des vingt variantes, pilotes, fabrication et recette sur téléphone. [Notice de développement de Surprise, dixième intention](2026-11-29-sol-integration-surprise.md).
+- [Passation Sol et Astra · vingt expressions en mouvement](2026-11-27-codex-triggers-18.md) · Rig à tous les angles et conception du futur pilotage par Jade pour Astra, intégration pour Sol. Enrichissement de l’idle en dernier. [Notice logicielle Surprise](2026-11-29-sol-integration-surprise.md).
 
 - [Nettoyage du dépôt et point de retour](2026-11-27-codex-nettoyage-depot.md) · État de référence, inventaire et changements vérifiés.
 

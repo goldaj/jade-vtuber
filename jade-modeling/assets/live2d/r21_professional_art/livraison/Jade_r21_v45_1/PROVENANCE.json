@@ -16,8 +16,34 @@
     },
     {
       "fichiers": "Jade_r21_v45/Jade_r21_mobile.model3.json, ses ressources mobile/ et Edition/mobile-intentions/",
-      "origine": "Export mobile du visage continu v49.1 et courbes PSD2Live des neuf intentions",
-      "detail": "Le manifeste mobile associe le MOC3 et les textures actifs aux dix-huit gestes. Le catalogue recense aussi les jalons compilés conservés dans cette livraison."
+      "origine": "Visage continu v49.1, rig mobile v49.2 du haut du buste et dix sources de courbes PSD2Live",
+      "detail": "Le manifeste mobile associe le MOC3 et les textures actifs à vingt gestes du visage et des cheveux. Chaque source fournit les deux variantes A puis B. Le manifeste VTube Studio historique conserve ses dix-huit gestes et son propre MOC.",
+      "repertoires": {
+        "sources": "Edition/mobile-intentions/",
+        "exports": "Jade_r21_v45/mobile/"
+      },
+      "paires": {
+        "Jade_neutral.psd2live-motions.json": ["Jade_neutral_A_indication.motion3.json", "Jade_neutral_B_virgule.motion3.json"],
+        "Jade_playful.psd2live-motions.json": ["Jade_playful_A_clin.motion3.json", "Jade_playful_B_air_de_rien.motion3.json"],
+        "Jade_excited.psd2live-motions.json": ["Jade_excited_A_bonne_nouvelle.motion3.json", "Jade_excited_B_impatience.motion3.json"],
+        "Jade_curious.psd2live-motions.json": ["Jade_curious_A_relais.motion3.json", "Jade_curious_B_question.motion3.json"],
+        "Jade_tender.psd2live-motions.json": ["Jade_tender_A_etreinte.motion3.json", "Jade_tender_B_mot_offert.motion3.json"],
+        "Jade_reassuring.psd2live-motions.json": ["Jade_reassuring_A_acquiescement.motion3.json", "Jade_reassuring_B_presence.motion3.json"],
+        "Jade_serious.psd2live-motions.json": ["Jade_serious_A_point_precis.motion3.json", "Jade_serious_B_pese_ses_mots.motion3.json"],
+        "Jade_sad.psd2live-motions.json": ["Jade_sad_A_ourlet.motion3.json", "Jade_sad_B_larme_retenue.motion3.json"],
+        "Jade_angry.psd2live-motions.json": ["Jade_angry_A_indignation.motion3.json", "Jade_angry_B_refus.motion3.json"],
+        "Jade_surprised.psd2live-motions.json": ["Jade_surprised_A.motion3.json", "Jade_surprised_B.motion3.json"]
+      }
+    },
+    {
+      "fichiers": "Jade_r21_v45/mobile/haut-du-buste-v49-2-cdf781a935/",
+      "origine": "Jade_r21_v49_2_pilotes.cmo3, export natif Cubism PRO 5.3.05 pour SDK 5.0",
+      "detail": "Le candidat mobile ajoute EarFold L/R et RefusalLid L/R. Deux vestiges masqués de l'ancienne découpe des oreilles ont été retirés de la sous-couche des cheveux dans la texture 02. Les tuiles 00 et 01 sont reprises du manifeste v49.1."
+    },
+    {
+      "fichiers": "Jade_r21_v45/mobile/Jade_playful_A_clin.motion3.json et Jade_r21_v45/mobile/Jade_angry_B_refus.motion3.json",
+      "origine": "Edition/mobile-intentions/Jade_playful.psd2live-motions.json et Jade_angry.psd2live-motions.json",
+      "detail": "Pilotes du haut du buste du 2 décembre. Le manifeste mobile les place en Playful[0] et Angry[1]. Le lecteur compose leurs paupières avec le clignement, leurs accents avec la pose en cours et les oreilles avec la physique. Les anciens clips restent disponibles à leurs chemins pour le paquet portable."
     },
     {
       "fichier": "Jade_r21_v45/Jade_r21_v45.vtube.json",

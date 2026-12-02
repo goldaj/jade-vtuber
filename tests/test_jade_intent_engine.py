@@ -163,15 +163,15 @@ class IntentParsingTests(unittest.TestCase):
         self.assertIn("mischievous", voice_direction("playful"))
         self.assertEqual(INTENTS, {
             "neutral", "playful", "excited", "curious", "tender", "reassuring",
-            "serious", "sad", "angry",
+            "serious", "sad", "angry", "surprised",
         })
-        self.assertEqual(len({voice_direction(label) for label in INTENTS}), 9)
+        self.assertEqual(len({voice_direction(label) for label in INTENTS}), 10)
         for label in INTENTS:
             self.assertIn(label, INTENT_PROMPT)
 
 
 class LiveIntentClassificationTests(unittest.TestCase):
-    def test_nine_intentions_have_distinct_native_spoken_cues(self):
+    def test_intentions_have_distinct_legacy_native_spoken_cues(self):
         examples = {
             "neutral": "Je peux te présenter les étapes.",
             "playful": "Héhé, bien tenté, petit malin.",
@@ -182,6 +182,7 @@ class LiveIntentClassificationTests(unittest.TestCase):
             "serious": "C'est important, reprenons les faits.",
             "sad": "Je suis triste de voir ce projet se terminer.",
             "angry": "Ça me met en colère, cette injustice.",
+            "surprised": "Oh ! Je ne m’y attendais vraiment pas.",
         }
         self.assertEqual(set(examples), INTENTS)
         for label, spoken in examples.items():
@@ -223,10 +224,17 @@ class LiveIntentClassificationTests(unittest.TestCase):
             ("sad", "Je suis triste.", " Je me demande comment ça a pu arriver."),
             ("angry", "Je suis en colère.", " C’est important de le dire."),
             ("sad", "Oh ! Je suis triste.", " Raconte-moi ce qui s'est passé."),
+            ("surprised", "Je suis surprise.", " Comment ça marche ?"),
         ):
             with self.subTest(intent=label, opening=opening):
                 self.assertEqual(classify_live_intent(opening), label)
                 self.assertEqual(classify_live_intent(opening + continuation), label)
+
+    def test_legacy_surprise_cue_distinguishes_mention_and_personal_reaction(self):
+        for spoken in ("Je ne suis pas surprise.", "« Je suis surprise », dit-elle.",
+                       "Ça te surprend ?", "Tu as eu une surprise ? Raconte-moi."):
+            with self.subTest(spoken=spoken):
+                self.assertNotEqual(classify_live_intent(spoken), "surprised")
 
     def test_fragmented_negative_cue_waits_for_the_complete_emotion(self):
         for partial in ("Je suis", "Je suis tr", "Je suis en col", "Ça me met en",
@@ -340,11 +348,11 @@ class IntentDialogueTests(unittest.IsolatedAsyncioTestCase):
 
 
 class IntentServiceTests(unittest.IsolatedAsyncioTestCase):
-    async def test_nine_intentions_share_wav_pcm_and_reset_the_reused_session(self):
+    async def test_all_intentions_share_wav_pcm_and_reset_the_reused_session(self):
         # The same socket crosses every intention and both audio paths. In
         # particular, neutral must clear sadness/anger rather than inherit it.
         labels = ("sad", "neutral", "angry", "playful", "excited", "curious",
-                  "tender", "reassuring", "serious", "neutral")
+                  "tender", "reassuring", "serious", "surprised", "neutral")
         self.assertEqual(set(labels), INTENTS)
         spoken = "Je vais te dire ce que j'en pense."
         pcm = b"\x00\x00\x01\x00"

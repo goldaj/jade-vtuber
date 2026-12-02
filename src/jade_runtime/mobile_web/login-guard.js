@@ -113,6 +113,7 @@
         "/vendor/live2dcubismcore.min.js",
         "/vendor/cubism4.min.js",
         "/assets/avatar-model-loader.js",
+        "/assets/r21-face-details.js",
         "/assets/avatar.js",
         "/assets/avatar-gestures.js",
         "/assets/avatar-shake.js",

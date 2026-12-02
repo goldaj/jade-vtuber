@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "src/jade_runtime/mobile_web"
 BUNDLE = ROOT / "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45"
 MANIFEST = "Jade_r21_mobile.model3.json"
-INTENTS = ("neutral", "playful", "excited", "curious", "tender", "reassuring", "serious", "sad", "angry")
+INTENTS = ("neutral", "playful", "excited", "curious", "tender", "reassuring", "serious", "sad", "angry", "surprised")
 
 CAPTURE_SCRIPT = r"""
 const load = PIXI.live2d.Live2DModel.fromSync;
@@ -39,6 +39,27 @@ PIXI.live2d.Live2DModel.fromSync = function(...args) {
 };
 window.__qaAttach = () => {
   const model=__qaModel, core=model.internalModel.coreModel;
+  const manager=model.internalModel.motionManager, loadMotion=manager.loadMotion;
+  const watched=new WeakSet(), sampledEntries=new WeakSet();
+  window.__qaSamples=[];
+  // Both queues share the cached CubismMotion. Observe its first weighted
+  // evaluation per activation, even when it targets local expression channels.
+  manager.loadMotion=async function(group,index,...args) {
+    const clip=await loadMotion.call(this,group,index,...args);
+    if(clip && group!=='Idle' && !watched.has(clip)) {
+      watched.add(clip);
+      const sample=clip.doUpdateParameters;
+      clip.doUpdateParameters=function(target,time,weight,entry) {
+        const result=sample.call(this,target,time,weight,entry);
+        if(weight>0 && !sampledEntries.has(entry)) {
+          sampledEntries.add(entry);
+          __qaSamples.push({group,index,local:target!==core});
+        }
+        return result;
+      };
+    }
+    return clip;
+  };
   // Inject a closed blink after the blink engine, before Jade's held face.
   // The later snapshot observes the application's multiplication and audio.
   model.internalModel.on('afterMotionUpdate',()=> {
@@ -60,35 +81,33 @@ window.__qaBegin = async (intent,variant) => {
   JadeAvatar.resetIntent();
   JadeAvatar.setMouth(0);
   JadeAvatar.setSpeaking(false);
-  const originalRandom=Math.random;
-  Math.random=()=>variant ? .8 : .2;
-  try { JadeAvatar.setIntent(intent,{deferMotion:true}); }
-  finally { Math.random=originalRandom; }
+  JadeAvatar.setIntent(intent,{deferMotion:true,variant:variant ? 'B' : 'A'});
   await new Promise(resolve=>setTimeout(resolve,200));
-  const AudioContext=window.AudioContext||window.webkitAudioContext;
-  const context=window.__qaAudio ||= new AudioContext();
-  await context.resume();
-  const oscillator=context.createOscillator(),gain=context.createGain(),analyser=context.createAnalyser();
-  oscillator.frequency.value=240;
-  gain.gain.value=.08;
-  analyser.fftSize=256;
-  oscillator.connect(gain);gain.connect(analyser);analyser.connect(context.destination);
-  oscillator.start();
-  const signal=new Float32Array(analyser.fftSize);
+  // Offline Web Audio exercises a real PCM envelope without depending on an
+  // OS sound output (a headless browser can report only zeros on Windows).
+  const signal=window.__qaSignal ||= await (async()=>{
+    const sampleRate=24000;
+    const context=new OfflineAudioContext(1,sampleRate,sampleRate);
+    const oscillator=context.createOscillator();
+    oscillator.frequency.value=240;
+    oscillator.connect(context.destination);oscillator.start();
+    return (await context.startRendering()).getChannelData(0);
+  })();
   const start=performance.now();
   window.__qaPlaying=true;
   const tick=()=> {
     if(!window.__qaPlaying)return;
     const age=(performance.now()-start)/1000;
-    gain.gain.value=window.__qaPause?0:.045+.035*Math.sin(age*13)**2;
-    analyser.getFloatTimeDomainData(signal);
-    const rms=Math.sqrt(signal.reduce((total,x)=>total+x*x,0)/signal.length);
+    const gain=window.__qaPause?0:.045+.035*Math.sin(age*13)**2;
+    const index=Math.floor(age*signal.length)%signal.length;
+    let power=0;
+    for(let i=0;i<256;i++) power+=(signal[(index+i)%signal.length]*gain)**2;
+    const rms=Math.sqrt(power/256);
     JadeAvatar.setMouth(Math.min(1,rms*13));
     requestAnimationFrame(tick);
   };
   window.__qaPause=false;
-  window.__qaStopSignal=()=>{window.__qaPlaying=false;oscillator.stop();oscillator.disconnect();
-    gain.disconnect();analyser.disconnect();JadeAvatar.setMouth(0);};
+  window.__qaStopSignal=()=>{window.__qaPlaying=false;JadeAvatar.setMouth(0);};
   JadeAvatar.setSpeaking(true);JadeAvatar.startReplyMotion();tick();
 };
 window.__qaEnd=()=>{window.__qaStopSignal?.();JadeAvatar.setSpeaking(false);JadeAvatar.finishReply(true);};
@@ -105,7 +124,8 @@ window.__qaSnapshot=()=> {
     room:document.querySelector('.room').dataset.room,
     view:document.querySelector('.shell').dataset.view,
     full:document.querySelector('.shell').classList.contains('is-room-only'),
-    calls:__qaCalls.slice(),canvasCount:document.querySelectorAll('#avatar-container canvas').length};
+    calls:__qaCalls.slice(),samples:__qaSamples.slice(),
+    canvasCount:document.querySelectorAll('#avatar-container canvas').length};
 };
 """
 
@@ -114,7 +134,7 @@ def html_page() -> bytes:
     scripts = ("/assets/room-motion.js", "/assets/avatar-models.js",
                "/vendor/pixi.min.js", "/vendor/pixi-unsafe-eval.min.js",
                "/vendor/live2dcubismcore.min.js", "/vendor/cubism4.min.js",
-               "/assets/avatar-model-loader.js")
+               "/assets/avatar-model-loader.js", "/assets/r21-face-details.js")
     tags = "".join(f'<script src="{src}"></script>' for src in scripts)
     return ("<!doctype html><html lang='fr'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -186,6 +206,7 @@ def main() -> int:
     parser.add_argument("--chromium", default="/usr/bin/chromium")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--new-only", action="store_true")
+    parser.add_argument("--intents", nargs="+", choices=INTENTS)
     args = parser.parse_args()
     from playwright.sync_api import sync_playwright
 
@@ -199,6 +220,7 @@ def main() -> int:
     report["mocSha256"] = hashlib.sha256(moc.read_bytes()).hexdigest()
     report["manifestSha256"] = hashlib.sha256((BUNDLE / MANIFEST).read_bytes()).hexdigest()
     report["avatarSha256"] = hashlib.sha256((WEB / "avatar.js").read_bytes()).hexdigest()
+    report["faceDetailsSha256"] = hashlib.sha256((WEB / "r21-face-details.js").read_bytes()).hexdigest()
     report["coreSha256"] = hashlib.sha256((args.sdk_dir / "live2dcubismcore.min.js").read_bytes()).hexdigest()
     server = ThreadingHTTPServer(("127.0.0.1", 0), handler_for(args.sdk_dir))
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -224,23 +246,32 @@ def main() -> int:
                 {"path": urlparse(response.url).path, "status": response.status}) if response.status >= 400 else None)
             page.on("request", lambda request: report["r20Requests"].append(request.url)
                 if "/model/" in request.url else None)
-            page.goto(url, wait_until="networkidle")
-            page.wait_for_function("JadeAvatar?.state.status === 'ready' && JadeAvatar.state.modelId === 'next'")
+            page.goto(url, wait_until="domcontentloaded", timeout=90000)
+            page.wait_for_function("window.JadeAvatar?.state.status === 'ready' && JadeAvatar.state.modelId === 'next'", timeout=90000)
             page.evaluate("__qaAttach()")
-            for intent in (("sad", "angry") if args.new_only else INTENTS):
+            for intent in (args.intents or (("sad", "angry") if args.new_only else INTENTS)):
                 for variant in (0, 1):
                     label = f"{intent}-{'B' if variant else 'A'}"
-                    page.evaluate("__qaCalls.length=0")
+                    page.evaluate("__qaCalls.length=0; __qaSamples.length=0")
                     page.evaluate("([intent,variant])=>__qaBegin(intent,variant)", [intent, variant])
+                    page.wait_for_function(
+                        "([group,index])=>__qaSamples.some(s=>s.group===group && s.index===index)"
+                        " && JadeAvatar.bodyState.phase==='started'",
+                        arg=[intent.title(), variant], timeout=10000)
                     page.wait_for_timeout(1150)
+                    page.wait_for_function("window.__qaFrame?.ParamMouthOpenY > .01", timeout=10000)
                     active = page.evaluate("__qaSnapshot()")
                     assert active["state"]["modelId"] == "next" and active["canvasCount"] == 1, active
                     assert active["frame"]["ParamMouthOpenY"] > .01, active
                     gestures = [call for call in active["calls"] if call["group"] != "Idle"]
-                    assert len(gestures) == 1 and gestures[0]["index"] == variant and gestures[0]["group"] == intent.title(), gestures
+                    expected = {"group": intent.title(), "index": variant}
+                    assert active["samples"] == [{**expected, "local": True}], active["samples"]
+                    assert not gestures, gestures
                     page.screenshot(path=str(args.output / f"{label}.png"))
                     page.evaluate("window.__qaPause=true;window.__qaCloseEyes=true")
-                    page.wait_for_timeout(160)
+                    page.wait_for_function("""()=>{const {frame,eyes}=__qaSnapshot();
+                      return frame.ParamMouthOpenY<.001 && Object.entries(eyes).every(
+                        ([name,value])=>name.includes('CLOSED_TRUE')?value>.99:value<.001);}""")
                     pause = page.evaluate("__qaSnapshot()")
                     assert pause["frame"]["ParamMouthOpenY"] < .001, pause
                     assert all(value > .99 if "CLOSED_TRUE" in name else value < .001
@@ -258,9 +289,19 @@ def main() -> int:
                 page.evaluate("()=>{const shell=document.querySelector('.shell');shell.dataset.view='home';shell.classList.remove('is-room-only');JadeAvatar.resize();}")
                 page.select_option("#room-selector", room)
                 page.wait_for_function("name=>document.querySelector('.room').dataset.room===name", arg=room)
+                if room != "bedroom":
+                    # Source preloading and swapping the displayed image have
+                    # separate decode/paint cycles, especially on cold AVIF.
+                    page.evaluate("""async room=>{
+                      const image=document.querySelector('.room-plane > img');
+                      await image.decode();
+                      if (!image.currentSrc.endsWith(`/room-${room}-portrait.avif`)) throw Error('Wrong room image');
+                      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+                    }""", room)
                 for view in ("home", "profile", "full"):
                     page.evaluate("view=>{const shell=document.querySelector('.shell');shell.dataset.view=view==='profile'?'profile':'home';shell.classList.toggle('is-room-only',view==='full');JadeAvatar.resize();}", view)
-                    page.evaluate("__qaBegin('sad',0)")
+                    layout_intent = args.intents[0] if args.intents else "sad"
+                    page.evaluate("intent=>__qaBegin(intent,0)", layout_intent)
                     page.wait_for_timeout(500)
                     page.screenshot(path=str(args.output / f"layout-{room}-{view}.png"))
                     layout = page.evaluate("__qaSnapshot()")

@@ -4,7 +4,8 @@ import tempfile
 import unittest
 
 from src.jade_runtime.discord_live_provider import build_discord_live_config
-from src.jade_runtime.live_config import LiveConfig
+from src.jade_runtime.live_config import DECISION_QUESTION, LiveConfig
+from src.jade_runtime.intent_engine import INTENT_CATALOG_PROMPT, INTENTS
 from src.jade_runtime.live_voice import (
     FRIPONNE_PACE_PROMPT, FRIPONNE_SESSION_PROMPT, JADE_VOICE_PROMPT, LIVE_DELIVERY_PROMPT,
     PETILLANTE_SESSION_PROMPT,
@@ -123,6 +124,22 @@ class LiveConfigTests(unittest.TestCase):
         ])
         self.assertEqual(payload["input"], history)
 
+    def test_mobile_expression_triggers_share_one_canonical_question_per_direction(self):
+        config = LiveConfig()
+        baseline = config.session_config()
+        enabled = config.session_config(expression_decisions=True)
+        triggers = enabled.pop("triggers")
+        self.assertEqual(enabled, baseline)
+        self.assertNotIn("triggers", build_discord_live_config(config))
+        self.assertEqual([trigger["event_type"] for trigger in triggers],
+                         ["session.input_transcript.delta", "session.output_transcript.delta"])
+        for trigger in triggers:
+            self.assertEqual(trigger["type"], "decisions")
+            question, = trigger["decisions"]["questions"]
+            self.assertEqual((question["name"], question["type"]), (DECISION_QUESTION, "choice"))
+            self.assertCountEqual([c["value"] for c in question["choices"]], [*INTENTS, "pending"])
+            self.assertEqual(len(question["choices"]), 11)
+
     def test_voice_selection_never_invents_aube_identifier_or_alias(self):
         selection = LiveVoice()
         self.assertEqual(selection.api_value(), "brise")
@@ -147,7 +164,7 @@ class LiveConfigTests(unittest.TestCase):
                 mobile = config.session_config(instructions=persona)
                 discord = build_discord_live_config(config, instructions=persona)
                 delivery = FRIPONNE_PACE_PROMPT if style == "friponne" else LIVE_DELIVERY_PROMPT
-                expected = f"{persona}\n\nDirection vocale\n{prompt}\n\nJeu et débit\n{delivery}"
+                expected = f"{persona}\n\n{INTENT_CATALOG_PROMPT}\n\nDirection vocale\n{prompt}\n\nJeu et débit\n{delivery}"
                 for payload in (mobile, discord):
                     self.assertEqual(payload["audio"]["output"], {"voice": {"id": voice_id}})
                     self.assertEqual(payload["instructions"], expected)

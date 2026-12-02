@@ -114,7 +114,7 @@ En cas de panne : contrôler la console de lancement, les erreurs `--preflight -
 
 ## 15. Réactions émotionnelles du modèle r21
 
-Le r21 joue neuf intentions, chacune avec deux mouvements et deux libellés. Jade tire une seule variante A ou B par réponse, y compris en texte seul. En vocal, le son pilote la bouche puis le visage et le corps retrouvent la pose de repos. Les intentions Triste et Colère complètent Neutre, Enjouée, Enthousiaste, Curieuse, Tendre, Rassurante et Sérieuse. [Recette r21](../operations/handoffs/2026-11-27-chatgpt-intentions-r21-implementation.md)
+Le modèle debout joue dix intentions avec deux variantes chacune. À chaque réponse, Jade tire A ou B au hasard et garde le geste choisi jusqu’à la fin de la réplique. En vocal, le son pilote la bouche pendant que le visage joue son intention. [Voix et expressions sur mobile](../architecture/LIVE_MOBILE.md#voix-immédiate-et-expression-du-visage)
 
 Pour couper les réactions visuelles, régler `JADE_AVATAR_INTENT_ENABLED=0` dans la configuration privée. Redémarrer Jade, puis recharger la PWA. La prosodie, l’Idle et le mouvement de bouche continuent.
 

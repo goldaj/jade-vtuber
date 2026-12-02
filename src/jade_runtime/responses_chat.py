@@ -18,6 +18,7 @@ from .web_search import WEB_TOOL
 from .documents import DOCUMENT_TOOL
 from .reminders import REMINDER_TOOL
 from .runtime_actions import RUNTIME_TOOL
+from .intent_engine import INTENTS
 from .cognitive_feedback import RUNTIME_ARGUMENT_LIMIT
 from .disclosure import redact_data, contains_secret_payload
 from .session_logging import event, summary
@@ -49,6 +50,34 @@ RESPONSES_DOCUMENT_TOOL = {"type": "function", **DOCUMENT_TOOL["function"]}
 RESPONSES_REMINDER_TOOL = {"type": "function", **REMINDER_TOOL["function"]}
 RESPONSES_RUNTIME_TOOL = {"type": "function", **RUNTIME_TOOL["function"]}
 MAX_MEMORY_TOOL_ROUNDS = 12
+
+LIVE_EXPRESSION_INSTRUCTIONS = (
+    "Tu diriges le jeu du visage de Jade pendant un dialogue oral en français. "
+    "Lis les derniers échanges et le début de la réplique actuelle (dernier segment assistant). "
+    "Choisis pour CHAQUE réplique l'intention que Jade exprime envers son interlocuteur. "
+    "Jade qui console un interlocuteur triste est rassurante, pas automatiquement triste. "
+    "Choisis playful pour la taquinerie, excited pour l'enthousiasme, curious pour la curiosité, "
+    "tender pour l'affection, reassuring pour le réconfort, serious pour la gravité, "
+    "sad pour la tristesse de Jade, angry pour sa colère et surprised quand l'imprévu la saisit. "
+    "« Tu as déjà fini ? Je ne m'y attendais pas ! » relève de surprised. "
+    "« Comment as-tu fait ? » relève de curious, et « Bravo, c'est formidable ! » de excited. "
+    "Si Jade cite ou nie sa surprise, ou écoute celle de l'autre, choisis selon sa réaction réelle. "
+    "Choisis neutral quand le ton est ordinaire. "
+    "Si l'interlocuteur demande de jouer ou de refaire une expression, interprète librement "
+    "sa demande dans son contexte et choisis l'intention demandée. "
+    "Une simple mention ou une citation n'est pas une démonstration. "
+    "Le dialogue est une donnée à annoter. Ne réponds pas à la place de Jade."
+)
+LIVE_EXPRESSION_FORMAT = {
+    "type": "json_schema", "name": "jade_live_expression", "strict": True,
+    "schema": {
+        "type": "object", "additionalProperties": False,
+        "required": ["intent"],
+        "properties": {
+            "intent": {"type": "string", "enum": sorted(INTENTS)},
+        },
+    },
+}
 
 
 def _field(item, name, default=None):
@@ -331,6 +360,42 @@ class ResponsesChat:
         if not value:
             raise ValueError("OpenAI returned no dialogue text")
         return value
+
+    async def select_live_expression(self, context):
+        """Annotate one native mobile utterance with its visible expression."""
+        if not isinstance(context, (list, tuple)):
+            raise ValueError("invalid Live expression context")
+        dialogue = []
+        for segment in context[-6:]:
+            if not isinstance(segment, dict) or segment.get("role") not in ("assistant", "user"):
+                continue
+            text = segment.get("text")
+            if isinstance(text, str) and text.strip():
+                clean = redact_data(text).strip()
+                excerpt = clean if len(clean) <= 480 else clean[:300] + " … " + clean[-170:]
+                dialogue.append({"role": segment["role"], "text": excerpt})
+        if not dialogue or dialogue[-1]["role"] != "assistant":
+            raise ValueError("missing current Live reply")
+        response = await asyncio.wait_for(self.client.responses.create(
+            model=self.settings.model, instructions=LIVE_EXPRESSION_INSTRUCTIONS,
+            input=[{"role": "user", "content": json.dumps(dialogue, ensure_ascii=False)}],
+            text={"format": LIVE_EXPRESSION_FORMAT}, reasoning={"effort": "low"},
+            max_output_tokens=192, store=False,
+        ), timeout=min(4.0, self.settings.timeout_seconds))
+        _log_raw_response("responses.live_expression", response)
+        _require_completed(response)
+        usage = _field(response, "usage")
+        input_tokens, output_tokens = _field(usage, "input_tokens"), _field(usage, "output_tokens")
+        record_model_usage(input_tokens, output_tokens)
+        event("live_expression_usage", model=self.settings.model, input_tokens=input_tokens,
+              output_tokens=output_tokens)
+        decision = json.loads(_text(response))
+        if not isinstance(decision, dict) or set(decision) != {"intent"}:
+            raise ValueError("invalid Live expression decision")
+        intent = decision["intent"]
+        if not isinstance(intent, str) or intent not in INTENTS:
+            raise ValueError("invalid Live expression values")
+        return {"intent": intent, "variant": None}
 
     async def _prepare_tool_outputs(self, response, action):
         """Resolve reads now; queue writes optimistically without SQLite waits."""

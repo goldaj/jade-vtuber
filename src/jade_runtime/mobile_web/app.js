@@ -20,7 +20,17 @@
   const liveModeRetry = $("live-mode-retry");
   const liveIndicator = $("live-indicator");
   const preferences = window.JadePreferences;
-  let liveClient = null, liveState = null, liveMotionPending = false, liveSpeaking = false;
+  let liveClient = null, liveState = null, liveSpeaking = false;
+  let liveCue = null;
+  let displayedLiveTurn = null;
+  let lastLiveVoiceAt = null;
+  // Matches the backend's gap between autonomous utterances. The WebRTC
+  // analyser reports brief articulation pauses even inside a single sentence.
+  const LIVE_REPLY_GAP_MS = 3000;
+  // onPlayback supplies RMS × 7. Use the same quiet floor as the remote
+  // track drain so a soft word can keep the expression after articulation stops.
+  const LIVE_QUIET_LEVEL = 7 * .0004;
+  const LIVE_CUE_WAIT_MS = 6000;
   let liveLoadMessage = "", liveRetrying = false;
   let liveAuthentication = 0;
   let liveCloseTimer = null, liveCloseChecks = 0;
@@ -318,6 +328,9 @@
     const hadPreference = liveState?.loaded;
     const wasActive = liveState?.active;
     const hadSession = liveState?.session_id;
+    // Pauses in one utterance produce fresh microphone activity without a new
+    // turn. Correlated faces follow the server's turn change or interruption.
+    if (value.speech_active && !liveState?.speech_active && !liveCue?.turnId && !displayedLiveTurn) cancelLiveFace();
     liveState = value;
     liveLoadMessage = "";
     if (liveModeToggle) {
@@ -333,12 +346,18 @@
     }
     renderLiveAvailability();
     scheduleLiveCloseCheck();
-    if (((wasActive && !value.active) || (hadSession && !value.session_id)) && !busy && !voicePending) {
-      liveMotionPending = liveSpeaking = false;
-      avatar().setMouth(0);
-      avatar().setSpeaking(false);
-      avatar().resetIntent();
-    }
+    if (((wasActive && !value.active) || (hadSession && hadSession !== value.session_id)) && !busy && !voicePending)
+      resetLiveAvatar();
+  }
+
+  function resetLiveAvatar() {
+    displayedLiveTurn = null;
+    lastLiveVoiceAt = null;
+    settleLiveCue(false);
+    liveSpeaking = false;
+    avatar().setMouth(0);
+    avatar().setSpeaking(false);
+    avatar().resetIntent();
   }
 
   function receiveLiveTranscript(event) {
@@ -417,6 +436,7 @@
       onState:renderLiveState,
       onTranscript:receiveLiveTranscript,
       onInterruption:(sessionId, status) => {
+        resetLiveAvatar();
         const session = liveTranscripts.get(sessionId);
         const item = session && [...session.entries.values()].find(value => value.entry === session.lastJade);
         if (!item) return;
@@ -431,20 +451,26 @@
         }
         receiveLiveAttachments(session, event.attachments);
       },
-      onIntent:intent => {
-        applyAvatarIntent(intent, !liveSpeaking);
-        liveMotionPending = !liveSpeaking;
-      },
+      onIntent:prepareLiveCue,
+      onIntentCancelled:turnId => cancelLiveFace(turnId || ""),
       onPlayback:(level, speaking) => {
-        avatar().setMouth(level);
-        avatar().setSpeaking(speaking);
-        if (speaking && liveMotionPending) { avatar().startReplyMotion?.(0); liveMotionPending = false; }
-        if (liveSpeaking && !speaking) avatar().finishReply?.(true);
+        const target = avatar(), standing = target.bodyState?.model === "r21";
+        const voicePresent = speaking || level > LIVE_QUIET_LEVEL;
+        target.setMouth(level);
+        target.setSpeaking(standing ? voicePresent : speaking);
+        if (voicePresent) {
+          lastLiveVoiceAt = performance.now();
+        } else if (displayedLiveTurn !== null && lastLiveVoiceAt !== null &&
+                   performance.now() - lastLiveVoiceAt >= LIVE_REPLY_GAP_MS) {
+          lastLiveVoiceAt = null;
+          target.finishReply?.(true);
+        }
+        if (liveSpeaking && !speaking && !liveCue && !standing) target.finishReply?.(true);
         liveSpeaking = speaking;
       },
       onAuthFailure:() => { if (token) authorizeAgain(); },
       };
-      for (const name of ["beforeArm", "onState", "onTranscript", "onInterruption", "onAttachments", "onIntent", "onPlayback", "onAuthFailure"]) {
+      for (const name of ["beforeArm", "onState", "onTranscript", "onInterruption", "onAttachments", "onIntent", "onIntentCancelled", "onPlayback", "onAuthFailure"]) {
         const callback = options[name];
         options[name] = (...args) => {
           if (generation === liveAuthentication) return callback(...args);
@@ -515,16 +541,76 @@
       }
     }, 250);
   }
-  document.addEventListener?.("jade-body-state", queueBodyReport);
+  document.addEventListener?.("jade-body-state", () => { dispatchLiveCue(); queueBodyReport(); });
 
-  function applyAvatarIntent(intent, deferMotion) {
+  function settleLiveCue(shown) {
+    if (!liveCue) return;
+    const cue = liveCue;
+    liveCue = null;
+    window.clearTimeout(cue.timer);
+    if (!shown && cue.renderer) cue.renderer.resetIntent();
+    cue.resolve(shown);
+  }
+
+  function cancelLiveFace(turnId) {
+    if (turnId === undefined || displayedLiveTurn === turnId || liveCue?.turnId === turnId) lastLiveVoiceAt = null;
+    if (liveCue && (turnId === undefined || liveCue.turnId === turnId)) settleLiveCue(false);
+    if (displayedLiveTurn !== null && (turnId === undefined || displayedLiveTurn === turnId)) {
+      displayedLiveTurn = null;
+      avatar().resetIntent();
+    }
+  }
+
+  function prepareLiveCue(intent, {turnId = ""} = {}) {
+    settleLiveCue(false);
+    displayedLiveTurn = null;
+    return new Promise(resolve => {
+      liveCue = {intent, turnId, resolve, sent:false, expires:performance.now() + LIVE_CUE_WAIT_MS,
+        timer:window.setTimeout(() => settleLiveCue(false), LIVE_CUE_WAIT_MS)};
+      dispatchLiveCue();
+    });
+  }
+
+  function dispatchLiveCue() {
+    const cue = liveCue;
+    if (!cue || cue.sent) return;
+    const target = window.JadeAvatar;
+    if (performance.now() >= cue.expires || target?.state?.status === "error") return settleLiveCue(false);
+    // Voice and the SDK load independently. Keep only the current turn
+    // until the standing model can actually accept an intent.
+    if (!target || ["loading","idle"].includes(target.state?.status)) {
+      cue.waitingForR21 = true;
+      return;
+    }
+    if (target.state?.modelId === "next" && target.bodyState?.model !== "r21") return;
+    cue.sent = true; // accepted/started can synchronously publish a body-state event.
+    if (target.bodyState?.model !== "r21" || !target.applyBodyCommand) {
+      // The legacy model does not expose a frame receipt.
+      if (!cue.waitingForR21) {
+        applyAvatarIntent(cue.intent, false);
+        if (!liveSpeaking) target.finishReply?.(false);
+      }
+      settleLiveCue(false);
+      return;
+    }
+    cue.renderer = target;
+    const prepared = applyAvatarIntent(cue.intent, false, () => {
+      if (liveCue !== cue) return;
+      displayedLiveTurn = cue.turnId;
+      settleLiveCue(true);
+    });
+    if (!prepared) settleLiveCue(false);
+  }
+
+  function applyAvatarIntent(intent, deferMotion, onPrepared) {
     const target = avatar();
+    const options = {deferMotion};
+    if (onPrepared) options.onPrepared = onPrepared;
     // r21 owns motion arbitration, lip-sync and the existing animation path.
     // The archived renderer retains its old compatibility path, unmaintained.
     if (target.bodyState?.model === "r21" && typeof target.applyBodyCommand === "function")
-      return target.applyBodyCommand({version:1, kind:"intent", value:intent || "neutral"},
-        {deferMotion}).status === "accepted";
-    return avatar().setIntent(intent || "neutral", {deferMotion});
+      return target.applyBodyCommand({version:1, kind:"intent", value:intent || "neutral"}, options).status === "accepted";
+    return target.setIntent(intent || "neutral", options);
   }
 
   function setReplyIntent(intent) {
@@ -618,6 +704,10 @@
   }
 
   function cancelConversation(reason = "conversation_cancelled", {keepLive = false} = {}) {
+    displayedLiveTurn = null;
+    lastLiveVoiceAt = null;
+    settleLiveCue(false);
+    liveSpeaking = false;
     const liveStopped = keepLive ? null : liveClient?.stop(typeof reason === "string" ? reason : "pagehide");
     conversationGeneration++;
     clearVisionSelection();
@@ -1997,6 +2087,7 @@
   });
   const fullscreenButton = $("fullscreen");
   const scene = document.querySelector(".room");
+  scene?.addEventListener("jade-avatar-state", dispatchLiveCue);
   let nativeRoomFullscreen = false;
   let fullscreenPending = false;
   let scenePointer = null, previousSceneTap = null;

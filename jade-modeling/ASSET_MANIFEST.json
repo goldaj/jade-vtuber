@@ -2,8 +2,8 @@
   {
     "path": "jade-modeling/CONTINUATION.md",
     "source_group": "current-documentation",
-    "bytes": 7364,
-    "sha256": "34b2b5aa181d52b2a9bf7b5f1b6d840f26e33a15d6cb8ac2ddfb821f18d3fafb",
+    "bytes": 9329,
+    "sha256": "0c6d9912c9cef9d774c07a1f23634a4af73f432d0b66785106fffcc2bd16d3f9",
     "storage": "git",
     "selection_reason": "Current continuation/plan or evidence referenced by the current continuation"
   },
@@ -1832,6 +1832,14 @@
     "selection_reason": "Jade v45.1 portable release, editor sources and restoration instructions"
   },
   {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/haut-du-buste-v49-2-cdf781a935/Jade_r21_mobile.cdi3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 4754,
+    "sha256": "6bf754a7add107d1d3508ebd449c97bcdcedff52102f794a2da73110a702a977",
+    "storage": "git",
+    "selection_reason": "Display names of the four editable controls on the v49.2 mobile candidate"
+  },
+  {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_v45.moc3",
     "source_group": "jade-r21-release-v45.1",
     "bytes": 2582272,
@@ -1922,8 +1930,8 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/PROVENANCE.json",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 3816,
-    "sha256": "8dff0539a9e3b1df7df2a3cb8c51da71a47de576ed266459e7bb04bf7327514e",
+    "bytes": 6352,
+    "sha256": "5afc4160f6ee71af0c069f6fe35a83d167389eb625b62f9a9bd89b46ff56608b",
     "storage": "git",
     "selection_reason": "Jade v45.1 portable release, editor sources and restoration instructions"
   },
@@ -1970,34 +1978,34 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/SHA256SUMS.txt",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 9339,
-    "sha256": "a4fd8d52fa7a12a20c42c7ebcaf32c2c87341d55f09d0669ba1b1802c6fe339a",
+    "bytes": 12344,
+    "sha256": "89d3bc60732e2e6ea5983bec499cf8fd0adf7c70db89e021ae48517d15050f42",
     "storage": "git",
     "selection_reason": "Jade v45.1 portable release, editor sources and restoration instructions"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_angry.psd2live-motions.json",
-    "source_group": "jade-r21-intentions-triste-colere-20261127",
-    "bytes": 56066,
-    "sha256": "b465cd08e30984bb975840fcee77ee40f7baf32fc6df991bcae15de483847936",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 48018,
+    "sha256": "9f75ca311f8bf99335d5a29bf3d072fb389d1f2f7f4fdd93b686a09237089067",
     "storage": "git",
-    "selection_reason": "Original Sad/Angry r21 motions, editable PSD2Live curves and shared manifests; existing rig and fourteen animations preserved"
+    "selection_reason": "Editable PSD2Live source for both upper-bust variants of this mobile intention"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_sad.psd2live-motions.json",
-    "source_group": "jade-r21-intentions-triste-colere-20261127",
-    "bytes": 52704,
-    "sha256": "4e1c9f40e13c4272cc43a867729a672777b403c2c5b34ca6e7f5307f178343ad",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 47819,
+    "sha256": "3cfce4b85f5e262a3546c1422ae2427086118dab9881d0babcc1044795276681",
     "storage": "git",
-    "selection_reason": "Original Sad/Angry r21 motions, editable PSD2Live curves and shared manifests; existing rig and fourteen animations preserved"
+    "selection_reason": "Editable PSD2Live source for both upper-bust variants of this mobile intention"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
-    "source_group": "jade-r21-intentions-triste-colere-20261127",
-    "bytes": 2670,
-    "sha256": "7bcc09afebaa906aa03cb1ae8a57d27ac24bd10d351a56a46cd8707a82c23ab8",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 3085,
+    "sha256": "95de513eafc93b4de90afe6a4a9dc78495cf14a05e3459fe0bbcd83419c55592",
     "storage": "git",
-    "selection_reason": "Original Sad/Angry r21 motions, editable PSD2Live curves and shared manifests; existing rig and fourteen animations preserved"
+    "selection_reason": "Standing mobile r21 v49.2 manifest with ten response groups and twenty gestures"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json",
@@ -2024,6 +2032,14 @@
     "selection_reason": "Original Sad/Angry r21 motions, editable PSD2Live curves and shared manifests; existing rig and fourteen animations preserved"
   },
   {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_angry_B_refus.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 6015,
+    "sha256": "4aa215df2ec8dc9e92d3b28b6c32abc0f96d16e499bd6d62126737740b85398a",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_sad_A.motion3.json",
     "source_group": "jade-r21-intentions-triste-colere-20261127",
     "bytes": 9900,
@@ -2048,6 +2064,14 @@
     "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
   },
   {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/haut-du-buste-v49-2-cdf781a935/Jade_r21_mobile.moc3",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 2721728,
+    "sha256": "cdf781a9354defdbfbc751e4591b6380db0c47a889ec003124781586a2bf5f83",
+    "storage": "git-lfs",
+    "selection_reason": "Native upper-face and ear controls for the v49.2 mobile pilot"
+  },
+  {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/visage-continu-v49-033196b5b3/texture_00.png",
     "source_group": "jade-r21-mobile-current",
     "bytes": 11874322,
@@ -2064,172 +2088,188 @@
     "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
   },
   {
-    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_curious_A.motion3.json",
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/haut-du-buste-v49-2-cdf781a935/texture_02.png",
     "source_group": "jade-r21-mobile-current",
+    "bytes": 7290964,
+    "sha256": "86089957b4c3539ffcd147a23722c5efe6f678bf31a75196b5c4ad5d2987d909",
+    "storage": "git-lfs",
+    "selection_reason": "Rear-hair underpaint for the v49.2 mobile pilot"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_curious_A.motion3.json",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 12794,
     "sha256": "70e4b0dafa7c64ca0713c3876f12e7c3bab5244640b0a285c72ca04751b2ec55",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_curious_B.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 13392,
     "sha256": "236d0bd5920240c7ed7c1eee43fbc2728eb5d6960e98d6d7ea8dbff8ecd3b9a1",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_neutral_A.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 9187,
     "sha256": "78cc87f107e86aeb294df0d7e8cddc42e49e08a42d88d6009c3000d601d3ee2a",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_neutral_B.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 11326,
     "sha256": "ae74f8fc109ee506018e0de6215944086c186b587468d5c4bbfa7b41af339c6b",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_playful_A.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 10605,
     "sha256": "caf2cb87b9b73221797c43341489fe92ad91b2787e4f7b20bb5e0587f5997d71",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_playful_A_clin.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 5049,
+    "sha256": "de2d61cd556e0a4db283de82d669c73c58148514120da08b7bec647857ec122a",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_playful_B.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 13004,
     "sha256": "67832b7e1fa733e9381f896fc677263cf3231f6e4b3b6bca26023a67f9dcc03b",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_excited_A.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 15682,
     "sha256": "831a70326cb8e3177ee98acb8e8c5b1671876f2ddd43a9131318247521035c94",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_excited_B.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 16712,
     "sha256": "f071fbba7fb05bb1fa02e955ccaa5f0a3ea294a8bd8f19c28ff9b27f2839f113",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_tender_A.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 10970,
     "sha256": "4d8952601c3b32617bb73186421772b04c900629832357fd5ddfc84626105498",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_tender_B.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 11541,
     "sha256": "6cbac24df7c0486350a94d322a668f4c6860d5f449eb0ba32deb911c680f2b35",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_reassuring_A.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 11529,
     "sha256": "5dcb2e360578e7721009f1141c43969709cbe7f94eddb3ddfd5dc990704b1de3",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_reassuring_B.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 14267,
     "sha256": "48a31aa52010321b9f64e719826403191bfa24082da7003a356f85d5f3b80838",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_serious_A.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 7811,
     "sha256": "70e69ef3c04cbaf254e0dc936bca521e909dbb268d52bddcf38517fe6a9773d5",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_serious_B.motion3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-v49.1",
     "bytes": 7878,
     "sha256": "a6b8c4d9cf998d13c962f61f12326d77e3a948e6d6ee91956501a2b2e25206ce",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Previous mobile full-body response preserved at its versioned path"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_curious.psd2live-motions.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 69687,
-    "sha256": "0347d573351f9262bc2dfa98317a7ee71a354849cb329695dcfa4cafc9753768",
+    "bytes": 42695,
+    "sha256": "bf4cbd7d8a468edffaccbaeed9532429bd0c8626a16b2a63149a02e8e244d908",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Editable PSD2Live source for both upper-bust variants of this mobile intention"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_excited.psd2live-motions.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 87278,
-    "sha256": "60e3488df803454108ebb798268069b2825dd3d4952115ab79ed00b8f8f5017d",
+    "bytes": 58759,
+    "sha256": "7d465abfbde7eab000b2c0cd56781548a3041153d00f13cf1bf4b613e91fb18f",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Editable PSD2Live source for both upper-bust variants of this mobile intention"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_neutral.psd2live-motions.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 54021,
-    "sha256": "edb0700967f13b50258e2008e64f290f390d422ba5111c33960a45a9375294d8",
+    "bytes": 30935,
+    "sha256": "a3f6de19f4e0186aa92b803f18a0f3dcab4899a697bf374609bcf1b9a3dbfffd",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Editable PSD2Live source for both upper-bust variants of this mobile intention"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_playful.psd2live-motions.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 62604,
-    "sha256": "b3bb4617f174ec684fb8bc9c2f7462cfe4bd1a7e26fe3224c4f445c505c6f4f4",
+    "bytes": 37325,
+    "sha256": "a65512cea3d831df7024ed92aab7be5de68b9689f596ad53a81b7a29cb60f56d",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Editable PSD2Live source for both upper-bust variants of this mobile intention"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_reassuring.psd2live-motions.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 67806,
-    "sha256": "cfb349b92e115ee0cc913f0477273a756944816a8039c9e94bee7da9e2eb41a5",
+    "bytes": 48645,
+    "sha256": "f13131a47bf0526772ae2ff8fd6e273f2d513e24231f20f35b7b4481fedecb78",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Editable PSD2Live source for both upper-bust variants of this mobile intention"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_serious.psd2live-motions.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 40488,
-    "sha256": "ccd663fa49ab21ff78fa32b026027f2d657e477483eac2be42059b9cd7aa955c",
+    "bytes": 47608,
+    "sha256": "bee5e830bdc1212945c55e4dc6f5a5aef49e66f797e6f75b0215837cdf321b1f",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Editable PSD2Live source for both upper-bust variants of this mobile intention"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_tender.psd2live-motions.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 58767,
-    "sha256": "5fab5d620f6859c098e501e8b57448bfeae9bc60efd61118bcd9a41c25da978f",
+    "bytes": 43281,
+    "sha256": "09fb938038554bb88909c5e5371d8997eb84fb1f10b4beda70ec19d222477c07",
     "storage": "git",
-    "selection_reason": "Profil mobile v49.1 ou dépendance de ses neuf intentions"
+    "selection_reason": "Editable PSD2Live source for both upper-bust variants of this mobile intention"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v49_1_visage_continu.cmo3",
@@ -2238,5 +2278,269 @@
     "sha256": "9b9bcf406d22f58aaf3f89d1b5c5dea752279a5afe09a9c777ff69b1aae4e53e",
     "storage": "git-lfs",
     "selection_reason": "Source éditable du visage continu r21 v49.1"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v49_2_pilotes.cmo3",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 65565181,
+    "sha256": "366c2d6f30c682d24a88328112b102eb6dc0ec2de7a1660a4731f0be112a620f",
+    "storage": "git-lfs",
+    "selection_reason": "Editable native source of the v49.2 upper-bust pilots"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_surprised.psd2live-motions.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 65902,
+    "sha256": "c91a6151657c5fb97e50fb2e31f5c0fff63cec9a443976d2b4382598bcb9cb76",
+    "storage": "git",
+    "selection_reason": "Editable PSD2Live source for both upper-bust variants of this mobile intention"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_curious_A_relais.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 8431,
+    "sha256": "606acdaf8d2cdf14aece3438e5363922533724ba335c1a0e839f21cf57698bf4",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_curious_B_question.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 8344,
+    "sha256": "f5658d528040afdf9f2ca7cf170ec59e4dbba22e325f708774c270867f75a09f",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_neutral_A_indication.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 4193,
+    "sha256": "db0a2b2cdaf2c21841ab9a92c6652afc96a1d5e24d9021e0feb111c05bdad2ca",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_neutral_B_virgule.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 7798,
+    "sha256": "dd514b5dd789b615377c3723a9b1c1d75fce3107018c1c93e1bad6a0eb84d2da",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_playful_B_air_de_rien.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 9421,
+    "sha256": "81a4c332b1562d37cbb33f6fa8b3fbdc8c1fcea51797e90866c327854fd4c480",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_excited_A_bonne_nouvelle.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 9433,
+    "sha256": "21940670fc90c1a69fc9dea77f2d42d4b45ae16c2ebacda419000e9495b15391",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_excited_B_impatience.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 13192,
+    "sha256": "e5bea82e7b1c8e4d24956f0ab36d5504f17304f14b3ffb67ef135bb5ebe52303",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_tender_A_etreinte.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 7487,
+    "sha256": "031a4567b6ecd2c5cc5d0a7b892a84b2d68a94a79777485963a444904e5ab0eb",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_tender_B_mot_offert.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 9493,
+    "sha256": "3ccef90c102db7d868df88b3c510a4c873a9b4f38ae10d165eea38d31de3ab3a",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_reassuring_A_acquiescement.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 9973,
+    "sha256": "845c8c6443f018b50229040ec8a7c462371670a2023112b9ac08e2243c87a135",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_reassuring_B_presence.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 8914,
+    "sha256": "fd7391f8cf851e6c833f2d1e063b1f18f9b381942b88b0a52ed11288a0a47352",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_serious_A_point_precis.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 8348,
+    "sha256": "7cbc33f380592ef9402a7e1ee1d7296317dc1f15483ea2cbb326c85ef0b840bf",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_serious_B_pese_ses_mots.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 10120,
+    "sha256": "9f9a4eb81eb118c11a93255240762ee122abed21e056a5c9bf8b56db62928c0a",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_sad_A_ourlet.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 9365,
+    "sha256": "35ece68cd61cb4577bb1da5bc2ddeb60b60044a77bf6681ca67ae6698621b157",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_sad_B_larme_retenue.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 9261,
+    "sha256": "4d499a6e63103f9714463d069ca5d50c32969d320fc335c8e927c363f4f478d4",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_angry_A_indignation.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 12467,
+    "sha256": "ec934c4d794431edcb143fe10a8c7015d8f3f7862b5fe4e604d599000a487a02",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_surprised_A.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 13173,
+    "sha256": "f6ab964175e9cb581f41a8eb415e78dc5f3f21d9392ac9393aef95088eb67e87",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_surprised_B.motion3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 12028,
+    "sha256": "9c43301358bd0b5b8d180119c9dd917a6f764c19d25056a53361fcc6fa4251d5",
+    "storage": "git",
+    "selection_reason": "Mobile upper-bust response motion exported from the matching editable source"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_curious_AB_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 786540,
+    "sha256": "b5a7642bd5c741aff94668de95e271ca949cf2fc9f61a62ad3d82cd12213b6d8",
+    "storage": "git-lfs",
+    "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_neutral_AB_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 783095,
+    "sha256": "b93bd675ea1629bcad59a94b67acc95031c8b31827448a219aeaaf58253b6c9e",
+    "storage": "git-lfs",
+    "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_playful_AB_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 785788,
+    "sha256": "e7e8fc0e12dd392a26bbaa435771916721c3c975436890a581e614daf9e8e78d",
+    "storage": "git-lfs",
+    "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_excited_AB_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 791048,
+    "sha256": "6fdaefbf36d776293e13b88fdecb75f375577dfbe312f3df328ca6e25586d17a",
+    "storage": "git-lfs",
+    "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_tender_AB_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 778444,
+    "sha256": "f89cf8395ef0c6640355af4515928aba8b677b7f7290e5a7a2d46e3ba8c72cfb",
+    "storage": "git-lfs",
+    "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_reassuring_AB_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 788631,
+    "sha256": "9d495be99dd49358a27a09b37e196a82f7087d43666cad3dcc6f6cb25db0aeb9",
+    "storage": "git-lfs",
+    "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_serious_AB_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 772586,
+    "sha256": "b3c866eda7e1c8a46c3927e0dbd6fe0daf20b3d3d788fc2d6a58c0da091dfe24",
+    "storage": "git-lfs",
+    "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_sad_AB_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 782975,
+    "sha256": "a5a5c20b4f70d51d08f9695df66019613a8ce2219f330533ce3a566531f669cb",
+    "storage": "git-lfs",
+    "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_angry_AB_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 779243,
+    "sha256": "738801956d79f9370cd4492dc173950c0116fe80afff87f793c0077be2958299",
+    "storage": "git-lfs",
+    "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_surprised_AB_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 785723,
+    "sha256": "c89fdf4c323740236ca3800b4654f1583ac897735178b1beeedce0adaccfff0c",
+    "storage": "git-lfs",
+    "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_surprise_phases_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 698980,
+    "sha256": "0ee5ca76ab053b77156c780fd1b0b8d1538121a1b92a53f56a778555da668c29",
+    "storage": "git-lfs",
+    "selection_reason": "Owner review of both Surprise gestures from the mobile renderer at matching times and head angles"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_expressions_20_tenue_mobile.png",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 1616963,
+    "sha256": "aa78a13df8fe0dc60449f1739f19356195a9f686ddc39e7540da2a97aadbb99f",
+    "storage": "git-lfs",
+    "selection_reason": "Owner review of all twenty speech holds after nine seconds in the mobile renderer"
+  },
+  {
+    "path": "jade-modeling/reports/expressions_mobile/Jade_excited_B_mobile.mp4",
+    "source_group": "jade-r21-mobile-evidence",
+    "bytes": 183045,
+    "sha256": "d6200eb2825cca0cb2544a48ef36ff2578c569412975a79861aaec29ec89b734",
+    "storage": "git",
+    "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
   }
 ]

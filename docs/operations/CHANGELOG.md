@@ -1,3 +1,33 @@
+## 2026-12-02 — Direction des vingt gestes du visage sur mobile
+
+Le propriétaire précise quels traits se voient au début et au milieu du geste et lesquels doivent rester lisibles pendant une longue réponse. La conduite consigne ces décisions pour les vingt lettres, y compris les gestes acceptés tels quels. Curieuse A garde la même oreille levée pendant la parole, puis effectue son relais à la sortie. Les deux Colères et les deux Surprises ont des signes à maintenir jusqu’au relâchement. Cette passe concerne la composition dans le lecteur r21 mobile, avec les axes de visage dans `avatar.js` et les déformations des yeux et des lèvres dans `r21-face-details.js`. Les principales vérifications portent sur les côtés vus à l’écran, la continuité d’angle, l’articulation et le raccord entre la tenue et la sortie. La réexportation native et le portage VTube Studio sont des travaux ultérieurs. [Derniers arbitrages par variante](../../jade-modeling/CONDUITE_20_VARIANTES.md#direction-retenue-pour-les-vingt-variantes)
+
+**Vérifications locales.** Tests Node des vingt variantes, du cycle de vie et de Live réussis, avec sept tests des ressources du modèle. La recette WebGL longue confirme la sortie de Curieuse A, les tenues des Colères et, sur douze secondes, le diamètre des iris à 63 % pour les deux Surprises, le clignement, les oreilles et l’articulation distincte sur syllabe faible. Reste à juger le dessin en mouvement sur appareil physique. [Détail des mesures et reprise native](../../jade-modeling/CONDUITE_20_VARIANTES.md#mise-en-œuvre-et-reprise)
+
+## 2026-12-02 — Anticipation des expressions en GPT-Live mobile
+
+GPT-Live peut choisir une des dix intentions pendant que l’interlocuteur parle. Une décision sur les propres mots de Jade ou le sélecteur Responses prend le relais quand le sens reste incertain. Le lecteur garde le tirage A/B unique et diffuse la voix dès son arrivée. Le résultat d’une délégation garde son intention et sa propre réplique visuelle. La recette locale simule les fragments et les décisions du fournisseur. La latence et la facturation réelles demandent un essai sur un compte autorisé. [Flux et règles de repli](../architecture/LIVE_MOBILE.md#voix-immédiate-et-expression-du-visage) · [Provenance dans le journal](reference/SESSION-LOGS.md)
+
+## 2026-12-02 — Des expressions tenues pendant les longues répliques mobiles
+
+Le lecteur r21 enchaîne chacun de ses vingt gestes avec une pose de parole propre à la lettre tirée. Les oreilles, le regard et les commissures portent l’intention après la fin du clip. Les lèvres restent liées à l’audio et les paupières suivent le clignement. En GPT-Live, le lecteur attend trois secondes de silence continu pour distinguer la fin probable d’une prise de parole d’une pause. La recette couvre les vingt tenues jusqu’à 12 secondes, un changement d’intention, une pause vocale et le retour au repos. [Conduite](../../jade-modeling/CONDUITE_20_VARIANTES.md) · [Contrat mobile](../architecture/LIVE_MOBILE.md#voix-immédiate-et-expression-du-visage)
+
+## 2026-12-02 — Les deux sursauts de Jade sur mobile
+
+L’ouverture des yeux agrandissait aussi le maillage qui porte les iris. Le lecteur mobile déforme maintenant le blanc et les cils ensemble et contracte chaque iris autour de son centre suivi. La source PSD2Live et ses deux motions donnent des silhouettes opposées au pic. Le sursaut A redresse les oreilles et arrondit une voyelle. Le sursaut retenu B abaisse les oreilles et resserre les lèvres sur un son faible. La recette couvre la taille des iris, les pauses vocales et le clignement pendant le geste. [Conduite et références approuvées](../../jade-modeling/CONDUITE_20_VARIANTES.md#10-surprise)
+
+## 2026-12-02 — Retouches de Surprise, Colère et Triste sur mobile
+
+La bouche de Surprise revient au repos après le sursaut et ne le rejoue plus dans les pauses de parole. Les dix intentions tirent A ou B indépendamment à chaque réponse, y compris si Jade montre une expression sur demande. Les variantes des pilotes ne sont plus imposées dans cette voie. Triste B ferme les deux yeux ensemble sur le rig debout. [Contrat mobile](../architecture/LIVE_MOBILE.md#voix-immédiate-et-expression-du-visage) · [Conduite](../../jade-modeling/CONDUITE_20_VARIANTES.md)
+
+## 2026-12-02 — Jade reconnaît ses dix intentions en conversation
+
+Sur téléphone, Jade a cité `technical` et `happy` en énumérant ses expressions. Le locuteur Live reçoit désormais le même répertoire que le sélecteur d’intention et peut le citer en français ou par identifiant. Le test de reprise conserve l’ancienne réponse dans l’historique et vérifie le catalogue transmis à la nouvelle session Friponne. [Fonctionnement du vocal mobile](../architecture/LIVE_MOBILE.md#voix-immédiate-et-expression-du-visage)
+
+## 2026-12-02 — Vingt expressions sur Jade debout
+
+Le lecteur mobile compose les vingt gestes des dix intentions avec la pose en cours. Les deux pilotes restent les repères du lot. L’artiste peut réexporter chaque paire depuis sa source PSD2Live. Surprise entre dans la sélection des intentions en conversation. [Conduite et verdicts encore attendus](../../jade-modeling/CONDUITE_20_VARIANTES.md) · [Rendus A/B](../../jade-modeling/reports/expressions_mobile)
+
 ## 2026-12-02 — Diagnostics Live pendant la parole et intentions explicites
 
 - Retour propriétaire : les logs Live ne sont pas visibles pendant l'échange et aucune balise d'intention n'est lisible. La PR #66 précédente était toujours ouverte, avec six contrôles verts, donc absente de develop.
@@ -10,6 +40,14 @@
 - Les événements de conversation sélectionnée, réponse brute du dialogue, corps décodé Responses (y compris les réponses incomplètes) et réponse finale sont visibles dans la console locale et le fichier de session. Les événements d'audit non conversationnels restent réservés au fichier.
 - Live : transcription brute regroupée au changement de locuteur puis reconstitution finale horodatée à la clôture, indépendamment de la conservation en mémoire, sur les transcriptions effectivement reçues. Pas d'audio brut ni d'en-têtes ou de secrets ; masquage best effort et logs privés.
 - Précision propriétaire : aucun masquage de conversation privée dans les diagnostics locaux ; auteur, canal, identifiants de messages et texte présents, y compris hors mémoire. Tests synthétiques ajoutés pour les deux destinations, absence de troncature, protection des secrets, déduplication et indépendance de la conservation mémoire Live. Pas d'exécution locale du dépôt ni d'appel facturé ; CI et recette sur le poste à constater. [Passation](handoffs/2026-12-02-chatgpt-traces-conversationnelles.md).
+
+## 2026-12-02 — Premier essai des gestes du visage sur Jade en mouvement
+
+- En GPT-Live mobile, le journal local distingue le choix du modèle pour une réplique directe, la décision du dialogue délégué et un échec de sélection. Le diagnostic utilise la décision du tour qui pilote le visage. [Lire les traces](reference/SESSION-LOGS.md)
+
+- Enjouée A et Colère B utilisent deux nouvelles motions mobiles éditables. Le lecteur garde les mouvements de tête et le clignement pendant le geste, laisse la voix articuler et permet d’enchaîner directement les deux intentions. Le propriétaire a accepté le clin d’Enjouée A. La copie de travail v49.2 accentue l’oreille correspondante et ajoute le repli des pavillons et la tension des paupières pour Colère B. Captures WebGL au format téléphone, avec articulation simulée. Le verdict artistique sur ces retouches et l’essai sur appareil physique restent ouverts. [Source Cubism](../../jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v49_2_pilotes.cmo3) · [Passation et prochaine variante](handoffs/2026-11-27-codex-triggers-18.md#ordre-de-réalisation-et-responsables)
+
+- GPT-Live mobile joue immédiatement le son WebRTC et applique à chaque réplique l’intention du LLM dès que le visage est prêt. Le lecteur garde la fin de phrase pendant la fermeture normale de la session. Le propriétaire a confirmé les expressions sur téléphone et demandé cette correction de latence et de finale. [Voix et visage](../architecture/LIVE_MOBILE.md#voix-immédiate-et-expression-du-visage)
 
 ## 2026-11-30 — Pointage de recette propriétaire sur develop
 

@@ -7,9 +7,36 @@ import os
 from pathlib import Path
 from typing import Callable
 
+from .intent_engine import INTENT_CATALOG_PROMPT, INTENT_DISPLAY_NAMES
 from .live_voice import LIVE_VOICE_STYLE_PROMPTS, LiveVoice
 from .voice_identity import live_voice
 from .discord_config import is_discord_enabled
+
+
+DECISION_QUESTION = "jade_intent"
+
+
+def mobile_expression_triggers() -> list[dict]:
+    """One independent choice per transcript direction, evaluated by GPT-Live."""
+    prompts = {
+        "session.input_transcript.delta": (
+            "Quelle intention Jade exprimerait-elle en répondant aux paroles entendues ? "
+            "Choisis le registre de sa réaction et respecte une demande de démonstration. "
+            "Utilise pending tant que les mots sont incomplets ou le sens incertain."
+        ),
+        "session.output_transcript.delta": (
+            "Quelle intention Jade exprime-t-elle dans ses propres paroles en cours ? "
+            "Interprète les mots dans leur contexte, y compris une démonstration demandée. "
+            "Utilise pending si le fragment ne permet pas encore de choisir."
+        ),
+    }
+    triggers = []
+    for source, prompt in prompts.items():
+        choices = [{"value": key, "description": name} for key, name in INTENT_DISPLAY_NAMES.items()]
+        choices.append({"value": "pending", "description": "Attendre des mots plus précis"})
+        question = {"type": "choice", "name": DECISION_QUESTION, "instructions": prompt, "choices": choices}
+        triggers.append({"type": "decisions", "event_type": source, "decisions": {"questions": [question]}})
+    return triggers
 
 
 def _default_db_path() -> str:
@@ -148,7 +175,8 @@ class LiveConfig:
                             "available": discord_reason == "ready", "reason": discord_reason,
                             "monthly_policy_required": True}}
 
-    def session_config(self, *, instructions: str = "", input: list | None = None) -> dict:
+    def session_config(self, *, instructions: str = "", input: list | None = None,
+                       expression_decisions: bool = False) -> dict:
         """Trusted server configuration; the mobile never chooses these settings."""
         self.validate()
         mapping = live_voice(self.voice, self.voice_id, self.voice_style)
@@ -168,7 +196,10 @@ class LiveConfig:
             }},
             "input": input if input is not None else [],
         }
+        if expression_decisions:
+            session["triggers"] = mobile_expression_triggers()
         sections = [instructions] if instructions else []
+        sections.append(INTENT_CATALOG_PROMPT)
         sections.extend(mapping.instruction_sections())
         if "Débit vocal supervisé prioritaire" in instructions:
             sections.append("La correction de débit vocal supervisée active prévaut sur le débit "

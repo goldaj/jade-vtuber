@@ -43,6 +43,7 @@ def test_private_session_file_and_conversation_console(tmp_path, capsys, monkeyp
                                   input_text="Bonjour Live !", phase="progress")
             session_logging.event("live_intent_selected", intent="excited",
                                   intent_tag="[INTENT:excited]", intent_origin="native_classifier")
+            session_logging.event("live_intent_unavailable", intent_origin="mobile_llm", turn_id="face-2")
             session_logging.event("sqlite_commit", hidden_fixture="not-for-console")
             turn_logging.record_reply(17, Reply(source, "Bonjour", intent="playful"),
                                       ("mobile_text",))
@@ -86,6 +87,8 @@ def test_private_session_file_and_conversation_console(tmp_path, capsys, monkeyp
             intent = next(item for item in payloads if item["event"] == "live_intent_selected")
             assert intent["intent_tag"] == "[INTENT:excited]"
             assert intent["intent_origin"] == "native_classifier"
+            unavailable = next(item for item in payloads if item["event"] == "live_intent_unavailable")
+            assert unavailable["turn_id"] == "face-2" and "intent_tag" not in unavailable
     finally:
         for handler in list(root.handlers):
             if handler not in previous_handlers:

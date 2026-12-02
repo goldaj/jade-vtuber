@@ -126,7 +126,13 @@ Le contrôleur privé Windows et le parent PyCharm Run pilotent une seule instan
 
 ### Surprise — cadrage P0 du 29 novembre 2026
 
-**DEV-057 et ART-016 cadrent une intention Surprise à développer et ses deux variantes r21.** Aucun changement logiciel ou artistique n'est livré par cette inscription. Le code actuel conserve **neuf intentions et dix-huit motions** ; **dix intentions et vingt motions** constituent la cible après réalisation de ces cartes. [Demande et périmètre](../operations/handoffs/2026-11-29-chatgpt-validations-recettes-surprise.md).
+Le modèle debout du checkout mobile utilise le rig v49.2 et **dix intentions, chacune avec deux gestes**. Le lecteur choisit une lettre pour la réplique. Le début, le milieu et la fin décrivent le geste d’entrée, d’environ deux secondes. Les traits désignés comme permanents se prolongent ensuite pendant la phrase et les pauses. La respiration, le clignement et l’articulation continuent. [Direction retenue pour les vingt variantes](../../jade-modeling/CONDUITE_20_VARIANTES.md#direction-retenue-pour-les-vingt-variantes)
+
+La revue du 2 décembre fixe notamment le relais de Curieuse A à la vraie sortie de l’intention. Pendant toute sa réponse, Jade garde l’oreille gauche de l’écran levée et son expression interrogative. Les deux Colères gardent leur silhouette d’oreilles pendant la tenue. Les deux Surprises gardent les iris réduits d’environ 37 %. A conserve les oreilles et leurs pointes hautes et forme un O sur les ouvertures de bouche. B conserve les oreilles abaissées et le frein des lèvres sur les sons faibles. Le verdict visuel des retouches appartient au propriétaire sur téléphone. La synchronisation ultérieure des sources natives et les essais VTube Studio ont leur propre étape. [Mise en œuvre et reprise](../../jade-modeling/CONDUITE_20_VARIANTES.md#mise-en-œuvre-et-reprise)
+
+La recette locale couvre les vingt variantes, le cycle de vie du lecteur et le parcours Live. Les mesures WebGL sur une longue tenue confirment les oreilles de Curieuse et Colère ainsi que l’iris, le clignement et la bouche de Surprise. La vérification sur téléphone physique reste ouverte. [Mesures locales et scénarios sur téléphone](../../jade-modeling/CONDUITE_20_VARIANTES.md#mise-en-œuvre-et-reprise)
+
+En GPT-Live mobile, Decisions peut préparer l’intention du visage pendant que l’interlocuteur parle. Les premiers mots de Jade servent à la choisir si l’entrée est ambiguë. La sélection tardive du modèle de texte sert de secours. La voix WebRTC démarre dès qu’elle est disponible. [Contrat mobile](../architecture/LIVE_MOBILE.md#voix-immédiate-et-expression-du-visage)
 
 ## Splash de lancement PWA (22/11/2026)
 

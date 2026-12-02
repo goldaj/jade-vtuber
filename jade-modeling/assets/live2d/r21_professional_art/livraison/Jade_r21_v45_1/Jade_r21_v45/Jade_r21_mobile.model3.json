@@ -1,13 +1,13 @@
 {
   "Version": 3,
   "FileReferences": {
-    "Moc": "mobile/visage-continu-v49-033196b5b3/Jade_r21_mobile.moc3",
+    "Moc": "mobile/haut-du-buste-v49-2-cdf781a935/Jade_r21_mobile.moc3",
     "Textures": [
       "mobile/visage-continu-v49-033196b5b3/texture_00.png",
       "Jade_r21_v45.4096/texture_01.png",
-      "mobile/visage-continu-v49-033196b5b3/texture_02.png"
+      "mobile/haut-du-buste-v49-2-cdf781a935/texture_02.png"
     ],
-    "DisplayInfo": "Jade_r21_v45.cdi3.json",
+    "DisplayInfo": "mobile/haut-du-buste-v49-2-cdf781a935/Jade_r21_mobile.cdi3.json",
     "Physics": "Jade_r21_v45.physics3.json",
     "Motions": {
       "Idle": [
@@ -17,74 +17,82 @@
       ],
       "Curious": [
         {
-          "File": "mobile/Jade_curious_A.motion3.json"
+          "File": "mobile/Jade_curious_A_relais.motion3.json"
         },
         {
-          "File": "mobile/Jade_curious_B.motion3.json"
+          "File": "mobile/Jade_curious_B_question.motion3.json"
         }
       ],
       "Neutral": [
         {
-          "File": "mobile/Jade_neutral_A.motion3.json"
+          "File": "mobile/Jade_neutral_A_indication.motion3.json"
         },
         {
-          "File": "mobile/Jade_neutral_B.motion3.json"
+          "File": "mobile/Jade_neutral_B_virgule.motion3.json"
         }
       ],
       "Playful": [
         {
-          "File": "mobile/Jade_playful_A.motion3.json"
+          "File": "mobile/Jade_playful_A_clin.motion3.json"
         },
         {
-          "File": "mobile/Jade_playful_B.motion3.json"
+          "File": "mobile/Jade_playful_B_air_de_rien.motion3.json"
         }
       ],
       "Excited": [
         {
-          "File": "mobile/Jade_excited_A.motion3.json"
+          "File": "mobile/Jade_excited_A_bonne_nouvelle.motion3.json"
         },
         {
-          "File": "mobile/Jade_excited_B.motion3.json"
+          "File": "mobile/Jade_excited_B_impatience.motion3.json"
         }
       ],
       "Tender": [
         {
-          "File": "mobile/Jade_tender_A.motion3.json"
+          "File": "mobile/Jade_tender_A_etreinte.motion3.json"
         },
         {
-          "File": "mobile/Jade_tender_B.motion3.json"
+          "File": "mobile/Jade_tender_B_mot_offert.motion3.json"
         }
       ],
       "Reassuring": [
         {
-          "File": "mobile/Jade_reassuring_A.motion3.json"
+          "File": "mobile/Jade_reassuring_A_acquiescement.motion3.json"
         },
         {
-          "File": "mobile/Jade_reassuring_B.motion3.json"
+          "File": "mobile/Jade_reassuring_B_presence.motion3.json"
         }
       ],
       "Serious": [
         {
-          "File": "mobile/Jade_serious_A.motion3.json"
+          "File": "mobile/Jade_serious_A_point_precis.motion3.json"
         },
         {
-          "File": "mobile/Jade_serious_B.motion3.json"
+          "File": "mobile/Jade_serious_B_pese_ses_mots.motion3.json"
         }
       ],
       "Sad": [
         {
-          "File": "mobile/Jade_sad_A.motion3.json"
+          "File": "mobile/Jade_sad_A_ourlet.motion3.json"
         },
         {
-          "File": "mobile/Jade_sad_B.motion3.json"
+          "File": "mobile/Jade_sad_B_larme_retenue.motion3.json"
         }
       ],
       "Angry": [
         {
-          "File": "mobile/Jade_angry_A.motion3.json"
+          "File": "mobile/Jade_angry_A_indignation.motion3.json"
         },
         {
-          "File": "mobile/Jade_angry_B.motion3.json"
+          "File": "mobile/Jade_angry_B_refus.motion3.json"
+        }
+      ],
+      "Surprised": [
+        {
+          "File": "mobile/Jade_surprised_A.motion3.json"
+        },
+        {
+          "File": "mobile/Jade_surprised_B.motion3.json"
         }
       ]
     },

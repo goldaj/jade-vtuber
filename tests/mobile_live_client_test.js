@@ -19,6 +19,7 @@ function harness(options = {}) {
   let authFailures = 0;
   const server = {mode:options.mode || "live", revision:0, lease:"lease-1", autoAck:true, autoConnect:true,
     available:true, sound:true, permission:null, arm:null, create:null, close:null, session:0};
+  const retiredSessions = new Set(), controlErrors = [];
   const doc = {hidden:false, body:{appendChild(player) { player.attached = true; }},
     createElement(tag) {
       assert.equal(tag, "audio");
@@ -99,13 +100,30 @@ function harness(options = {}) {
     }
     send(data) {
       const event = JSON.parse(data); this.sent.push(event);
+      if (options.strictControl) {
+        const code = this.retiredLease ? "invalid_or_expired_live_lease" :
+          event.type === "playback" && retiredSessions.has(event.session_id) ? "stale_live_playback" : "";
+        if (code) {
+          controlErrors.push(code);
+          this.emit({type:"incident",fatal:true,code});
+          this.onclose?.();
+          return;
+        }
+      }
+      const current = "session-"+server.session;
+      const hasSession = peers.at(-1) && !peers.at(-1).closed && !retiredSessions.has(current);
       if (event.type === "heartbeat" && server.autoAck) this.emit({type:"state", seq:event.seq,
         ...baseState(), lease_state:this.draining ? "draining" : "armed",
-        session_state:peers.at(-1) && !peers.at(-1).closed ? "active" : "absent",
-        session_id:server.session ? "session-" + server.session : null});
+        session_state:hasSession ? "active" : "absent", session_id:hasSession ? current : null});
     }
     open() { this.readyState = 1; this.onopen?.(); }
-    emit(event) { this.onmessage?.({data:JSON.stringify(event)}); }
+    emit(event) {
+      if (options.strictControl && event.type === "state") {
+        if (event.lease_state === "closed") this.retiredLease = true;
+        if (event.session_state === "absent" && server.session) retiredSessions.add("session-"+server.session);
+      }
+      this.onmessage?.({data:JSON.stringify(event)});
+    }
     ready() { this.open(); this.emit({type:"ready", state:baseState()}); }
     close() { this.readyState = 3; this.closed = true; }
   }
@@ -167,6 +185,7 @@ function harness(options = {}) {
   const client = env.JadeLive.create({environment:env, getToken:() => "in-memory-owner-token",
     getThread:() => "thread-1", getSoundEnabled:() => server.sound,
     onState:value => states.push(value), onTranscript:event => transcripts.push(event),
+    onIntent:options.onIntent, onIntentCancelled:options.onIntentCancelled,
     onAuthFailure:() => { authFailures++; },
     onPlayback:(level, playing) => playbacks.push({level, playing})});
   async function selectLive() { await client.refresh(); assert.equal(await client.setMode("live"), true); }
@@ -187,12 +206,101 @@ function harness(options = {}) {
     now = target; await tick();
   }
   return {client, selectLive, arm, advance, server, sockets, peers, contexts, worklets, requests,
-    order, tracks, transcripts, states, playbacks, stream, response, doc, timers, frames, players, meters,
+    order, tracks, transcripts, states, playbacks, stream, response, doc, timers, frames, players, meters, retiredSessions, controlErrors,
     get authFailures() { return authFailures; },
     audio(level) { amplitude = level; const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn()); }};
 }
 
 (async () => {
+  for (const wsFirst of [true,false]) {
+    const intent = deferred(), cues = [], cancelled = [];
+    const h = harness({strictControl:true,onIntent:(label,cue) => {cues.push([label,cue.turnId,cue.variant]); return intent.promise;},
+      onIntentCancelled:id => cancelled.push(id)});
+    await h.client.refresh(); await h.arm();
+    h.worklets[0].emit({type:"speech"}); await tick();
+    const ws = h.sockets[0], peer = h.peers[0], remote = h.stream();
+    const send = (type,fields) => ws.emit({type,session_id:"session-1",...fields});
+    h.worklets[0].emit({type:"speech_activity",active:true});
+    assert.equal(h.client.state.speech_active,true);
+    send("intent_pending",{turn_id:"one"}); send("intent",{turn_id:"one",intent:"angry",variant:"B"});
+    assert.deepEqual(cues,[["angry","one","B"]],"a real LLM cue is applied immediately, even before the audio track arrives");
+    send("transcript",{segments:[{role:"user",text:"… et ensuite."}]});
+    send("intent_pending",{turn_id:"one"});
+    send("intent",{turn_id:"one",intent:"angry",variant:"A"});
+    h.worklets[0].emit({type:"speech_activity",active:false});
+    assert.equal(cues.length,1,"late user fragments and repeated cues keep the first local draw");
+    assert.deepEqual(cancelled,[]);
+    peer.ontrack({streams:[remote],track:remote.track});
+    const player = h.players[0];
+    assert.equal(h.worklets.length,1,"only the microphone capture uses an AudioWorklet");
+    assert.equal(player.muted,false); assert.equal(player.paused,false);
+    assert.equal(player.srcObject,remote);
+    h.audio(.15);
+    assert(h.playbacks.at(-1).playing,"voice is audible while the visual promise is still pending");
+    send("transcript",{segments:[{role:"user",text:"Montre-moi ta colère."}]});
+    send("intent_pending",{turn_id:"two"}); send("intent_unavailable",{turn_id:"two"});
+    send("intent",{turn_id:"one",intent:"serious"});
+    send("intent_pending",{turn_id:"three"}); send("intent",{turn_id:"three",intent:"curious",variant:"x"});
+    intent.reject(new Error("renderer unavailable")); await tick();
+    assert.deepEqual(cues,[["angry","one","B"],["curious","three",undefined]]);
+    assert.deepEqual(cancelled,["one","two"]);
+    send("intent_pending",{turn_id:"four"});
+    send("intent_unavailable",{turn_id:"four"});
+    send("intent",{turn_id:"two",intent:"angry"});
+    send("intent",{turn_id:"four",intent:"surprised",variant:"B"});
+    send("intent_unavailable",{turn_id:"four"});
+    send("intent",{turn_id:"four",intent:"serious"});
+    assert.deepEqual(cues.slice(2),[["surprised","four","B"]],
+      "a late valid choice after an unavailable fallback renders once, only on the current turn");
+    assert.equal(player.paused,false); assert.equal(peer.closed,undefined); assert.equal(h.meters[0].destination,undefined);
+    const closedWs = () => ws.emit({type:"state", mode:"live",revision:0,lease_id:"lease-1",
+      lease_state:"closed",session_state:"absent",reason:"provider_closed"});
+    const closedChannel = () => {
+      h.retiredSessions.add("session-1");
+      peer.channel.onmessage({data:JSON.stringify({type:"session.closed"})});
+    };
+    const beforeTerminal = ws.sent.length;
+    if (wsFirst) { closedWs(); closedChannel(); } else {
+      closedChannel(); h.audio(0); await h.advance(230); h.audio(0); h.audio(.15); closedWs();
+    }
+    assert.equal(h.tracks[0].stops,1,"the server lease release immediately stops the real microphone");
+    h.audio(.0007); await h.advance(2500); // exceeds a normal heartbeat interval
+    assert.equal(player.paused,false,"a quiet final syllable continues after both terminal notifications");
+    assert.equal(peer.closed,undefined);
+    h.audio(0); await h.advance(690);
+    assert.equal(player.paused,true); assert.equal(peer.closed,true);
+    assert.equal(h.client.state.active,false); assert.equal(h.timers.size,0);
+    assert.deepEqual(h.controlErrors,[]);
+    assert.deepEqual(ws.sent.slice(beforeTerminal),[],"local drainage sends nothing to the retired session or lease");
+  }
+  {
+    const h = harness({strictControl:true}); await h.client.refresh(); await h.arm();
+    h.worklets[0].emit({type:"speech"}); await tick();
+    const ws = h.sockets[0], peer = h.peers[0], remote = h.stream();
+    peer.ontrack({streams:[remote],track:remote.track});
+    ws.emit({type:"state",lease_state:"armed",session_state:"absent",session_id:null,reason:"idle"});
+    h.audio(.08); await h.advance(2400);
+    const heartbeat = ws.sent.find(event => event.type === "heartbeat");
+    assert(heartbeat && !heartbeat.playback_active && heartbeat.capture === "armed",
+      "the idle retired session is detached; the valid microphone lease still lives");
+    h.worklets[0].emit({type:"speech"}); h.audio(0); await h.advance(720); await tick();
+    assert.equal(h.client.state.session_id,"session-2","speech arriving during the old tail opens one new session after it drains");
+    assert.equal(h.peers.length,2);
+    const next = h.stream(); h.peers[1].ontrack({streams:[next],track:next.track}); h.audio(.15);
+    assert(ws.sent.some(event => event.type === "playback" && event.session_id === "session-2"));
+    assert.deepEqual(h.controlErrors,[]);
+    await h.client.stop("test_complete");
+  }
+  {
+    const h = harness(); await h.client.refresh(); await h.arm();
+    h.worklets[0].emit({type:"speech"}); await tick();
+    const peer = h.peers[0], remote = h.stream();
+    peer.ontrack({streams:[remote],track:remote.track});
+    peer.channel.onmessage({data:JSON.stringify({type:"session.closed"})});
+    await h.client.stop("user_stop");
+    assert(peer.closed && h.players[0].paused, "explicit stop interrupts a naturally draining reply immediately");
+    assert.equal(h.timers.size, 0);
+  }
   {
     const h = harness();
     assert.equal(await h.client.arm(), false, "the preference must be loaded before any microphone gesture can arm");
@@ -305,6 +413,7 @@ function harness(options = {}) {
     assert.equal(h.transcripts.length, 1);
     h.sockets[0].emit({type:"state", ...{mode:"live", revision:1, lease_id:"lease-1", lease_state:"armed",
       session_state:"absent", session_id:null}});
+    h.audio(0); await h.advance(690);
     assert.equal(first.closed, true); assert.equal(h.tracks[0].stops, 0);
     assert.equal(h.players[0].srcObject, null);
     assert.equal(h.players[0].paused, true);

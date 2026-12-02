@@ -82,6 +82,7 @@ WEB_FILES = {
     "/assets/splash.js": ("splash.js", "text/javascript; charset=utf-8"),
     "/assets/login-guard.js": ("login-guard.js", "text/javascript; charset=utf-8"),
     "/assets/splash-jade.png": ("splash-jade.png", "image/png"),
+    "/assets/r21-face-details.js": ("r21-face-details.js", "text/javascript; charset=utf-8"),
     "/assets/avatar.js": ("avatar.js", "text/javascript; charset=utf-8"),
     "/assets/avatar-gestures.js": ("avatar-gestures.js", "text/javascript; charset=utf-8"),
     "/assets/avatar-shake.js": ("avatar-shake.js", "text/javascript; charset=utf-8"),

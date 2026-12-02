@@ -299,6 +299,74 @@ class LiveSessionManagerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.ledger.snapshot()["open_records"], 0)
         self.assertEqual(self.provider.creations, [])
 
+    async def test_only_trusted_bridge_receives_native_mobile_decisions(self):
+        bridge = Mock()
+        bridge.prepare_context.return_value = {}
+        bridge.select_expression = None  # The native trigger is independent of the fallback annotator.
+        self.manager.bridge = bridge
+        arrived = asyncio.Event()
+        bridge.handle_event.side_effect = lambda event, *_: arrived.set() if event["type"] == "decision.event" else None
+        await self.arm()
+        answer = await self.create()
+        self.assertEqual(len(self.provider.creations[0][1]["triggers"]), 2)
+        context = bridge.open_session.call_args.args[0]
+        self.assertTrue(context["expression_decisions"])
+        self.assertNotIn("expression_decisions", answer)
+        envelope = {"type": "decision.event", "event_id": "decision_test", "trigger_id": "trigger_test",
+                    "delegation_id": None, "source_event_type": "session.input_transcript.delta",
+                    "source_event_id": "transcript_test", "event": {"type": "decision.completed", "decision": {
+                        "answers": [{"name": "jade_intent", "type": "choice", "choice": "playful"}]}}}
+        await self.provider.emit(self.session.provider_id, envelope)
+        await asyncio.wait_for(arrived.wait(), 1)
+        observed_event, observed_context, _ = bridge.handle_event.call_args.args
+        self.assertEqual(observed_event, envelope)
+        self.assertTrue(observed_context["expression_decisions"])
+        self.assertEqual(observed_context["handle"], context["handle"])
+        self.assertEqual(observed_context["generation"], context["generation"])
+        await self.manager.publish(context, envelope)
+        await self.manager.publish(context, {"type": "live_delegation", "intent": "playful"})
+        while not self.control_queue.empty():
+            self.assertNotIn(self.control_queue.get_nowait()["type"], ("decision.event", "intent"))
+
+    async def test_optional_trigger_refusal_reoffers_voice_once_with_the_same_context(self):
+        bridge = Mock()
+        bridge.prepare_context.return_value = {"instructions": "synthetic context"}
+        self.manager.bridge = bridge
+        original_create = self.provider.create_session
+        for status, code in ((403, "live_decisions_permission_denied"), (400, "live_decisions_unsupported")):
+            async def refuse_triggers(sdp, config):
+                if "triggers" in config:
+                    self.provider.creations.append((sdp, config))
+                    raise LiveProviderError(code, status_code=status)
+                return await original_create(sdp, config)
+
+            with self.subTest(status=status):
+                self.provider.create_session = refuse_triggers
+                before = len(self.provider.creations)
+                await self.arm()
+                await self.create()
+                self.assertEqual(len(self.provider.creations) - before, 2)
+                first, second = self.provider.creations[-2:]
+                self.assertIn("triggers", first[1])
+                self.assertEqual(second, (first[0], {k: v for k, v in first[1].items() if k != "triggers"}))
+                context = bridge.open_session.call_args.args[0]
+                self.assertFalse(context["expression_decisions"])
+                bridge.handle_event.reset_mock()
+                await self.manager._provider_event(self.session, {"type": "decision.event"})
+                bridge.handle_event.assert_not_called()
+                await self.manager.stop_owner(OWNER, "test_stop")
+
+    async def test_ambiguous_decisions_refusal_never_reoffers_voice(self):
+        bridge = Mock()
+        bridge.prepare_context.return_value = {}
+        self.manager.bridge = bridge
+        self.provider.create_error = LiveProviderError("live_decisions_permission_denied", ambiguous=True, status_code=403)
+        await self.arm()
+        with self.assertRaises(LiveSessionError):
+            await self.create()
+        self.assertEqual(len(self.provider.creations), 1)
+        bridge.open_session.assert_not_called()
+
     async def test_concurrent_duplicate_create_shares_one_billable_call(self):
         await self.arm()
         self.provider.create_gate.clear()
@@ -410,6 +478,27 @@ class LiveSessionManagerTests(unittest.IsolatedAsyncioTestCase):
         await self.create("request_after_idle")
         self.assertEqual(len(self.provider.creations), 2)
         self.assertNotEqual(self.session.provider_id, previous.provider_id)
+        await self.manager.observe_playback(OWNER, CLIENT, self.lease_id,
+            {"session_id": previous.handle, "state": "playing"})
+        self.assertFalse(self.manager._leases[OWNER].playback_active)
+        self.assertEqual(self.manager.snapshot(OWNER)["session_id"], self.session.handle)
+
+    async def test_natural_terminal_accepts_in_flight_playout_without_rearming(self):
+        await self.arm()
+        await self.create()
+        await self.until(lambda: self.session.started.is_set())
+        await self.manager._provider_event(self.session, {"type": "session.closed", "reason": "provider_closed"})
+        lease = self.manager._leases[OWNER]
+        self.assertEqual(lease.state, "closed")
+        previous_heartbeat = lease.heartbeat
+        self.clock.advance(1)
+        await self.manager.observe_playback(OWNER, CLIENT, self.lease_id,
+            {"session_id": self.session.handle, "state": "drained"})
+        self.assertEqual((await self.heartbeat(playback=True))["lease_state"], "closed")
+        self.assertEqual(lease.heartbeat, previous_heartbeat)
+        with self.assertRaises(LiveSessionError):
+            await self.manager.observe_playback(OWNER, "other-client", self.lease_id,
+                {"session_id": self.session.handle, "state": "drained"})
 
     async def test_mute_drain_deadline_never_extends_with_repeat_or_heartbeat(self):
         await self.arm()

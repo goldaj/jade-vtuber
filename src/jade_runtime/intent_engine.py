@@ -14,45 +14,68 @@ from types import MappingProxyType
 
 # Changing these labels is a prompt/contract change: keep additions small and
 # verify them by listening before claiming a voice supports them reliably.
-_DIRECTIONS = MappingProxyType({
-    "neutral": "",
+_CATALOG = MappingProxyType({
+    "neutral": ("neutre", ""),
     "playful": (
+        "enjouée",
         "Use light, mischievous, friendly teasing with confident, lively "
         "intonation. No exaggerated giggles, shrieking or childish acting."
     ),
     "excited": (
+        "enthousiaste",
         "Sound bright, genuinely enthusiastic and energetic, with clear French "
         "articulation. Never shout or rush through words."
     ),
     "curious": (
+        "curieuse",
         "Sound interested, attentive and animated, with subtle questioning "
         "intonation when the punctuation calls for it."
     ),
     "tender": (
+        "tendre",
         "Use a warm, briefly soft and slightly shy delivery, with restrained "
         "affection. No exaggerated sentimentality, whispering or baby voice."
     ),
     "reassuring": (
+        "rassurante",
         "Speak warmly and reassuringly, with calm steady cadence and clear "
         "pronunciation, without losing Jade's youthful voice."
     ),
     "serious": (
+        "sérieuse",
         "Speak in a focused, composed, respectful tone, clearly and naturally, "
         "without melodrama or a robotic monotone."
     ),
     "sad": (
+        "triste",
         "Convey sadness or disappointment with a softened, slightly slower "
         "cadence and falling phrase endings. Keep Jade's youthful timbre and "
         "clearly audible words; no sobbing, whispering or melodrama."
     ),
     "angry": (
+        "colère",
         "Convey controlled anger or indignation with firmer articulation, "
         "short decisive accents and a tense but natural cadence. Keep Jade's "
         "youthful timbre and normal speaking volume; no shouting or growling."
     ),
+    "surprised": (
+        "surprise",
+        "React to the unexpected with a brief, light onset and a pitch lift on "
+        "the surprising word, then settle back into clearly articulated French "
+        "at the selected pace and normal volume. Keep the original words."
+    ),
 })
 
-INTENTS = frozenset(_DIRECTIONS)
+INTENTS = frozenset(_CATALOG)
+INTENT_DISPLAY_NAMES = MappingProxyType({key: name for key, (name, _) in _CATALOG.items()})
+INTENT_CATALOG_PROMPT = (
+    f"Ton répertoire actuel comprend {len(INTENTS)} intentions. "
+    + ", ".join(f"{key} ({name})" for key, name in INTENT_DISPLAY_NAMES.items())
+    + ". Sur le modèle debout de l’appli mobile, chacune a deux variantes, A et B, tirées au hasard pendant une conversation. "
+    "Si on te demande quelles expressions tu as, énumère la liste complète en français. "
+    "Si on demande les identifiants, donne les clés exactes. Ce registre fait foi même "
+    "si une ancienne réponse donne d’autres noms."
+)
 
 # Native Live speaks without the text model's leading metadata tag. A small
 # set of early, unambiguous French cues gives the avatar a local default.
@@ -68,9 +91,8 @@ _LIVE_CUES = tuple((label, re.compile(pattern)) for label, pattern in (
     ("curious", r"\b(?:raconte-moi|je me demande|comment ça|qu'est-ce qui|dis-m'en plus)\b"),
 ))
 
-# Negative emotions require Jade to express her own state at the beginning of
-# the reply. A mention, quotation or acknowledgement of the user's feelings is
-# not evidence that Jade is sad/angry. Existing comfort cues keep precedence.
+# For the legacy native classifier, recognize Jade's own opening reaction.
+# A quotation or acknowledgement of the user's feelings can use the same words.
 _LIVE_SELF_MOODS = tuple((label, re.compile(
     r"^(?:(?:oh|ah|là|franchement|honnêtement)(?:\s*[,!.…]+\s*|\s+))?(?:" + pattern + r")\b"
 )) for label, pattern in (
@@ -82,6 +104,10 @@ _LIVE_SELF_MOODS = tuple((label, re.compile(
     ("angry", (
         r"je suis (?:(?:vraiment|tellement|très|un peu) )?(?:en colère|furieuse|fâchée)"
         r"|ça me (?:met (?:vraiment )?en colère|révolte)"
+    )),
+    ("surprised", (
+        r"je suis (?:(?:vraiment|très|un peu) )?(?:surprise|étonnée)"
+        r"|je ne m'y attendais (?:vraiment )?pas"
     )),
 ))
 
@@ -114,14 +140,16 @@ def classify_live_intent(text: str) -> str | None:
 INTENT_PROMPT = """\
 Voice-intention output contract (required for EVERY reply, text or voice):
 Begin the response with EXACTLY ONE tag [INTENT:label], followed by the
-spoken/written French answer on the same line. The only valid labels are:
-neutral, playful, excited, curious, tender, reassuring, serious, sad, angry.
+spoken/written French answer on the same line. Use an identifier from the repertoire below.
 Select the single dominant delivery intention for the whole response:
 playful for friendly teasing, excited for genuine enthusiasm,
 curious for interest or questions, tender for rare shy affection,
 reassuring for comfort, serious for weighty matters,
 sad for Jade's own sadness or disappointment, angry for Jade's own anger or
-indignation, neutral otherwise. Do not adopt an emotion merely because the
+indignation, surprised when something genuinely catches Jade off guard,
+neutral otherwise. An unexpected result can surprise Jade even if she phrases
+it as a question. Interest in how it happened is curious; celebrating it is excited.
+Do not adopt an emotion merely because the
 user mentions it: comforting sadness can be reassuring, and a firm factual
 explanation can be serious without being angry.
 The tag is metadata only and is removed before delivery. Never include it
@@ -129,7 +157,7 @@ in speech, visible text, quotes, code or the reply body. Do not invent labels.
 Do not include any other bracketed stage direction such as [playful] or [rires].
 Never add a tender or familial phrase merely to justify an intention.
 For mixed moods choose the predominant intention. Keep the existing persona.
-"""
+""" + INTENT_CATALOG_PROMPT
 
 _INTENT_TAG = re.compile(r"\[\s*intent\s*:\s*([a-z]+)\s*\]", re.I | re.ASCII)
 _ANY_INTENT = re.compile(r"\[\s*intent\b", re.I | re.ASCII)
@@ -143,7 +171,7 @@ def normalize_intent(label: str) -> str:
 
 def voice_direction(label: str) -> str:
     """Return ONLY static trusted instructions, never LLM-supplied metadata."""
-    return _DIRECTIONS[normalize_intent(label)]
+    return _CATALOG[normalize_intent(label)][1]
 
 
 @dataclass(frozen=True)

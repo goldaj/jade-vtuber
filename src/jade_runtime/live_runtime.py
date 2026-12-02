@@ -36,10 +36,17 @@ async def create_mobile_live(runtime, settings, *, provider=None, provider_autho
         LOG.error("Live session registry unavailable; classic mobile remains available")
         return None
     try:
+        select = getattr(runtime.dialogue.backend, "select_live_expression", None)
+
+        async def select_expression(context):
+            return await manager.choose_expression(select, context)
+
         manager.bridge = LiveConversationBridge(
             runtime, journal_path=Path(config.usage_db_path).with_name("jade-live-journal.sqlite3"),
             publish=manager.publish, reserve_delegation=manager.reserve_delegation,
-            settle_delegation=manager.settle_delegation, voice_style=config.voice_style)
+            settle_delegation=manager.settle_delegation, voice_style=config.voice_style,
+            select_expression=select_expression if callable(select) else None,
+            legacy_intent_estimation=False)
     except (OSError, sqlite3.Error):
         manager._storage_failed = True
         LOG.error("Live journal unavailable; classic mobile remains available")

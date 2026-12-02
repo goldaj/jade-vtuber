@@ -19,6 +19,7 @@ from typing import Callable
 from .memory_store import identity_of
 from .source_index import SourceIndex
 from .body_contract import BodyObservations
+from .intent_engine import INTENT_DISPLAY_NAMES
 from .voice_identity import JADE_VOICE_IDENTITY
 from .action_contracts import RUNTIME_ACTION_SPECS
 from .mission_config import MISSIONS_ENABLED
@@ -29,7 +30,7 @@ RUNTIME_TOOL = {
     "type": "function",
     "function": {
         "name": "jade_runtime_action",
-        "description": "Vérifier les capacités, le diagnostic, lire le code, consulter les règles supervisées ET les enregistrer, annuler ou effacer sur demande du propriétaire vérifié. Réglages globaux uniquement sur demande du propriétaire avec confirmation.",
+        "description": "Vérifier les capacités et le répertoire d’expressions de Jade, le diagnostic, lire le code, consulter les règles supervisées ET les enregistrer, annuler ou effacer sur demande du propriétaire vérifié. Réglages globaux uniquement sur demande du propriétaire avec confirmation.",
         "strict": True,
         "parameters": {
             "type": "object",
@@ -48,7 +49,9 @@ RUNTIME_TOOL = {
 RUNTIME_PROMPT = (
     "\nSi tu acceptes une demande explicite sur ton état réel, vérifie avec jade_runtime_action AVANT de répondre sur "
     "tes capacités, ton code, ton diagnostic ou tes réglages. Les lectures non sensibles sont ouvertes à tous. "
-    "capabilities inventorie les composants ; runtime_health effectue un autodiagnostic local agrégé ; "
+    "capabilities inventorie les composants et les intentions configurées avec leurs noms français. "
+    "Pour connaître l’expression actuellement signalée par le mobile, consulte body_state. "
+    "runtime_health effectue un autodiagnostic local agrégé ; "
     "cognitive_state consulte ta version d’identité, tes corrections actives, les valeurs autorisées et tes traits. "
     "TU PEUX ÉCRIRE dans ton apprentissage supervisé des comportements LIBRES et abstraits, "
     "sans catégorie préprogrammée. Sur correction durable du propriétaire vérifié, comprends son intention et "
@@ -461,6 +464,8 @@ class RuntimeActions:
                 if op == "capabilities":
                     owner = self._is_owner(incoming)
                     return {"status": "ok", "capabilities": self.snapshot(),
+                            "intent_catalog": {"display_names_fr": dict(INTENT_DISPLAY_NAMES),
+                                               "mobile_r21_variants": ["A", "B"]},
                             "actions": [{**spec.public(), "authorized": not spec.requires_owner or owner,
                                          **({"approval_mode": "current_verified_owner_request",
                                              "additional_confirmation_required": False}

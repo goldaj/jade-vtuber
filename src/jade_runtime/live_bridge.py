@@ -23,8 +23,9 @@ from .cognitive_feedback import render_rules, supervised_pace
 from .memory_time import history_entry, render_history, utc_now
 from .dialogue import Dialogue
 from .disclosure import DISCLOSURE_PROMPT, redact_text, redact_data
-from .intent_engine import IntentStreamParser, classify_live_intent, normalize_intent, voice_direction
+from .intent_engine import IntentStreamParser, classify_live_intent
 from .live_provider import LiveProviderError
+from .live_expression import MobileLiveExpression, SPEECH_GAP_MS
 from .voice_identity import live_intent_direction
 from .messages import Incoming, Reply
 from .interaction_events import NativeLiveEvent
@@ -58,6 +59,8 @@ _LIVE_CONTRACT = (
     "L'apprentissage supervisé conserve des règles de style, pas un réentraînement. "
     "Si tu acceptes une demande de capacités réelles, autodiagnostic, état cognitif, réglages, "
     "confirmation d’action, code source, documents générés ou état du corps, délègue au client AVANT de répondre sur leur disponibilité. "
+    "Tu peux énumérer directement ton répertoire d’intentions. Pour savoir quelle expression "
+    "le téléphone affiche en ce moment, consulte son état par délégation. "
     "Les outils classiques sont accessibles par cette délégation sur mobile et Discord. "
     "Ne confonds pas un refus d’autorisation avec une fonctionnalité inexistante. "
     "Ne prétends jamais avoir enregistré une règle ou appliqué un réglage sans résultat confirmé. "
@@ -452,6 +455,7 @@ class _Session:
     trace_role: str = ""
     trace_text: str = field(default="", repr=False)
     trace_visible: str = field(default="", repr=False)
+    visual: MobileLiveExpression | None = None
     playback_state: str = "unknown"
     playback_offset: int | None = None
     playback_proof: str = "unknown"
@@ -529,6 +533,15 @@ def _trace_live_intent(state, intent, *, origin, **fields):
                       **fields)
 
 
+def _trace_mobile_expression(state, outcome, *, origin, **details):
+    if outcome["type"] == "intent_unavailable":
+        _trace_live_event(state, "live_intent_unavailable", intent_origin=origin,
+                          turn_id=outcome["turn_id"])
+    else:
+        _trace_live_intent(state, outcome["intent"], origin=origin, turn_id=outcome["turn_id"],
+                           variant=outcome.get("variant"), **details)
+
+
 def _trace_live_chunks(state, chunks, *, phase):
     """Local operator diagnostics, independent of memory enrollment or retention."""
     try:
@@ -552,7 +565,7 @@ def _trace_live_chunks(state, chunks, *, phase):
         pass
 
 
-def _segments(state):
+def _segments(state, *, split_spoken_replies=False):
     """Timestamp-ordered display/storage segments, NOT invented provider turns."""
     segments = []
     for chunk in sorted(state.chunks, key=lambda c: (c["start_ms"], c["seq"])):
@@ -560,7 +573,9 @@ def _segments(state):
         for offset in range(0, len(chunk["delta"]), 3000):
             text = chunk["delta"][offset:offset + 3000]
             if (segments and segments[-1]["role"] == chunk["role"]
-                    and len(segments[-1]["text"]) + len(text) <= 3500):
+                    and len(segments[-1]["text"]) + len(text) <= 3500
+                    and not (split_spoken_replies
+                             and chunk["start_ms"] - segments[-1]["end_ms"] >= SPEECH_GAP_MS)):
                 segment = segments[-1]
                 segment["text"] += text
                 segment["end_ms"] = max(segment["end_ms"], chunk["end_ms"])
@@ -725,7 +740,8 @@ class LiveConversationBridge:
     def __init__(self, runtime, *, journal_path, publish=None,
                  reserve_delegation=None, settle_delegation=None,
                  fragment_wait_seconds=1.25, delegation_timeout=45.0,
-                 close_timeout=2.0, voice_style=""):
+                 close_timeout=2.0, voice_style="", select_expression=None,
+                 legacy_intent_estimation=True):
         if not isinstance(runtime.dialogue, Dialogue):
             raise ValueError("Live requires the shared Jade Dialogue")
         if not 0 <= fragment_wait_seconds <= 5 or not 1 <= delegation_timeout <= 120:
@@ -739,6 +755,8 @@ class LiveConversationBridge:
         self.delegation_timeout = float(delegation_timeout)
         self.close_timeout = float(close_timeout)
         self.voice_style = voice_style
+        self.select_expression = select_expression
+        self.legacy_intent_estimation = legacy_intent_estimation
         self.sessions = {}
         self._session_lock = asyncio.Lock()
         self._recover_lock = asyncio.Lock()
@@ -778,6 +796,12 @@ class LiveConversationBridge:
             await asyncio.to_thread(self.journal.open, context, person_id)
             state = _Session(context, person_id is not None, person_id,
                              style_revision=context.get("style_revision"))
+            decisions = context.get("expression_decisions") is True
+            if self.select_expression or decisions:
+                state.visual = MobileLiveExpression(
+                    self.select_expression, lambda event: self._publish(state, event), state.valid,
+                    decisions=decisions,
+                    trace_outcome=lambda outcome, **info: _trace_mobile_expression(state, outcome, **info))
             self.sessions[key] = state
             if state.valid():
                 _trace_live_event(state, "live_diagnostics_started", memory_retained=state.retain)
@@ -873,7 +897,9 @@ class LiveConversationBridge:
         projection = {"type": "live_transcript", "replace": True, "revision": state.revision,
                       "segments": [{k: v for k, v in s.items() if k not in ("event_ids", "intent_hint", "observed_at")}
                                    for s in segments]}
-        if choose_intent:
+        if state.visual and not closing:
+            await state.visual.observe(_segments(state, split_spoken_replies=True))
+        elif choose_intent and self.legacy_intent_estimation:
             decision = _native_intent(state, segments)
             if decision is not None:
                 intent, origin = decision
@@ -889,6 +915,10 @@ class LiveConversationBridge:
             await self.open_session(context)
             state = self.sessions[_key(context)]
         if not state.valid():
+            return
+        if isinstance(event, dict) and event.get("type") == "decision.event":
+            if state.visual and state.visual.decisions:
+                await state.visual.decision(event, _segments(state, split_spoken_replies=True))
             return
         native = NativeLiveEvent.from_provider(event)
         if native is None:
@@ -1163,8 +1193,13 @@ class LiveConversationBridge:
                     state, send, did, explicit=bool(reply.identity_revision))
                 if not ready:
                     return
-                _trace_live_intent(state, reply.intent, origin="delegated_reply",
-                                   delegation_id=did)
+                if state.visual is None:
+                    _trace_live_intent(state, reply.intent, origin="delegated_reply", delegation_id=did)
+                elif reply.text:
+                    async with state.lock:
+                        await state.visual.delegated(_segments(state, split_spoken_replies=True),
+                                                     intent=reply.intent, input_events=input_events,
+                                                     delegation_id=did)
                 await self._publish(state, {"type": "live_delegation", "delegation_id": did,
                     "status": "completed", "intent": reply.intent, "attachments": result["attachments"]})
                 pace = None
@@ -1396,6 +1431,8 @@ class LiveConversationBridge:
         # Invalidate synchronously, before waiting for a local SQLite write
         # or an event already accepted under state.lock.
         state.closed, state.reason = True, str(reason)[:80]
+        if state.visual:
+            state.visual.cancel()
         state.changed.set()
         for work in tuple(state.works.values()):
             self.runtime.cancel_work(work)

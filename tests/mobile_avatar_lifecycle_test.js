@@ -89,8 +89,16 @@ async function client({hidden = false, reactions = false, random = Math.random, 
     }
     destroy(removeView) { this.ticker.stop(); if (removeView) this.view.remove(); this.destroyed = true; }
   }
+  // This suite exercises ownership and release. The separate r21 intention suite
+  // checks the actual curves. The synthetic held clip writes one facial channel.
+  class CubismMotionQueueManager {
+    startMotion(motion){this.motion = motion; motion.owner.accents.push([motion.group, motion.index]);}
+    doUpdateMotion(channels){this.motion.updateParameters(channels); return true;}
+    isFinished(){return false;}
+    release(){this.motion = null;}
+  }
   const PIXI = {Application, Container, UPDATE_PRIORITY:{LOW:-50},
-    live2d:{Live2DModel:{from(){throw new Error("Use the owned model loader");},fromSync(){throw new Error("Use the owned model loader");}}}};
+    live2d:{CubismMotionQueueManager,Live2DModel:{from(){throw new Error("Use the owned model loader");},fromSync(){throw new Error("Use the owned model loader");}}}};
   const window = new Element(); Object.assign(window, {PIXI,Live2DCubismCore:{},devicePixelRatio:1,
     JadeModelCatalog:{defaultId:"next",ready:Promise.resolve(profiles),list:()=>profiles,get:id=>profiles.find(profile=>profile.id===id)||null},
   });
@@ -120,7 +128,7 @@ async function client({hidden = false, reactions = false, random = Math.random, 
           model.addedParameters.set(id, {value,weight});
         },
         multiplyParameterValueById(id,factor,weight = 1){
-          const original = model.parameters.get(id).value;
+          const original = model.parameters.get(id)?.value ?? 1;
           model.parameters.set(id, {value:original * (1 + (factor - 1) * weight),weight});
         },
       },
@@ -132,7 +140,12 @@ async function client({hidden = false, reactions = false, random = Math.random, 
       motionManager:Object.assign(new EventEmitter(), {
       }),
     });
-    if (motionLoad) model.internalModel.motionManager.loadMotion = motionLoad;
+    model.accents = [];
+    model.clip = (group,index) => ({owner:model, group, index, getDuration:()=>1,
+      updateParameters(channels){
+        channels.setParameterValueByIndex(channels.getParameterIndex("ParamMouthForm"), group === "Serious" ? -.75 : .40);
+      }});
+    model.internalModel.motionManager.loadMotion = motionLoad || (async (group,index) => model.clip(group,index));
     model.shakeParameters = new Map();
     model.parameters = new Map();
     model.addedParameters = new Map();
@@ -235,13 +248,8 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   assert.equal(oldCandidate.idle,undefined);
   assert.equal(a.maximum,1); assert.equal(a.maximumPending,1);
 
-  const draws = [.12, .2, .84];
-  for (let i = 0; i < 6; i++) draws.push(.15, .85);
   let drawCount = 0;
-  const nextDefault = await client({reactions:true, random:() => {
-    drawCount++;
-    return draws.shift() ?? .3;
-  }});
+  const nextDefault = await client({reactions:true, random:() => .01 + .5 * (drawCount++ % 2)});
   assert.equal(nextDefault.avatar.state.modelId,"next");
   assert.deepEqual(nextDefault.events,["load:next","created:next"],"only the default model is allocated");
   const r21 = nextDefault.models[0];
@@ -271,47 +279,19 @@ async function client({hidden = false, reactions = false, random = Math.random, 
         `${room} ${view} ${width}x${height}: r21 portrait registration (${i})`));
     }
   }
-  const groups = ["Neutral","Playful","Excited","Curious","Tender","Reassuring","Serious"];
-  const mouthForms = {
-    Neutral:[.06,0], Playful:[.40,.26], Excited:[.56,.29], Curious:[-.28,0],
-    Tender:[.23,.06], Reassuring:[.34,.16], Serious:[-.74,-.74],
-  };
-  const actingSamples = {Playful:[],Serious:[]};
-  for (const group of groups) {
+  const groups = Object.keys(visualPalette.intents);
+  for (const intent of groups) {
     for (let variant = 0; variant < 2; variant++) {
-      nextDefault.avatar.setIntent(group.toLowerCase());
-      nextDefault.advanceTime(150);
-      r21.addedParameters.clear();
-      r21.internalModel.emit("afterMotionUpdate");
-      r21.internalModel.emit("beforeModelUpdate");
-      const [closed, open] = mouthForms[group];
-      assert.deepEqual(r21.parameters.get("ParamMouthForm"),{value:closed,weight:1});
-      if (Object.hasOwn(actingSamples, group)) {
-        actingSamples[group].push({
-          brow:r21.addedParameters.get("ParamBrowLAngle").value,
-          posture:r21.addedParameters.get(group === "Playful" ? "ParamBodyAngleZ" : "ParamBodyAngleX").value,
-          gaze:r21.addedParameters.get("ParamEyeBallX")?.value ?? 0,
-          lids:["ParamEyeLOpen","ParamEyeROpen"].map(id => r21.parameters.get(id).value),
-        });
-      }
-      assert.equal(r21.addedParameters.has("ParamEyeLOpen"),false,"the expression leaves blinking independent");
-      nextDefault.avatar.setMouth(1);
-      r21.internalModel.emit("beforeModelUpdate");
-      assert(Math.abs(r21.parameters.get("ParamMouthForm").value - open) < 1e-8,
-        group + " retains its intended shape during open vowels");
-      nextDefault.avatar.setMouth(0);
+      nextDefault.avatar.setIntent(intent);
+      await flush();
     }
-    if (group === "Neutral") nextDefault.avatar.setIntent("neutral");
   }
-  assert.deepEqual(r21.motions.slice(1), groups.flatMap(group =>
-    (group === "Neutral" ? [0,0,1] : [0,1]).map(index => ({group,index,priority:3}))));
-  assert.deepEqual(actingSamples, {
-    Playful:[{brow:-.23,posture:-2.4,gaze:-.10,lids:[.91,.97]},{brow:-.23,posture:2.4,gaze:.10,lids:[.97,.91]}],
-    Serious:[{brow:.16,posture:.7,gaze:0,lids:[.98,.98]},{brow:.16,posture:-.7,gaze:0,lids:[.98,.98]}],
-  });
-
-  let earVariant = .24;
-  const earClient = await client({reactions:true,random:() => earVariant});
+  assert.deepEqual(r21.accents, groups.flatMap(intent => [0,1].map(index =>
+    [intent[0].toUpperCase()+intent.slice(1),index])));
+  assert.deepEqual(r21.motions.map(motion=>motion.group), ["Idle"], "the face does not replace the idle");
+  assert.equal(drawCount, groups.length * 2, "one variant draw per reply");
+  nextDefault.avatar.resetIntent();
+  const earClient = await client({reactions:true});
   const ears = earClient.models[0];
   const earIds = ["ParamJadeEarFollowL","ParamJadeEarFollowR"];
   function renderEars(ms) {
@@ -329,84 +309,45 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   assert(renderEars(25).every(lift => lift > .11), "a sustained inhalation reaches the tips");
   ears.internalModel.coreModel.setParameterValueById("ParamBreath", .43);
   for (let i = 0; i < 16; i++) renderEars(100);
-  function earBeat(intent, age) {
-    earClient.avatar.setIntent(intent,{deferMotion:true});
-    return renderEars(age);
-  }
-  const neutralEars = earBeat("neutral",360);
-  const playfulA = earBeat("playful",240);
-  earVariant = .76;
-  const playfulB = earBeat("playful",240);
-  const excitedEars = earBeat("excited",310);
-  const curiousEars = earBeat("curious",610);
-  const tenderEars = earBeat("tender",1200);
-  const reassuringEars = earBeat("reassuring",950);
-  const seriousEars = earBeat("serious",630);
-  assert(neutralEars.every(lift => lift > .08 && lift < .15));
-  assert(playfulA[0] > .38 && playfulA[1] < -.08 && playfulB[0] < -.08 && playfulB[1] > .38);
-  assert(excitedEars.every(lift => lift > .46));
-  assert(curiousEars[0] < -.20 && curiousEars[1] > .46);
-  assert(tenderEars.every(lift => lift < -.20));
-  assert(reassuringEars.every(lift => lift > .20 && lift < .26));
-  assert(seriousEars.every(lift => lift < -.32));
   earClient.avatar.resetIntent();
-  assert(renderEars(200).every(lift => Math.abs(lift) < .001), "interruption releases both ears to breathing");
+  assert(renderEars(200).every(lift => Math.abs(lift) < .001), "settled breathing stays continuous after reset");
 
-  const beforeSpeech = r21.motions.length;
+  const beforeSpeech = r21.accents.length;
   assert.equal(nextDefault.avatar.setIntent("serious",{deferMotion:true}),true);
   nextDefault.avatar.startReplyMotion(200);
-  nextDefault.advanceTime(150);
-  r21.internalModel.emit("beforeModelUpdate");
-  assert.deepEqual(r21.parameters.get("ParamMouthForm"),{value:-.74,weight:1});
-  assert.equal(r21.motions.length,beforeSpeech,"the face precedes the motion and voice");
-  nextDefault.advanceTime(50);
-  nextDefault.runTimers(200);
-  assert.deepEqual(r21.motions.at(-1),{group:"Serious",index:0,priority:3});
-  nextDefault.avatar.startReplyMotion(200);
-  nextDefault.runTimers(200);
-  assert.equal(r21.motions.length,beforeSpeech + 1,"one gesture per reply");
-  assert.equal(drawCount,16,"one random draw per reply");
-  nextDefault.avatar.setSpeaking(true);
-  nextDefault.avatar.setMouth(.53);
-  r21.internalModel.coreModel.setParameterValueById("ParamAngleX", 25);
-  r21.blinkOpening = 0;
+  assert.equal(r21.accents.length,beforeSpeech,"a deferred accent cannot start early");
+  nextDefault.runTimers(200); await flush();
   r21.internalModel.emit("afterMotionUpdate");
   r21.internalModel.emit("beforeModelUpdate");
-  assert.equal(r21.blinked,true,"r21 blinks during a motion");
-  assert.equal(r21.parameters.get("ParamEyeLOpen").value,0,"the held pose preserves a fully closed blink");
+  nextDefault.advanceTime(220);
+  r21.internalModel.emit("beforeModelUpdate");
+  assert.deepEqual(r21.parameters.get("ParamMouthForm"),{value:-.75,weight:1});
+  nextDefault.avatar.startReplyMotion(200); nextDefault.runTimers(200); await flush();
+  assert.equal(r21.accents.length,beforeSpeech+1,"one accent per reply");
+
+  nextDefault.avatar.setSpeaking(true); nextDefault.avatar.setMouth(.53);
+  r21.blinkOpening = 0;
+  r21.internalModel.emit("afterMotionUpdate"); r21.internalModel.emit("beforeModelUpdate");
+  assert(r21.blinked);
+  assert.equal(r21.parameters.get("ParamEyeLOpen").value,0);
   assert.equal(r21.parameters.get("ParamEyeROpen").value,0);
-  delete r21.blinkOpening;
   assert.deepEqual(r21.lastParameter,{id:"ParamMouthOpenY",value:.53});
-  r21.internalModel.coreModel.setParameterValueById("ParamAngleX", 0);
-  nextDefault.avatar.setSpeaking(false);
-  nextDefault.avatar.setMouth(0);
-  nextDefault.avatar.finishReply(true);
-  nextDefault.advanceTime(350);
-  nextDefault.avatar.setSpeaking(true);
-  nextDefault.runTimers(600);
+  delete r21.blinkOpening;
+  nextDefault.avatar.setSpeaking(false); nextDefault.avatar.setMouth(0); nextDefault.avatar.finishReply(true);
+  nextDefault.advanceTime(350); nextDefault.avatar.setSpeaking(true); nextDefault.runTimers(600);
   r21.internalModel.emit("beforeModelUpdate");
-  assert.deepEqual(r21.parameters.get("ParamMouthForm"),{value:-.74,weight:1},"resuming after a pause keeps the face");
-  assert.equal(r21.motions.length,beforeSpeech + 1,"resuming the same reply does not replay its motion");
-  nextDefault.avatar.setSpeaking(false);
-  nextDefault.avatar.finishReply(true);
-  nextDefault.advanceTime(600);
-  r21.internalModel.emit("beforeModelUpdate");
-  assert.deepEqual(r21.lastParameter,{id:"ParamMouthOpenY",value:0});
-  assert.deepEqual(r21.parameters.get("ParamMouthForm"),{value:-.74,weight:1},"the closed mouth stays serious");
-  nextDefault.runTimers(600);
-  nextDefault.advanceTime(110);
-  r21.internalModel.emit("beforeModelUpdate");
-  assert.deepEqual(r21.parameters.get("ParamMouthForm"),{value:-.74,weight:.5});
-  assert.deepEqual(r21.addedParameters.get("ParamBrowLAngle"),{value:.16,weight:.5});
-  nextDefault.avatar.setIntent("playful",{deferMotion:true});
-  nextDefault.avatar.startReplyMotion(200);
+  assert.deepEqual(r21.parameters.get("ParamMouthForm"),{value:-.75,weight:1},"brief silence keeps the face");
+  assert.equal(r21.accents.length,beforeSpeech+1,"a resumption cannot replay the accent");
+  nextDefault.avatar.setSpeaking(false); nextDefault.avatar.finishReply(true); nextDefault.advanceTime(600);
+  nextDefault.runTimers(600); nextDefault.advanceTime(110); r21.internalModel.emit("beforeModelUpdate");
+  assert.equal(r21.parameters.get("ParamMouthForm").weight,.5,"the outgoing expression releases gradually");
+  nextDefault.avatar.setIntent("playful",{variant:"A"}); await flush();
   nextDefault.runTimers(220);
-  nextDefault.advanceTime(200);
   r21.internalModel.emit("beforeModelUpdate");
-  assert.deepEqual(r21.parameters.get("ParamMouthForm"),{value:.40,weight:1},"an old fade cannot clear a new reply");
-  nextDefault.avatar.setMouth(1);
-  r21.internalModel.emit("beforeModelUpdate");
-  assert.deepEqual(r21.parameters.get("ParamMouthForm"),{value:.26,weight:1},"open vowels soften the playful mouth");
+  nextDefault.advanceTime(200); r21.internalModel.emit("beforeModelUpdate");
+  assert.equal(r21.parameters.get("ParamMouthForm").value,.40,"an old fade cannot clear the new reply");
+  nextDefault.avatar.setMouth(1); r21.internalModel.emit("beforeModelUpdate");
+  assert.equal(r21.parameters.get("ParamMouthForm").value,.26,"open vowels soften the pilot's playful smile");
   function smileOpening(yaw, envelope) {
     r21.internalModel.coreModel.setParameterValueById("ParamAngleX", yaw);
     nextDefault.avatar.setMouth(envelope);
@@ -437,15 +378,16 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   nextDefault.avatar.setIntent("serious",{deferMotion:true});
   nextDefault.avatar.startReplyMotion();
   nextDefault.avatar.resetIntent();
-  nextDefault.avatar.setIntent("playful",{deferMotion:true});
+  nextDefault.avatar.setIntent("curious",{deferMotion:true});
   nextDefault.avatar.startReplyMotion();
-  firstMotion.resolve({});
+  firstMotion.resolve(replacement.clip("Serious",0));
   await flush();
   assert.deepEqual(replacement.motions.map(({group}) => group),["Idle"],
     "a late clip is never reserved after its reply has been cancelled");
-  nextMotion.resolve({});
+  nextMotion.resolve(replacement.clip("Curious",0));
   await flush();
-  assert.deepEqual(replacement.motions.map(({group}) => group),["Idle","Playful"]);
+  assert.deepEqual(replacement.accents,[["Curious",0]], "only the active reply can acquire the local queue");
+  assert.deepEqual(replacement.motions.map(({group}) => group),["Idle"]);
   nextDefault.avatar.resetIntent();
   assert.deepEqual(replacement.lastParameter,{id:"ParamMouthOpenY",value:0});
   assert.equal(replacement.expressions.length,0,"r21 uses held parameter poses instead of expression files");
