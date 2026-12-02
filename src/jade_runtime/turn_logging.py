@@ -63,23 +63,22 @@ def record_input(turn: int, incoming) -> None:
         text = "!jade-memoire confirmer [code masqué]"
     else:
         text = redact(text)
-    channel = "[privé]" if private else incoming.channel
+    channel = redact(incoming.channel)
     source = {
         "turn": turn, "source_platform": incoming.platform,
         "source_modality": _input_mode(incoming),
         "source_channel": channel,
     }
     summary("input_selected", **source)
-    event("input_selected", **source,
-          source_author="[privé]" if private else incoming.author,
-          source_message_id="[privé]" if private else incoming.message_id,
-          source_is_private=private, input_text=text)
-    # Preserve original structured log contract for callers outside session mode.
+    details = {
+        **source, "source_author": redact(incoming.author),
+        "source_message_id": redact(incoming.message_id),
+        "source_is_private": private, "input_text": text,
+    }
+    event("input_selected", **details)
+    # The standalone console follows the same local diagnostic policy.
     if session_file() is None:
-        _write({"event": "input_selected", **source,
-                "source_author": "[privé]" if private else incoming.author,
-                "source_message_id": "[privé]" if private else incoming.message_id,
-                "input_text": "[contenu privé masqué]" if private else text})
+        _write({"event": "input_selected", **details})
 
 
 def planned_destinations(reply, *, has_speech=False, audio_output="none",
@@ -99,7 +98,7 @@ def record_reply(turn: int, reply, destinations) -> None:
              if any(destination in allowed for destination in targets)]
     data = {
         "turn": turn, "source_platform": reply.source.platform,
-        "output_channel": "[privé]" if _is_private(reply.source) else reply.source.channel,
+        "output_channel": redact(reply.source.channel),
         "output_modalities": modes,
         "output_destinations": list(targets), "intent": reply.intent,
         "delivery_status": "planned_not_confirmed",
@@ -110,9 +109,8 @@ def record_reply(turn: int, reply, destinations) -> None:
           reply_with_intent=f"[INTENT:{reply.intent}] {text}")
     if session_file() is None:
         _write({"event": "reply_planned", **data,
-                "reply_with_intent": ("[contenu privé masqué]"
-                                      if _is_private(reply.source)
-                                      else f"[INTENT:{reply.intent}] {text}")})
+                "output_text": text,
+                "reply_with_intent": f"[INTENT:{reply.intent}] {text}"})
 
 
 def _emit_delivery_diagnostic(kind: str, payload: dict) -> None:

@@ -57,6 +57,24 @@ def _field(item, name, default=None):
     return getattr(item, name, default)
 
 
+def _log_raw_response(operation, response, *, provider_event=None):
+    """Observe the decoded provider body before validation/parsing, fail open."""
+    try:
+        if isinstance(response, (dict, str, list)) or response is None:
+            payload = response
+        else:
+            dump = getattr(response, "model_dump", None)
+            if not callable(dump):
+                # Synthetic/custom adapters may not supply the SDK serializer.
+                return
+            payload = dump(mode="json")
+        event("openai_raw_response", operation=operation,
+              provider_event=provider_event, response=payload)
+    except Exception:
+        # Diagnostic serialization must not alter billing, parsing or delivery.
+        pass
+
+
 def _output_items(response) -> list:
     output = _field(response, "output", None)
     if output is None or not isinstance(output, (list, tuple)):
@@ -296,6 +314,7 @@ class ResponsesChat:
         response = await self.client.responses.create(
             **self._arguments(messages, with_tools=with_tools,
                               memory_action=memory_action))
+        _log_raw_response(operation, response)
         # Raise on incomplete outputs, even when some visible text is present.
         _require_completed(response)
         self._response_log(operation, response)
@@ -447,9 +466,11 @@ class ResponsesChat:
                         yield fragment
                 elif kind == "response.completed":
                     completed = _field(update, "response")
+                    _log_raw_response(operation, completed, provider_event=kind)
                     _require_completed(completed)
                 elif kind in ("response.failed", "response.incomplete", "error"):
                     details = _field(update, "response") or _field(update, "error") or _field(update, "message")
+                    _log_raw_response(operation, details, provider_event=kind)
                     if kind == "response.incomplete" and details is not None:
                         _require_completed(details)
                     raise RuntimeError(f"Responses stream failed ({kind}): {details}")
@@ -507,10 +528,12 @@ class ResponsesChat:
                             yield fragment
                     elif kind == "response.completed":
                         completed = _field(update, "response")
+                        _log_raw_response(operation, completed, provider_event=kind)
                         _require_completed(completed)
                     elif kind in ("response.failed", "response.incomplete", "error"):
                         details = (_field(update, "response") or
                                    _field(update, "error") or _field(update, "message"))
+                        _log_raw_response(operation, details, provider_event=kind)
                         if kind == "response.incomplete" and details is not None:
                             _require_completed(details)
                         raise RuntimeError(f"Responses stream failed ({kind}): {details}")

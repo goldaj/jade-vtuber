@@ -30,6 +30,7 @@ from .messages import Incoming, Reply
 from .interaction_events import NativeLiveEvent
 from .memory_store import identity_of
 from .memory_service import _scope
+from .session_logging import event as log_event, redact as redact_log
 
 
 _ID = re.compile(r"[A-Za-z0-9_.:-]{1,256}\Z")
@@ -447,6 +448,10 @@ class _Session:
     revision: int = 0
     text_length: int = 0
     visual_intent_end_ms: int = -1
+    # Operator-only progress cursor; never used for dialogue, memory or audio.
+    trace_role: str = ""
+    trace_text: str = field(default="", repr=False)
+    trace_visible: str = field(default="", repr=False)
     playback_state: str = "unknown"
     playback_offset: int | None = None
     playback_proof: str = "unknown"
@@ -464,6 +469,87 @@ class _Session:
             return not self.closed and (check is None or bool(check()))
         except Exception:
             return False
+
+
+def _live_log_fields(state):
+    return {"turn": None, "source_platform": (
+        "discord_voice" if state.context.get("source") else "mobile"),
+        "live_session": _key(state.context)[:16], "source_modality": "voice"}
+
+
+def _trace_live_event(state, kind, **fields):
+    try:
+        log_event(kind, **_live_log_fields(state), **fields)
+    except Exception:
+        # Diagnostic failure cannot influence conversation or audio.
+        pass
+
+
+def _trace_live_progress(state, chunk):
+    """Show newly available text while the speaker is still talking.
+
+    Redact the accumulated role before taking its new suffix. Keep a trailing
+    incomplete word until a boundary (or the final role snapshot) so split
+    credential tokens are not simply copied verbatim into separate records.
+    """
+    try:
+        role = chunk["role"]
+        if role != state.trace_role:
+            state.trace_role = role
+            state.trace_text = state.trace_visible = ""
+        state.trace_text += chunk["delta"]
+        raw = state.trace_text
+        # A regular word followed by sentence punctuation is a useful final
+        # boundary even when the provider sends no trailing whitespace.
+        trailing = raw.split()[-1] if raw.split() else ""
+        if raw and not raw[-1].isspace() and not re.fullmatch(
+                r"(?:[^\W\d_]+)?[.!?…]+", trailing):
+            boundary = max((i + 1 for i, char in enumerate(raw) if char.isspace()),
+                           default=0)
+            raw = raw[:boundary]
+        visible = redact_log(raw)
+        if visible == state.trace_visible:
+            return
+        append = visible.startswith(state.trace_visible)
+        delta = visible[len(state.trace_visible):] if append else visible
+        field = "input_text" if role == "user" else "raw_output"
+        _trace_live_event(state, "live_transcript_delta", phase="progress",
+                          role=role, mode="append" if append else "replace",
+                          event_id=chunk["event_id"], sequence=chunk["seq"],
+                          start_ms=chunk["start_ms"], end_ms=chunk["end_ms"],
+                          **{field: delta})
+        state.trace_visible = visible
+    except Exception:
+        pass
+
+
+def _trace_live_intent(state, intent, *, origin, **fields):
+    _trace_live_event(state, "live_intent_selected", intent=intent,
+                      intent_tag=f"[INTENT:{intent}]", intent_origin=origin,
+                      **fields)
+
+
+def _trace_live_chunks(state, chunks, *, phase):
+    """Local operator diagnostics, independent of memory enrollment or retention."""
+    try:
+        groups = []
+        for chunk in sorted(chunks, key=lambda c: (c["start_ms"], c["seq"])):
+            if groups and groups[-1]["role"] == chunk["role"]:
+                group = groups[-1]
+                group["parts"].append(chunk["delta"])
+                group["end_ms"] = max(group["end_ms"], chunk["end_ms"])
+            else:
+                groups.append({"role": chunk["role"], "parts": [chunk["delta"]],
+                               "start_ms": chunk["start_ms"], "end_ms": chunk["end_ms"]})
+        for group in groups:
+            role = group["role"]
+            field = "input_text" if role == "user" else "raw_output"
+            _trace_live_event(state, "live_transcript_raw", phase=phase, role=role,
+                              start_ms=group["start_ms"], end_ms=group["end_ms"],
+                              **{field: "".join(group["parts"])})
+    except Exception:
+        # An optional diagnostic cannot prevent native audio or session closure.
+        pass
 
 
 def _segments(state):
@@ -535,11 +621,14 @@ def _native_intent(state, segments):
         state.visual_intent_end_ms = max(state.visual_intent_end_ms, end_ms)
         return None
     label = first["intent_hint"]
+    origin = "native_tag"
     if label == "neutral":
         label = classify_live_intent(first["text"])
+        origin = "native_classifier"
     if label is not None:
         state.visual_intent_end_ms = end_ms
-    return label
+        return label, origin
+    return None
 
 
 class _GuardedAction:
@@ -691,6 +780,7 @@ class LiveConversationBridge:
                              style_revision=context.get("style_revision"))
             self.sessions[key] = state
             if state.valid():
+                _trace_live_event(state, "live_diagnostics_started", memory_retained=state.retain)
                 task = asyncio.create_task(self._drain_curations(state), name="jade-live-curation")
                 state.tasks["!curation"] = task
                 task.add_done_callback(lambda done: self._delegation_done(state, "!curation", done))
@@ -784,8 +874,11 @@ class LiveConversationBridge:
                       "segments": [{k: v for k, v in s.items() if k not in ("event_ids", "intent_hint", "observed_at")}
                                    for s in segments]}
         if choose_intent:
-            intent = _native_intent(state, segments)
-            if intent is not None:
+            decision = _native_intent(state, segments)
+            if decision is not None:
+                intent, origin = decision
+                _trace_live_intent(state, intent, origin=origin,
+                                   end_ms=state.visual_intent_end_ms)
                 await self._publish(state, {"type": "live_intent", "intent": intent})
         await self._publish(state, redact_data(projection), closing=closing)
 
@@ -810,9 +903,20 @@ class LiveConversationBridge:
                     observed_at=observed_at):
                 return
             if native.role:
+                # The adapter exposes transcript deltas, not reliable final turns.
+                # Keep the coalesced role snapshot as well as incremental logs.
+                if state.chunks and state.chunks[-1]["role"] != native.role:
+                    previous = []
+                    for chunk in reversed(state.chunks):
+                        if chunk["role"] == native.role:
+                            break
+                        previous.append(chunk)
+                    _trace_live_chunks(state, previous, phase="role_change")
                 state.text_length += len(event["delta"])
-                state.chunks.append(native.transcript_chunk(
-                    sequence=len(state.chunks), observed_at=observed_at))
+                chunk = native.transcript_chunk(
+                    sequence=len(state.chunks), observed_at=observed_at)
+                state.chunks.append(chunk)
+                _trace_live_progress(state, chunk)
                 state.revision += 1
                 state.changed.set()
             else:
@@ -1059,6 +1163,8 @@ class LiveConversationBridge:
                     state, send, did, explicit=bool(reply.identity_revision))
                 if not ready:
                     return
+                _trace_live_intent(state, reply.intent, origin="delegated_reply",
+                                   delegation_id=did)
                 await self._publish(state, {"type": "live_delegation", "delegation_id": did,
                     "status": "completed", "intent": reply.intent, "attachments": result["attachments"]})
                 pace = None
@@ -1315,6 +1421,11 @@ class LiveConversationBridge:
 
     async def _finish_close(self, state):
         async with state.lock:
+            # Final timestamp-ordered reconstruction includes the last speaker
+            # and any late fragments. Log before memory persistence so a
+            # failing memory write cannot suppress the final diagnostic.
+            _trace_live_chunks(state, state.chunks, phase="session_closed")
+            state.trace_role = state.trace_text = state.trace_visible = ""
             await self._flush(state)
         await self._projection(state, closing=True)
         # Keep a small tombstone to reject late callbacks, not all text in RAM.

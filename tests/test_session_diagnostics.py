@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 
 from src.jade_runtime import session_logging, turn_logging
@@ -10,7 +11,7 @@ from src.jade_runtime.memory_store import MemoryStore
 from src.jade_runtime.messages import Incoming, Reply
 
 
-def test_private_session_file_and_compact_console(tmp_path, capsys, monkeypatch):
+def test_private_session_file_and_conversation_console(tmp_path, capsys, monkeypatch):
     root = logging.getLogger()
     previous_handlers = list(root.handlers)
     previous_level = root.level
@@ -25,7 +26,24 @@ def test_private_session_file_and_compact_console(tmp_path, capsys, monkeypatch)
         token = session_logging.bind_turn(17, source)
         try:
             turn_logging.record_input(17, source)
-            session_logging.event("llm_raw", raw_output="[INTENT:playful] Salut Jade.")
+            raw = "[INTENT:playful] Salut Jade.\n" + "Réponse longue. " * 300
+            session_logging.event("llm_raw", raw_output=raw)
+            from src.jade_runtime.responses_chat import _log_raw_response
+            _log_raw_response("responses.complete", {
+                "status": "incomplete", "output": [
+                    {"type": "message", "content": [{"text": raw}]},
+                    {"type": "function_call", "name": "jade_test",
+                     "arguments": '{"password":"synthetic-private-value"}'},
+                ], "client_secret": "fixture-client-secret",
+                "usage": {"output_tokens": 400},
+            })
+            session_logging.event("live_diagnostics_started", source_platform="mobile",
+                                  live_session="live-fixture")
+            session_logging.event("live_transcript_delta", role="user",
+                                  input_text="Bonjour Live !", phase="progress")
+            session_logging.event("live_intent_selected", intent="excited",
+                                  intent_tag="[INTENT:excited]", intent_origin="native_classifier")
+            session_logging.event("sqlite_commit", hidden_fixture="not-for-console")
             turn_logging.record_reply(17, Reply(source, "Bonjour", intent="playful"),
                                       ("mobile_text",))
             turn_logging.record_delivery(17, "handoff_completed",
@@ -43,8 +61,31 @@ def test_private_session_file_and_compact_console(tmp_path, capsys, monkeypatch)
         assert "abcdefghijklmnopqrstuvwxyz" not in text
         assert "[SECRET MASQUÉ]" in text
         assert "input_selected" in stderr
-        assert "llm_raw" not in stderr
-        assert "ceci contient" not in stderr
+        assert "llm_raw" in stderr
+        assert "ceci contient" in stderr
+        assert "not-for-console" not in stderr
+        for output in (text, stderr):
+            assert "abcdefghijklmnopqrstuvwxyz" not in output
+            assert "synthetic-private-value" not in output
+            assert "fixture-client-secret" not in output
+            payloads = [json.loads(line.split(" jade.audit ", 1)[1])
+                        for line in output.splitlines() if " jade.audit " in line]
+            incoming = next(item for item in payloads if item["event"] == "input_selected")
+            assert "ceci contient" in incoming["input_text"]
+            assert incoming["source_author"] == "Goldaj"
+            assert incoming["source_channel"] == "private"
+            assert incoming["source_is_private"] is True
+            assert next(item for item in payloads if item["event"] == "llm_raw")["raw_output"] == raw
+            provider = next(item for item in payloads if item["event"] == "openai_raw_response")
+            assert provider["response"]["status"] == "incomplete"
+            assert provider["response"]["output"][0]["content"][0]["text"] == raw
+            assert provider["response"]["usage"]["output_tokens"] == 400
+            assert provider["response"]["client_secret"] == "[SECRET MASQUÉ]"
+            assert next(item for item in payloads if item["event"] == "live_diagnostics_started")
+            assert next(item for item in payloads if item["event"] == "live_transcript_delta")["input_text"] == "Bonjour Live !"
+            intent = next(item for item in payloads if item["event"] == "live_intent_selected")
+            assert intent["intent_tag"] == "[INTENT:excited]"
+            assert intent["intent_origin"] == "native_classifier"
     finally:
         for handler in list(root.handlers):
             if handler not in previous_handlers:

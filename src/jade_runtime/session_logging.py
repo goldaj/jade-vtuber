@@ -8,7 +8,7 @@ from __future__ import annotations
 from contextvars import ContextVar
 from datetime import datetime, timezone
 import json
-from .disclosure import redact_known
+from .disclosure import redact_known, redact_text
 import logging
 import os
 from pathlib import Path
@@ -19,6 +19,19 @@ _CONTEXT = ContextVar("jade_log_context", default={})
 _SESSION_FILE: Path | None = None
 _AUDIT = logging.getLogger("jade.audit")
 _SUMMARY = logging.getLogger("jade.summary")
+
+# Mirror only conversation diagnostics into the local operator console.
+# Unrelated audit events (memory contents, SQL metadata, tool results) stay file-only.
+_CONSOLE_AUDIT_EVENTS = frozenset({
+    "input_selected", "reply_planned", "llm_raw", "openai_raw_response",
+    "live_transcript_raw", "live_transcript_delta", "live_intent_selected",
+    "live_diagnostics_started", "discord_transport_input",
+})
+_PRIVATE_PAYLOAD_KEYS = frozenset({
+    "authorization", "password", "passwd", "passphrase", "api_key",
+    "access_token", "refresh_token", "client_secret", "secret", "token",
+    "private_key", "encrypted_content", "audio", "audio_data",
+})
 
 _SECRET_PATTERNS = (
     re.compile(r"(?i)\bsk-[A-Za-z0-9_-]{8,}\b"),
@@ -43,14 +56,16 @@ def redact(value: str) -> str:
             value = pattern.sub("[SECRET MASQUÉ]", value)
         else:
             value = pattern.sub(lambda match: match.group(1) + "[SECRET MASQUÉ]", value)
-    return value
+    return redact_text(value)
 
 
 def _safe(value):
     if isinstance(value, str):
         return redact(value)
     if isinstance(value, dict):
-        return {str(key): _safe(item) for key, item in value.items()}
+        return {redact(str(key)): ("[SECRET MASQUÉ]"
+                    if str(key).casefold().replace("-", "_") in _PRIVATE_PAYLOAD_KEYS
+                    else _safe(item)) for key, item in value.items()}
     if isinstance(value, (tuple, list, set, frozenset)):
         return [_safe(item) for item in value]
     if value is None or isinstance(value, (bool, int, float)):
@@ -60,14 +75,20 @@ def _safe(value):
 
 class _SafeFormatter(logging.Formatter):
     def format(self, record):
-        return redact(super().format(record))
+        formatted = super().format(record)
+        # event()/summary() already sanitize the structured payload before JSON
+        # encoding. Redacting the serialized JSON again can corrupt its syntax.
+        return formatted if getattr(record, "jade_structured", False) else redact(formatted)
 
 
 class _ConsoleFilter(logging.Filter):
     def filter(self, record):
-        # Full incoming texts, raw model output and database events belong
-        # exclusively in the local detailed file, never in the IDE console.
-        return record.name not in ("jade.audit", "jade.conversation")
+        kind = getattr(record, "jade_event_type", "")
+        if record.name == "jade.audit":
+            return kind in _CONSOLE_AUDIT_EVENTS
+        if record.name == "jade.summary" and kind in _CONSOLE_AUDIT_EVENTS:
+            return False  # The detailed event replaces its console summary.
+        return record.name != "jade.conversation"
 
 
 def start_session_logging(directory: str | Path | None = None) -> Path:
@@ -114,8 +135,7 @@ def bind_turn(turn: int, incoming):
     return _CONTEXT.set({
         "turn": turn,
         "source_platform": incoming.platform,
-        "source_channel": "[privé]" if (incoming.platform in ("mobile", "microphone", "local_http")
-            or (incoming.platform == "discord" and incoming.private_channel)) else incoming.channel,
+        "source_channel": incoming.channel,
     })
 
 
@@ -131,10 +151,12 @@ def current_turn_id() -> int | None:
 def event(event_type: str, **fields) -> None:
     """Detailed JSON line; structured fields may safely include 'name'."""
     payload = {"event": event_type, **_CONTEXT.get(), **fields}
-    _AUDIT.info("%s", json.dumps(_safe(payload), ensure_ascii=False, separators=(",", ":")))
+    _AUDIT.info("%s", json.dumps(_safe(payload), ensure_ascii=False, separators=(",", ":")),
+                extra={"jade_event_type": event_type, "jade_structured": True})
 
 
 def summary(event_type: str, **fields) -> None:
     """Concise console event, accepting ordinary 'name' metadata fields."""
     payload = {"event": event_type, **fields}
-    _SUMMARY.info("%s", json.dumps(_safe(payload), ensure_ascii=False, separators=(",", ":")))
+    _SUMMARY.info("%s", json.dumps(_safe(payload), ensure_ascii=False, separators=(",", ":")),
+                  extra={"jade_event_type": event_type, "jade_structured": True})

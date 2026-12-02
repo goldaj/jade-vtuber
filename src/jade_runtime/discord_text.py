@@ -175,13 +175,14 @@ class DiscordText:
                     try:
                         event("discord_transport_input", source_platform="discord",
                               source_modality="text",
-                              source_channel="[privé]" if incoming.private_channel else incoming.channel,
-                              private_channel=incoming.private_channel, input_text=incoming.text)
+                              source_channel=incoming.channel,
+                              private_channel=incoming.private_channel, input_text=incoming.text,
+                              source_author=incoming.author, source_message_id=incoming.message_id)
                         parent._remember_dm_channel(incoming, message.channel)
                         selected = parent.policy.observe(
                             message, incoming, own_user_id=self.user.id if self.user else None)
                         event("discord_policy_decision", source_platform="discord",
-                              source_channel="[privé]" if incoming.private_channel else incoming.channel,
+                              source_channel=incoming.channel,
                               selected=selected is not None)
                         # Native text chat of the current voice channel has the
                         # same Discord permissions as that voice channel. We never
