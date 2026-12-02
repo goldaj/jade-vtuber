@@ -14,12 +14,15 @@ Les anciens fichiers restent disponibles pour diagnostic. Ils ne sont ni supprim
 
 Quand le web est activé, Jade crée séparément un fichier `.jsonl` par démarrage dans `D:/Jade/private/jade-web-search/` (ou `JADE_WEB_LOG_DIR`). Le nom est `jade-web-search_YYYY-MM-DD_HH-MM-SS_microsecondes+fuseau_pid-XXXX.jsonl`. Le fichier existe même sans recherche et son chemin est annoncé par `web_search_journal_started`. Requêtes, motifs, résultats et URL restent dans ce fichier de session. Les journaux précédents et l'ancien fichier unique ne sont pas supprimés. Le dossier est privé et n'est pas purgé automatiquement.
 
-## Deux niveaux de visibilité
+## Console et journal détaillé
 
-**Console IDE (synthétique, en direct)** :
+**Console IDE (en direct, locale et confidentielle)** :
 - démarrage du processus et configuration non secrète ;
-- input_selected : numéro de tour, plateforme (discord, discord_voice, twitch, mobile, microphone, local_http, console) et médium (text/voice) ;
-- reply_planned : destinations et médias prévus, intention sans contenu privé ;
+- input_selected : numéro de tour, plateforme (discord, discord_voice, twitch, mobile, microphone, local_http, console), médium (text/voice) et texte intégral sélectionné, transcriptions comprises ;
+- llm_raw : texte brut intégral fourni au dialogue, avant suppression des balises d'intention, y compris les fragments reçus en cas d'interruption ;
+- openai_raw_response : corps décodé de la réponse Responses (sorties, appels d'outils, statuts et usage exposés par le SDK), avant validation y compris les réponses incomplètes ; les champs secrets, audio et contenu chiffré sont masqués ;
+- reply_planned : destinations, médias, intention et texte final prévu, y compris les réponses locales sans appel LLM ;
+- live_transcript_raw : texte natif avant suppression des balises d'intention, reconstitué au changement de locuteur puis intégralement à la clôture (phase session_closed, référence finale ; peut reprendre des textes précédemment affichés). Les sessions sans consentement de conservation ne sont pas tracées. Les fragments sont regroupés sans prétendre identifier des tours définitifs du fournisseur ;
 - delivery_outcome : transfert réussi vers le connecteur ou échec ; ce n'est pas la confirmation qu'un destinataire a entendu ou lu ;
 - turn_outcome, avertissements, erreurs et tracebacks Python complets ;
 - llm_output_limit_reached : dépassement du plafond de tokens Responses, avec `configured_cap`, `output_tokens` et `reasoning_tokens` lorsque disponibles, sans contenu de réponse ;
@@ -53,7 +56,7 @@ Si !jade-memoire etat fonctionne mais qu'un message normal échoue, regarder en 
 
 ## Confidentialité
 
-Les logs détaillés contiennent intentionnellement des paroles et échanges privés. **Ils doivent rester sur une machine privée et ne pas être publiés tels quels.** Les clés OpenAI au format sk-..., les jetons GitHub connus, les en-têtes Bearer et quelques secrets courants sont masqués par une protection best effort, qui n'est pas un anonymiseur exhaustif.
+La console IDE, sa copie dans les journaux du lanceur PyCharm et les logs détaillés contiennent intentionnellement des paroles et échanges privés. **Ils doivent rester sur une machine privée et ne pas être publiés ni partagés tels quels.** Les clés OpenAI au format sk-..., les jetons GitHub connus, les en-têtes Bearer et quelques secrets courants sont masqués par une protection best effort, qui n'est pas un anonymiseur exhaustif.
 
 Les opérations SQLite sont tracées **sans la requête SQL avec ses paramètres** pour éviter de dupliquer les secrets de la base. Les textes de conversation et résumés de souvenirs présents dans le journal détaillé restent potentiellement sensibles. Vérifier les extraits avant tout partage.
 
@@ -67,4 +70,4 @@ Aucune capture audio WAV/PCM brute n'est écrite dans ces journaux ; seules les 
 - La console JavaScript du navigateur mobile affiche `jade.mobile.audio` avec l'événement `rec029_mobile_pcm_client` (premier PCM reçu, première lecture WebAudio **programmée**, fin du flux, recouvrement prévu). Ce ne sont pas des preuves d'audition au casque/haut-parleur et les horloges navigateur/serveur sont indépendantes. Le signal `done` du transport peut arriver plus tard que la fin effective du fournisseur TTS. En cas de `max_output_tokens`, Jade répond brièvement avec le TTS existant et sans second LLM.
 - `rec006_pcm_progress` utilise le temps monotone depuis le lancement du lecteur PCM Discord, **pas** depuis le début de la question. `progressive_confirmed` signifie que le lecteur a consommé une première trame sonore avant la fin du TTS validé, et que la lecture s'est terminée normalement ; ce n'est pas une preuve que le destinataire Discord l'a entendue. `no_overlap_observed` ne prouve pas à lui seul une panne du streaming, et `inconclusive` signale une mesure manquante (erreur, interruption, autre adaptateur TTS). Les durées sont en millisecondes. Ce diagnostic n'ajoute aucun appel API.
 - Les écritures couvertes sont celles de MemoryStore et des réservations de CostGuard. Les autres connexions SQLite ajoutées ultérieurement devront être instrumentées à leur tour.
-- Les exceptions TTS/STT/réseau remontées sont journalisées, mais les requêtes réseau complètes et flux audio ne sont pas enregistrés.
+- Les exceptions TTS/STT/réseau remontées sont journalisées. Les en-têtes HTTP, requêtes réseau complètes, audio brut, contenu chiffré et raisonnement non exposé par le fournisseur ne sont pas enregistrés. Les transcriptions Live ne sont pas des réponses HTTP brutes et ne prouvent pas l'écoute. Les entrées rejetées par l'arbitrage classique ne sont pas ajoutées au journal conversationnel.

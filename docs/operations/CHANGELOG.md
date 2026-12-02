@@ -1,3 +1,9 @@
+## 2026-12-02 — Traces conversationnelles complètes dans la console et les fichiers
+
+- Les événements de conversation sélectionnée, réponse brute du dialogue, corps décodé Responses (y compris les réponses incomplètes) et réponse finale sont visibles dans la console locale et le fichier de session. Les événements d'audit non conversationnels restent réservés au fichier.
+- Live : transcription brute regroupée au changement de locuteur puis reconstitution finale horodatée à la clôture, seulement pour les sessions dont la conservation est autorisée. Pas d'audio brut ni d'en-têtes ou de secrets ; masquage best effort et logs privés.
+- Tests synthétiques ajoutés pour les deux destinations, absence de troncature, protection des secrets, déduplication et non-conservation Live. Pas d'exécution locale du dépôt ni d'appel facturé ; CI et recette sur le poste à constater. [Passation](handoffs/2026-12-02-chatgpt-traces-conversationnelles.md).
+
 ## 2026-11-30 — Pointage de recette propriétaire sur develop
 
 - Documentation uniquement : six sous-critères acceptés (horodatage, mémoire intercanaux, capacités, reconnaissance du propriétaire, outils Live, expressions r21). DEV-056 Done ; autres cartes ouvertes partiellement validées, REC-022/032/053 déjà Done reconfirmées. DEV-067 reste Done hors compteur. 6/31 validés ; 25 ouverts. [Checklist](../backlog/02-RECETTE.md#recette-du-chantier-architectural-sur-develop). Code `62182b9` déjà couvert par les trois workflows réussis ; aucun nouveau test technique ni matériel revendiqué, main inchangée.

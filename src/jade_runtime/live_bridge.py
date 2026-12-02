@@ -30,6 +30,7 @@ from .messages import Incoming, Reply
 from .interaction_events import NativeLiveEvent
 from .memory_store import identity_of
 from .memory_service import _scope
+from .session_logging import event as log_event
 
 
 _ID = re.compile(r"[A-Za-z0-9_.:-]{1,256}\Z")
@@ -466,6 +467,33 @@ class _Session:
             return False
 
 
+def _trace_live_chunks(state, chunks, *, phase):
+    """Raw text only, before intent removal; never record non-retained sessions."""
+    if not state.retain:
+        return
+    try:
+        groups = []
+        for chunk in sorted(chunks, key=lambda c: (c["start_ms"], c["seq"])):
+            if groups and groups[-1]["role"] == chunk["role"]:
+                group = groups[-1]
+                group["parts"].append(chunk["delta"])
+                group["end_ms"] = max(group["end_ms"], chunk["end_ms"])
+            else:
+                groups.append({"role": chunk["role"], "parts": [chunk["delta"]],
+                               "start_ms": chunk["start_ms"], "end_ms": chunk["end_ms"]})
+        for group in groups:
+            role = group["role"]
+            field = "input_text" if role == "user" else "raw_output"
+            log_event("live_transcript_raw", turn=None, phase=phase, role=role,
+                      source_platform=("discord_voice" if state.context.get("source") else "mobile"),
+                      live_session=_key(state.context)[:16], source_modality="voice",
+                      start_ms=group["start_ms"], end_ms=group["end_ms"],
+                      **{field: "".join(group["parts"])})
+    except Exception:
+        # An optional diagnostic cannot prevent native audio or session closure.
+        pass
+
+
 def _segments(state):
     """Timestamp-ordered display/storage segments, NOT invented provider turns."""
     segments = []
@@ -810,6 +838,16 @@ class LiveConversationBridge:
                     observed_at=observed_at):
                 return
             if native.role:
+                # The adapter exposes transcript deltas, not reliable final turns.
+                # Trace a coalesced previous role when the speaker changes, never
+                # each token (which could split a secret across log records).
+                if state.retain and state.chunks and state.chunks[-1]["role"] != native.role:
+                    previous = []
+                    for chunk in reversed(state.chunks):
+                        if chunk["role"] == native.role:
+                            break
+                        previous.append(chunk)
+                    _trace_live_chunks(state, previous, phase="role_change")
                 state.text_length += len(event["delta"])
                 state.chunks.append(native.transcript_chunk(
                     sequence=len(state.chunks), observed_at=observed_at))
@@ -1316,6 +1354,9 @@ class LiveConversationBridge:
     async def _finish_close(self, state):
         async with state.lock:
             await self._flush(state)
+            # Final timestamp-ordered reconstruction includes the last speaker
+            # and any late fragments; no artificial intent tags or text limits.
+            _trace_live_chunks(state, state.chunks, phase="session_closed")
         await self._projection(state, closing=True)
         # Keep a small tombstone to reject late callbacks, not all text in RAM.
         state.chunks.clear()

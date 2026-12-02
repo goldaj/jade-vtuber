@@ -360,14 +360,36 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         await self.runtime.dialogue.respond(incoming, **prepared.dialogue_arguments())
         self.assertIn("Tsuki", str(self.model.requests[-1]))
 
+    async def test_live_raw_trace_reassembles_and_deduplicates_before_intent_cleanup(self):
+        with self.assertLogs("jade.audit", level="INFO") as captured:
+            first = await self.transcript("user", "Bonjour ", 0, 100)
+            await self.bridge.handle_event(first, self.ctx, self.send)
+            await self.transcript("user", "Jade !", 100, 200)
+            await self.transcript("assistant", "[INTENT:play", 300, 400)
+            await self.transcript("assistant", "ful] Salut !", 400, 500)
+            await self.close_and_flush("off")
+        raw = [json.loads(record.getMessage()) for record in captured.records]
+        raw = [item for item in raw if item.get("event") == "live_transcript_raw"]
+        self.assertEqual([item["input_text"] for item in raw
+                          if item["phase"] == "role_change"], ["Bonjour Jade !"])
+        final = [item for item in raw if item["phase"] == "session_closed"]
+        self.assertEqual(final[0]["input_text"], "Bonjour Jade !")
+        self.assertEqual(final[1]["raw_output"], "[INTENT:playful] Salut !")
+
     async def test_no_persistent_transcript_without_memory(self):
         await self.close_and_flush("off")
         self.runtime.memory_service = None
         self.ctx = dict(self.ctx, session_id="no_memory", generation=2)
         await self.bridge.open_session(self.ctx)
-        await self.transcript("user", "Une phrase volatile confidentielle.")
-        await self.transcript("assistant", "Un retour volatile.", 1100, 1500)
-        await self.close_and_flush("off")
+        with self.assertLogs("jade.audit", level="INFO") as captured:
+            # Marker makes the assertion independent of other diagnostic events.
+            from src.jade_runtime.session_logging import event
+            event("test_fixture")
+            await self.transcript("user", "Une phrase volatile confidentielle.")
+            await self.transcript("assistant", "Un retour volatile.", 1100, 1500)
+            await self.close_and_flush("off")
+        self.assertFalse(any("live_transcript_raw" in item.getMessage()
+                             for item in captured.records))
         self.assertFalse(any(row["delta"] for row in self.journal_rows("live_events")))
         self.assertEqual(self.store.recent_conversation_turns(OWNER, "person"), [])
         volatile = self.runtime.dialogue.history[("mobile", self.ctx["thread_id"])]
