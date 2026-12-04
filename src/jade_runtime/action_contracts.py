@@ -71,6 +71,7 @@ RUNTIME_ACTION_SPECS = (
     ActionSpec("propose_rollback", Risk.LOCAL_CHANGE, "proposition de retour arrière, effet après confirmation", True, True, 5),
     ActionSpec("action_history", Risk.READ, "résultats des actions du canal et compte vérifiés", False, False, 5, False),
     ActionSpec("automation_status", Risk.READ, "états et résultats confirmés des missions/routines privées", True, False, 5, False),
+    ActionSpec("trading_status", Risk.READ, "dernier relevé Hyperliquid dans le chat mobile privé", True, False, 8, False),
 )
 
 

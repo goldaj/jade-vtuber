@@ -167,12 +167,13 @@ class RuntimeActions:
     No untrusted callback or generic executor can be registered by the model.
     """
     def __init__(self, store=None, *, source: SourceIndex | None = None, health=None,
-                 identity=None, documents=None, clock=time.time):
+                 identity=None, documents=None, trading_reader=None, clock=time.time):
         self.store, self.source, self.clock = store, source, clock
         if identity is not None and not callable(getattr(identity, "snapshot", None)):
             raise ValueError("invalid cognitive identity")
         self.identity = identity
         self.documents = documents
+        self.trading_reader = trading_reader
         if health is not None and not callable(health):
             raise ValueError("invalid supervision probe")
         self.health = health
@@ -218,7 +219,7 @@ class RuntimeActions:
             result.append({"id": name, "status": status, "description": spec.description})
         return result
 
-    def note(self, incoming=None):
+    def note(self, incoming=None, *, private_delivery=False):
         rows = self.snapshot()
         note = ("\nCapacités locales déclarées (pas une preuve de livraison ou connexion) : "
                 + ", ".join(f"{r['id']}={r['status']}" for r in rows)[:1200])
@@ -245,6 +246,22 @@ class RuntimeActions:
                      "\nAutorité de ce tour : propriétaire non vérifié ; les opérations qui exigent son identité "
                      "restent soumises à vérification. Les lectures internes non sensibles sont accessibles ; "
                      "les demandes sont facultatives, tu peux les refuser explicitement.")
+            if self.trading_reader is not None and owner:
+                if self._can_read_trading(incoming, private_delivery=private_delivery):
+                    note += (
+                        "\nTu peux consulter le bot Hyperliquid en lecture seule. Utilise trading_status "
+                        "via jade_runtime_action si le propriétaire te demande l'état du bot, le solde, "
+                        "les positions, les stops, les résultats ou les alertes, ou de ta propre initiative "
+                        "quand cela aide la conversation. En GPT-Live, délègue la consultation au client. "
+                        "Passe target et value vides, offset à 0. "
+                        "Si la lecture réussit, le dernier relevé et son âge sont affichés sous ta réponse "
+                        "dans ce chat privé. Dis que tu as consulté le bot, indique observation_age s'il est connu, "
+                        "et renvoie vers le relevé pour les chiffres. "
+                        "Si la lecture échoue, dis que le relevé est inaccessible."
+                    )
+                else:
+                    note += ("\nLe suivi Hyperliquid est disponible en lecture seule dans le chat mobile privé. "
+                             "Indique ce chemin si le propriétaire t'en parle ici.")
         return note
 
     def register_adapter_settings(self, adapter):
@@ -437,11 +454,17 @@ class RuntimeActions:
                     return "Échec de l'action et retour arrière non confirmé ; réglage désactivé."
             return "Action non confirmée ; aucune relance automatique."
 
-    def for_turn(self, incoming, *, valid=lambda: True):
+    @staticmethod
+    def _can_read_trading(incoming, *, private_delivery):
+        return (private_delivery and incoming.platform == "mobile"
+                and not incoming.stream_session_id and not incoming.system_initiative)
+
+    def for_turn(self, incoming, *, valid=lambda: True, private_delivery=False):
         calls = 0
+        trading_attempted = False
 
         async def invoke(arguments, *, call_id=""):
-            nonlocal calls
+            nonlocal calls, trading_attempted
             if calls >= 4 or not valid():
                 return {"status": "limite_atteinte"}
             calls += 1
@@ -472,9 +495,34 @@ class RuntimeActions:
                                             if spec.identifier in ("feedback_set", "feedback_undo", "feedback_forget")
                                             else {})}
                                         for spec in self.specs.values()
-                                        if spec.identifier != "automation_status" or self.automation_reader is not None]}
+                                        if (spec.identifier != "automation_status" or self.automation_reader is not None)
+                                        and (spec.identifier != "trading_status" or (
+                                            self.trading_reader is not None and owner
+                                            and self._can_read_trading(incoming, private_delivery=private_delivery)))]}
                 if spec.requires_owner and not self._is_owner(incoming):
                     return {"status": "refusé", "reason": "owner_not_verified"}
+                if op == "trading_status":
+                    if not self._can_read_trading(incoming, private_delivery=private_delivery):
+                        return {"status": "refusé"}
+                    if self.trading_reader is None:
+                        return {"status": "indisponible"}
+                    if target or args["value"] or args["offset"] != 0:
+                        return {"status": "refusé"}
+                    if trading_attempted:
+                        return {"status": "ok" if invoke.private_report else "indisponible",
+                                "report_in_private_chat": bool(invoke.private_report)}
+                    trading_attempted = True
+                    from .trading_status import TradingStatusUnavailable
+                    try:
+                        report = await asyncio.wait_for(self.trading_reader.read(), spec.timeout_seconds)
+                    except (TimeoutError, TradingStatusUnavailable):
+                        return {"status": "indisponible"}
+                    if not valid() or not self._is_owner(incoming):
+                        return {"status": "annulé"}
+                    # The report bypasses model output, turn history, journals and shared memory.
+                    invoke.private_report = report.text
+                    return {"status": "ok", "report_in_private_chat": True,
+                            "service_up": report.service_up, "observation_age": report.observation_age}
                 if op in ("feedback_set", "feedback_undo", "feedback_forget"):
                     if self.identity is None:
                         return {"status": "indisponible"}
@@ -559,4 +607,5 @@ class RuntimeActions:
                 return {"status": "refusé"}
             return {"status": "refusé"}
 
+        invoke.private_report = ""
         return invoke

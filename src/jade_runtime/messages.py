@@ -97,6 +97,8 @@ class Reply:
     identity_revision: str | None = field(default=None, repr=False, compare=False)  # trusted local feedback
     # Runtime-assigned diagnostic correlation; never an authorization or client ACK.
     diagnostic_sequence: int | None = field(default=None, repr=False, compare=False)
+    # Set only at verified mobile delivery, after conversation diagnostics.
+    private_report: str = field(default="", repr=False, compare=False)
 
     def __post_init__(self):
         if not isinstance(self.text, str) or not self.text.strip():

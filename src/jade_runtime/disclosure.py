@@ -32,10 +32,10 @@ DISCLOSURE_PROMPT = (
 )
 
 
-def configure_disclosure(settings):
+def configure_disclosure(settings, *, private_values=()):
     """Trusted composition only; never return or log these values."""
     global _known_values
-    values = set()
+    values = {value for value in private_values if value}
     if is_dataclass(settings):
         for field in fields(settings):
             if _SECRET_NAMES.search(field.name):

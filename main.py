@@ -21,6 +21,7 @@ from src.jade_runtime.session_logging import start_session_logging, event, summa
 from src.jade_runtime.output import AudioOutput, SpeechOutput
 from src.jade_runtime.twitch_token import validate_twitch_token
 from src.jade_runtime.voice_pipeline import VoiceInput
+from src.utility.private_config import environ
 
 LOG = logging.getLogger("jade.main")
 
@@ -104,8 +105,9 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
     components = providers.components if providers is not None else RuntimeComponents()
     if twitch and components.twitch is not None and config.twitch_auto_refresh:
         raise ValueError("explicit Twitch transport does not support native credential rotation")
+    trading_url = environ("JADE_TRADING_DASHBOARD_URL", "").strip().rstrip("/").lower() if live and mobile else ""
     from src.jade_runtime.disclosure import configure_disclosure
-    configure_disclosure(config)
+    configure_disclosure(config, private_values=(trading_url,))
     prompt = load_prompt(Path(__file__).parent)
     if voice or mic:
         from src.jade_runtime.microphone import AudioCoordinator
@@ -456,11 +458,19 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         if live:
             from src.jade_runtime.runtime_actions import RuntimeActions, Capability, HotSetting
             from src.jade_runtime.source_index import SourceIndex
+            from src.jade_runtime.trading_status import TradingStatusReader, TradingStatusUnavailable
+            trading_reader = None
+            if trading_url:
+                try:
+                    trading_reader = TradingStatusReader(trading_url)
+                except TradingStatusUnavailable:
+                    LOG.warning("Lecture Hyperliquid désactivée : URL du tableau de bord invalide")
             actions = RuntimeActions(memory.store if memory is not None else None,
                                      source=SourceIndex(Path(__file__).parent),
                                      health=lambda: {**runtime.supervision_status(),
                                                      "contracts": provider_scope.contract_report()},
-                                      identity=dialogue.identity, documents=documents)
+                                      identity=dialogue.identity, documents=documents,
+                                      trading_reader=trading_reader)
             runtime.runtime_actions = actions
             # Probes describe actual composition, not remote connection health.
             for name, description, probe in (

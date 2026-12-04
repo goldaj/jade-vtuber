@@ -203,7 +203,7 @@ class Runtime:
                                  operation=operation, media=media)
 
     async def prepare_turn(self, incoming, *, turn_id=0, commands=True,
-                           on_timing=None, valid=lambda: True):
+                           on_timing=None, valid=lambda: True, private_delivery=False):
         """Resolve the current verified identity, policies and capabilities once.
 
         Native Live session seeding uses commands=False: an opening event is
@@ -225,13 +225,14 @@ class Runtime:
             # command to the LLM. No engine/schema/worker or planner is created.
             prepared.command_reply = Reply(incoming, "Missions et routines indisponibles pour le moment : activation prévue avec une IA locale.")
         if self.runtime_actions is not None:
-            prepared.runtime_note = self.runtime_actions.note(incoming)
+            prepared.runtime_note = self.runtime_actions.note(incoming, private_delivery=private_delivery)
             if commands and prepared.command_reply is None:
                 result = self.runtime_actions.command(incoming, valid=valid)
                 if result is not None:
                     prepared.command_reply = Reply(incoming, result)
                 else:
-                    prepared.runtime_action = self.runtime_actions.for_turn(incoming, valid=valid)
+                    prepared.runtime_action = self.runtime_actions.for_turn(
+                        incoming, valid=valid, private_delivery=private_delivery)
         if commands and prepared.command_reply is None and self.cross_channel is not None:
             prepared.command_reply = await self.cross_channel.command(incoming)
         if self.memory_service is not None:
@@ -547,7 +548,8 @@ class Runtime:
         deferred_buffered = False
         try:
             prepared = await self.prepare_turn(
-                item.message, turn_id=item.turn, on_timing=self.mark_timing, valid=item.valid)
+                item.message, turn_id=item.turn, on_timing=self.mark_timing, valid=item.valid,
+                private_delivery=item.message.platform == "mobile")
             command_reply = prepared.command_reply
             memory_context = prepared.memory_context
             history_messages = prepared.history_messages
@@ -653,8 +655,10 @@ class Runtime:
                 self.mark_timing("delivery_start")
                 try:
                     item.delivery_started = True
+                    private_report = (getattr(prepared.runtime_action, "private_report", "")
+                                      if "mobile_text" in destinations else "")
                     await self.on_reply(replace(reply, spoken=True if turn is not None else reply.spoken,
-                                                diagnostic_sequence=item.turn))
+                                                diagnostic_sequence=item.turn, private_report=private_report))
                     record_delivery(item.turn, "handoff_completed", destinations=destinations)
                 except Exception:
                     record_delivery(item.turn, "failed", destinations=destinations)

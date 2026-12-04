@@ -265,7 +265,7 @@ class MobileGateway:
         writer.write(f"{len(payload):X}\r\n".encode("ascii") + payload + b"\r\n")
         await asyncio.wait_for(writer.drain(), timeout=5)
 
-    async def _stream_reply(self, writer, payload, speak, *, sequence=None):
+    async def _stream_reply(self, writer, payload, speak, *, sequence=None, speech_text=None):
         from .mobile_audio_stream import speech_events
         from .pcm_timing import PCMProgressTiming, log_mobile_progress
         headers = self._headers(200, "application/x-ndjson; charset=utf-8", 0)
@@ -279,7 +279,8 @@ class MobileGateway:
             timing = PCMProgressTiming()
             first_sent_at = None
             transfer_completed = False
-            events = speech_events(self.services, payload["reply"], payload["intent"],
+            events = speech_events(self.services, speech_text if speech_text is not None else payload["reply"],
+                                   payload["intent"],
                                    timing=timing, adapter_mode=self.adapter_mode)
             try:
                 async for event in events:
@@ -1021,10 +1022,13 @@ class MobileGateway:
                                    "attachments": [item.public() for item in getattr(reply, "attachments", ())],
                                    "transcript": text if modality == "voice" else None,
                                    "audio_wav_b64": None, "audio_unavailable": False}
+                        if reply.private_report:
+                            payload["reply"] += "\n\n" + reply.private_report
                         speak = source.requested_speech
                         if streaming:
                             stream_started = True
-                            await self._stream_reply(writer, payload, speak, sequence=getattr(reply, "diagnostic_sequence", None))
+                            await self._stream_reply(writer, payload, speak,
+                                                     sequence=reply.diagnostic_sequence, speech_text=reply.text)
                             return
                         if speak:
                             try:
