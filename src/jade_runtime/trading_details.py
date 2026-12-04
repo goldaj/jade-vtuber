@@ -287,6 +287,30 @@ def _market(row):
     return {"coin": coin, "kind": kind, "eligible": _boolean(row.get("eligible"))}
 
 
+def _account_total_pnl(payload: dict, pocket: dict, observed_at: str | None) -> dict:
+    """Mirror the dashboard header and preserve the source's exact decimals."""
+    equity = _money(payload.get("equity_usd"))
+    if pocket.get("mode") is not True:
+        amount = _money(payload.get("net_pnl_usd")) if equity is not None else None
+        return {"amount": amount, "currency": "USD",
+                "observed_at": observed_at if amount is not None else None}
+
+    valuation_at = _iso(pocket.get("valuation_at"))
+    valuation_equity = pocket.get("valuation_equity_usdc")
+    dated_mark = (valuation_at is not None and isinstance(valuation_equity, str)
+                  and _money(valuation_equity) is not None)
+    same_observation = (valuation_at is not None and observed_at is not None
+                        and datetime.fromisoformat(valuation_at) == datetime.fromisoformat(observed_at))
+    amount = None
+    if (dated_mark or (same_observation and equity is not None)) and not pocket.get("unexplained_movement"):
+        # A present null means that the carried BTC episode or another part
+        # of the total was not reconciled. The older aggregate is distinct.
+        amount = _money(pocket.get("display_net_pnl_usdc", pocket.get("net_pnl_usdc")))
+    return {"amount": amount, "currency": "USDC",
+            "observed_at": valuation_at if amount is not None else None,
+            "scope": "all_pockets_excluding_deposits_and_withdrawals"}
+
+
 def trading_details(payload: dict, markets: list | dict | None = None, *, pocket_revision: dict | None = None) -> dict:
     """Return fixed sections for the conversational read tool.
 
@@ -330,6 +354,7 @@ def trading_details(payload: dict, markets: list | dict | None = None, *, pocket
             "entry_state_available": _boolean(entries.get("available")),
         },
         "account": {
+            "total_net_pnl": _account_total_pnl(payload, pocket, observed_at),
             **_fields(payload, amounts=("equity_usd", "free_usdc", "gross_exposure_usd",
                                         "net_pnl_usd", "fees_usd", "observed_realized_net_usd", "observed_fees_usd"),
                       epochs=("observed_economics_since_ms",), flags=("history_complete_lifetime",),

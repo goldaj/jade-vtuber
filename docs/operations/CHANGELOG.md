@@ -1,3 +1,7 @@
+## 2026-12-04 — PnL global du compte Hyperliquid
+
+Jade expose le PnL net global affiché par le tableau de bord au même endroit que les autres données de compte. Le total multiactif exclut les apports et retraits, conserve la correction de la position BTC héritée et porte sa propre date de valorisation. Il reste accessible dans les lectures ciblées par actif. [Calcul de référence et recette](handoffs/2026-12-04-codex-suivi-hyperliquid.md#pnl-global-du-compte)
+
 ## 2026-12-04 — Même réponse Hyperliquid en texte et à l'oral
 
 Le propriétaire autorise le partage des chiffres du portefeuille comme une réponse ordinaire. Le suivi Hyperliquid est disponible sur tous les transports de dialogue configurés. La réponse détaillée suit leur texte ou leur voix, y compris les délégations GPT-Live mobile et Discord. Une phrase d'attente prononcée avant l'appel d'outil n'interrompt plus la lecture du résultat. L'origine privée du tableau de bord et ses champs d'authentification restent filtrés. [Diagnostic et recette](handoffs/2026-12-04-codex-suivi-hyperliquid.md#parité-entre-les-canaux-et-les-modes)

@@ -6,6 +6,35 @@ from src.jade_runtime.trading_details import trading_details
 
 
 class TradingDetailsTests(unittest.TestCase):
+    def test_account_pnl_uses_the_dashboard_total_and_valuation(self):
+        observed_at = "2026-12-04T07:15:06+00:00"
+        valuation_at = "2026-12-04T08:20:00+01:00"
+        overview = {"equity_usd": 123.45, "observed_at": observed_at,
+                    "observed_realized_net_usd": "4.50", "net_pnl_usd": None}
+        pocket = {"mode": True, "valuation_at": valuation_at, "valuation_equity_usdc": "124.00",
+                  "valuation_fresh": False, "display_net_pnl_usdc": "-9.12345600", "net_pnl_usdc": "-8.50"}
+        account = trading_details({**overview, "pocket_control": pocket})["account"]
+        self.assertEqual(account["total_net_pnl"], {
+            "amount": "-9.12345600", "currency": "USDC", "observed_at": valuation_at,
+            "scope": "all_pockets_excluding_deposits_and_withdrawals",
+        })
+        self.assertEqual(account["observed_realized_net_usd"], "4.50")
+        for update in ({"display_net_pnl_usdc": None}, {"unexplained_movement": True},
+                       {"valuation_equity_usdc": None}):
+            with self.subTest(update=update):
+                result = trading_details({**overview, "pocket_control": {**pocket, **update}})
+                self.assertIsNone(result["account"]["total_net_pnl"]["amount"])
+
+    def test_older_pocket_and_legacy_account_pnl(self):
+        observed_at = "2026-12-04T07:15:06+00:00"
+        overview = {"observed_at": observed_at, "equity_usd": 123.45, "net_pnl_usd": "23.4500"}
+        pocket = {"mode": True, "valuation_at": "2026-12-04T08:15:06+01:00", "net_pnl_usdc": "0"}
+        result = trading_details({**overview, "pocket_control": pocket})["account"]["total_net_pnl"]
+        self.assertEqual(result["amount"], "0")
+        self.assertEqual(result["currency"], "USDC")
+        legacy = trading_details(overview)["account"]["total_net_pnl"]
+        self.assertEqual(legacy, {"amount": "23.4500", "currency": "USD", "observed_at": observed_at})
+
     def test_owner_projection_includes_dated_per_asset_evidence(self):
         stamp = "2026-12-04T07:15:06+00:00"
         timestamp = 1_796_368_506_000

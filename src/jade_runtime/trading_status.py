@@ -42,18 +42,21 @@ class TradingReport:
                     "assets": {coin: _recent(asset) for coin, asset in self.details["assets"].items()},
                     "closed_positions": _first_two(self.details.get("closed_positions")),
                     "recent_checks": _first_two(self.details.get("recent_checks"))}
-        assets = self.details["assets"]
         key = target.strip().casefold()
+        account_view = {"service": self.details["service"], "account": self.details["account"]}
+        if key == "account":
+            return account_view
+        assets = self.details["assets"]
         match = [coin for coin in assets if coin.casefold() == key]
         if not match:
             match = [coin for coin, asset in assets.items()
                      if coin.rsplit(":", 1)[-1].casefold() == key or (asset.get("name") or "").casefold() == key]
         if len(match) != 1:
-            return {"service": self.details["service"],
+            return {**account_view,
                     "asset_lookup": "ambiguous" if match else "not_found",
                     "available_assets": match or list(assets)}
         coin = match[0]
-        return {"service": self.details["service"], "assets": {coin: assets[coin] if history else _recent(assets[coin])},
+        return {**account_view, "assets": {coin: assets[coin] if history else _recent(assets[coin])},
                 "strategies": self.details["strategies"], "quote_received_at": self.details["quote_received_at"],
                 "protection_alerts": [alert for alert in self.details.get("protection_alerts") or ()
                                       if alert.get("coin") == coin]}
@@ -97,7 +100,12 @@ class TradingStatusReader:
         age = _age(payload.get("observation_age_ms"))
         details = trading_details(payload, pocket_revision=revision)
         quotes = await read_market_quotes(details["assets"])
-        details["quote_received_at"] = datetime.now(UTC).isoformat(timespec="seconds") if quotes else None
+        received_at = datetime.now(UTC)
+        details["quote_received_at"] = received_at.isoformat(timespec="seconds") if quotes else None
+        total_pnl = details["account"]["total_net_pnl"]
+        pnl_at = total_pnl["observed_at"]
+        if pnl_at is not None:
+            total_pnl["age"] = _age(round((received_at - datetime.fromisoformat(pnl_at)).total_seconds() * 1000))
         for coin, data in details["assets"].items():
             data["public_mid_price_usd"] = quotes.get(coin)
         return TradingReport(age, details)

@@ -29,7 +29,10 @@ class TradingStatusTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(asset["position_open"])
         self.assertEqual(asset["position"]["stop_price_usd"], "71000")
         self.assertEqual(asset["public_mid_price_usd"], "72001.123456")
-        self.assertEqual(set(report.for_asset("btc")["assets"]), {"BTC"})
+        btc_view = report.for_asset("btc")
+        self.assertEqual(set(btc_view["assets"]), {"BTC"})
+        self.assertEqual(btc_view["account"], report.for_asset("account")["account"])
+        self.assertNotIn("assets", report.for_asset("account"))
 
     def test_only_a_private_dashboard_origin_can_be_configured(self):
         for origin in ("https://example.com:8443", "http://dashboard.example.ts.net:8443",
