@@ -523,7 +523,7 @@
             if (event.type === "transcript" || event.type === "live_transcript") callbacks("onTranscript", event);
             else if (event.type === "attachments") callbacks("onAttachments", event);
             else if (event.type === "trading_report") {
-              if (typeof event.text === "string" && event.text.length <= 3000 && event.text.trim())
+              if (typeof event.text === "string" && [...event.text].length <= 8000 && event.text.trim())
                 callbacks("onTradingReport", event.text);
             } else handleVisualIntent(event);
           }

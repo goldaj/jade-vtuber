@@ -251,12 +251,17 @@ class RuntimeActions:
                     note += (
                         "\nTu peux consulter le bot Hyperliquid en lecture seule. Utilise trading_status "
                         "via jade_runtime_action si le propriétaire te demande l'état du bot, le solde, "
-                        "les positions, les stops, les résultats ou les alertes, ou de ta propre initiative "
+                        "les positions, les stops, les résultats, les cotations, les poches, les stratégies "
+                        "par actif ou les alertes, ou de ta propre initiative "
                         "quand cela aide la conversation. En GPT-Live, délègue la consultation au client. "
-                        "Passe target et value vides, offset à 0. "
-                        "Si la lecture réussit, le dernier relevé et son âge sont affichés sous ta réponse "
-                        "dans ce chat privé. Dis que tu as consulté le bot, indique observation_age s'il est connu, "
-                        "et renvoie vers le relevé pour les chiffres. "
+                        "Utilise target vide pour l'état complet, ou le ticker exact pour un seul actif "
+                        "(par exemple BTC ou xyz:NVDA). Passe offset à 0 et value vide pour l'état courant, "
+                        "ou value=history pour l'historique disponible. "
+                        "Réponds aux questions avec les champs exacts du relevé. Indique son âge quand il est connu, "
+                        "distingue PnL latent et réalisé, notionnel, prix, capital de poche et frais. "
+                        "Le champ null signifie indisponible. Distingue la cotation publique du relevé du compte. "
+                        "Détaille chaque actif demandé au lieu de renvoyer vers un rapport générique. "
+                        "La réponse détaillée est affichée dans le chat privé. "
                         "Si la lecture échoue, dis que le relevé est inaccessible."
                     )
                 else:
@@ -467,6 +472,8 @@ class RuntimeActions:
             nonlocal calls, trading_attempted
             if calls >= 4 or not valid():
                 return {"status": "limite_atteinte"}
+            if invoke.private_trading:
+                return {"status": "refusé", "reason": "private_read_already_completed"}
             calls += 1
             if not isinstance(arguments, str) or len(arguments) > RUNTIME_ARGUMENT_LIMIT:
                 return {"status": "refusé"}
@@ -506,11 +513,10 @@ class RuntimeActions:
                         return {"status": "refusé"}
                     if self.trading_reader is None:
                         return {"status": "indisponible"}
-                    if target or args["value"] or args["offset"] != 0:
+                    if args["value"] not in ("", "history") or args["offset"] != 0:
                         return {"status": "refusé"}
                     if trading_attempted:
-                        return {"status": "ok" if invoke.private_report else "indisponible",
-                                "report_in_private_chat": bool(invoke.private_report)}
+                        return {"status": "indisponible"}
                     trading_attempted = True
                     from .trading_status import TradingStatusUnavailable
                     try:
@@ -519,10 +525,11 @@ class RuntimeActions:
                         return {"status": "indisponible"}
                     if not valid() or not self._is_owner(incoming):
                         return {"status": "annulé"}
-                    # The report bypasses model output, turn history, journals and shared memory.
-                    invoke.private_report = report.text
-                    return {"status": "ok", "report_in_private_chat": True,
-                            "service_up": report.service_up, "observation_age": report.observation_age}
+                    invoke.private_trading = True
+                    invoke.trading_notice = report.notice
+                    invoke.trading_report = report.text
+                    return {"status": "ok", "observation_age": report.observation_age,
+                            "trading": report.for_asset(target, history=args["value"] == "history")}
                 if op in ("feedback_set", "feedback_undo", "feedback_forget"):
                     if self.identity is None:
                         return {"status": "indisponible"}
@@ -607,5 +614,5 @@ class RuntimeActions:
                 return {"status": "refusé"}
             return {"status": "refusé"}
 
-        invoke.private_report = ""
+        invoke.private_trading = False
         return invoke

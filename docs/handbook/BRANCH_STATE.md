@@ -93,6 +93,8 @@ Le contrôleur privé Windows et le parent PyCharm Run pilotent une seule instan
 
 # État de develop — fonctionnalités codées
 
+**Hyperliquid (04/12/2026).** Sur le mobile privé, Jade peut lire l'état du bot, le détail des actifs, leurs positions, résultats, poches et stratégies. La réponse chiffrée apparaît dans le chat classique ou pendant GPT-Live. Les cotations et le relevé de compte ont des horodatages distincts. [Configuration et recette](../operations/handoffs/2026-12-04-codex-suivi-hyperliquid.md#réponses-détaillées-par-actif).
+
 ## PWA · Décors interchangeables Chambre/Cuisine/Salon (27/11/2026)
 
 - Le bouton « Décor », disponible **uniquement dans l’Accueil fenêtré**, permet de choisir **Chambre**, **Cuisine** ou **Salon**, sans remonter le modèle Live2D. Le choix reste commun à tous les onglets et est sauvegardé sur le téléphone ; un paramètre explicite `?room=bedroom|kitchen|living` prime sur ce choix. Décor et Recentrer occupent une barre au-dessus de la scène, sans couvrir le dessin. Le sélecteur est absent des mini-scènes Chat/Rappels/Config et de tout plein écran immersif.

@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 import sqlite3
 import tempfile
-from types import SimpleNamespace
 import unittest
 
 from src.jade_runtime.dialogue import Dialogue
@@ -26,6 +25,7 @@ from src.jade_runtime.orchestrator import Runtime
 from src.jade_runtime.reminders import ReminderService
 from src.jade_runtime.responses_chat import ResponsesChat
 from src.jade_runtime.runtime_actions import RuntimeActions
+from src.jade_runtime.trading_status import TradingReport
 from src.jade_runtime.turn_metrics import record_model_usage
 from src.jade_runtime.web_search import SearchHit, SearchJournal, SearchResponse, WebSearchService
 
@@ -657,14 +657,17 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.runtime.reminder_service.store.list()), 2)
 
     async def test_hyperliquid_live_report_uses_only_the_private_mobile_projection(self):
-        private_amount = "47 193,20 USDC"
-        private_report = f"Relevé de 12 min\nSolde : {private_amount}"
+        private_amount = "47193.20"
+        private_report = f"Le PnL latent est de {private_amount} USD."
+        report = TradingReport("Relevé de secours", True, "12 min", {
+            "assets": {"BTC": {"position": {"unrealized_pnl_usd": private_amount}}},
+        })
         calls = []
 
         class Reader:
             async def read(self):
                 calls.append(True)
-                return SimpleNamespace(text=private_report, service_up=True, observation_age="12 min")
+                return report
 
         self.runtime.runtime_actions = RuntimeActions(self.store, trading_reader=Reader())
 
@@ -672,9 +675,8 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             result = await action.runtime_action(json.dumps({
                 "operation": "trading_status", "target": "", "value": "", "offset": 0,
             }), call_id="trading")
-            self.assertTrue(result["report_in_private_chat"])
-            self.assertNotIn(private_amount, str(result))
-            return "[INTENT:neutral] Le relevé est affiché dans le chat."
+            self.assertEqual(result["trading"]["assets"]["BTC"]["position"]["unrealized_pnl_usd"], private_amount)
+            return "[INTENT:neutral] " + private_report
 
         self.use_model(ToolModel(script))
         seed = await self.bridge.prepare_context("Goldaj", self.ctx["thread_id"])
@@ -688,7 +690,7 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(reports[0]["session_id"], self.ctx["session_id"])
         self.assertEqual(calls, [True])
         self.assertNotIn(private_amount, str(self.sent))
-        self.assertIn("Le relevé est affiché dans le chat.", str(self.sent))
+        self.assertIn(report.notice, str(self.sent))
         with closing(sqlite3.connect(self.root / "live.sqlite3")) as db:
             self.assertNotIn(private_amount, "\n".join(db.iterdump()))
 

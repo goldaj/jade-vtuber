@@ -415,7 +415,7 @@ function harness(options = {}) {
     assert.equal(h.transcripts.length, 1);
     const report = {type:"trading_report", session_id:"session-1", text:"Bilan Hyperliquid\nPosition BTC : aucune"};
     h.sockets[0].emit({...report, session_id:"stale-session"});
-    h.sockets[0].emit({...report, text:"x".repeat(3001)});
+    h.sockets[0].emit({...report, text:"x".repeat(8001)});
     h.sockets[0].emit({...report, text:{}});
     h.sockets[0].emit(report);
     assert.deepEqual(h.tradingReports, [report.text]);

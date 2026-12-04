@@ -1,3 +1,7 @@
+## 2026-12-04 — Réponses Hyperliquid détaillées par actif
+
+Jade reçoit le relevé structuré pendant le tour privé pour répondre sur l'état du bot, le PnL, les valeurs et la stratégie de chaque actif. Les cotations publiques du contrat exact portent leur propre heure de réception. L'âge du relevé de compte s'affiche quelle que soit sa fenêtre de fraîcheur. Après réception des données, la génération se termine sans autre outil. Les chiffres restent dans le chat mobile privé et hors de la mémoire, des diagnostics et de la voix native. [Périmètre et recette](handoffs/2026-12-04-codex-suivi-hyperliquid.md#réponses-détaillées-par-actif)
+
 ## 2026-12-04 — Suivi Hyperliquid dans le chat mobile privé
 
 Jade peut demander le dernier relevé du bot sur sollicitation du propriétaire ou de sa propre initiative pendant un échange dans l'application mobile privée, en classique et en GPT-Live. Le compte rendu affiche l'âge du dernier relevé, l'état du service, les positions et protections ainsi que les chiffres et alertes disponibles. Le fournisseur reçoit uniquement la confirmation de lecture, l'état du service et l'âge du relevé. Le rapport chiffré est remis au mobile par la réponse privée ou la session Live authentifiée, hors de la mémoire et de la synthèse vocale. [Configuration et recette](handoffs/2026-12-04-codex-suivi-hyperliquid.md)

@@ -17,7 +17,9 @@ class TradingStatusTests(unittest.IsolatedAsyncioTestCase):
                                "pending_deposits": [{"id": "private-id-sentinel"}]},
         }
         reader = TradingStatusReader("https://dashboard.example.ts.net:8443")
-        with patch.object(reader, "_fetch", return_value=json.dumps(source).encode()) as fetch:
+        with (patch.object(reader, "_fetch", return_value=json.dumps(source).encode()) as fetch,
+              patch.object(reader, "_pocket_revision", return_value=None),
+              patch("src.jade_runtime.trading_status.read_market_quotes", return_value={"BTC": "72001.123456"})):
             report = await reader.read()
         fetch.assert_awaited_once()
         self.assertEqual(report.observation_age, "17 min 00 s")
@@ -26,6 +28,9 @@ class TradingStatusTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("stop ", report.text)
         self.assertNotIn("périmé", report.text)
         self.assertNotIn("sentinel", report.text)
+        self.assertNotIn("sentinel", str(report.details))
+        self.assertEqual(report.details["assets"]["BTC"]["public_mid_price_usd"], "72001.123456")
+        self.assertEqual(set(report.for_asset("btc")["assets"]), {"BTC"})
 
     def test_only_a_private_dashboard_origin_can_be_configured(self):
         for origin in ("https://example.com:8443", "http://dashboard.example.ts.net:8443",
