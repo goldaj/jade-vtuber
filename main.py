@@ -105,7 +105,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
     components = providers.components if providers is not None else RuntimeComponents()
     if twitch and components.twitch is not None and config.twitch_auto_refresh:
         raise ValueError("explicit Twitch transport does not support native credential rotation")
-    trading_url = environ("JADE_TRADING_DASHBOARD_URL", "").strip().rstrip("/").lower() if live and mobile else ""
+    trading_url = environ("JADE_TRADING_DASHBOARD_URL", "").strip().rstrip("/").lower() if live else ""
     from src.jade_runtime.disclosure import configure_disclosure
     configure_disclosure(config, private_values=(trading_url,))
     prompt = load_prompt(Path(__file__).parent)

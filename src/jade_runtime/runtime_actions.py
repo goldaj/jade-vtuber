@@ -219,7 +219,7 @@ class RuntimeActions:
             result.append({"id": name, "status": status, "description": spec.description})
         return result
 
-    def note(self, incoming=None, *, private_delivery=False):
+    def note(self, incoming=None):
         rows = self.snapshot()
         note = ("\nCapacités locales déclarées (pas une preuve de livraison ou connexion) : "
                 + ", ".join(f"{r['id']}={r['status']}" for r in rows)[:1200])
@@ -246,27 +246,22 @@ class RuntimeActions:
                      "\nAutorité de ce tour : propriétaire non vérifié ; les opérations qui exigent son identité "
                      "restent soumises à vérification. Les lectures internes non sensibles sont accessibles ; "
                      "les demandes sont facultatives, tu peux les refuser explicitement.")
-            if self.trading_reader is not None and owner:
-                if self._can_read_trading(incoming, private_delivery=private_delivery):
-                    note += (
-                        "\nTu peux consulter le bot Hyperliquid en lecture seule. Utilise trading_status "
-                        "via jade_runtime_action si le propriétaire te demande l'état du bot, le solde, "
-                        "les positions, les stops, les résultats, les cotations, les poches, les stratégies "
-                        "par actif ou les alertes, ou de ta propre initiative "
-                        "quand cela aide la conversation. En GPT-Live, délègue la consultation au client. "
-                        "Utilise target vide pour l'état complet, ou le ticker exact pour un seul actif "
-                        "(par exemple BTC ou xyz:NVDA). Passe offset à 0 et value vide pour l'état courant, "
-                        "ou value=history pour l'historique disponible. "
-                        "Réponds aux questions avec les champs exacts du relevé. Indique son âge quand il est connu, "
-                        "distingue PnL latent et réalisé, notionnel, prix, capital de poche et frais. "
-                        "Le champ null signifie indisponible. Distingue la cotation publique du relevé du compte. "
-                        "Détaille chaque actif demandé au lieu de renvoyer vers un rapport générique. "
-                        "La réponse détaillée est affichée dans le chat privé. "
-                        "Si la lecture échoue, dis que le relevé est inaccessible."
-                    )
-                else:
-                    note += ("\nLe suivi Hyperliquid est disponible en lecture seule dans le chat mobile privé. "
-                             "Indique ce chemin si le propriétaire t'en parle ici.")
+        if self.trading_reader is not None:
+            note += (
+                "\nTu peux consulter le bot Hyperliquid en lecture seule et répondre dans la conversation actuelle. "
+                "Utilise trading_status via jade_runtime_action pour l'état du bot, le solde, les positions, "
+                "les stops, les résultats, les cotations, les poches, les stratégies par actif ou les alertes. "
+                "Vérifie le relevé avant de répondre sur ces informations, sur demande et quand c'est pertinent "
+                "de ta propre initiative. En GPT-Live, délègue la consultation au client puis restitue à voix haute "
+                "le détail reçu qui répond à la question. "
+                "Utilise target vide pour l'état complet, ou le ticker exact pour un seul actif "
+                "(par exemple BTC ou xyz:NVDA). Passe offset à 0 et value vide pour l'état courant, "
+                "ou value=history pour l'historique disponible. "
+                "Réponds avec les champs exacts du relevé. Indique son âge quand il est connu. "
+                "Distingue PnL latent et réalisé, notionnel, prix, capital de poche et frais. "
+                "Le champ null signifie indisponible. Distingue la cotation publique du relevé du compte. "
+                "Si la lecture échoue, dis que le relevé est inaccessible."
+            )
         return note
 
     def register_adapter_settings(self, adapter):
@@ -459,21 +454,15 @@ class RuntimeActions:
                     return "Échec de l'action et retour arrière non confirmé ; réglage désactivé."
             return "Action non confirmée ; aucune relance automatique."
 
-    @staticmethod
-    def _can_read_trading(incoming, *, private_delivery):
-        return (private_delivery and incoming.platform == "mobile"
-                and not incoming.stream_session_id and not incoming.system_initiative)
-
-    def for_turn(self, incoming, *, valid=lambda: True, private_delivery=False):
+    def for_turn(self, incoming, *, valid=lambda: True):
         calls = 0
         trading_attempted = False
+        trading = None
 
         async def invoke(arguments, *, call_id=""):
-            nonlocal calls, trading_attempted
+            nonlocal calls, trading_attempted, trading
             if calls >= 4 or not valid():
                 return {"status": "limite_atteinte"}
-            if invoke.private_trading:
-                return {"status": "refusé", "reason": "private_read_already_completed"}
             calls += 1
             if not isinstance(arguments, str) or len(arguments) > RUNTIME_ARGUMENT_LIMIT:
                 return {"status": "refusé"}
@@ -503,33 +492,27 @@ class RuntimeActions:
                                             else {})}
                                         for spec in self.specs.values()
                                         if (spec.identifier != "automation_status" or self.automation_reader is not None)
-                                        and (spec.identifier != "trading_status" or (
-                                            self.trading_reader is not None and owner
-                                            and self._can_read_trading(incoming, private_delivery=private_delivery)))]}
+                                        and (spec.identifier != "trading_status" or self.trading_reader is not None)]}
                 if spec.requires_owner and not self._is_owner(incoming):
                     return {"status": "refusé", "reason": "owner_not_verified"}
                 if op == "trading_status":
-                    if not self._can_read_trading(incoming, private_delivery=private_delivery):
-                        return {"status": "refusé"}
                     if self.trading_reader is None:
                         return {"status": "indisponible"}
                     if args["value"] not in ("", "history") or args["offset"] != 0:
                         return {"status": "refusé"}
-                    if trading_attempted:
+                    if not trading_attempted:
+                        trading_attempted = True
+                        from .trading_status import TradingStatusUnavailable
+                        try:
+                            trading = await asyncio.wait_for(self.trading_reader.read(), spec.timeout_seconds)
+                        except (TimeoutError, TradingStatusUnavailable):
+                            return {"status": "indisponible"}
+                    if trading is None:
                         return {"status": "indisponible"}
-                    trading_attempted = True
-                    from .trading_status import TradingStatusUnavailable
-                    try:
-                        report = await asyncio.wait_for(self.trading_reader.read(), spec.timeout_seconds)
-                    except (TimeoutError, TradingStatusUnavailable):
-                        return {"status": "indisponible"}
-                    if not valid() or not self._is_owner(incoming):
+                    if not valid():
                         return {"status": "annulé"}
-                    invoke.private_trading = True
-                    invoke.trading_notice = report.notice
-                    invoke.trading_report = report.text
-                    return {"status": "ok", "observation_age": report.observation_age,
-                            "trading": report.for_asset(target, history=args["value"] == "history")}
+                    return {"status": "ok", "observation_age": trading.observation_age,
+                            "trading": trading.for_asset(target, history=args["value"] == "history")}
                 if op in ("feedback_set", "feedback_undo", "feedback_forget"):
                     if self.identity is None:
                         return {"status": "indisponible"}
@@ -614,5 +597,4 @@ class RuntimeActions:
                 return {"status": "refusé"}
             return {"status": "refusé"}
 
-        invoke.private_trading = False
         return invoke

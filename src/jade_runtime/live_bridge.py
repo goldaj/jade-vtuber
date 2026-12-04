@@ -38,7 +38,6 @@ _ID = re.compile(r"[A-Za-z0-9_.:-]{1,256}\Z")
 _THREAD = re.compile(r"[A-Za-z0-9_-]{8,96}\Z")
 _MAX_EVENTS = 12000
 _MAX_TEXT = 160000
-_MAX_TRADING_REPORT_CHARS = 8000
 _LIVE_CONTRACT = (
     "\n\nContrat de conversation vocale directe de Jade : parle naturellement en français. "
     "Les balises d'intention et les métadonnées restent hors de la parole ; ne prononce "
@@ -653,7 +652,7 @@ class _GuardedAction:
         self.input_events = set(input_events)
         self.results = {}
 
-    async def call(self, kind, raw, invoke, *, call_id="", accepted=False, private=lambda: False):
+    async def call(self, kind, raw, invoke, *, call_id="", accepted=False):
         if not self.state.valid() and not accepted:
             return {"status": "annulé"}
         fingerprint = _digest(raw)
@@ -672,8 +671,7 @@ class _GuardedAction:
         try:
             result = await _await(invoke())
             self.results[opkey] = result
-            recorded = {"status": result.get("status")} if private() else result
-            await asyncio.to_thread(self.bridge.journal.finish, opkey, "committed", recorded,
+            await asyncio.to_thread(self.bridge.journal.finish, opkey, "committed", result,
                                     retain=self.state.retain)
             return result
         except BaseException:
@@ -685,18 +683,11 @@ class _GuardedAction:
             return None
 
         async def invoke(raw, **kwargs):
-            def private():
-                return kind == "runtime_action" and getattr(action, "private_trading", False)
-
             result = await self.call(kind, raw, lambda: action(raw, **kwargs),
-                                     call_id=kwargs.get("call_id", ""), private=private)
+                                     call_id=kwargs.get("call_id", ""))
             revision = getattr(action, "identity_revision", None)
             if revision is not None:
                 invoke.identity_revision = revision
-            if private():
-                invoke.private_trading = True
-                invoke.trading_notice = action.trading_notice
-                invoke.trading_report = action.trading_report
             return result
         return invoke
 
@@ -841,9 +832,7 @@ class LiveConversationBridge:
                             "session_id": "context", "generation": "0", "source": source})
         await self._recover()
         incoming = _source(context, "Ouverture de la conversation vocale.")
-        private_delivery = incoming.platform == "mobile" and self.publish is not None
-        prepared = await self.runtime.prepare_turn(incoming, commands=False,
-                                                   private_delivery=private_delivery)
+        prepared = await self.runtime.prepare_turn(incoming, commands=False)
         _revision, history = await self.runtime.dialogue.context_snapshot(
             incoming, history_messages=prepared.history_messages,
             history_loader=prepared.history_loader)
@@ -853,8 +842,7 @@ class LiveConversationBridge:
             # Native opening has no new utterance to search against. Reuse
             # the latest real subject rather than a synthetic opening phrase.
             prepared = await self.runtime.prepare_turn(
-                _source(context, previous_user[:4000]), commands=False,
-                private_delivery=private_delivery)
+                _source(context, previous_user[:4000]), commands=False)
         identity = await self.runtime.dialogue.identity_snapshot()
         instructions = (identity.prompt
                         + self.runtime.dialogue.owner_note(incoming) + _LIVE_CONTRACT
@@ -1151,7 +1139,6 @@ class LiveConversationBridge:
                 await asyncio.to_thread(self.journal.finish, request_key, status, {"status": "delegation_unavailable"})
                 return
             incoming = _source(state.context, question, "live-d-" + _digest(opkey)[:32])
-            private_delivery = incoming.platform == "mobile" and self.publish is not None
             future = asyncio.get_running_loop().create_future()
 
             async def operation(item):
@@ -1159,7 +1146,7 @@ class LiveConversationBridge:
                     raise asyncio.CancelledError()
                 prepared = await self.runtime.prepare_turn(
                     incoming, turn_id=item.turn, on_timing=self.runtime.mark_timing,
-                    valid=lambda: state.valid() and item.valid(), private_delivery=private_delivery)
+                    valid=lambda: state.valid() and item.valid())
                 if not state.valid() or not item.valid():
                     raise asyncio.CancelledError()
                 guard = _GuardedAction(self, state, did, input_events)
@@ -1201,11 +1188,6 @@ class LiveConversationBridge:
             await asyncio.to_thread(self.journal.finish, request_key, "committed", result, retain=state.retain)
             status = "completed"
             if state.valid():
-                if private_delivery and reply.private_report:
-                    report = reply.private_report
-                    if len(report) > _MAX_TRADING_REPORT_CHARS:
-                        report = report[:_MAX_TRADING_REPORT_CHARS - 1] + "…"
-                    await self._publish(state, {"type": "trading_report", "text": report})
                 # Safe delegation boundary, including corrections made on
                 # another channel since this native session was seeded.
                 ready, refresh_note = await self._refresh_style(

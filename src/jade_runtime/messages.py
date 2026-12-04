@@ -97,8 +97,6 @@ class Reply:
     identity_revision: str | None = field(default=None, repr=False, compare=False)  # trusted local feedback
     # Runtime-assigned diagnostic correlation; never an authorization or client ACK.
     diagnostic_sequence: int | None = field(default=None, repr=False, compare=False)
-    # Set only at verified mobile delivery, after conversation diagnostics.
-    private_report: str = field(default="", repr=False, compare=False)
 
     def __post_init__(self):
         if not isinstance(self.text, str) or not self.text.strip():
@@ -108,9 +106,3 @@ class Reply:
         from .intent_engine import INTENTS
         if self.intent not in INTENTS:
             raise ValueError("invalid reply intention")
-
-
-def mobile_reply_text(reply) -> str:
-    """Render the authenticated mobile text separately from speech and memory."""
-    report = getattr(reply, "private_report", "")
-    return reply.text + "\n\n" + report if report else reply.text

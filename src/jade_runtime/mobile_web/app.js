@@ -435,7 +435,6 @@
       beforeArm:() => cancelConversation("live_arm", {keepLive:true}),
       onState:renderLiveState,
       onTranscript:receiveLiveTranscript,
-      onTradingReport:text => addJadeReply(text),
       onInterruption:(sessionId, status) => {
         resetLiveAvatar();
         const session = liveTranscripts.get(sessionId);
@@ -471,7 +470,7 @@
       },
       onAuthFailure:() => { if (token) authorizeAgain(); },
       };
-      for (const name of ["beforeArm", "onState", "onTranscript", "onTradingReport", "onInterruption", "onAttachments", "onIntent", "onIntentCancelled", "onPlayback", "onAuthFailure"]) {
+      for (const name of ["beforeArm", "onState", "onTranscript", "onInterruption", "onAttachments", "onIntent", "onIntentCancelled", "onPlayback", "onAuthFailure"]) {
         const callback = options[name];
         options[name] = (...args) => {
           if (generation === liveAuthentication) return callback(...args);

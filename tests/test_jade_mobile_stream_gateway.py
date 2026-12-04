@@ -59,6 +59,14 @@ class MobileStreamingGatewayTests(unittest.IsolatedAsyncioTestCase):
         return json.loads(data)
 
     async def test_first_pcm_arrives_before_provider_finishes(self):
+        detail = "Le PnL latent de BTC est de 47 193,20 USDC."
+        synthesized = []
+
+        async def conversation(_incoming):
+            return SimpleNamespace(text=detail, intent="neutral")
+
+        self.mobile._conversation = conversation
+
         async def speech():
             try:
                 yield b"\x00\x01\x02\x03"
@@ -66,16 +74,23 @@ class MobileStreamingGatewayTests(unittest.IsolatedAsyncioTestCase):
                 yield b"\x04\x05"
             finally:
                 self.closed.set()
-        self.fake.stream_speech_pcm = lambda text, *, intent: speech()
+        def stream_speech(text, *, intent):
+            synthesized.append(text)
+            return speech()
+
+        self.fake.stream_speech_pcm = stream_speech
         body = json.dumps({"text":"Salut", "session":"mobile-1234", "speak":True}).encode()
         reader, writer = await self.request("/api/chat", body, "application/json")
         headers = await reader.readuntil(b"\r\n\r\n")
         self.assertIn(b"Transfer-Encoding: chunked", headers)
-        self.assertEqual((await self.read_event(reader))["type"], "reply")
+        reply = await self.read_event(reader)
+        self.assertEqual(reply["type"], "reply")
+        self.assertEqual(reply["reply"], detail)
         first = await self.read_event(reader)
         self.assertEqual(first["type"], "pcm")
         self.assertEqual(base64.b64decode(first["pcm_b64"]), b"\x00\x01\x02\x03")
         self.assertFalse(self.closed.is_set())
+        self.assertEqual(synthesized, [detail])
         self.release.set()
         self.assertEqual((await self.read_event(reader))["type"], "pcm")
         self.assertEqual((await self.read_event(reader))["type"], "done")

@@ -93,7 +93,7 @@ Le contrôleur privé Windows et le parent PyCharm Run pilotent une seule instan
 
 # État de develop — fonctionnalités codées
 
-**Hyperliquid (04/12/2026).** Sur le mobile privé, Jade peut lire l'état du bot, le détail des actifs, leurs positions, résultats, poches et stratégies. La réponse chiffrée apparaît dans le chat classique ou pendant GPT-Live. Les cotations et le relevé de compte ont des horodatages distincts. [Configuration et recette](../operations/handoffs/2026-12-04-codex-suivi-hyperliquid.md#réponses-détaillées-par-actif).
+**Hyperliquid (04/12/2026).** Jade consulte l'état du bot, le détail des actifs, leurs positions, résultats, poches et stratégies en conversation. La réponse chiffrée suit le texte ou la voix habituelle du canal, en classique et en GPT-Live. Les cotations et le relevé de compte ont des horodatages distincts. [Configuration et recette](../operations/handoffs/2026-12-04-codex-suivi-hyperliquid.md#réponses-détaillées-par-actif).
 
 ## PWA · Décors interchangeables Chambre/Cuisine/Salon (27/11/2026)
 

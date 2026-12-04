@@ -656,11 +656,11 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.settlements[-1][-1], "completed")
         self.assertEqual(len(self.runtime.reminder_service.store.list()), 2)
 
-    async def test_hyperliquid_live_report_uses_only_the_private_mobile_projection(self):
-        private_amount = "47193.20"
-        private_report = f"Le PnL latent est de {private_amount} USD."
-        report = TradingReport("Relevé de secours", True, "12 min", {
-            "assets": {"BTC": {"position": {"unrealized_pnl_usd": private_amount}}},
+    async def test_hyperliquid_delegation_speaks_details_on_mobile_and_discord(self):
+        amount = "47193.20"
+        answer = f"Le PnL latent est de {amount} USD."
+        report = TradingReport("12 min", {
+            "assets": {"BTC": {"position": {"unrealized_pnl_usd": amount}}},
         })
         calls = []
 
@@ -675,24 +675,30 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             result = await action.runtime_action(json.dumps({
                 "operation": "trading_status", "target": "", "value": "", "offset": 0,
             }), call_id="trading")
-            self.assertEqual(result["trading"]["assets"]["BTC"]["position"]["unrealized_pnl_usd"], private_amount)
-            return "[INTENT:neutral] " + private_report
+            self.assertEqual(result["trading"]["assets"]["BTC"]["position"]["unrealized_pnl_usd"], amount)
+            return "[INTENT:neutral] " + answer
 
         self.use_model(ToolModel(script))
-        seed = await self.bridge.prepare_context("Goldaj", self.ctx["thread_id"])
-        self.assertIn("délègue la consultation au client", seed["instructions"])
-        await self.transcript("user", "Quel est l'état du bot Hyperliquid ?")
-        await self.delegation()
-        await self.delegation()
-        reports = [event for event in self.published if event["type"] == "trading_report"]
-        self.assertEqual(len(reports), 1)
-        self.assertEqual(reports[0]["text"], private_report)
-        self.assertEqual(reports[0]["session_id"], self.ctx["session_id"])
-        self.assertEqual(calls, [True])
-        self.assertNotIn(private_amount, str(self.sent))
-        self.assertIn(report.notice, str(self.sent))
-        with closing(sqlite3.connect(self.root / "live.sqlite3")) as db:
-            self.assertNotIn(private_amount, "\n".join(db.iterdump()))
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        discord_context = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                               session_id="discord-native-session", generation=2, source=discord)
+        for context in (self.ctx, discord_context):
+            with self.subTest(owner=context["owner"]):
+                seed = await self.bridge.prepare_context(
+                    context["owner"], context["thread_id"], source=context.get("source"))
+                self.assertIn("trading_status", seed["instructions"])
+                await self.bridge.open_session(context)
+                await self.transcript("user", "Quel est le PnL latent de BTC ?", context=context)
+                delegation_id = "lookup-" + context["session_id"]
+                await self.delegation(delegation_id, context=context)
+                await self.delegation(delegation_id, context=context)
+                spoken = [event["content"] for event in self.sent
+                          if event["type"] == "session.commentary.append"
+                          and event["delegation_id"] == delegation_id]
+                self.assertEqual(spoken, [answer])
+        self.assertEqual(calls, [True, True])
 
     async def test_native_context_reaches_backend_delegation(self):
         await self.transcript("user", "Le personnage se nomme Riku.", 0, 500)
