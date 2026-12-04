@@ -94,7 +94,7 @@ class DuplexProtocol(unittest.IsolatedAsyncioTestCase):
             self.replies.append(incoming)
             started.set()
             await release.wait()
-            return Reply(incoming, "Réponse choisie.")
+            return Reply(incoming, "Réponse choisie.", private_report="Relevé de 12 min")
         self.mobile._conversation = held
         reader, writer = await self.connect()
         try:
@@ -116,7 +116,7 @@ class DuplexProtocol(unittest.IsolatedAsyncioTestCase):
             release.set()
             answer = await read_event(reader)
             self.assertEqual(answer["type"], "reply")
-            self.assertEqual(answer["reply"], "Réponse choisie.")
+            self.assertEqual(answer["reply"], "Réponse choisie.\n\nRelevé de 12 min")
             self.assertEqual((await read_event(reader))["type"], "done")
             self.assertEqual(len(self.services.transcribed), 1)
             self.assertEqual(len(self.replies), 1)

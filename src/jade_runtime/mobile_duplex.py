@@ -19,7 +19,7 @@ import struct
 import time
 import wave
 
-from .messages import Incoming
+from .messages import Incoming, mobile_reply_text
 from .mobile_audio_stream import speech_events
 from .turn_logging import observe_correlated_delivery
 from .pcm_timing import PCMProgressTiming, log_mobile_progress
@@ -236,7 +236,7 @@ async def _answer(gateway, peer, pcm, session, speak):
                     requested_speech=speak)
                 reply = await gateway._conversation(source)
                 await peer.send({"type": "reply", "transcript": text,
-                                 "reply": reply.text, "intent": reply.intent,
+                                 "reply": mobile_reply_text(reply), "intent": reply.intent,
                                  "attachments": [item.public() for item in getattr(reply, "attachments", ())]})
                 sequence = getattr(reply, "diagnostic_sequence", None)
                 observe_correlated_delivery(sequence, "server_write_completed", "mobile_text", proof="mobile_writer_drained")

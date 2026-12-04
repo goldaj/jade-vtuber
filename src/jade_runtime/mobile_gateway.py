@@ -23,7 +23,7 @@ from urllib.parse import urlsplit, quote
 import wave
 import time
 
-from .messages import Incoming
+from .messages import Incoming, mobile_reply_text
 from . import perception
 from .perception import MAX_IMAGE_BODY, private_image
 from .turn_logging import observe_correlated_delivery
@@ -1018,17 +1018,16 @@ class MobileGateway:
                                               else request["speak"]),
                         )
                         reply = await self._conversation(source)
-                        payload = {"reply": reply.text, "intent": reply.intent,
+                        payload = {"reply": mobile_reply_text(reply), "intent": reply.intent,
                                    "attachments": [item.public() for item in getattr(reply, "attachments", ())],
                                    "transcript": text if modality == "voice" else None,
                                    "audio_wav_b64": None, "audio_unavailable": False}
-                        if reply.private_report:
-                            payload["reply"] += "\n\n" + reply.private_report
                         speak = source.requested_speech
                         if streaming:
                             stream_started = True
                             await self._stream_reply(writer, payload, speak,
-                                                     sequence=reply.diagnostic_sequence, speech_text=reply.text)
+                                                     sequence=getattr(reply, "diagnostic_sequence", None),
+                                                     speech_text=reply.text)
                             return
                         if speak:
                             try:

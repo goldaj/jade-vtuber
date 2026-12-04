@@ -108,3 +108,9 @@ class Reply:
         from .intent_engine import INTENTS
         if self.intent not in INTENTS:
             raise ValueError("invalid reply intention")
+
+
+def mobile_reply_text(reply) -> str:
+    """Render the authenticated mobile text separately from speech and memory."""
+    report = getattr(reply, "private_report", "")
+    return reply.text + "\n\n" + report if report else reply.text
