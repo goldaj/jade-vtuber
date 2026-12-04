@@ -832,7 +832,9 @@ class LiveConversationBridge:
                             "session_id": "context", "generation": "0", "source": source})
         await self._recover()
         incoming = _source(context, "Ouverture de la conversation vocale.")
-        prepared = await self.runtime.prepare_turn(incoming, commands=False)
+        private_delivery = incoming.platform == "mobile" and self.publish is not None
+        prepared = await self.runtime.prepare_turn(incoming, commands=False,
+                                                   private_delivery=private_delivery)
         _revision, history = await self.runtime.dialogue.context_snapshot(
             incoming, history_messages=prepared.history_messages,
             history_loader=prepared.history_loader)
@@ -842,7 +844,8 @@ class LiveConversationBridge:
             # Native opening has no new utterance to search against. Reuse
             # the latest real subject rather than a synthetic opening phrase.
             prepared = await self.runtime.prepare_turn(
-                _source(context, previous_user[:4000]), commands=False)
+                _source(context, previous_user[:4000]), commands=False,
+                private_delivery=private_delivery)
         identity = await self.runtime.dialogue.identity_snapshot()
         instructions = (identity.prompt
                         + self.runtime.dialogue.owner_note(incoming) + _LIVE_CONTRACT
@@ -1139,13 +1142,15 @@ class LiveConversationBridge:
                 await asyncio.to_thread(self.journal.finish, request_key, status, {"status": "delegation_unavailable"})
                 return
             incoming = _source(state.context, question, "live-d-" + _digest(opkey)[:32])
+            private_delivery = incoming.platform == "mobile" and self.publish is not None
             future = asyncio.get_running_loop().create_future()
 
             async def operation(item):
                 if not state.valid():
                     raise asyncio.CancelledError()
-                prepared = await self.runtime.prepare_turn(incoming, turn_id=item.turn,
-                                                           on_timing=self.runtime.mark_timing, valid=lambda: state.valid() and item.valid())
+                prepared = await self.runtime.prepare_turn(
+                    incoming, turn_id=item.turn, on_timing=self.runtime.mark_timing,
+                    valid=lambda: state.valid() and item.valid(), private_delivery=private_delivery)
                 if not state.valid() or not item.valid():
                     raise asyncio.CancelledError()
                 guard = _GuardedAction(self, state, did, input_events)
@@ -1156,7 +1161,8 @@ class LiveConversationBridge:
                     prepared.document_action = _DocumentAction(prepared.document_action, guard)
                 if prepared.reminder_action is not None:
                     prepared.reminder_action = _ReminderAction(prepared.reminder_action, guard)
-                prepared.runtime_action = guard.wrap("runtime_action", prepared.runtime_action)
+                runtime_action = prepared.runtime_action
+                prepared.runtime_action = guard.wrap("runtime_action", runtime_action)
                 if prepared.command_reply is not None:
                     reply = replace(prepared.command_reply, text=redact_text(prepared.command_reply.text))
                     state.memory_events.update(input_events)
@@ -1175,7 +1181,7 @@ class LiveConversationBridge:
                     raise RuntimeError("Live backend produced no result")
                 pending = self.runtime.metrics.pending.get(item.turn, {})
                 usage.update({k: pending[k] for k in ("input_tokens", "output_tokens") if k in pending})
-                return reply
+                return replace(reply, private_report=getattr(runtime_action, "private_report", ""))
 
             deadline = asyncio.get_running_loop().time() + self.delegation_timeout
             work = await self.runtime.submit_operation(incoming, operation, deadline=deadline, result=future)
@@ -1187,6 +1193,8 @@ class LiveConversationBridge:
             await asyncio.to_thread(self.journal.finish, request_key, "committed", result, retain=state.retain)
             status = "completed"
             if state.valid():
+                if private_delivery and reply.private_report:
+                    await self._publish(state, {"type": "trading_report", "text": reply.private_report})
                 # Safe delegation boundary, including corrections made on
                 # another channel since this native session was seeded.
                 ready, refresh_note = await self._refresh_style(

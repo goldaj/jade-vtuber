@@ -1,3 +1,9 @@
+## 2026-12-04 — Suivi Hyperliquid dans le chat mobile privé
+
+Jade peut demander le dernier relevé du bot sur sollicitation du propriétaire ou de sa propre initiative pendant un échange dans l'application mobile privée, en classique et en GPT-Live. Le compte rendu affiche l'âge du dernier relevé, l'état du service, les positions et protections ainsi que les chiffres et alertes disponibles. Le fournisseur reçoit uniquement la confirmation de lecture, l'état du service et l'âge du relevé. Le rapport chiffré est remis au mobile par la réponse privée ou la session Live authentifiée, hors de la mémoire et de la synthèse vocale. [Configuration et recette](handoffs/2026-12-04-codex-suivi-hyperliquid.md)
+
+Les contrôles CI réutilisent le cycle de démarrage actuel des gestes r21 dans le test de visibilité. L'export isolé embarque aussi le script des détails du visage attendu par la PWA.
+
 ## 2026-12-02 — Direction des vingt gestes du visage sur mobile
 
 Le propriétaire précise quels traits se voient au début et au milieu du geste et lesquels doivent rester lisibles pendant une longue réponse. La conduite consigne ces décisions pour les vingt lettres, y compris les gestes acceptés tels quels. Curieuse A garde la même oreille levée pendant la parole, puis effectue son relais à la sortie. Les deux Colères et les deux Surprises ont des signes à maintenir jusqu’au relâchement. Cette passe concerne la composition dans le lecteur r21 mobile, avec les axes de visage dans `avatar.js` et les déformations des yeux et des lèvres dans `r21-face-details.js`. Les principales vérifications portent sur les côtés vus à l’écran, la continuité d’angle, l’articulation et le raccord entre la tenue et la sortie. La réexportation native et le portage VTube Studio sont des travaux ultérieurs. [Derniers arbitrages par variante](../../jade-modeling/CONDUITE_20_VARIANTES.md#direction-retenue-pour-les-vingt-variantes)

@@ -20,7 +20,9 @@ from src.jade_runtime.memory_service import MemoryService
 from src.jade_runtime.mobile_gateway import (
     MAX_WAV, MobileGateway, WEB_FILES, WEB_ROOT, validate_wav)
 from src.jade_runtime.orchestrator import Runtime
-from src.jade_runtime.turn_logging import planned_destinations
+from src.jade_runtime.output_router import OutputRouter
+from src.jade_runtime.runtime_actions import RuntimeActions
+from src.jade_runtime.turn_logging import planned_destinations, record_reply
 
 
 def wav16(frames=1600):
@@ -104,6 +106,56 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
     def headers(self, content_type):
         return {"Authorization": "Bearer " + "x" * 40,
                 "Content-Type": content_type}
+
+    async def test_hyperliquid_report_is_delivered_only_to_mobile_text(self):
+        private_amount = "47 193,20 USDC"
+        request = json.dumps({
+            "operation": "trading_status", "target": "", "value": "", "offset": 0,
+        })
+        results = []
+
+        class FakeTradingChat(FakeOpenAI):
+            async def complete_with_tools(self, messages, actions):
+                self.prompts.append(messages)
+                results.append(await actions.runtime_action(request))
+                return "[INTENT:neutral] Voici le relevé."
+
+        backend = FakeTradingChat()
+        self.runtime.dialogue.backend = backend
+        store = MemoryStore(Path(self.temp.name) / "trading-memory.sqlite3")
+        store.enable(("microphone", "goldaj"))
+        reader = SimpleNamespace(read=AsyncMock(return_value=SimpleNamespace(
+            text=f"Relevé de 12 min\nSolde : {private_amount}", service_up=True, observation_age="12 min")))
+        self.runtime.runtime_actions = RuntimeActions(store, trading_reader=reader)
+        self.runtime.delivery_plan = lambda reply: OutputRouter.plan(reply, mobile=True)
+        body = json.dumps({"session": "trading-test", "text": "État du bot ?", "speak": True}).encode()
+
+        code, _, _ = await self.request("POST", "/api/chat", body=body)
+        self.assertEqual(code, 401)
+        reader.read.assert_not_awaited()
+
+        with patch("src.jade_runtime.orchestrator.record_reply", wraps=record_reply) as journal:
+            code, payload, _ = await self.request("POST", "/api/chat", body=body,
+                                                 headers=self.headers("application/json"))
+        self.assertEqual(code, 200)
+        self.assertIn(private_amount, json.loads(payload)["reply"])
+        self.assertIn("12 min", json.loads(payload)["reply"])
+        self.assertEqual(self.fake.speeches, [("Voici le relevé.", "neutral")])
+        self.assertTrue(results[0]["report_in_private_chat"])
+        self.assertEqual(results[0]["observation_age"], "12 min")
+        self.assertNotIn(private_amount, str(results))
+        self.assertNotIn(private_amount, journal.call_args.args[1].text)
+        self.assertEqual(journal.call_args.args[1].private_report, "")
+
+        discord = Incoming("discord", "Goldaj", "État du bot ?", account_id="42",
+                           private_channel=True)
+        refused = await self.runtime.runtime_actions.for_turn(discord, private_delivery=True)(request)
+        self.assertEqual(refused["status"], "refusé")
+        # A mobile source without an active private delivery path cannot read.
+        mobile = Incoming("mobile", "Goldaj", "État du bot ?")
+        refused = await self.runtime.runtime_actions.for_turn(mobile)(request)
+        self.assertEqual(refused["status"], "refusé")
+        reader.read.assert_awaited_once()
 
     async def test_paused_perception_rejects_before_body_or_adapter(self):
         from src.jade_runtime.perception import PRIVATE_VISION_ENABLED

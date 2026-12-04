@@ -16,6 +16,7 @@ function harness(options = {}) {
   let now = 0, nextTimer = 0, nextId = 0, amplitude = 0;
   const timers = new Map(), frames = new Map(), requests = [], sockets = [], peers = [], contexts = [], worklets = [];
   const order = [], tracks = [], states = [], transcripts = [], playbacks = [], players = [], meters = [];
+  const tradingReports = [];
   let authFailures = 0;
   const server = {mode:options.mode || "live", revision:0, lease:"lease-1", autoAck:true, autoConnect:true,
     available:true, sound:true, permission:null, arm:null, create:null, close:null, session:0};
@@ -185,6 +186,7 @@ function harness(options = {}) {
   const client = env.JadeLive.create({environment:env, getToken:() => "in-memory-owner-token",
     getThread:() => "thread-1", getSoundEnabled:() => server.sound,
     onState:value => states.push(value), onTranscript:event => transcripts.push(event),
+    onTradingReport:text => tradingReports.push(text),
     onIntent:options.onIntent, onIntentCancelled:options.onIntentCancelled,
     onAuthFailure:() => { authFailures++; },
     onPlayback:(level, playing) => playbacks.push({level, playing})});
@@ -206,7 +208,7 @@ function harness(options = {}) {
     now = target; await tick();
   }
   return {client, selectLive, arm, advance, server, sockets, peers, contexts, worklets, requests,
-    order, tracks, transcripts, states, playbacks, stream, response, doc, timers, frames, players, meters, retiredSessions, controlErrors,
+    order, tracks, transcripts, tradingReports, states, playbacks, stream, response, doc, timers, frames, players, meters, retiredSessions, controlErrors,
     get authFailures() { return authFailures; },
     audio(level) { amplitude = level; const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn()); }};
 }
@@ -411,6 +413,13 @@ function harness(options = {}) {
     assert.equal(h.transcripts.length, 0);
     h.sockets[0].emit({type:"transcript", session_id:"session-1", segments:[{segment_id:"a", role:"assistant", text:"salut"}]});
     assert.equal(h.transcripts.length, 1);
+    const report = {type:"trading_report", session_id:"session-1", text:"Bilan Hyperliquid\nPosition BTC : aucune"};
+    h.sockets[0].emit({...report, session_id:"stale-session"});
+    h.sockets[0].emit({...report, text:"x".repeat(3001)});
+    h.sockets[0].emit({...report, text:{}});
+    h.sockets[0].emit(report);
+    assert.deepEqual(h.tradingReports, [report.text]);
+    assert.equal(h.transcripts.length, 1, "private reports do not enter the transcript");
     h.sockets[0].emit({type:"state", ...{mode:"live", revision:1, lease_id:"lease-1", lease_state:"armed",
       session_state:"absent", session_id:null}});
     h.audio(0); await h.advance(690);
