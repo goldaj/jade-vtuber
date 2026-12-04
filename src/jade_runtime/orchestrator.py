@@ -638,7 +638,8 @@ class Runtime:
                 planned = ReplyEvent(item.interaction, reply, targets)
                 destinations = planned.destinations
                 reply = planned.payload
-                record_reply(planned.sequence, reply, destinations)
+                record_reply(planned.sequence, replace(reply, private_report="") if reply.private_report else reply,
+                             destinations)
             if item.result is not None and not item.result.done():
                 if reply is None:
                     item.result.set_exception(RuntimeError("message not accepted"))
@@ -655,8 +656,7 @@ class Runtime:
                 self.mark_timing("delivery_start")
                 try:
                     item.delivery_started = True
-                    private_report = (getattr(prepared.runtime_action, "private_report", "")
-                                      if "mobile_text" in destinations else "")
+                    private_report = reply.private_report if "mobile_text" in destinations else ""
                     await self.on_reply(replace(reply, spoken=True if turn is not None else reply.spoken,
                                                 diagnostic_sequence=item.turn, private_report=private_report))
                     record_delivery(item.turn, "handoff_completed", destinations=destinations)
@@ -678,7 +678,7 @@ class Runtime:
             if owns_voice:
                 self._voice_delivery.release()
                 owns_voice = False
-            if (reply is not None and played and command_reply is None and item.valid()
+            if (reply is not None and not reply.private_report and played and command_reply is None and item.valid()
                     and self.memory_service is not None):
                 await self.memory_service.remember_turn(item.message, reply)
                 if not getattr(memory_action, "used", False):

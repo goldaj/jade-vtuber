@@ -10,14 +10,17 @@ from decimal import Decimal
 
 import httpx2 as httpx
 
+from .trading_details import trading_details
+from .trading_quotes import read_market_quotes
 
 _ORIGIN = re.compile(
     r"https://((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+ts\.net):8443/?",
     re.ASCII | re.IGNORECASE,
 )
 _OVERVIEW_PATH = "/api/mainnet/overview"
+_POCKET_REVISION_PATH = "/api/mainnet/pockets/revision"
 _MAX_BYTES = 1024 * 1024
-_TIMEOUT_SECONDS = 6
+_TIMEOUT_SECONDS = 5
 _REPORT_LIMIT = 3000
 _COIN = re.compile(r"(?:[a-z0-9]{1,16}:)?[A-Za-z0-9._-]{1,32}", re.ASCII)
 _DECIMAL = re.compile(r"[+-]?[0-9]{1,16}(?:\.[0-9]{1,24})?(?:[eE][+-]?[0-9]{1,2})?")
@@ -56,6 +59,49 @@ class TradingReport:
     text: str = field(repr=False)
     service_up: bool
     observation_age: str | None
+    details: dict = field(repr=False)
+
+    @property
+    def notice(self) -> str:
+        state = "est signalé en ligne" if self.service_up else "n’est pas signalé en ligne"
+        age = (f" Le relevé date de {self.observation_age}."
+               if self.observation_age else " L’âge du relevé est indisponible.")
+        return f"Le bot Hyperliquid {state}.{age} Le détail est dans le chat privé."
+
+    def for_asset(self, target: str, *, history: bool = False) -> dict:
+        if not target:
+            if history:
+                return self.details
+            return {**self.details,
+                    "assets": {coin: _recent(asset) for coin, asset in self.details["assets"].items()},
+                    "closed_positions": _first_two(self.details.get("closed_positions")),
+                    "recent_checks": _first_two(self.details.get("recent_checks"))}
+        assets = self.details["assets"]
+        key = target.strip().casefold()
+        match = [coin for coin in assets if coin.casefold() == key]
+        if not match:
+            match = [coin for coin, asset in assets.items()
+                     if coin.rsplit(":", 1)[-1].casefold() == key or (asset.get("name") or "").casefold() == key]
+        if len(match) != 1:
+            return {"service": self.details["service"],
+                    "asset_lookup": "ambiguous" if match else "not_found",
+                    "available_assets": match or list(assets)}
+        coin = match[0]
+        return {"service": self.details["service"], "assets": {coin: assets[coin] if history else _recent(assets[coin])},
+                "strategies": self.details["strategies"], "quote_received_at": self.details["quote_received_at"],
+                "protection_alerts": [alert for alert in self.details.get("protection_alerts") or ()
+                                      if alert.get("coin") == coin]}
+
+
+def _first_two(rows):
+    return rows[:2] if isinstance(rows, list) else rows
+
+
+def _recent(asset: dict) -> dict:
+    economics = asset.get("economics")
+    if isinstance(economics, dict):
+        economics = {**economics, "closed_positions": _first_two(economics.get("closed_positions"))}
+    return {**asset, "economics": economics, "checks": _first_two(asset.get("checks"))}
 
 
 class TradingStatusReader:
@@ -65,16 +111,13 @@ class TradingStatusReader:
         ) else None
         if match is None:
             raise TradingStatusUnavailable()
-        self._url = f"https://{match[1].lower()}:8443{_OVERVIEW_PATH}"
+        self._origin = f"https://{match[1].lower()}:8443"
 
     async def read(self) -> TradingReport:
         try:
             async with asyncio.timeout(_TIMEOUT_SECONDS):
-                body = await self._fetch()
-            payload = json.loads(
-                body, parse_float=Decimal, parse_constant=_reject_constant,
-                object_pairs_hook=_unique_object,
-            )
+                body, revision = await asyncio.gather(self._fetch(), self._pocket_revision())
+            payload = _decode(body)
         except (httpx.HTTPError, TimeoutError, ValueError, RecursionError, ArithmeticError):
             raise TradingStatusUnavailable() from None
         if (
@@ -86,14 +129,30 @@ class TradingStatusReader:
         ):
             raise TradingStatusUnavailable()
         age = _age(payload.get("observation_age_ms"))
-        return TradingReport(_render(payload, age), payload["service_up"], age)
+        details = trading_details(payload, pocket_revision=revision)
+        quotes = await read_market_quotes(details["assets"])
+        details["quote_received_at"] = datetime.now(UTC).isoformat(timespec="seconds") if quotes else None
+        for coin, data in details["assets"].items():
+            data["public_mid_price_usd"] = quotes.get(coin)
+        return TradingReport(_render(payload, age), payload["service_up"], age, details)
 
-    async def _fetch(self) -> bytes:
+    async def _pocket_revision(self) -> dict | None:
+        # Optional outside the main service. An older installation can still
+        # answer using the overview on its own.
+        try:
+            async with asyncio.timeout(1.5):
+                result = _decode(await self._fetch(_POCKET_REVISION_PATH))
+        except (TradingStatusUnavailable, httpx.HTTPError, TimeoutError, ValueError,
+                RecursionError, ArithmeticError):
+            return None
+        return result if isinstance(result, dict) else None
+
+    async def _fetch(self, path=_OVERVIEW_PATH) -> bytes:
         async with httpx.AsyncClient(
             timeout=_TIMEOUT_SECONDS, follow_redirects=False, trust_env=False,
         ) as client:
             async with client.stream(
-                "GET", self._url,
+                "GET", self._origin + path,
                 headers={"Accept": "application/json", "Accept-Encoding": "identity"},
             ) as response:
                 content_type = response.headers.get("content-type", "").split(";", 1)[0].strip()
@@ -113,6 +172,11 @@ class TradingStatusReader:
 
 def _reject_constant(_value: str) -> None:
     raise ValueError("Non-standard JSON number")
+
+
+def _decode(body: bytes):
+    return json.loads(body, parse_float=Decimal, parse_constant=_reject_constant,
+                      object_pairs_hook=_unique_object)
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict:

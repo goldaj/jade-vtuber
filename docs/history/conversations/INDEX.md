@@ -4,6 +4,7 @@ Cet index est créé le 2 novembre 2026, avant les modifications documentaires d
 
 | Source | Couverture et fidélité | Limites |
 | --- | --- | --- |
+| [Suivi Hyperliquid du 4 décembre](../../operations/handoffs/2026-12-04-codex-suivi-hyperliquid.md#réponses-détaillées-par-actif) | Demande du propriétaire et synthèse de la réalisation par Codex. Lecture du bot, âge du dernier relevé et détails utilisables dans la réponse | Heures individuelles indisponibles. Aucune valeur de compte consignée |
 | [CHATGPT_PROJECT_HISTORY.md](../handoffs/CHATGPT_PROJECT_HISTORY.md) | Journal antérieur conservé ; citations et résumés étiquetés par leurs auteurs | Plusieurs exports et heures individuelles manquent |
 | [CONVERSATIONS.md](../gpt6-jade/CONVERSATIONS.md) | Extraits utilisateur accessibles du chantier du 24 octobre ; réponses résumées | Ce fichier n’est pas une transcription complète |
 | [Session du 2 novembre](2026-11-02-migration.md) | Demande de migration et réponses accessibles dans le présent chat ; rôles distincts | Date du chat connue, heures individuelles des messages non fournies |

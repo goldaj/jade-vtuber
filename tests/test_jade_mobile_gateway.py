@@ -22,6 +22,7 @@ from src.jade_runtime.mobile_gateway import (
 from src.jade_runtime.orchestrator import Runtime
 from src.jade_runtime.output_router import OutputRouter
 from src.jade_runtime.runtime_actions import RuntimeActions
+from src.jade_runtime.trading_status import TradingReport
 from src.jade_runtime.turn_logging import planned_destinations, record_reply
 
 
@@ -109,6 +110,9 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_hyperliquid_report_is_delivered_only_to_mobile_text(self):
         private_amount = "47 193,20 USDC"
+        report = TradingReport("Relevé de secours", True, "12 min", {
+            "assets": {"BTC": {"position": {"unrealized_pnl_usd": "47193.20"}}},
+        })
         request = json.dumps({
             "operation": "trading_status", "target": "", "value": "", "offset": 0,
         })
@@ -117,15 +121,17 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         class FakeTradingChat(FakeOpenAI):
             async def complete_with_tools(self, messages, actions):
                 self.prompts.append(messages)
-                results.append(await actions.runtime_action(request))
-                return "[INTENT:neutral] Voici le relevé."
+                result = await actions.runtime_action(request)
+                results.append(result)
+                if result["trading"]["assets"]["BTC"]["position"]["unrealized_pnl_usd"] == "47193.20":
+                    return "[INTENT:neutral] Le PnL latent de BTC est de " + private_amount
+                raise AssertionError("private position not available to the model")
 
         backend = FakeTradingChat()
         self.runtime.dialogue.backend = backend
         store = MemoryStore(Path(self.temp.name) / "trading-memory.sqlite3")
         store.enable(("microphone", "goldaj"))
-        reader = SimpleNamespace(read=AsyncMock(return_value=SimpleNamespace(
-            text=f"Relevé de 12 min\nSolde : {private_amount}", service_up=True, observation_age="12 min")))
+        reader = SimpleNamespace(read=AsyncMock(return_value=report))
         self.runtime.runtime_actions = RuntimeActions(store, trading_reader=reader)
         self.runtime.delivery_plan = lambda reply: OutputRouter.plan(reply, mobile=True)
         body = json.dumps({"session": "trading-test", "text": "État du bot ?", "speak": True}).encode()
@@ -140,10 +146,10 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(code, 200)
         self.assertIn(private_amount, json.loads(payload)["reply"])
         self.assertIn("12 min", json.loads(payload)["reply"])
-        self.assertEqual(self.fake.speeches, [("Voici le relevé.", "neutral")])
-        self.assertTrue(results[0]["report_in_private_chat"])
+        self.assertEqual(self.fake.speeches, [(report.notice, "neutral")])
+        self.assertEqual(results[0]["status"], "ok")
         self.assertEqual(results[0]["observation_age"], "12 min")
-        self.assertNotIn(private_amount, str(results))
+        self.assertNotIn(private_amount, str(self.runtime.dialogue.history))
         self.assertNotIn(private_amount, journal.call_args.args[1].text)
         self.assertEqual(journal.call_args.args[1].private_report, "")
 

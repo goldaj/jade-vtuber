@@ -38,6 +38,7 @@ _ID = re.compile(r"[A-Za-z0-9_.:-]{1,256}\Z")
 _THREAD = re.compile(r"[A-Za-z0-9_-]{8,96}\Z")
 _MAX_EVENTS = 12000
 _MAX_TEXT = 160000
+_MAX_TRADING_REPORT_CHARS = 8000
 _LIVE_CONTRACT = (
     "\n\nContrat de conversation vocale directe de Jade : parle naturellement en français. "
     "Les balises d'intention et les métadonnées restent hors de la parole ; ne prononce "
@@ -652,7 +653,7 @@ class _GuardedAction:
         self.input_events = set(input_events)
         self.results = {}
 
-    async def call(self, kind, raw, invoke, *, call_id="", accepted=False):
+    async def call(self, kind, raw, invoke, *, call_id="", accepted=False, private=lambda: False):
         if not self.state.valid() and not accepted:
             return {"status": "annulé"}
         fingerprint = _digest(raw)
@@ -671,7 +672,8 @@ class _GuardedAction:
         try:
             result = await _await(invoke())
             self.results[opkey] = result
-            await asyncio.to_thread(self.bridge.journal.finish, opkey, "committed", result,
+            recorded = {"status": result.get("status")} if private() else result
+            await asyncio.to_thread(self.bridge.journal.finish, opkey, "committed", recorded,
                                     retain=self.state.retain)
             return result
         except BaseException:
@@ -683,11 +685,18 @@ class _GuardedAction:
             return None
 
         async def invoke(raw, **kwargs):
+            def private():
+                return kind == "runtime_action" and getattr(action, "private_trading", False)
+
             result = await self.call(kind, raw, lambda: action(raw, **kwargs),
-                                     call_id=kwargs.get("call_id", ""))
+                                     call_id=kwargs.get("call_id", ""), private=private)
             revision = getattr(action, "identity_revision", None)
             if revision is not None:
                 invoke.identity_revision = revision
+            if private():
+                invoke.private_trading = True
+                invoke.trading_notice = action.trading_notice
+                invoke.trading_report = action.trading_report
             return result
         return invoke
 
@@ -1161,8 +1170,7 @@ class LiveConversationBridge:
                     prepared.document_action = _DocumentAction(prepared.document_action, guard)
                 if prepared.reminder_action is not None:
                     prepared.reminder_action = _ReminderAction(prepared.reminder_action, guard)
-                runtime_action = prepared.runtime_action
-                prepared.runtime_action = guard.wrap("runtime_action", runtime_action)
+                prepared.runtime_action = guard.wrap("runtime_action", prepared.runtime_action)
                 if prepared.command_reply is not None:
                     reply = replace(prepared.command_reply, text=redact_text(prepared.command_reply.text))
                     state.memory_events.update(input_events)
@@ -1181,7 +1189,7 @@ class LiveConversationBridge:
                     raise RuntimeError("Live backend produced no result")
                 pending = self.runtime.metrics.pending.get(item.turn, {})
                 usage.update({k: pending[k] for k in ("input_tokens", "output_tokens") if k in pending})
-                return replace(reply, private_report=getattr(runtime_action, "private_report", ""))
+                return reply
 
             deadline = asyncio.get_running_loop().time() + self.delegation_timeout
             work = await self.runtime.submit_operation(incoming, operation, deadline=deadline, result=future)
@@ -1194,7 +1202,10 @@ class LiveConversationBridge:
             status = "completed"
             if state.valid():
                 if private_delivery and reply.private_report:
-                    await self._publish(state, {"type": "trading_report", "text": reply.private_report})
+                    report = reply.private_report
+                    if len(report) > _MAX_TRADING_REPORT_CHARS:
+                        report = report[:_MAX_TRADING_REPORT_CHARS - 1] + "…"
+                    await self._publish(state, {"type": "trading_report", "text": report})
                 # Safe delegation boundary, including corrections made on
                 # another channel since this native session was seeded.
                 ready, refresh_note = await self._refresh_style(

@@ -13,3 +13,13 @@ Jade appelle uniquement `GET /api/mainnet/overview`. L'outil lui confirme si le 
 ## Vérification Codex
 
 L'endpoint privé a répondu depuis le PC. Le lecteur a extrait l'âge du relevé et les sections positions et poches. Les tests injectent un relevé ancien et un montant sentinelle. Ils vérifient le rendu dans le chat classique et l'affichage par le canal de contrôle GPT-Live, ainsi que l'absence du montant dans les résultats d'outil, la synthèse classique, les événements vers le fournisseur Live et le journal SQLite Live. La réponse du modèle réel à une demande depuis un téléphone reste à vérifier.
+
+## Réponses détaillées par actif
+
+Le propriétaire précise que Jade doit pouvoir utiliser les chiffres elle-même, notamment les positions, le PnL, les valeurs par actif, les stratégies retenues et l'état du bot. Cette version donne au modèle classique un relevé structuré après vérification de l'identité mobile, y compris pour une question déléguée par GPT-Live.
+
+- Les lectures du tableau de bord couvrent le relevé principal et la révision facultative des poches. Les sections distinguent les données de compte, les positions et protections, les résultats réalisés et latents, les frais et le financement, les signaux, les clôtures disponibles, le capital et les stratégies et limites par actif. Les champs manquants restent indisponibles. L'histoire est limitée à la couverture du bot.
+- L'API Info publique de Hyperliquid fournit le prix médian du contrat exact. Cette lecture utilise le DEX sans compte ni identifiant client. L'heure de réception de ces prix est distincte de l'âge du relevé de compte.
+- La réponse détaillée est rendue dans le chat mobile privé, en classique et via la délégation Live. La voix donne l'état du bot et l'âge du relevé. La dernière génération reprend ces chiffres avec `store=False` et sans outils. Le tour chiffré est exclu de l'historique de Jade, de la curation et des traces détaillées des réponses. Le journal de délégation conserve son statut technique. Les données d'administration sensibles sont filtrées à la source.
+
+Sur le mobile privé, demander par exemple « Le bot est-il en ligne ? Donne-moi la position BTC, son PnL latent, sa stratégie, et la cotation du contrat. » Comparer les chiffres au tableau de bord et vérifier que Jade distingue les positions fermées, les zéros et les champs inconnus.

@@ -321,23 +321,32 @@ class Dialogue:
                                 else await self.backend.complete(messages))
                     if not isinstance(response, str):
                         raise ValueError("chat backend returned an invalid response")
-                    event("llm_raw", streaming=False, raw_output=redact_text(response))
+                    if not getattr(runtime_action, "private_trading", False):
+                        event("llm_raw", streaming=False, raw_output=redact_text(response))
                     decoded = parse_reply(response)
                     answer, selected_intent = decoded.text, decoded.intent
                 answer = redact_text(answer)
-                event("llm_parsed", intent=selected_intent, text=answer)
+                private_trading = getattr(runtime_action, "private_trading", False)
+                if not private_trading:
+                    event("llm_parsed", intent=selected_intent, text=answer)
                 if on_timing is not None:
                     on_timing("llm_end")
                 if not valid():
                     raise TimeoutError("message expired")
                 if not isinstance(answer, str) or not answer.strip():
                     raise ValueError("chat backend returned an empty response")
+                private_report = ""
+                if private_trading:
+                    private_report = answer.strip()
+                    answer = runtime_action.trading_notice
                 result = Reply(incoming, answer.strip(), intent=selected_intent,
+                                private_report=private_report,
                                 attachments=tuple(getattr(document_action, "attachments", ())),
                                 identity_revision=getattr(runtime_action, "identity_revision", None))
                 if not defer_history:
-                    history.extend((user, history_entry("assistant", result.text, result.observed_at)))
-                    self._changed(key)
+                    if not private_trading:
+                        history.extend((user, history_entry("assistant", result.text, result.observed_at)))
+                        self._changed(key)
                     if incoming.message_id:
                         used.append(dedup_id)
                 return result
