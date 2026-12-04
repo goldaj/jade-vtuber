@@ -8,6 +8,22 @@ const source = fs.readFileSync(path.join(__dirname, "../src/jade_runtime/mobile_
 const palette = JSON.parse(fs.readFileSync(path.join(__dirname, "../src/jade_runtime/mobile_web/intent-visuals.json"), "utf8"));
 const {EventEmitter} = require("node:events");
 const point = () => ({x:0,y:0,set(x,y=x){this.x=x;this.y=y;}});
+const clipMouth = -.625;
+async function flush() { for (let n=0;n<40;n++) await Promise.resolve(); }
+
+// Expose one motion channel without loading assets. The r21 intention suite
+// covers the authored curves and their timing.
+class CubismMotionQueueManager {
+  startMotion(motion){this.motion=motion;}
+  doUpdateMotion(channels, time) {
+    this.startedAt ??= time;
+    this.motion.updateParameters(channels);
+    this.finished = time - this.startedAt >= this.motion.getDuration();
+    return true;
+  }
+  isFinished(){return this.finished;}
+  release(){this.motion=null;}
+}
 
 async function run({intersection = true, hiddenAtStart = false} = {}) {
   const handlers = {};
@@ -66,7 +82,15 @@ async function run({intersection = true, hiddenAtStart = false} = {}) {
         multiplyParameterValueById(id,value,weight=1){parameters.set(id,(parameters.get(id) ?? 0) * (1 + (value-1) * weight));},
       },
       eyeBlink:{updateParameters(core){core.setParameterValueById("ParamEyeLOpen",1);core.setParameterValueById("ParamEyeROpen",1);}},
-      motionManager:new EventEmitter(),
+      motionManager:Object.assign(new EventEmitter(), {
+        async loadMotion(group, index) {
+          if (group !== "Sad" || index !== 0) return null;
+          return {
+            getDuration:()=>1,
+            updateParameters(channels){channels.setParameterValueByIndex(channels.getParameterIndex("ParamMouthForm"),clipMouth);},
+          };
+        },
+      }),
     }),
     motion(group,index){assert.equal(group,"Idle");assert.equal(index,0);metrics.idle++;return Promise.resolve();},
     frame(){
@@ -96,7 +120,7 @@ async function run({intersection = true, hiddenAtStart = false} = {}) {
   const PIXI = {
     Application,Container,
     UPDATE_PRIORITY:{LOW:-50},
-    live2d:{Live2DModel:{async from(){metrics.loaded++; return model;}}},
+    live2d:{CubismMotionQueueManager},
   };
   class ResizeObserver {observe(){} disconnect(){}}
   const profile = {id:"next", available:true, manifestUrl:"/models/next/Jade.model3.json",
@@ -125,7 +149,7 @@ async function run({intersection = true, hiddenAtStart = false} = {}) {
     CSS:{supports:()=>true},
   };
   vm.runInNewContext(source, context, {filename:"avatar.js"});
-  for(let n=0;n<20;n++) await Promise.resolve();
+  await flush();
   assert.equal(metrics.loaded,1);
   assert.equal(metrics.idle,1, "no duplicate Idle starts after visibility changes");
   assert.equal(metrics.stop,1, "new ticker stopped until model load");
@@ -144,9 +168,12 @@ async function run({intersection = true, hiddenAtStart = false} = {}) {
   assert.equal(x.metrics.start,1);
   assert.equal(x.metrics.stop,1);
   assert.equal(x.clock.pending,0);
-  assert.equal(x.window.JadeAvatar.setIntent("sad",{deferMotion:true}),true);
+  assert.equal(x.window.JadeAvatar.setIntent("sad",{variant:"A",deferMotion:true}),true);
   x.clock.advance(150);
-  assert.equal(x.model.frame().ParamMouthForm,-1);
+  assert.equal(x.model.frame().ParamMouthForm,0,"deferred motion stays idle before the reply");
+  x.window.JadeAvatar.startReplyMotion();
+  await flush();
+  assert.equal(x.model.frame().ParamMouthForm,clipMouth,"the reply starts the synthetic r21 clip");
 
   // A hidden app is a hard pause, never six seconds of invisible GPU work.
   x.document.hidden=true;
@@ -159,7 +186,7 @@ async function run({intersection = true, hiddenAtStart = false} = {}) {
   assert.equal(x.metrics.start,2);
   assert.equal(x.model.autoUpdate,true);
   assert.equal(x.model.frame().ParamMouthOpenY,.8,"voice state reaches r21 after resuming");
-  assert(Math.abs(x.model.frame().ParamMouthForm + .856) < 1e-9,"the held r21 face remains coupled to the current reply");
+  assert.equal(x.model.frame().ParamMouthForm,clipMouth,"the active r21 expression survives backgrounding");
   x.window.JadeAvatar.setMouth(0);
 
   // A brief viewport departure should NOT stop or restart Pixi.
@@ -174,7 +201,8 @@ async function run({intersection = true, hiddenAtStart = false} = {}) {
   x.clock.advance(8000);
   assert.equal(x.metrics.stop,2);
   assert.equal(x.metrics.start,2);
-  assert.equal(x.model.frame().ParamMouthForm,-1,"brief occlusion preserves the r21 reply pose");
+  const heldMouth = x.model.frame().ParamMouthForm;
+  assert(heldMouth < 0 && heldMouth !== clipMouth,"after the clip the r21 reply still holds its expression");
 
   // A sustained viewport absence is paused after 6.5 seconds.
   x.getObserver()([{isIntersecting:false}]);
@@ -188,7 +216,7 @@ async function run({intersection = true, hiddenAtStart = false} = {}) {
   assert.equal(x.clock.pending,0,"offscreen and stopped remains stopped");
   x.getObserver()([{isIntersecting:true}]);
   assert.equal(x.metrics.start,3);
-  assert.equal(x.model.frame().ParamMouthForm,-1,"a paused active reply retains its r21 pose on return");
+  assert.equal(x.model.frame().ParamMouthForm,heldMouth,"a paused active reply retains its r21 pose on return");
   assert.equal(x.model.autoUpdate,true);
 
   // Hard stop while soft timer is pending cancels it synchronously.
@@ -204,7 +232,7 @@ async function run({intersection = true, hiddenAtStart = false} = {}) {
   x.getObserver()([{isIntersecting:true}]);
   x.handlers.visibilitychange();
   assert.equal(x.metrics.start,4);
-  assert.equal(x.model.frame().ParamMouthForm,-1);
+  assert.equal(x.model.frame().ParamMouthForm,heldMouth);
   assert.equal(x.metrics.idle,1,"resume must not replay Idle motion");
   assert.equal(x.metrics.loaded,1,"resume must not reload the model");
   assert.equal(x.metrics.destroyed,0);
@@ -218,7 +246,7 @@ async function run({intersection = true, hiddenAtStart = false} = {}) {
   x.handlers.visibilitychange();
   x.handlers.visibilitychange();
   assert.equal(x.metrics.start,5);
-  assert.equal(x.model.frame().ParamMouthForm,-1);
+  assert.equal(x.model.frame().ParamMouthForm,heldMouth);
   x.window.JadeAvatar.resetIntent();
   assert.equal(x.model.frame().ParamMouthForm,0,"explicit interruption releases the held r21 face");
 
