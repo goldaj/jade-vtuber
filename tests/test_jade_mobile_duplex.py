@@ -90,11 +90,13 @@ class DuplexProtocol(unittest.IsolatedAsyncioTestCase):
 
     async def test_additional_pcm_during_classic_answer_is_discarded(self):
         started, release = asyncio.Event(), asyncio.Event()
+        detail = "Le PnL latent de BTC est de 47 193,20 USDC."
+
         async def held(incoming):
             self.replies.append(incoming)
             started.set()
             await release.wait()
-            return Reply(incoming, "Réponse choisie.", private_report="Relevé de 12 min")
+            return Reply(incoming, detail)
         self.mobile._conversation = held
         reader, writer = await self.connect()
         try:
@@ -103,7 +105,7 @@ class DuplexProtocol(unittest.IsolatedAsyncioTestCase):
             }).encode()))
             await writer.drain()
             self.assertEqual((await read_event(reader))["type"], "ready")
-            for frame in (masked(b'{"type":"start","speak":false}'),
+            for frame in (masked(b'{"type":"start","speak":true}'),
                           masked(b"\0\0"*8000, opcode=2), masked(b'{"type":"end"}')):
                 writer.write(frame)
             await writer.drain()
@@ -116,8 +118,10 @@ class DuplexProtocol(unittest.IsolatedAsyncioTestCase):
             release.set()
             answer = await read_event(reader)
             self.assertEqual(answer["type"], "reply")
-            self.assertEqual(answer["reply"], "Réponse choisie.\n\nRelevé de 12 min")
+            self.assertEqual(answer["reply"], detail)
+            self.assertEqual((await read_event(reader))["type"], "wav")
             self.assertEqual((await read_event(reader))["type"], "done")
+            self.assertEqual(self.services.synthesized, [(detail, "neutral")])
             self.assertEqual(len(self.services.transcribed), 1)
             self.assertEqual(len(self.replies), 1)
         finally:

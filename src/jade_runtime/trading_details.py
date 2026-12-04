@@ -1,4 +1,4 @@
-"""Typed, owner-only projection of the Hyperliquid dashboard's read endpoints."""
+"""Typed projection of shareable data from Hyperliquid dashboard reads."""
 
 from datetime import datetime
 from decimal import Decimal
@@ -288,7 +288,7 @@ def _market(row):
 
 
 def trading_details(payload: dict, markets: list | dict | None = None, *, pocket_revision: dict | None = None) -> dict:
-    """Return fixed sections for the authenticated owner's read tool.
+    """Return fixed sections for the conversational read tool.
 
     Null means the source did not supply a usable value. Account observations
     remain readable beyond the dashboard's short freshness indicator. Monetary

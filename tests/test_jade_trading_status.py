@@ -23,13 +23,12 @@ class TradingStatusTests(unittest.IsolatedAsyncioTestCase):
             report = await reader.read()
         fetch.assert_awaited_once()
         self.assertEqual(report.observation_age, "17 min 00 s")
-        self.assertIn("123,45", report.text)
-        self.assertIn("BTC long", report.text)
-        self.assertIn("stop ", report.text)
-        self.assertNotIn("périmé", report.text)
-        self.assertNotIn("sentinel", report.text)
         self.assertNotIn("sentinel", str(report.details))
-        self.assertEqual(report.details["assets"]["BTC"]["public_mid_price_usd"], "72001.123456")
+        self.assertEqual(report.details["account"]["equity_usd"], "123.45")
+        asset = report.details["assets"]["BTC"]
+        self.assertTrue(asset["position_open"])
+        self.assertEqual(asset["position"]["stop_price_usd"], "71000")
+        self.assertEqual(asset["public_mid_price_usd"], "72001.123456")
         self.assertEqual(set(report.for_asset("btc")["assets"]), {"BTC"})
 
     def test_only_a_private_dashboard_origin_can_be_configured(self):

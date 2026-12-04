@@ -3,6 +3,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import AsyncMock
 
 from src.jade_runtime.intent_engine import INTENT_DISPLAY_NAMES
 from src.jade_runtime.memory_store import MemoryStore
@@ -34,6 +35,23 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
     def command(self, code, *, channel="private"):
         return self.service.command(Incoming("mobile", "Goldaj", "!jade-action confirmer " + code,
                                              channel=channel))
+
+    async def test_trading_uses_the_same_read_tool_on_every_transport(self):
+        view = {"assets": {"BTC": {"position": {"unrealized_pnl_usd": "123.45"}}}}
+        report = SimpleNamespace(observation_age="12 min", for_asset=lambda target, *, history: view)
+        read = AsyncMock(return_value=report)
+        service = RuntimeActions(trading_reader=SimpleNamespace(read=read))
+        request = json.dumps({"operation": "trading_status", "target": "BTC", "value": "", "offset": 0})
+
+        for platform in ("console", "microphone", "mobile", "local_http", "discord", "discord_voice", "twitch"):
+            with self.subTest(platform=platform):
+                incoming = Incoming(platform, "Interlocuteur", "Quel est le PnL de BTC ?")
+                self.assertIn("trading_status", service.note(incoming))
+                action = service.for_turn(incoming)
+                self.assertEqual(await action(request),
+                                 {"status": "ok", "observation_age": "12 min", "trading": view})
+                self.assertEqual((await action(request))["status"], "ok")
+        self.assertEqual(read.await_count, 7)
 
     async def test_confirmation_scope_replay_rollback_and_persistence(self):
         proposal = await self.call("propose_setting", value="0.5")

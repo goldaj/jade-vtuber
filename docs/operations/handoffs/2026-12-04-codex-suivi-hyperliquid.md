@@ -1,5 +1,7 @@
 # Suivi Hyperliquid privé — 4 décembre 2026
 
+La décision actuelle sur la diffusion des données et la recette se trouvent dans [Parité entre les canaux et les modes](#parité-entre-les-canaux-et-les-modes). Les premières sections décrivent les versions précédentes.
+
 Le propriétaire autorise Jade à consulter les informations importantes du bot et à en parler sur demande ou de sa propre initiative. Il demande que Jade indique l'âge du dernier relevé disponible. Cette consultation peut se produire au cours d'un échange dans l'application mobile privée, en classique comme en GPT-Live mobile.
 
 ## Configuration et utilisation
@@ -23,3 +25,13 @@ Le propriétaire précise que Jade doit pouvoir utiliser les chiffres elle-même
 - La réponse détaillée est rendue dans le chat mobile privé, en classique et via la délégation Live. La voix donne l'état du bot et l'âge du relevé. La dernière génération reprend ces chiffres avec `store=False` et sans outils. Le tour chiffré est exclu de l'historique de Jade, de la curation et des traces détaillées des réponses. Le journal de délégation conserve son statut technique. Les données d'administration sensibles sont filtrées à la source.
 
 Sur le mobile privé, demander par exemple « Le bot est-il en ligne ? Donne-moi la position BTC, son PnL latent, sa stratégie, et la cotation du contrat. » Comparer les chiffres au tableau de bord et vérifier que Jade distingue les positions fermées, les zéros et les champs inconnus.
+
+## Parité entre les canaux et les modes
+
+Le propriétaire indique que le portefeuille est public et autorise Jade à annoncer ouvertement ses chiffres dans la conversation en cours. Les mots de passe, les jetons et les secrets restent privés. Les lectures continuent à passer par le tableau de bord configuré sur le poste, et le formateur transmet uniquement les champs du portefeuille, des stratégies et de la santé du bot.
+
+Les traces de l'ancienne version confirment que GPT-Live avait bien déclenché la lecture et que le modèle de délégation avait reçu les données. Le code envoyait au moteur vocal une phrase avec l'état et l'âge du relevé. Le détail partait dans un événement de chat séparé. La voix a parfois omis le renvoi vers ce chat. La recette précédente vérifiait séparément ces deux livraisons.
+
+Le détail fait maintenant partie de la réponse ordinaire de Jade. Le même outil est accessible aux modes desktop, mobile, Discord, Twitch et HTTP local quand ces canaux sont configurés. GPT-Live mobile et Discord relisent les chiffres qu'ils reçoivent par la délégation habituelle. Le texte et la synthèse classique utilisent la même réponse. Les règles normales de transcription et d'historique du canal s'appliquent à ces données publiques.
+
+La recette vérifie l'outil sur chaque source, la valeur détaillée dans les réponses déléguées mobile et Discord, l'affichage et la synthèse des réponses classiques, et la poursuite d'une lecture après une phrase d'attente sur le vocal progressif. Les tests de source vérifient que l'âge du dernier relevé est conservé et que les champs d'authentification sont écartés.

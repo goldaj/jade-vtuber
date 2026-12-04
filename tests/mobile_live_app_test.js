@@ -206,8 +206,6 @@ function expectLiveColor(phase) {
   assert.equal(log.children.length, 3); assert.match(log.children[2].children[0].textContent, /résumé.txt/);
   liveOptions.onAttachments({session_id:"s1", attachments:[{name:"résumé.txt", url:"/api/documents/" + "a".repeat(32)}]});
   assert.equal(log.children[2].children.length, 1, "replayed action results do not duplicate download controls");
-  liveOptions.onTradingReport("Bilan Hyperliquid\nPosition BTC : aucune");
-  assert.equal(log.children.at(-1).children[0].textContent, "Bilan Hyperliquid\nPosition BTC : aucune");
   liveOptions.onPlayback(.4, true);
   assert.deepEqual(avatarEvents.at(-1), ["speaking", true]);
   liveOptions.onIntent("tender");

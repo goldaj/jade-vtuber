@@ -18,7 +18,7 @@ from .web_search import WEB_TOOL
 from .documents import DOCUMENT_TOOL
 from .reminders import REMINDER_TOOL
 from .runtime_actions import RUNTIME_TOOL
-from .intent_engine import INTENTS
+from .intent_engine import INTENTS, parse_reply
 from .cognitive_feedback import RUNTIME_ARGUMENT_LIMIT
 from .disclosure import redact_data, contains_secret_payload
 from .session_logging import event, summary
@@ -151,11 +151,17 @@ def _tool_calls(response) -> list[dict[str, str]]:
     return calls
 
 
-def _private_trading(action) -> bool:
-    return getattr(getattr(action, "runtime_action", None), "private_trading", False) is True
+def _is_trading_read(call) -> bool:
+    if call["name"] != "jade_runtime_action":
+        return False
+    try:
+        arguments = json.loads(call["arguments"])
+    except ValueError:
+        return False
+    return isinstance(arguments, dict) and arguments.get("operation") == "trading_status"
 
 
-def _require_completed(response, *, private_trading=False) -> None:
+def _require_completed(response) -> None:
     status = _field(response, "status")
     if status != "completed":
         # A failed or output-limited response can still be billable. Capture
@@ -176,8 +182,6 @@ def _require_completed(response, *, private_trading=False) -> None:
             summary("llm_output_limit_reached", **fields)
             event("llm_output_limit_reached", **fields)
             raise OutputTokenLimitError("Responses API exhausted max_output_tokens")
-        if private_trading:
-            raise RuntimeError("Private trading response did not complete")
         raise RuntimeError(f"Responses API not completed (status={status}, details={details})")
 
 
@@ -328,43 +332,36 @@ class ResponsesChat:
               streaming=stream, effective_reasoning_effort=self.settings.reasoning_effort,
               provider_storage=False)
 
-    def _response_log(self, operation, response, *, private_trading=False):
+    def _response_log(self, operation, response):
+        output = _output_items(response)
+        calls = _tool_calls(response)
         usage = _field(response, "usage")
-        detail = {"contents_omitted": True} if private_trading else {
-            "response_id": _field(response, "id"),
-            "status": _field(response, "status"),
-            "output_types": [_field(item, "type") for item in _output_items(response)],
-            "raw_output": _text(response),
-            "tool_calls": [{"name": call["name"], "arguments": call["arguments"]}
-                           for call in _tool_calls(response)],
-        }
-        event("openai_response", operation=operation, **detail,
-              input_tokens=_field(usage, "input_tokens"), output_tokens=_field(usage, "output_tokens"))
+        event("openai_response", operation=operation,
+              response_id=_field(response, "id"), status=_field(response, "status"),
+              output_types=[_field(item, "type") for item in output],
+              raw_output=_text(response),
+              tool_calls=[{"name": c["name"], "arguments": c["arguments"]}
+                          for c in calls],
+              input_tokens=_field(usage, "input_tokens"),
+              output_tokens=_field(usage, "output_tokens"))
         record_model_usage(_field(usage, "input_tokens"),
                            _field(usage, "output_tokens"))
 
     async def _create(self, messages, *, operation, with_tools=False,
-                      memory_action=None, private_trading=False):
+                      memory_action=None):
         self._request_log(operation, with_tools=with_tools, stream=False)
-        try:
-            response = await self.client.responses.create(
-                **self._arguments(messages, with_tools=with_tools,
-                                  memory_action=memory_action))
-        except Exception:
-            if private_trading:
-                raise RuntimeError("Private trading response unavailable") from None
-            raise
-        if not private_trading:
-            _log_raw_response(operation, response)
+        response = await self.client.responses.create(
+            **self._arguments(messages, with_tools=with_tools,
+                              memory_action=memory_action))
+        _log_raw_response(operation, response)
         # Raise on incomplete outputs, even when some visible text is present.
-        _require_completed(response, private_trading=private_trading)
-        self._response_log(operation, response, private_trading=private_trading)
+        _require_completed(response)
+        self._response_log(operation, response)
         return response
 
-    async def complete(self, messages, *, private_trading=False) -> str:
+    async def complete(self, messages) -> str:
         try:
-            response = await self._create(messages, operation="responses.complete",
-                                          private_trading=private_trading)
+            response = await self._create(messages, operation="responses.complete")
         except OutputTokenLimitError:
             return OUTPUT_TOO_LONG_FALLBACK
         if _tool_calls(response):
@@ -416,9 +413,7 @@ class ResponsesChat:
         write_used = False
         for index, call in enumerate(_tool_calls(response)):
             name = call["name"]
-            if _private_trading(action):
-                outcome = {"status": "refusé", "reason": "private_trading_read"}
-            elif contains_secret_payload(call["arguments"]):
+            if contains_secret_payload(call["arguments"]):
                 # Do not schedule a write or external effect, even when the
                 # requested text came from the owner.
                 outcome = {"status": "refusé", "reason": "secret_detected"}
@@ -522,15 +517,6 @@ class ResponsesChat:
             # the next model turn), or fire-and-forget writes. Neither turns
             # a queued write into a synchronous SQLite confirmation.
             conversation = await self._after_tool(conversation, response, memory_action)
-            if _private_trading(memory_action):
-                fallback = getattr(memory_action.runtime_action, "trading_report", "")
-                try:
-                    answer = await self.complete(conversation, private_trading=True)
-                except (RuntimeError, ValueError):
-                    if fallback:
-                        return fallback
-                    raise
-                return fallback if fallback and answer == OUTPUT_TOO_LONG_FALLBACK else answer
             if value and not any(call["name"] in ("jade_search_memory", "jade_web_search",
                                                      "jade_create_document",
                                                      "jade_manage_reminders", "jade_runtime_action") for call in calls):
@@ -640,9 +626,14 @@ class ResponsesChat:
                         yield value
                     return
                 conversation = await self._after_tool(conversation, completed, memory_action)
-                if _private_trading(memory_action):
-                    raise RuntimeError("Private trading response cannot be streamed")
                 if value:
+                    if any(_is_trading_read(call) for call in calls):
+                        # The spoken acknowledgement precedes the requested
+                        # data. Resolve that read even if the model spoke first.
+                        if not fragments:
+                            yield value
+                        yield " " + parse_reply(await self.complete(conversation)).text
+                        return
                     # Audio already delivered progressively, so do not generate
                     # a second answer. A search requested alongside spoken text
                     # cannot retroactively change that text.

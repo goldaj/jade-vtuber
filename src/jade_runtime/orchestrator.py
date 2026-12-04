@@ -203,7 +203,7 @@ class Runtime:
                                  operation=operation, media=media)
 
     async def prepare_turn(self, incoming, *, turn_id=0, commands=True,
-                           on_timing=None, valid=lambda: True, private_delivery=False):
+                           on_timing=None, valid=lambda: True):
         """Resolve the current verified identity, policies and capabilities once.
 
         Native Live session seeding uses commands=False: an opening event is
@@ -225,14 +225,13 @@ class Runtime:
             # command to the LLM. No engine/schema/worker or planner is created.
             prepared.command_reply = Reply(incoming, "Missions et routines indisponibles pour le moment : activation prévue avec une IA locale.")
         if self.runtime_actions is not None:
-            prepared.runtime_note = self.runtime_actions.note(incoming, private_delivery=private_delivery)
+            prepared.runtime_note = self.runtime_actions.note(incoming)
             if commands and prepared.command_reply is None:
                 result = self.runtime_actions.command(incoming, valid=valid)
                 if result is not None:
                     prepared.command_reply = Reply(incoming, result)
                 else:
-                    prepared.runtime_action = self.runtime_actions.for_turn(
-                        incoming, valid=valid, private_delivery=private_delivery)
+                    prepared.runtime_action = self.runtime_actions.for_turn(incoming, valid=valid)
         if commands and prepared.command_reply is None and self.cross_channel is not None:
             prepared.command_reply = await self.cross_channel.command(incoming)
         if self.memory_service is not None:
@@ -548,8 +547,7 @@ class Runtime:
         deferred_buffered = False
         try:
             prepared = await self.prepare_turn(
-                item.message, turn_id=item.turn, on_timing=self.mark_timing, valid=item.valid,
-                private_delivery=item.message.platform == "mobile")
+                item.message, turn_id=item.turn, on_timing=self.mark_timing, valid=item.valid)
             command_reply = prepared.command_reply
             memory_context = prepared.memory_context
             history_messages = prepared.history_messages
@@ -638,8 +636,7 @@ class Runtime:
                 planned = ReplyEvent(item.interaction, reply, targets)
                 destinations = planned.destinations
                 reply = planned.payload
-                record_reply(planned.sequence, replace(reply, private_report="") if reply.private_report else reply,
-                             destinations)
+                record_reply(planned.sequence, reply, destinations)
             if item.result is not None and not item.result.done():
                 if reply is None:
                     item.result.set_exception(RuntimeError("message not accepted"))
@@ -656,9 +653,8 @@ class Runtime:
                 self.mark_timing("delivery_start")
                 try:
                     item.delivery_started = True
-                    private_report = reply.private_report if "mobile_text" in destinations else ""
                     await self.on_reply(replace(reply, spoken=True if turn is not None else reply.spoken,
-                                                diagnostic_sequence=item.turn, private_report=private_report))
+                                                diagnostic_sequence=item.turn))
                     record_delivery(item.turn, "handoff_completed", destinations=destinations)
                 except Exception:
                     record_delivery(item.turn, "failed", destinations=destinations)
@@ -678,7 +674,7 @@ class Runtime:
             if owns_voice:
                 self._voice_delivery.release()
                 owns_voice = False
-            if (reply is not None and not reply.private_report and played and command_reply is None and item.valid()
+            if (reply is not None and played and command_reply is None and item.valid()
                     and self.memory_service is not None):
                 await self.memory_service.remember_turn(item.message, reply)
                 if not getattr(memory_action, "used", False):

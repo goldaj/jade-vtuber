@@ -22,8 +22,7 @@ from src.jade_runtime.mobile_gateway import (
 from src.jade_runtime.orchestrator import Runtime
 from src.jade_runtime.output_router import OutputRouter
 from src.jade_runtime.runtime_actions import RuntimeActions
-from src.jade_runtime.trading_status import TradingReport
-from src.jade_runtime.turn_logging import planned_destinations, record_reply
+from src.jade_runtime.turn_logging import planned_destinations
 
 
 def wav16(frames=1600):
@@ -108,11 +107,10 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         return {"Authorization": "Bearer " + "x" * 40,
                 "Content-Type": content_type}
 
-    async def test_hyperliquid_report_is_delivered_only_to_mobile_text(self):
-        private_amount = "47 193,20 USDC"
-        report = TradingReport("Relevé de secours", True, "12 min", {
-            "assets": {"BTC": {"position": {"unrealized_pnl_usd": "47193.20"}}},
-        })
+    async def test_hyperliquid_answer_reaches_mobile_text_and_requested_voice(self):
+        trading = {"assets": {"BTC": {"position": {"unrealized_pnl_usd": "47193.20"}}}}
+        report = SimpleNamespace(observation_age="12 min", for_asset=lambda *args, **kwargs: trading)
+        expected = "Le PnL latent de BTC est de 47 193,20 USDC. Le relevé date de 12 min."
         request = json.dumps({
             "operation": "trading_status", "target": "", "value": "", "offset": 0,
         })
@@ -123,16 +121,14 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
                 self.prompts.append(messages)
                 result = await actions.runtime_action(request)
                 results.append(result)
-                if result["trading"]["assets"]["BTC"]["position"]["unrealized_pnl_usd"] == "47193.20":
-                    return "[INTENT:neutral] Le PnL latent de BTC est de " + private_amount
-                raise AssertionError("private position not available to the model")
+                if result["trading"] == trading and result["observation_age"] == "12 min":
+                    return "[INTENT:neutral] " + expected
+                raise AssertionError("position and observation age not available to the model")
 
         backend = FakeTradingChat()
         self.runtime.dialogue.backend = backend
-        store = MemoryStore(Path(self.temp.name) / "trading-memory.sqlite3")
-        store.enable(("microphone", "goldaj"))
         reader = SimpleNamespace(read=AsyncMock(return_value=report))
-        self.runtime.runtime_actions = RuntimeActions(store, trading_reader=reader)
+        self.runtime.runtime_actions = RuntimeActions(trading_reader=reader)
         self.runtime.delivery_plan = lambda reply: OutputRouter.plan(reply, mobile=True)
         body = json.dumps({"session": "trading-test", "text": "État du bot ?", "speak": True}).encode()
 
@@ -140,27 +136,12 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(code, 401)
         reader.read.assert_not_awaited()
 
-        with patch("src.jade_runtime.orchestrator.record_reply", wraps=record_reply) as journal:
-            code, payload, _ = await self.request("POST", "/api/chat", body=body,
-                                                 headers=self.headers("application/json"))
+        code, payload, _ = await self.request("POST", "/api/chat", body=body,
+                                              headers=self.headers("application/json"))
         self.assertEqual(code, 200)
-        self.assertIn(private_amount, json.loads(payload)["reply"])
-        self.assertIn("12 min", json.loads(payload)["reply"])
-        self.assertEqual(self.fake.speeches, [(report.notice, "neutral")])
+        self.assertEqual(json.loads(payload)["reply"], expected)
+        self.assertEqual(self.fake.speeches, [(expected, "neutral")])
         self.assertEqual(results[0]["status"], "ok")
-        self.assertEqual(results[0]["observation_age"], "12 min")
-        self.assertNotIn(private_amount, str(self.runtime.dialogue.history))
-        self.assertNotIn(private_amount, journal.call_args.args[1].text)
-        self.assertEqual(journal.call_args.args[1].private_report, "")
-
-        discord = Incoming("discord", "Goldaj", "État du bot ?", account_id="42",
-                           private_channel=True)
-        refused = await self.runtime.runtime_actions.for_turn(discord, private_delivery=True)(request)
-        self.assertEqual(refused["status"], "refusé")
-        # A mobile source without an active private delivery path cannot read.
-        mobile = Incoming("mobile", "Goldaj", "État du bot ?")
-        refused = await self.runtime.runtime_actions.for_turn(mobile)(request)
-        self.assertEqual(refused["status"], "refusé")
         reader.read.assert_awaited_once()
 
     async def test_paused_perception_rejects_before_body_or_adapter(self):

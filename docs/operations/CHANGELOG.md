@@ -1,3 +1,7 @@
+## 2026-12-04 — Même réponse Hyperliquid en texte et à l'oral
+
+Le propriétaire autorise le partage des chiffres du portefeuille comme une réponse ordinaire. Le suivi Hyperliquid est disponible sur tous les transports de dialogue configurés. La réponse détaillée suit leur texte ou leur voix, y compris les délégations GPT-Live mobile et Discord. Une phrase d'attente prononcée avant l'appel d'outil n'interrompt plus la lecture du résultat. L'origine privée du tableau de bord et ses champs d'authentification restent filtrés. [Diagnostic et recette](handoffs/2026-12-04-codex-suivi-hyperliquid.md#parité-entre-les-canaux-et-les-modes)
+
 ## 2026-12-04 — Réponses Hyperliquid détaillées par actif
 
 Jade reçoit le relevé structuré pendant le tour privé pour répondre sur l'état du bot, le PnL, les valeurs et la stratégie de chaque actif. Les cotations publiques du contrat exact portent leur propre heure de réception. L'âge du relevé de compte s'affiche quelle que soit sa fenêtre de fraîcheur. Après réception des données, la génération se termine sans autre outil. Les chiffres restent dans le chat mobile privé et hors de la mémoire, des diagnostics et de la voix native. [Périmètre et recette](handoffs/2026-12-04-codex-suivi-hyperliquid.md#réponses-détaillées-par-actif)
