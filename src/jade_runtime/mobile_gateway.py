@@ -29,12 +29,14 @@ from .perception import MAX_IMAGE_BODY, private_image
 from .turn_logging import observe_correlated_delivery
 from .incidents import incident_for_client
 from .intent_visuals import public_visual_contract
+from .world_weather import WorldWeather
 from .mobile_live import LIVE_GET_ROUTES, LIVE_POST_ROUTES, LIVE_SDP_BODY_LIMIT
 
 LOG = logging.getLogger("jade.mobile")
 DISCORD_LIVE_ROUTE = "/api/discord/live"
 STREAM_ROUTE = "/api/stream"
 HAIRSTYLE_ROUTE = "/api/avatar/hairstyle"
+WORLD_WEATHER_ROUTE = "/api/world/weather"
 HERE = Path(__file__).resolve().parent
 WEB_ROOT = HERE / "mobile_web"
 ROOT = HERE.parents[1]
@@ -90,6 +92,7 @@ WEB_FILES = {
     "/assets/avatar-models.js": ("avatar-models.js", "text/javascript; charset=utf-8"),
     "/assets/avatar-model-loader.js": ("avatar-model-loader.js", "text/javascript; charset=utf-8"),
     "/assets/room-motion.js": ("room-motion.js", "text/javascript; charset=utf-8"),
+    "/assets/room-world.js": ("room-world.js", "text/javascript; charset=utf-8"),
     "/assets/seated-scene.js": ("seated-scene.js", "text/javascript; charset=utf-8"),
     "/assets/portrait-bedroom-motion.js": ("portrait-bedroom-motion.js", "text/javascript; charset=utf-8"),
     "/assets/head-isolation.js": ("head-isolation.js", "text/javascript; charset=utf-8"),
@@ -157,6 +160,7 @@ class MobileGateway:
         self.reminders = reminder_service
         self.live_manager = live_manager
         self.vision = vision
+        self.world_weather = WorldWeather()
         self.discord_live_policy = None
         self.discord_live_adapter = None
         self.stream_control = None
@@ -776,6 +780,17 @@ class MobileGateway:
         if route == HAIRSTYLE_ROUTE:
             await self._hairstyle(writer, headers, body)
             return
+        if route == WORLD_WEATHER_ROUTE:
+            if headers.get("content-type", "").split(";")[0].strip() != "application/json":
+                await self._json(writer, 400, {"error": "expected JSON"})
+                return
+            try:
+                result = await self.world_weather.request(json.loads(body))
+            except (ValueError, RecursionError):
+                await self._json(writer, 400, {"error": "invalid weather request"})
+                return
+            await self._json(writer, 200, result)
+            return
         if route == "/api/perception/image":
             await self._perceive(writer, headers, body)
             return
@@ -1192,7 +1207,8 @@ class MobileGateway:
                 return
             if route not in ("/api/chat", "/api/voice", "/api/link", "/api/billing", "/api/metrics",
                               "/api/push", "/api/reminders", "/api/auth", "/api/body-state", "/api/perception/image",
-                              DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE) and route not in LIVE_POST_ROUTES:
+                              DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE, WORLD_WEATHER_ROUTE
+                              ) and route not in LIVE_POST_ROUTES:
                 await self._json(writer, 404, {"error": "unknown route"})
                 return
             if (headers.get("transfer-encoding") or not self._origin_allowed(headers)

@@ -1,0 +1,234 @@
+"use strict";
+(() => {
+  const conditions = {clear:"Dégagé", cloud:"Nuageux", rain:"Pluie", snow:"Neige",
+                      fog:"Brouillard", storm:"Orage"};
+  const seasons = ["winter", "spring", "summer", "autumn"];
+  const retryMs = 120000;
+  const route = "/api/world/weather";
+
+  function calendar(now, place) {
+    let hour = now.getHours(), month = now.getMonth() + 1;
+    if (place.time_zone) {
+      try {
+        const parts = new Intl.DateTimeFormat("fr-FR", {
+          timeZone:place.time_zone, hour:"numeric", hourCycle:"h23", month:"numeric"
+        }).formatToParts(now);
+        hour = Number(parts.find(part => part.type === "hour").value);
+        month = Number(parts.find(part => part.type === "month").value);
+      } catch (_) {
+        // Keep the device clock if this browser doesn't recognize the zone.
+      }
+    }
+    const phase = hour < 6 || hour >= 21 ? "night"
+                : hour < 9 ? "dawn" : hour < 18 ? "day" : "dusk";
+    return {phase, season:seasons[(Math.floor((month % 12) / 3) + (place.latitude < 0 ? 2 : 0)) % 4]};
+  }
+
+  function location(value) {
+    if (!value || typeof value.label !== "string" || !value.label || value.label.length > 200 ||
+        !Number.isFinite(value.latitude) || Math.abs(value.latitude) > 90 ||
+        !Number.isFinite(value.longitude) || Math.abs(value.longitude) > 180) return null;
+    return {label:value.label, latitude:value.latitude, longitude:value.longitude,
+            time_zone:typeof value.time_zone === "string" ? value.time_zone : null};
+  }
+
+  function observation(result, now) {
+    if (result?.status !== "ready" || !Object.hasOwn(conditions, result.condition) ||
+        !Number.isFinite(result.observed_at) || !Number.isFinite(result.expires_at) ||
+        result.observed_at * 1000 > now + 15 * 60 * 1000 ||
+        result.expires_at * 1000 <= now || result.expires_at <= result.observed_at) return null;
+    return {condition:result.condition, expires:result.expires_at * 1000};
+  }
+
+  function mount(request) {
+    const room = document.querySelector(".room");
+    const find = id => document.getElementById("room-world-" + id);
+    const panel = find("panel"), source = find("status"), form = find("search"), city = find("city");
+    const results = find("places"), searchStatus = find("search-status"), phone = find("use-phone");
+    if (!room || !panel || !source || !form || !city || !results || !searchStatus || !phone) return null;
+    let manual = location(window.JadePreferences?.get("worldPlace", null));
+    let place = manual, choices = [], weather = null;
+    let active = false, lookupStarted = false, lookupGeneration = 0, locationPending = false;
+    let weatherRequest = null, searchRequest = null, nextRequest = 0, timer = null;
+
+    function clearWorld() {
+      delete room.dataset.worldPhase;
+      delete room.dataset.worldSeason;
+      delete room.dataset.worldWeather;
+    }
+
+    function tick() {
+      window.clearTimeout(timer);
+      timer = null;
+      if (!active || document.hidden) return;
+      const now = Date.now();
+      if (weather && weather.expires <= now) weather = null;
+      if (weather && place) {
+        const state = calendar(new Date(now), place);
+        room.dataset.worldPhase = state.phase;
+        room.dataset.worldSeason = state.season;
+        room.dataset.worldWeather = weather.condition;
+        const message = place.label + " · " + conditions[weather.condition];
+        if (source.textContent !== message) source.textContent = message;
+      } else {
+        clearWorld();
+        const message = place ? (place.label + " · Décor d’origine en attendant la météo.")
+                     : locationPending ? "En attente de la position du téléphone."
+                     : "Position indisponible. Le décor d’origine est affiché.";
+        if (source.textContent !== message) source.textContent = message;
+      }
+      if (!place) return;
+      if (!weatherRequest && nextRequest <= now) void refreshWeather();
+      const minute = 60000 - now % 60000;
+      const refresh = weatherRequest ? Infinity : nextRequest - now;
+      timer = window.setTimeout(tick, Math.min(minute, weather ? weather.expires - now : Infinity, refresh));
+    }
+
+    function cancelWeather() {
+      const current = weatherRequest;
+      weatherRequest = null;
+      current?.abort();
+    }
+
+    async function refreshWeather() {
+      const controller = new AbortController();
+      weatherRequest = controller;
+      let result = null;
+      try {
+        result = await request(route, {action:"weather", latitude:place.latitude, longitude:place.longitude}, controller.signal);
+      } catch (_) {
+        // A provider or network failure uses the original artwork.
+      }
+      if (weatherRequest !== controller) return;
+      weatherRequest = null;
+      const now = Date.now();
+      weather = observation(result, now);
+      nextRequest = weather?.expires || now + retryMs;
+      tick();
+    }
+
+    function changePlace(value) {
+      cancelWeather();
+      place = value;
+      weather = null;
+      nextRequest = 0;
+      clearWorld();
+      tick();
+    }
+
+    function usePhone() {
+      const generation = ++lookupGeneration;
+      lookupStarted = true;
+      locationPending = false;
+      changePlace(null);
+      if (!navigator.geolocation?.getCurrentPosition) return;
+      function settle(value) {
+        if (!active || generation !== lookupGeneration) return;
+        locationPending = false;
+        changePlace(value);
+      }
+      locationPending = true;
+      tick();
+      try {
+        navigator.geolocation.getCurrentPosition(
+          position => {
+            const round = value => Math.round(value * 100) / 100;
+            settle(location({label:"Position du téléphone", latitude:round(position.coords.latitude),
+                             longitude:round(position.coords.longitude), time_zone:null}));
+          },
+          () => settle(null),
+          {enableHighAccuracy:false, timeout:8000, maximumAge:15 * 60 * 1000}
+        );
+      } catch (_) {
+        settle(null);
+      }
+    }
+
+    function onVisibility() {
+      if (!active) return;
+      if (document.hidden) {
+        window.clearTimeout(timer);
+        timer = null;
+        cancelWeather();
+        return;
+      }
+      if (!manual && !lookupStarted) usePhone();
+      else tick();
+    }
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!active) return;
+      const query = city.value.trim();
+      if (query.length < 2 || query.length > 80) return;
+      searchRequest?.abort();
+      const controller = new AbortController();
+      searchRequest = controller;
+      results.hidden = true;
+      choices = [];
+      searchStatus.textContent = "Recherche…";
+      let result = null;
+      try { result = await request(route, {action:"search", query}, controller.signal); }
+      catch (_) {}
+      if (searchRequest !== controller) return;
+      searchRequest = null;
+      if (result?.status !== "ready" || !Array.isArray(result.places)) {
+        searchStatus.textContent = "Recherche indisponible. Réessaie dans quelques instants.";
+        return;
+      }
+      choices = result.places.slice(0, 5).map(location).filter(Boolean);
+      results.replaceChildren(new Option("Sélectionner une ville", ""),
+        ...choices.map((choice, index) => new Option(choice.label, String(index))));
+      results.hidden = !choices.length;
+      searchStatus.textContent = choices.length ? "" : "Aucune ville trouvée.";
+    });
+
+    results.addEventListener("change", () => {
+      if (!active || results.value === "") return;
+      const selected = choices[Number(results.value)];
+      if (!selected) return;
+      lookupGeneration++;
+      locationPending = false;
+      manual = selected;
+      window.JadePreferences?.set("worldPlace", selected);
+      results.hidden = true;
+      city.value = "";
+      changePlace(selected);
+    });
+
+    phone.addEventListener("click", () => {
+      if (!active) return;
+      manual = null;
+      window.JadePreferences?.set("worldPlace", null);
+      usePhone();
+    });
+
+    document.addEventListener("visibilitychange", onVisibility);
+    panel.hidden = false;
+    return {
+      start() {
+        active = true;
+        onVisibility();
+      },
+      stop() {
+        active = false;
+        lookupGeneration++;
+        lookupStarted = locationPending = false;
+        cancelWeather();
+        searchRequest?.abort();
+        searchRequest = null;
+        choices = [];
+        results.hidden = true;
+        searchStatus.textContent = "";
+        window.clearTimeout(timer);
+        timer = null;
+        weather = null;
+        place = manual;
+        nextRequest = 0;
+        clearWorld();
+      }
+    };
+  }
+
+  window.JadeRoomWorld = Object.freeze({mount});
+})();

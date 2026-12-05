@@ -1,3 +1,7 @@
+## 2026-12-05 — Ambiances synchronisées du salon mobile (DEV-058)
+
+Chambre, Cuisine et Salon suivent l’heure, la saison et la météo Open-Meteo à partir de la position accordée au téléphone ou d’une ville choisie. Le rendu d’origine revient si aucune donnée météo récente n’est disponible. La PWA actualise les données lorsqu’elle est visible et réutilise le cache du serveur. [Passation et vérifications](handoffs/2026-12-05-codex-monde-synchronise.md).
+
 ## 2026-12-05 — Langage naturel et état de la coiffure
 
 Les consignes texte et GPT-Live explicitent l’interprétation du contexte pour choisir une coupe. Le résultat de l’action indique la demande. L’état du rendu indique la coupe signalée à l’écran. Le test de délégation utilise une demande indirecte et vérifie que le contexte parvient au modèle. [Passation](handoffs/2026-12-05-codex-coupe-r21.md#choix-en-langage-naturel)
