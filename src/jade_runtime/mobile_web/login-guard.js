@@ -99,6 +99,9 @@
     void loadLive();
     if (optionalStarted) return;
     optionalStarted = true;
+    void loadScript("/assets/room-world.js", 8000)
+      .then(() => window.JadeMobileApp?.worldModuleReady?.())
+      .catch(() => {}); // The scene retains its original appearance.
     // Optional assets must never postpone the chat or the private login.
     void (async () => {
       for (const url of [

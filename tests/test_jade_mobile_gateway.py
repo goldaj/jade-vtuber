@@ -299,6 +299,31 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"Cache-Control: no-store", raw)
         self.mobile.billing.get.assert_awaited_once_with(refresh=True)
 
+    async def test_world_weather_post_requires_authenticated_private_origin(self):
+        route = "/api/world/weather"
+        body = b'{"action":"weather","latitude":48.86,"longitude":2.29}'
+        expected = {"status": "ready", "condition": "rain", "observed_at": 1800000000,
+                    "expires_at": 1800000900, "source": "open-meteo"}
+        self.mobile.world_weather.request = lookup = AsyncMock(return_value=expected)
+        self.mobile.owner_login = "local-owner"
+        self.mobile.public_origin = "https://jade.example.ts.net"
+        owner = {"Tailscale-User-Login": "local-owner",
+                 "Origin": self.mobile.public_origin, "Content-Type": "application/json"}
+        authorized = {**owner, "Authorization": "Bearer " + "x" * 40}
+        self.assertEqual((await self.request("POST", route, body=body, headers=owner))[0], 401)
+        self.assertEqual((await self.request("POST", route, body=body, headers={
+            **authorized, "Tailscale-User-Login": "other-owner",
+        }))[0], 403)
+        self.assertEqual((await self.request("POST", route, body=body, headers={
+            **authorized, "Origin": "https://other.example.ts.net",
+        }))[0], 403)
+        lookup.assert_not_awaited()
+
+        status, response, raw = await self.request("POST", route, body=body, headers=authorized)
+        self.assertEqual((status, json.loads(response)), (200, expected))
+        self.assertIn(b"Cache-Control: no-store", raw)
+        lookup.assert_awaited_once_with(json.loads(body))
+
     async def test_hairstyle_control_only_acknowledges_current_renderer_revision(self):
         route = "/api/avatar/hairstyle"
         self.runtime.runtime_actions = actions = RuntimeActions()

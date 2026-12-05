@@ -30,14 +30,14 @@ RUNTIME_TOOL = {
     "type": "function",
     "function": {
         "name": "jade_runtime_action",
-        "description": "Vérifier les capacités et le répertoire d’expressions de Jade, le diagnostic, lire le code, choisir la coiffure r21 mobile, consulter les règles supervisées ET les enregistrer, annuler ou effacer sur demande du propriétaire vérifié. Réglages globaux uniquement sur demande du propriétaire avec confirmation.",
+        "description": "Vérifier les capacités et le répertoire d’expressions de Jade, le diagnostic, lire le code, choisir la coiffure r21 mobile, consulter la météo et le décor affiché, consulter les règles supervisées ET les enregistrer, annuler ou effacer sur demande du propriétaire vérifié. Réglages globaux uniquement sur demande du propriétaire avec confirmation.",
         "strict": True,
         "parameters": {
             "type": "object",
             "properties": {
                 "operation": {"type": "string", "enum": [spec.identifier for spec in RUNTIME_ACTION_SPECS
                                                      if MISSIONS_ENABLED or spec.identifier != "automation_status"]},
-                "target": {"type": "string", "description": "Identifiant de réglage, chemin/filtre, ou cible de correction (concision.technique ou libre:identifiant.global). Chaîne vide sinon."},
+                "target": {"type": "string", "description": "Identifiant de réglage, chemin/filtre, cible de correction (concision.technique ou libre:identifiant.global) ou ville pour weather_status. Chaîne vide sinon."},
                 "value": {"type": "string", "description": "Valeur numérique JSON pour propose_setting ; préférence comportementale libre pour feedback_set libre:..., ou valeur typée si contrôle existant ; classic ou floral-long-bob pour hairstyle_set ; chaîne vide sinon."},
                 "offset": {"type": "integer", "description": "Pagination du code, 0 par défaut."},
             },
@@ -186,6 +186,7 @@ class RuntimeActions:
             raise ValueError("invalid supervision probe")
         self.health = health
         self.automation_reader = None
+        self.world_weather_reader = None
         self.capabilities = {}
         self.specs = {spec.identifier: spec for spec in RUNTIME_ACTION_SPECS}
         self.body = BodyObservations()
@@ -209,6 +210,12 @@ class RuntimeActions:
         if self.automation_reader is not None or not callable(reader):
             raise ValueError("invalid or duplicate automation reader")
         self.automation_reader = reader
+
+    def register_world_weather_reader(self, reader):
+        """Register the trusted async read of weather and reported mobile scenery."""
+        if self.world_weather_reader is not None or not callable(reader):
+            raise ValueError("invalid or duplicate weather reader")
+        self.world_weather_reader = reader
 
     def register_capability(self, capability):
         if (not isinstance(capability, Capability) or not _NAME.fullmatch(capability.name)
@@ -272,6 +279,14 @@ class RuntimeActions:
                 "Distingue PnL latent et réalisé, notionnel, prix, capital de poche et frais. "
                 "Le champ null signifie indisponible. Distingue la cotation publique du relevé du compte. "
                 "Si la lecture échoue, dis que le relevé est inaccessible."
+            )
+        if self.world_weather_reader is not None:
+            note += (
+                "\nTu peux consulter la météo Open-Meteo et le décor mobile signalé, sur demande ou de ta propre initiative. "
+                "Utilise weather_status via jade_runtime_action, par délégation au client en GPT-Live. "
+                "Passe target vide pour ton décor ou le nom d’une ville, value vide et offset=0. "
+                "Distingue le décor affiché de la météo réelle. Le décor d’origine n’indique pas la météo. "
+                "Si l’affichage ou la météo sont inconnus ou ambigus, dis-le."
             )
         return note
 
@@ -504,9 +519,21 @@ class RuntimeActions:
                                             else {})}
                                         for spec in self.specs.values()
                                         if (spec.identifier != "automation_status" or self.automation_reader is not None)
-                                        and (spec.identifier != "trading_status" or self.trading_reader is not None)]}
+                                        and (spec.identifier != "trading_status" or self.trading_reader is not None)
+                                        and (spec.identifier != "weather_status" or self.world_weather_reader is not None)]}
                 if spec.requires_owner and not self._is_owner(incoming):
                     return {"status": "refusé", "reason": "owner_not_verified"}
+                if op == "weather_status":
+                    if self.world_weather_reader is None:
+                        return {"status": "indisponible"}
+                    target = target.strip()
+                    if args["value"] or args["offset"] != 0 or len(target) > 80:
+                        return {"status": "refusé"}
+                    try:
+                        result = await asyncio.wait_for(self.world_weather_reader(target), spec.timeout_seconds)
+                    except OSError:
+                        return {"status": "indisponible"}
+                    return redact_data({"status": "ok", **result}) if valid() else {"status": "annulé"}
                 if op == "trading_status":
                     if self.trading_reader is None:
                         return {"status": "indisponible"}

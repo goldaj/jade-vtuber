@@ -260,7 +260,7 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 97 | DEV-055 | A | Corriger le contrat d’ouverture Live et l’affichage de son arrêt | [DEV](01-DEVELOPPEMENT.md) |
 | 98 | DEV-056 | Transverse | Horodater toutes les mémoires à la seconde et conserver ces dates dans les rappels à Jade | [DEV](01-DEVELOPPEMENT.md#dev-056--horodatage-à-la-seconde-de-toutes-les-mémoires-p1) |
 
-| 99 | DEV-058 | B | Le monde synchronisé | [DEV](01-DEVELOPPEMENT.md) |
+| 99 | REC-056 | B | Valider le monde synchronisé (ancienne DEV-058) | [REC](02-RECETTE.md#rec-056--ambiances-synchronisées-des-trois-pièces) |
 | 100 | DEV-059 | B | Ses propres choix | [DEV](01-DEVELOPPEMENT.md) |
 | 101 | DEV-060 | Transverse | Son évolution individuelle (ancienne NEW-37) | [DEV](01-DEVELOPPEMENT.md) |
 

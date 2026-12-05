@@ -1,3 +1,11 @@
+## 2026-12-05 — Météo accessible à Jade (DEV-058)
+
+Jade peut consulter Open-Meteo via son outil de conversation et lire l’ambiance signalée par le salon mobile. Les deux états ont leurs propres horodatages. L’outil commun traite les demandes en langage naturel dans le dialogue classique et GPT-Live. Le flux vocal classique restitue le résultat après une éventuelle introduction déjà prononcée. Une consultation vise une ville explicite ou le dernier lieu transmis par le salon. [Passation et vérifications](handoffs/2026-12-05-codex-monde-synchronise.md#météo-et-ambiance-dans-la-conversation)
+
+## 2026-12-05 — Ambiances synchronisées du salon mobile (DEV-058)
+
+Chambre, Cuisine et Salon suivent l’heure, la saison et la météo Open-Meteo à partir de la position accordée au téléphone ou d’une ville choisie. Le rendu d’origine revient si aucune donnée météo récente n’est disponible. La PWA actualise les données lorsqu’elle est visible et réutilise le cache du serveur. Le script du décor accompagne aussi l’aperçu exporté. [Passation et vérifications](handoffs/2026-12-05-codex-monde-synchronise.md).
+
 ## 2026-12-05 — Raccords et palette du carré long fleuri
 
 Le r21 v50.1 renforce le volume aux tempes, comble les ouvertures entre mèches et retire les pointes sous les deux oreilles du carré. Le quatrième atlas mobile reprend les demi-teintes corrigées du modèle Cubism. Recette sur le moteur mobile en taille téléphone, de face et aux angles latéraux, avec retour à la coupe classique. La conversation sur Android reste à vérifier dans REC-055. [Passation](handoffs/2026-12-05-codex-raccords-carre-r21.md)

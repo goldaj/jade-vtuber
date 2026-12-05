@@ -434,3 +434,132 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 /* In seated mode the body is drawn INSIDE the single Pixi WebGL canvas,
  * between back-hair and front-hair passes. The DOM image only preloads it. */
 .room[data-room="bedroom"][data-seated-ready="true"][data-seated-compositor="true"] .portrait-seated-body{display:none}
+
+/* Décor synchronisé : le plan peint et son éventuelle animation partagent la
+ * lumière. L'avatar, le cadrage et les commandes gardent leurs propres calques. */
+.room[data-world-phase] :is(.room-plane,.bedroom-frame){
+  filter:brightness(calc(var(--world-sun,1) * var(--world-cloud-light,1)))
+    sepia(calc(var(--world-time-sepia,0) + var(--world-season-sepia,0)))
+    saturate(calc(var(--world-time-saturation,1) * var(--world-season-saturation,1)));
+  transition:filter .85s ease;
+}
+.room[data-world-phase="dawn"]{
+  --world-sun:.82;--world-time-sepia:.10;--world-time-saturation:.88;--world-time-glass:#f6ab9373;
+}
+.room[data-world-phase="dusk"]{
+  --world-sun:.73;--world-time-sepia:.12;--world-time-saturation:1.04;--world-time-glass:#dc739e83;
+}
+.room[data-world-phase="night"]{
+  --world-sun:.49;--world-time-saturation:.78;--world-time-glass:#294b97c9;
+}
+.room[data-world-season="spring"]{--world-season-saturation:1.04;--world-season-glass:#abe5a73b}
+.room[data-world-season="summer"]{--world-season-saturation:1.13;--world-season-sepia:.06;--world-season-glass:#fbe39e50}
+.room[data-world-season="autumn"]{--world-season-saturation:.94;--world-season-sepia:.19;--world-season-glass:#e8a34f59}
+.room[data-world-season="winter"]{--world-season-saturation:.81;--world-season-glass:#ccdff66e}
+.room[data-world-weather="cloud"]{--world-cloud-light:.92;--world-weather-glass:#798ca676}
+.room[data-world-weather="rain"]{--world-cloud-light:.84;--world-weather-glass:#7086a897}
+.room[data-world-weather="snow"]{--world-cloud-light:.95;--world-weather-glass:#e2eef2a6}
+.room[data-world-weather="fog"]{--world-cloud-light:.89;--world-weather-glass:#dce1e8c2}
+.room[data-world-weather="storm"]{--world-cloud-light:.75;--world-weather-glass:#4b527eb3}
+
+/* Les contours sont repérés sur les illustrations portrait. Les vitres ne
+ * sont compositées que lorsque leur plan conserve les proportions d'origine. */
+@supports(width:1cqh){
+  .room[data-room="bedroom"]{
+    --world-window:polygon(71% 28%,74.5% 23.6%,80.8% 20.6%,86.1% 18.7%,93.1% 16.4%,93.4% 50.2%,71% 49%);
+  }
+  .room[data-room="kitchen"]{
+    --world-window:polygon(0 17.1%,15.1% 20.7%,15.3% 30.3%,16.8% 37.6%,14.2% 37.7%,12.7% 38.3%,11.6% 39.5%,10.1% 40.1%,10.5% 42.9%,0 43.3%);
+  }
+  .room[data-room="living"]{
+    --world-window:polygon(0 15%,13.4% 19%,14.6% 23.2%,14.9% 31.7%,15.5% 39.8%,14.4% 41.1%,13% 41.5%,10.8% 41.1%,8.6% 41.4%,6.8% 42.1%,5.2% 43.3%,0 43.45%);
+  }
+  .room[data-world-phase] :is(.room-plane,.bedroom-frame)::before,
+  .room[data-world-phase] :is(.room-plane,.bedroom-frame)::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:2;
+    clip-path:var(--world-window,inset(50%));
+  }
+  .room[data-world-phase] :is(.room-plane,.bedroom-frame)::before{
+    background-color:var(--world-time-glass,transparent);
+    background-color:color-mix(in srgb,var(--world-time-glass,transparent) 58%,var(--world-weather-glass,transparent));
+    background-image:linear-gradient(var(--world-season-glass,transparent),transparent 90%);
+    transition:background-color .85s ease;
+  }
+  .room[data-world-phase] :is(.room-plane,.bedroom-frame)::after{
+    opacity:0;
+    transition:opacity .55s ease;
+  }
+  .room[data-world-phase][data-world-weather="rain"] :is(.room-plane,.bedroom-frame)::after{
+    opacity:.62;
+    background-image:
+      linear-gradient(106deg,transparent 47%,#d1ebfa8f 50%,transparent 53%),
+      linear-gradient(105deg,transparent 48%,#b5d5ef66 50%,transparent 52%);
+    background-size:17px 41px,29px 67px;
+    animation:room-window-rain 1.5s steps(18) infinite;
+  }
+  .room[data-world-phase][data-world-weather="storm"] :is(.room-plane,.bedroom-frame)::after{
+    opacity:.82;
+    background-image:
+      linear-gradient(114deg,transparent 44%,#d1e5fa9c 50%,transparent 55%),
+      linear-gradient(111deg,transparent 47%,#9fb5df89 50%,transparent 54%),
+      radial-gradient(ellipse,#222f526b,transparent 70%);
+    background-size:13px 35px,21px 53px,210px 98px;
+    animation:room-window-storm .9s steps(14) infinite;
+  }
+  .room[data-world-phase][data-world-weather="cloud"] :is(.room-plane,.bedroom-frame)::after{
+    opacity:.77;
+    background-image:
+      radial-gradient(ellipse at 25% 52%,#dde6f29e 0 13%,#c2d0e37a 36%,transparent 66%),
+      radial-gradient(ellipse at 66% 25%,#edf0f7a6 0 12%,#8798b478 33%,transparent 69%);
+    background-size:236px 104px,312px 137px;
+    animation:room-window-cloud 42s steps(252) infinite;
+  }
+  .room[data-world-phase][data-world-weather="fog"] :is(.room-plane,.bedroom-frame)::after{
+    opacity:.80;
+    background-image:
+      radial-gradient(ellipse at 67% 55%,#f0f3f5b0 0 25%,#cdd7df80 50%,transparent 76%),
+      radial-gradient(ellipse at 37% 80%,#e0e5e9ba 0 30%,transparent 75%);
+    background-size:260px 83px,344px 136px;
+    animation:room-window-fog 49s steps(294) infinite;
+  }
+  .room:is([data-world-phase="dawn"],[data-world-phase="day"],[data-world-phase="dusk"])[data-world-weather="clear"]
+    :is(.room-plane,.bedroom-frame)::after{
+    opacity:.54;
+    background-image:radial-gradient(ellipse at 50% 50%,#fff5ce90,transparent 70%);
+    background-size:223px 317px;
+    animation:room-window-clear 19s steps(114) infinite alternate;
+  }
+  .room[data-world-phase][data-world-weather="snow"] :is(.room-plane,.bedroom-frame)::after{
+    opacity:.92;
+    background-image:
+      radial-gradient(circle,#fff 0 .8px,transparent 1.8px),
+      radial-gradient(circle at 73% 25%,#edf6ff 0 1.1px,transparent 2.4px),
+      radial-gradient(circle at 27% 68%,#fefdffc9 0 .8px,transparent 1.7px);
+    background-size:49px 67px,67px 97px,89px 109px;
+    animation:room-window-snow 14s steps(140) infinite;
+  }
+  @keyframes room-window-rain{to{background-position:-34px 82px,-58px 134px}}
+  @keyframes room-window-snow{to{background-position:49px 134px,-67px 194px,89px 218px}}
+  @keyframes room-window-storm{to{background-position:-39px 105px,-63px 159px,0 0}}
+  @keyframes room-window-cloud{to{background-position:236px 0,312px 0}}
+  @keyframes room-window-fog{to{background-position:260px 0,-344px 0}}
+  @keyframes room-window-clear{to{background-position:73px -25px}}
+}
+@media(prefers-reduced-motion:reduce){
+  .room[data-world-phase] :is(.room-plane,.bedroom-frame),
+  .room[data-world-phase] :is(.room-plane,.bedroom-frame)::before,
+  .room[data-world-phase] :is(.room-plane,.bedroom-frame)::after{transition:none;animation:none!important}
+}
+
+#room-world-panel button{min-height:44px;padding:8px 12px}
+#room-world-search{
+  display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:6px 8px;align-items:end;margin-top:8px;
+}
+#room-world-search label{grid-column:1/-1;color:#285639;font-weight:700}
+#room-world-city,#room-world-places{
+  min-width:0;width:100%;min-height:44px;box-sizing:border-box;padding:8px 11px;
+  border:1px solid #b8d0b8;border-radius:10px;background:#fffdf7;color:#254d37;font:inherit;
+}
+#room-world-places{margin:8px 0 0}
+#room-world-status{margin:8px 0;overflow-wrap:anywhere}
+#room-world-status:empty{display:none}

@@ -40,7 +40,7 @@
   let linkCommand = "";
   let linkPending = false;
   const avatar = () => window.JadeAvatar || {setMouth() {}, setIntent() {}, setSpeaking() {}, resetIntent() {}};
-  let token = "";
+  let token = "", roomWorld = null;
   let busy = false;
   let recording = null;
   let starting = null;
@@ -142,6 +142,7 @@
 
   function authorizeAgain() {
     resetLiveAuthentication("auth_lost");
+    roomWorld?.stop();
     token = "";
     linkCommand = "";
     linkResult.textContent = "";
@@ -2299,12 +2300,25 @@
   // Chat is initialized independently of the optional Live2D renderer.
   window.JadeConversation = {stopForModelChange};
   window.JadeMobileApp = {
+    worldModuleReady() {
+      roomWorld ??= window.JadeRoomWorld?.mount(async (path, body, signal, keepalive = false) => {
+        if (!token) return null;
+        const response = await fetch(path, {
+          method:"POST", mode:"same-origin", credentials:"omit", cache:"no-store", signal, keepalive,
+          headers:{"Authorization":"Bearer " + token, "Content-Type":"application/json"},
+          body:JSON.stringify(body)
+        });
+        return response.ok ? response.json() : null;
+      }, bodyInstance);
+      if (token) roomWorld?.start();
+    },
     liveModuleReady:initializeLive,
     liveModuleFailed,
     liveModuleLoading() { liveLoadMessage = ""; renderLiveAvailability(); },
     login(value) {
       resetLiveAuthentication("auth_changed");
       token = value;
+      roomWorld?.start();
       queueBodyReport();
       renderHairstyleSelector();
       scheduleHairstyleSync();
