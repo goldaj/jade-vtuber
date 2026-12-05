@@ -29,7 +29,8 @@ assert.equal(first.get("soundEnabled", true), true);
 assert.equal(first.get("avatarShakeEnabled", false), false);
 const settings = {
   soundEnabled:false, notificationsEnabled:false, portraitMotionEnabled:false,
-  avatarShakeEnabled:true, room:"kitchen", avatarModel:"next", deploymentLevel:"error"
+  avatarShakeEnabled:true, room:"kitchen", avatarModel:"next", avatarHairstyle:"floral-long-bob",
+  avatarHairstyleRevision:"a".repeat(32), deploymentLevel:"error"
 };
 for (const [name, value] of Object.entries(settings)) assert.equal(first.set(name, value), true);
 const second = open(storage);
@@ -43,7 +44,8 @@ assert.equal(open(storage).get("room"), "living", "salon survives reopening");
 for (const [name, value] of [
   ["token","private"], ["thread","chat"], ["liveSession","active"], ["identityId","123"],
   ["__proto__",{}], ["constructor",{}], ["soundEnabled","false"], ["room","remote"],
-  ["avatarModel","../../secret"], ["deploymentLevel","debug"], ["notificationsEnabled",1]
+  ["avatarModel","../../secret"], ["avatarHairstyle","custom"], ["avatarHairstyleRevision","token"],
+  ["deploymentLevel","debug"], ["notificationsEnabled",1]
 ]) assert.equal(second.set(name, value), false, "reject " + name);
 assert.deepEqual(Object.keys(JSON.parse(storage.get(key)).values).sort(), Object.keys(settings).sort());
 

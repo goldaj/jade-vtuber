@@ -10,6 +10,11 @@
   const room = document.querySelector?.(".room");
   const DEFAULT_PROFILE = Object.freeze({id:"classic", label:"Jade classique (r20)", available:true,
     manifestUrl:"/model/Jade.model3.json", presentation:"seated", classicIntents:true, idleMotion:"Idle"});
+  const R21_HAIRSTYLES = Object.freeze([
+    Object.freeze({id:"classic", label:"Classique", value:0}),
+    Object.freeze({id:"floral-long-bob", label:"Carré long fleuri", value:1}),
+  ]);
+  const NO_HAIRSTYLES = Object.freeze([]);
   let model = null;
   let modelLease = null;
   let activeProfile = null;
@@ -33,6 +38,7 @@
   let bodyState = Object.freeze({version:1, model:"unavailable", phase:"unavailable", intent:"neutral", visible:false,
     capabilities:Object.freeze([])});
   let releaseMotionBindings = null;
+  let r21Hair = null;
   let observer = null;
   let visibilityObserver = null;
   let onScreen = true; // Graceful fallback if IntersectionObserver is unavailable.
@@ -440,6 +446,22 @@
     const details = window.JadeR21FaceDetails?.bind(mounted);
     const manager = internal.motionManager;
     const core = internal.coreModel;
+    // Cubism can allocate a virtual index for a missing ID. Only a parameter
+    // in the actual MOC makes this catalogue available on older exports.
+    const hairIndex = core.getModel?.()?.parameters?.ids?.indexOf("ParamJadeHairStyle") ?? -1;
+    if (hairIndex >= 0 && typeof core.setParameterValueByIndex === "function") {
+      const saved = window.JadePreferences?.get("avatarHairstyle");
+      let style = R21_HAIRSTYLES.find(candidate => candidate.id === saved) || R21_HAIRSTYLES[0];
+      r21Hair = {
+        get id() { return style.id; },
+        apply() { core.setParameterValueByIndex(hairIndex, style.value); },
+        select(next) {
+          core.setParameterValueByIndex(hairIndex, next.value);
+          style = next;
+        },
+      };
+      r21Hair.apply();
+    }
     const defaultParameters = [], headAxes = [];
     if (typeof core.getParameterDefaultValue === "function") {
       for (const id of R21_MOTION_PARAMETERS) {
@@ -690,12 +712,15 @@
     internal.on?.("beforeMotionUpdate", resetMotionParameters);
     internal.on?.("afterMotionUpdate", updateMotionEffects);
     internal.on?.("beforeModelUpdate", updateFace);
+    const hair = r21Hair;
+    if (hair) internal.on?.("beforeModelUpdate", hair.apply);
     manager?.on?.("motionLoaded", onMotionLoaded);
     return () => {
       details?.destroy();
       internal.off?.("beforeMotionUpdate", resetMotionParameters);
       internal.off?.("afterMotionUpdate", updateMotionEffects);
       internal.off?.("beforeModelUpdate", updateFace);
+      if (hair) internal.off?.("beforeModelUpdate", hair.apply);
       manager?.off?.("motionLoaded", onMotionLoaded);
     };
   }
@@ -853,6 +878,15 @@
     getTouchFrame, isModelAt, moveView, zoomView, resetView,
     nudgeFromShake, stopShake,
     get state() { return rendererState; },
+    get hairstyles() { return rendererState.status === "ready" && r21Hair ? R21_HAIRSTYLES : NO_HAIRSTYLES; },
+    get hairstyle() { return this.hairstyles.length ? r21Hair.id : null; },
+    setHairstyle(id) {
+      const style = this.hairstyles.find(candidate => candidate.id === id);
+      if (!style) return false;
+      r21Hair.select(style);
+      window.JadePreferences?.set("avatarHairstyle", id);
+      return true;
+    },
     get bodyState() { return bodyState; },
     get bodyCapabilities() { return [...bodyState.capabilities]; },
     get ready() { return Boolean(model); },
@@ -1042,6 +1076,7 @@
   const R21_GRAB_DRAWABLES = new Set([
     "JAD_R21_HAIR_AHOGE", "JAD_R21_RESTORED_HAIR_CAP", "JAD_R21_RESTORED_HAIR_BACK",
     "JAD_R21_RESTORED_HAIR_LOCK_R", "JAD_R21_RESTORED_HAIR_LOCK_L",
+    "JAD_R21_BOB_BACK", "JAD_R21_BOB_LOCK_L", "JAD_R21_BOB_LOCK_R", "JAD_R21_BOB_BOW",
     "JAD_R21_RESTORED_EAR_R", "JAD_R21_RESTORED_EAR_L", "JAD_R21_RESTORED_FACE",
     "JAD_R21_RESTORED_NECK", "JAD_R21_RESTORED_TORSO", "JAD_R21_ARM_L_WHOLE", "JAD_R21_ARM_R_WHOLE",
     "JAD_R21_RESTORED_SKIRT", "JAD_R21_LEG_FOOT_L_CONTINUOUS", "JAD_R21_LEG_FOOT_R_CONTINUOUS",
@@ -1322,6 +1357,7 @@
     speaking = false;
     attempt(() => releaseMotionBindings?.());
     releaseMotionBindings = null;
+    r21Hair = null;
     // Hide the old DOM body before any asynchronous replacement begins.
     attempt(() => window.JadeSeatedScene?.deactivate?.());
     if (room) {

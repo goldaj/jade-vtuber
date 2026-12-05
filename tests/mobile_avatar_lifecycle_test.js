@@ -59,7 +59,8 @@ class Container extends DisplayObject {
   destroy(options) { if (options?.children) this.children.slice().forEach(child => child.destroy?.(options)); super.destroy(); }
 }
 
-async function client({hidden = false, reactions = false, random = Math.random, motionLoad} = {}) {
+async function client({hidden = false, reactions = false, random = Math.random, motionLoad,
+  hairstyleParameter = false, preferences = new Map()} = {}) {
   const target = new Element(); target.clientWidth = 390; target.clientHeight = 690;
   const room = new Element(); room.dataset = {room:"bedroom"};
   const shell = new Element(); shell.dataset.view = "profile";
@@ -101,6 +102,7 @@ async function client({hidden = false, reactions = false, random = Math.random, 
     live2d:{CubismMotionQueueManager,Live2DModel:{from(){throw new Error("Use the owned model loader");},fromSync(){throw new Error("Use the owned model loader");}}}};
   const window = new Element(); Object.assign(window, {PIXI,Live2DCubismCore:{},devicePixelRatio:1,
     JadeModelCatalog:{defaultId:"next",ready:Promise.resolve(profiles),list:()=>profiles,get:id=>profiles.find(profile=>profile.id===id)||null},
+    JadePreferences:preferences,
   });
   window.JadeAvatarModelLoader = {async load(profile) {
     assert.equal(active.size, 0, "destroy the previous model before starting the next load");
@@ -118,6 +120,8 @@ async function client({hidden = false, reactions = false, random = Math.random, 
     model.internalModel = Object.assign(new EventEmitter(), {
       coreModel:{
         getDrawableRenderOrders(){return [0];},
+        ...(hairstyleParameter && {getModel:() => ({parameters:{ids:["ParamJadeHairStyle"]}}),
+          setParameterValueByIndex(index,value) { assert.equal(index, 0); model.hairValue = value; }}),
         getParameterValueById(id){return model.parameters.get(id)?.value ?? (id === "ParamBreath" ? .43 : 0);},
         setParameterValueById(id,value,weight = 1){
           model.lastParameter={id,value};
@@ -524,6 +528,41 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   hidden.hide(false);
   assert.equal(hidden.models.at(-1).autoUpdate,true);
   assert.equal(hidden.applications.at(-1).ticker.running,true);
+
+  assert.equal(nextDefault.avatar.hairstyles.length, 0, "an older r21 export offers no empty hairstyle");
+  assert.equal(nextDefault.avatar.setHairstyle("floral-long-bob"), false);
+  const hair = await client({hairstyleParameter:true, reactions:true});
+  const hairRenderer = hair.avatar, hairModel = hair.models[0];
+  assert.deepEqual(Array.from(hairRenderer.hairstyles, style => style.id), ["classic", "floral-long-bob"]);
+  assert.equal(hairModel.hairValue, 0);
+  hairRenderer.setIntent("excited", {variant:"A"});
+  hairRenderer.setSpeaking(true);
+  hairRenderer.setMouth(.8);
+  hairModel.internalModel.emit("beforeModelUpdate");
+  const activeReply = hairRenderer.bodyState;
+  const draw = {...hairModel.lastParameter};
+  assert.equal(draw.id, "ParamMouthOpenY");
+  assert(draw.value > 0);
+  assert.equal(hairRenderer.setHairstyle("floral-long-bob"), true);
+  assert.equal(hairModel.hairValue, 1, "apply the native parameter on the mounted model immediately");
+  assert.equal(hairRenderer.setHairstyle("unknown-style"), false);
+  hairModel.hairValue = 0; // Simulates the SDK restoring the motion state on a new frame.
+  hairModel.internalModel.emit("beforeModelUpdate");
+  assert.equal(hairModel.hairValue, 1, "the choice wins over the SDK's saved parameters in each frame");
+  assert.equal(hairRenderer.bodyState, activeReply);
+  assert.deepEqual(hairModel.lastParameter, draw, "the current lip sync continues");
+  assert.equal(hairRenderer.setHairstyle("classic"), true);
+  assert.equal(hairModel.hairValue, 0);
+  assert.deepEqual(hair.events, ["load:next", "created:next"], "A/B/A shares one renderer and one MOC");
+  hairRenderer.setHairstyle("floral-long-bob");
+  const outro = hair.hold("candidate");
+  const leaving = hairRenderer.selectModel("candidate");
+  await flush();
+  assert.equal(hairRenderer.hairstyles.length, 0, "hide the choices while a model is loading");
+  outro.resolve(); await leaving;
+  assert.equal(hairModel.internalModel.listenerCount("beforeModelUpdate"), 0);
+  await hairRenderer.selectModel("next");
+  assert.equal(hair.models.at(-1).hairValue, 1, "remount the saved hairstyle before the first frame");
 
   // A cleanup error must not be bypassed by choosing another option afterward.
   const brokenLease = await client();

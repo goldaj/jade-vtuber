@@ -18,7 +18,7 @@ from typing import Callable
 
 from .memory_store import identity_of
 from .source_index import SourceIndex
-from .body_contract import BodyObservations
+from .body_contract import BodyObservations, HairstyleSelection
 from .intent_engine import INTENT_DISPLAY_NAMES
 from .voice_identity import JADE_VOICE_IDENTITY
 from .action_contracts import RUNTIME_ACTION_SPECS
@@ -30,7 +30,7 @@ RUNTIME_TOOL = {
     "type": "function",
     "function": {
         "name": "jade_runtime_action",
-        "description": "Vérifier les capacités et le répertoire d’expressions de Jade, le diagnostic, lire le code, consulter les règles supervisées ET les enregistrer, annuler ou effacer sur demande du propriétaire vérifié. Réglages globaux uniquement sur demande du propriétaire avec confirmation.",
+        "description": "Vérifier les capacités et le répertoire d’expressions de Jade, le diagnostic, lire le code, choisir la coiffure r21 mobile, consulter les règles supervisées ET les enregistrer, annuler ou effacer sur demande du propriétaire vérifié. Réglages globaux uniquement sur demande du propriétaire avec confirmation.",
         "strict": True,
         "parameters": {
             "type": "object",
@@ -38,7 +38,7 @@ RUNTIME_TOOL = {
                 "operation": {"type": "string", "enum": [spec.identifier for spec in RUNTIME_ACTION_SPECS
                                                      if MISSIONS_ENABLED or spec.identifier != "automation_status"]},
                 "target": {"type": "string", "description": "Identifiant de réglage, chemin/filtre, ou cible de correction (concision.technique ou libre:identifiant.global). Chaîne vide sinon."},
-                "value": {"type": "string", "description": "Valeur numérique JSON pour propose_setting ; préférence comportementale libre pour feedback_set libre:..., ou valeur typée si contrôle existant ; chaîne vide sinon."},
+                "value": {"type": "string", "description": "Valeur numérique JSON pour propose_setting ; préférence comportementale libre pour feedback_set libre:..., ou valeur typée si contrôle existant ; classic ou floral-long-bob pour hairstyle_set ; chaîne vide sinon."},
                 "offset": {"type": "integer", "description": "Pagination du code, 0 par défaut."},
             },
             "required": ["operation", "target", "value", "offset"],
@@ -50,7 +50,11 @@ RUNTIME_PROMPT = (
     "\nSi tu acceptes une demande explicite sur ton état réel, vérifie avec jade_runtime_action AVANT de répondre sur "
     "tes capacités, ton code, ton diagnostic ou tes réglages. Les lectures non sensibles sont ouvertes à tous. "
     "capabilities inventorie les composants et les intentions configurées avec leurs noms français. "
-    "Pour connaître l’expression actuellement signalée par le mobile, consulte body_state. "
+    "Pour connaître l’expression actuellement signalée par le mobile ou le dernier changement de coiffure signalé, consulte body_state. "
+    "Pour changer ta coiffure sur le r21 mobile, utilise hairstyle_set, target vide, offset=0, value=classic (Classique) "
+    "ou floral-long-bob (Carré long fleuri). Fais-le quand le propriétaire te le demande ou de ta propre initiative "
+    "si cela convient à l’échange. Les suggestions des autres interlocuteurs restent facultatives. "
+    "Si le résultat est « demandé », le rendu n’a pas encore signalé le changement. Ne présente pas une demande comme déjà affichée. "
     "runtime_health effectue un autodiagnostic local agrégé ; "
     "cognitive_state consulte ta version d’identité, tes corrections actives, les valeurs autorisées et tes traits. "
     "TU PEUX ÉCRIRE dans ton apprentissage supervisé des comportements LIBRES et abstraits, "
@@ -181,6 +185,7 @@ class RuntimeActions:
         self.capabilities = {}
         self.specs = {spec.identifier: spec for spec in RUNTIME_ACTION_SPECS}
         self.body = BodyObservations()
+        self.hairstyle = HairstyleSelection()
         self.settings = {}
         self.load_errors = set()
         if store is not None:
@@ -460,6 +465,7 @@ class RuntimeActions:
         calls = 0
         trading_attempted = False
         trading = None
+        hairstyle_calls = {}
 
         async def invoke(arguments, *, call_id=""):
             nonlocal calls, trading_attempted, trading
@@ -569,7 +575,22 @@ class RuntimeActions:
                         timeout=spec.timeout_seconds)
                     return redact_data(result) if valid() else {"status": "annulé"}
                 if op == "body_state":
-                    return self.body.snapshot()
+                    return {**self.body.snapshot(), "hairstyle": self.hairstyle.observation()}
+                if op == "hairstyle_set":
+                    if target or args["offset"] != 0:
+                        return {"status": "refusé"}
+                    if not valid():
+                        return {"status": "annulé"}
+                    previous = hairstyle_calls.get(call_id)
+                    if previous is not None:
+                        return previous if previous["style"] == args["value"] else {"status": "refusé"}
+                    # Each new decision needs a revision, even if a browser
+                    # previously applied that style and chose another offline.
+                    self.hairstyle.request(args["value"], refresh=True)
+                    result = self.hairstyle.observation()
+                    if call_id:
+                        hairstyle_calls[call_id] = result
+                    return result
                 if op == "voice_identity":
                     return {"status": "ok", "profile": JADE_VOICE_IDENTITY.public(),
                             "limite": "identité sémantique, pas une équivalence acoustique mesurée"}

@@ -133,10 +133,11 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 .live-transcript-status{display:block;font-style:italic;font-size:.7rem;opacity:.8}
 .live-attachments{display:flex;flex-wrap:wrap;gap:8px}
 .profile-intro .avatar-model-choice{display:grid;gap:6px;margin:16px 0;min-width:0}
+.profile-intro .avatar-model-choice[hidden]{display:none}
 .avatar-model-choice label{color:#285639;font-weight:700}
-#avatar-model-selector{width:100%;min-height:44px;box-sizing:border-box;padding:9px 12px;
+.avatar-model-choice select{width:100%;min-height:44px;box-sizing:border-box;padding:9px 12px;
   border:1px solid #b8d0b8;border-radius:10px;background:#fffdf7;color:#254d37;font:inherit}
-#avatar-model-selector:focus-visible{outline:3px solid #e9b943;outline-offset:2px}
+.avatar-model-choice select:focus-visible{outline:3px solid #e9b943;outline-offset:2px}
 #avatar-model-selector:disabled{opacity:.65;cursor:wait}
 .profile-intro #avatar-model-status{font-size:.78rem;line-height:1.4;margin:0;overflow-wrap:anywhere}
 .mark-icon{display:block;flex:none;min-width:40px;min-height:40px}

@@ -137,6 +137,7 @@
     if (liveModeToggle) liveModeToggle.disabled = true;
     resetDiscordLivePanel();
     resetStreamMode();
+    resetHairstyleSync();
   }
 
   function authorizeAgain() {
@@ -508,6 +509,97 @@
     const mode = liveModeToggle.checked ? "live" : "classic";
     cancelConversation("mode_change");
     return liveClient.setMode(mode);
+  });
+
+  const hairstyleChoice = $("avatar-hairstyle-choice"), hairstyleSelector = $("avatar-hairstyle-selector");
+  const HAIRSTYLE_SYNC_MS = 1500;
+  let hairstyleOptions = null, hairstyleTimer = null, hairstyleRequest = null, pendingHairstyle = null;
+
+  function renderHairstyleSelector() {
+    if (!hairstyleChoice || !hairstyleSelector) return;
+    const renderer = avatar();
+    const options = renderer.hairstyles;
+    hairstyleChoice.hidden = !options?.length;
+    if (hairstyleChoice.hidden) return;
+    if (hairstyleOptions !== options) {
+      hairstyleOptions = options;
+      hairstyleSelector.replaceChildren(...options.map(({id, label}) => {
+        const option = document.createElement("option");
+        option.value = id;
+        option.textContent = label;
+        return option;
+      }));
+    }
+    hairstyleSelector.value = renderer.hairstyle;
+  }
+
+  function canSyncHairstyle() {
+    return token && !document.hidden && avatar().hairstyles?.length;
+  }
+
+  function resetHairstyleSync() {
+    pendingHairstyle = null;
+    if (hairstyleTimer !== null) window.clearTimeout(hairstyleTimer);
+    hairstyleTimer = null;
+    hairstyleRequest?.abort();
+  }
+
+  function scheduleHairstyleSync(delay = 0) {
+    if (hairstyleTimer !== null) window.clearTimeout(hairstyleTimer);
+    hairstyleTimer = null;
+    if (!canSyncHairstyle()) hairstyleRequest?.abort();
+    else if (!hairstyleRequest) hairstyleTimer = window.setTimeout(syncHairstyle, delay);
+  }
+
+  async function syncHairstyle() {
+    hairstyleTimer = null;
+    if (!canSyncHairstyle()) return;
+    const controller = new AbortController();
+    hairstyleRequest = controller;
+    const timeout = window.setTimeout(() => controller.abort(), 4000);
+    const sent = pendingHairstyle;
+    const headers = {"Authorization":"Bearer " + token, "Content-Type":"application/json"};
+    const current = () => !controller.signal.aborted && canSyncHairstyle();
+    async function request(body) {
+      const response = await fetch("/api/avatar/hairstyle", {
+        method:body ? "POST" : "GET", headers, body:body ? JSON.stringify(body) : undefined,
+        mode:"same-origin", credentials:"omit", cache:"no-store", signal:controller.signal,
+      });
+      return response.ok ? response.json() : null;
+    }
+    try {
+      const command = await request(sent ? {style:sent} : undefined);
+      // Manual changes take effect immediately. A GET or POST already in
+      // flight must never undo a more recent selection.
+      if (!current() || pendingHairstyle !== sent || !command ||
+          typeof command.revision !== "string" || !/^[a-f0-9]{32}$/.test(command.revision) ||
+          !avatar().hairstyles.some(({id}) => id === command.style) || (sent && command.style !== sent)) return;
+      pendingHairstyle = null;
+      // Keep local preference after reopening, including a manual selection
+      // made while offline after this server revision was already handled.
+      if (preferences?.get("avatarHairstyleRevision") === command.revision) return;
+      if (avatar().setHairstyle(command.style)) {
+        renderHairstyleSelector();
+        const ack = await request({style:command.style, revision:command.revision});
+        if (current() && ack?.status === "accepted")
+          preferences?.set("avatarHairstyleRevision", command.revision);
+      }
+    } catch (_) {
+      // Network failures in appearance sync cannot interrupt the conversation.
+    } finally {
+      window.clearTimeout(timeout);
+      hairstyleRequest = null;
+      scheduleHairstyleSync(pendingHairstyle && pendingHairstyle !== sent ? 0 : HAIRSTYLE_SYNC_MS);
+    }
+  }
+
+  hairstyleSelector?.addEventListener("change", () => {
+    const requested = hairstyleSelector.value;
+    if (avatar().setHairstyle?.(requested)) {
+      pendingHairstyle = requested;
+      scheduleHairstyleSync();
+    }
+    renderHairstyleSelector();
   });
 
   // A single, low-frequency observational channel. No audio, transcript,
@@ -2056,6 +2148,7 @@
     setStatus("Connexion interrompue pendant le tour vocal.");
   });
   document.addEventListener("visibilitychange", () => {
+    scheduleHairstyleSync();
     if (document.hidden) {
       const interrupted = Boolean(starting || busy || recording || liveClient?.active);
       cancelConversation("background");
@@ -2087,7 +2180,11 @@
   });
   const fullscreenButton = $("fullscreen");
   const scene = document.querySelector(".room");
-  scene?.addEventListener("jade-avatar-state", dispatchLiveCue);
+  scene?.addEventListener("jade-avatar-state", () => {
+    dispatchLiveCue();
+    renderHairstyleSelector();
+    scheduleHairstyleSync();
+  });
   let nativeRoomFullscreen = false;
   let fullscreenPending = false;
   let scenePointer = null, previousSceneTap = null;
@@ -2209,6 +2306,8 @@
       resetLiveAuthentication("auth_changed");
       token = value;
       queueBodyReport();
+      renderHairstyleSelector();
+      scheduleHairstyleSync();
       authInput.value = "";
       authFeedback.textContent = "";
       modal.classList.add("hidden");

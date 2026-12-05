@@ -700,6 +700,39 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(spoken, [answer])
         self.assertEqual(calls, [True, True])
 
+    async def test_hairstyle_can_be_requested_during_mobile_and_discord_live_delegations(self):
+        actions = self.runtime.runtime_actions = RuntimeActions(self.store)
+        answer = "J’ai demandé le changement de coiffure sur le mobile."
+
+        async def script(action):
+            result = await action.runtime_action(json.dumps({
+                "operation": "hairstyle_set", "target": "", "value": "floral-long-bob", "offset": 0,
+            }), call_id="hairstyle")
+            self.assertEqual(result, {"status": "demandé", "style": "floral-long-bob"})
+            return "[INTENT:neutral] " + answer
+
+        self.use_model(ToolModel(script))
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        discord_context = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                               session_id="discord-native-session", generation=2, source=discord)
+        for context in (self.ctx, discord_context):
+            with self.subTest(owner=context["owner"]):
+                seed = await self.bridge.prepare_context(
+                    context["owner"], context["thread_id"], source=context.get("source"))
+                self.assertIn("Carré long fleuri", seed["instructions"])
+                await self.bridge.open_session(context)
+                await self.transcript("user", "Et si tu mettais ton carré fleuri ?", context=context)
+                delegation_id = "hairstyle-" + context["session_id"]
+                await self.delegation(delegation_id, context=context)
+                spoken = [event["content"] for event in self.sent
+                          if event["type"] == "session.commentary.append"
+                          and event["delegation_id"] == delegation_id]
+                self.assertEqual(spoken, [answer])
+                self.assertEqual(self.settlements[-1][-1], "completed")
+        self.assertEqual(actions.hairstyle.current()["style"], "floral-long-bob")
+
     async def test_native_context_reaches_backend_delegation(self):
         await self.transcript("user", "Le personnage se nomme Riku.", 0, 500)
         await self.transcript("assistant", "Riku habite à Kyoto.", 550, 1200)

@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections import OrderedDict
 from dataclasses import dataclass
 import re
+import secrets
 import time
 from typing import Protocol
 
@@ -26,6 +27,8 @@ _VALUES = {
 R21_CAPABILITIES = frozenset({"intent", "reset"})
 _PHASES = frozenset({"idle", "accepted", "started", "not_confirmed", "unavailable"})
 _INSTANCE = re.compile(r"[A-Za-z0-9_-]{12,64}")
+HAIRSTYLES = frozenset({"classic", "floral-long-bob"})
+_HAIRSTYLE_REVISION = re.compile(r"[0-9a-f]{32}")
 
 
 @dataclass(frozen=True)
@@ -89,6 +92,49 @@ async def dispatch_body(backend: BodyBackend, command: BodyCommand):
     if type(result) is not BodyResult:
         return BodyResult("unknown", "invalid_adapter_result")
     return result
+
+
+class HairstyleSelection:
+    """One current request and acknowledgment from the private mobile renderer.
+
+    Persistence belongs to the mobile profile. A new runtime has no request
+    and cannot overwrite a previously saved choice on its own.
+    """
+
+    def __init__(self, *, clock=time.monotonic):
+        self.clock = clock
+        self.style = None
+        self.revision = None
+        self.reported_at = None
+
+    def current(self):
+        return {"style": self.style, "revision": self.revision}
+
+    def request(self, style, *, refresh=False):
+        if not isinstance(style, str) or style not in HAIRSTYLES:
+            raise ValueError("invalid hairstyle")
+        if refresh or style != self.style:
+            self.style = style
+            self.revision = secrets.token_hex(16)
+            self.reported_at = None
+        return self.current()
+
+    def acknowledge(self, style, revision):
+        if (not isinstance(style, str) or style not in HAIRSTYLES
+                or not isinstance(revision, str) or not _HAIRSTYLE_REVISION.fullmatch(revision)):
+            raise ValueError("invalid hairstyle acknowledgment")
+        if style != self.style or revision != self.revision:
+            return False
+        self.reported_at = self.clock()
+        return True
+
+    def observation(self):
+        if self.style is None:
+            return {"status": "inconnu", "style": None}
+        if self.reported_at is None:
+            return {"status": "demandé", "style": self.style}
+        return {"status": "rapporté", "style": self.style,
+                "age_seconds": round(max(0, self.clock() - self.reported_at))}
 
 
 class BodyObservations:
