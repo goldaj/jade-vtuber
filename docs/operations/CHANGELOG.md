@@ -1,3 +1,7 @@
+## 2026-12-05 — Raccords et palette du carré long fleuri
+
+Le r21 v50.1 renforce le volume aux tempes, comble les ouvertures entre mèches et retire les pointes sous les deux oreilles du carré. Le quatrième atlas mobile reprend les demi-teintes corrigées du modèle Cubism. Recette sur le moteur mobile en taille téléphone, de face et aux angles latéraux, avec retour à la coupe classique. La conversation sur Android reste à vérifier dans REC-055. [Passation](handoffs/2026-12-05-codex-raccords-carre-r21.md)
+
 ## 2026-12-05 — Langage naturel et état de la coiffure
 
 Les consignes texte et GPT-Live explicitent l’interprétation du contexte pour choisir une coupe. Le résultat de l’action indique la demande. L’état du rendu indique la coupe signalée à l’écran. Le test de délégation utilise une demande indirecte et vérifie que le contexte parvient au modèle. [Passation](handoffs/2026-12-05-codex-coupe-r21.md#choix-en-langage-naturel)

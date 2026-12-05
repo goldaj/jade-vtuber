@@ -37,11 +37,11 @@
     },
     {
       "fichiers": [
-        "Jade_r21_v45/mobile/carre-long-fleuri-v50-03bcabc2ed/",
+        "Jade_r21_v45/mobile/carre-long-fleuri-v50-1-5a6b9dac3f/",
         "Sources/Jade_r21_carre_long_fleuri.psd"
       ],
-      "origine": "Jade_r21_v50_carre_long_fleuri.cmo3 et export natif Cubism PRO 5.3.05 SDK 5.0",
-      "detail": "Le MOC garde les animations v49.2 et les trois atlas publiés auxquels s’ajoute l’atlas de la coiffure."
+      "origine": "Jade_r21_v50_1_carre_long_fleuri.cmo3 et export natif Cubism PRO 5.3.05 SDK 5.0",
+      "detail": "Le MOC garde les animations v49.2 et les trois premiers atlas mobiles. Les ombres et demi-teintes du carré sont intégrées à la quatrième page pour le moteur Web. Les matériaux natifs restent définis dans le CMO3."
     },
     {
       "fichiers": "Jade_r21_v45/mobile/haut-du-buste-v49-2-cdf781a935/",

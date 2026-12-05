@@ -1,14 +1,14 @@
 {
   "Version": 3,
   "FileReferences": {
-    "Moc": "mobile/carre-long-fleuri-v50-03bcabc2ed/Jade_r21_mobile.moc3",
+    "Moc": "mobile/carre-long-fleuri-v50-1-5a6b9dac3f/Jade_r21_mobile.moc3",
     "Textures": [
       "mobile/visage-continu-v49-033196b5b3/texture_00.png",
       "Jade_r21_v45.4096/texture_01.png",
       "mobile/haut-du-buste-v49-2-cdf781a935/texture_02.png",
-      "mobile/carre-long-fleuri-v50-03bcabc2ed/texture_03.png"
+      "mobile/carre-long-fleuri-v50-1-5a6b9dac3f/texture_03.png"
     ],
-    "DisplayInfo": "mobile/carre-long-fleuri-v50-03bcabc2ed/Jade_r21_mobile.cdi3.json",
+    "DisplayInfo": "mobile/carre-long-fleuri-v50-1-5a6b9dac3f/Jade_r21_mobile.cdi3.json",
     "Physics": "Jade_r21_v45.physics3.json",
     "Motions": {
       "Idle": [
