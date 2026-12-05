@@ -4,6 +4,8 @@
 
 # Backlog opérationnel de Jade — source de vérité
 
+**Validation propriétaire du 05/12/2026.** Expressions r21 validées sur téléphone et recette vocale terminée. **DEV-057 et REC-047 passent Done**. La phase corps d'ART-016 reste ouverte. [Développement](01-DEVELOPPEMENT.md#dev-057--intention-surprise-avec-parité-complète-p0) · [Recette vocale](02-RECETTE.md#rec-047--valider-la-continuité-de-jade-la-mémoire-et-les-outils-en-live-ancienne-dev-049) · [Production 2D](04-PRODUCTION-2D.md#art-016--expressions-et-animations-surprise-p0).
+
 **Modèle de référence.** Le r21 est le seul modèle maintenu et recetté. Le r20 reste archivé. Le renderer Windows en dépend encore. DEV-001 suit l’autonomie du r21 à tous les points d’entrée.
 
 **Arbitrage du 21/11/2026 :** les cartes exigeant le **microphone physique local du PC**, **Twitch** ou **OBS** sont suspendues en `Bloqué` jusqu'à nouvel ordre. Ce n'est **pas** une suspension générale des travaux sur Windows ni des tests Discord/Android/mémoire. Les sous-tests indépendants restent possibles ; les clôtures nominatives du 29/11 ci-dessous priment pour les seules cartes acceptées. [Passation](../operations/handoffs/2026-11-21-chatgpt-suspension-micro-twitch-obs.md).
@@ -82,8 +84,7 @@ Décision du propriétaire : enchaîner les chantiers conscience/contrôle (DEV-
 | ---: | --- | --- |
 | 1 | **REC-036** (P1) | Personnalité durable et cohérence entre sessions. |
 | 2 | **REC-035** (P2) | Interventions en groupe, avec fils parallèles encore partiellement gérés. |
-| 3 | **REC-047** (P1) | Valider la continuité, la mémoire et les outils entre Live, classique et Discord. |
-| En parallèle | **DEV-057 / ART-016** (P0), **DEV-056** (P1), **ART-012** | Cadrer puis réaliser Surprise et l’horodatage mémoire ; ART-012 conserve la recette Windows après DEV-001. OPS-015 est Done le 29/11. |
+| En parallèle | **ART-016** (P0), **ART-012** | ART-016 conserve la phase corps après la validation mobile. ART-012 conserve la recette Windows après DEV-001. |
 
 **NEW-20 est maintenant suivi dans DEV-031 (P2, En cours), pour des explications d'indisponibilité sans appel LLM supplémentaire.**
 
