@@ -50,6 +50,10 @@
 
 Les acceptations nommées de REC-008/010/022/023 et OPS-006/015 priment sur leur suspension antérieure ; les autres suspensions liées au microphone physique du PC, à Twitch et à OBS restent applicables. Dans le lot Live REC-044 à REC-052, **seule REC-047 reste À valider** pour la continuité de la persona, de la mémoire et des outils.
 
+## PWA · Coiffures du r21 mobile (5 décembre 2026)
+
+Dans **Config → Coiffure**, le r21 v50 propose Classique et Carré long fleuri. Le choix reste enregistré dans le navigateur. Jade peut utiliser la même commande depuis le texte ou le vocal, y compris le Live mobile et Discord. L’appli garde le modèle et la conversation en cours pendant la bascule. Essai Android suivi en [REC-055](../backlog/02-RECETTE.md#rec-055--coiffure-r21-en-conversation). [Passation](../operations/handoffs/2026-12-05-codex-coupe-r21.md).
+
 ## PWA · Config épurée et préférences conservées (27 novembre 2026)
 
 - L’onglet **Config** remplace Profil. **Paramètres** contient le sélecteur **Modèle** puis les cases **Mode Live**, **Voix activée**, **Animations de la chambre**, **Réagir aux secousses** et **Recevoir les rappels sur ce téléphone**. Les paragraphes permanents demandés sont retirés ; les erreurs utiles restent visibles.

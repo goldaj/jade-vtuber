@@ -299,6 +299,44 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"Cache-Control: no-store", raw)
         self.mobile.billing.get.assert_awaited_once_with(refresh=True)
 
+    async def test_hairstyle_control_only_acknowledges_current_renderer_revision(self):
+        route = "/api/avatar/hairstyle"
+        self.runtime.runtime_actions = actions = RuntimeActions()
+        self.mobile.owner_login = "local-owner"
+        headers = dict(self.headers("application/json"), **{"Tailscale-User-Login": "local-owner"})
+        owner = {"Tailscale-User-Login": "local-owner", "Content-Type": "application/json"}
+        self.assertEqual((await self.request("GET", route, headers=self.headers("application/json")))[0], 403)
+        self.assertEqual((await self.request("GET", route, headers=owner))[0], 401)
+        self.assertEqual((await self.request("POST", route, body=b'{"style":"classic"}', headers=owner))[0], 401)
+
+        async def submit(payload):
+            status, body, _ = await self.request("POST", route, body=json.dumps(payload).encode(),
+                                                 headers=headers)
+            return status, json.loads(body)
+
+        status, body, raw = await self.request("GET", route, headers=headers)
+        self.assertEqual((status, json.loads(body)), (200, {"style": None, "revision": None}))
+        self.assertIn(b"Cache-Control: no-store", raw)
+        for payload in ({"style": 1}, {"style": "r20"}, {"style": "classic", "revision": True},
+                        {"style": "classic", "model": "r21"}):
+            self.assertEqual((await submit(payload))[0], 400)
+        self.assertEqual(actions.hairstyle.observation()["status"], "inconnu")
+
+        status, original = await submit({"style": "classic"})
+        self.assertEqual(status, 200)
+        self.assertEqual(await submit({"style": "classic"}), (200, original))
+        style = await actions.for_turn(Incoming("discord_voice", "Goldaj", "Mets ton carré fleuri."))(
+            json.dumps({"operation": "hairstyle_set", "target": "", "value": "floral-long-bob", "offset": 0}))
+        self.assertEqual(style["status"], "demandé")
+        status, body, _ = await self.request("GET", route, headers=headers)
+        command = json.loads(body)
+        self.assertEqual((status, command["style"]), (200, "floral-long-bob"))
+        self.assertNotEqual(command["revision"], original["revision"])
+        self.assertEqual(await submit(original), (200, {"status": "ignored"}))
+        self.assertEqual(actions.hairstyle.observation()["status"], "demandé")
+        self.assertEqual(await submit(command), (200, {"status": "accepted"}))
+        self.assertEqual(actions.hairstyle.observation()["status"], "rapporté")
+
     async def test_discord_live_settings_require_owner_auth_and_a_boolean(self):
         route = "/api/discord/live"
         self.mobile.owner_login = "local-owner"

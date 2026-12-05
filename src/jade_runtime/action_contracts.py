@@ -16,6 +16,7 @@ _ID = re.compile(r"[a-z][a-z0-9_.-]{1,63}")
 
 class Risk(str, Enum):
     READ = "read"
+    BODY_PRESENTATION = "body_presentation"
     LOCAL_CHANGE = "local_change"
     EXTERNAL_EFFECT = "external_effect"
 
@@ -39,8 +40,10 @@ class ActionSpec:
                 or type(self.idempotency_required) is not bool
                 or type(self.timeout_seconds) is not int or not 1 <= self.timeout_seconds <= 300):
             raise ValueError("invalid action specification")
-        if self.risk != Risk.READ and not (self.requires_owner and self.approval_required
-                                           and self.idempotency_required):
+        if self.risk == Risk.BODY_PRESENTATION and not self.idempotency_required:
+            raise ValueError("presentation changes require replay protection")
+        if self.risk in (Risk.LOCAL_CHANGE, Risk.EXTERNAL_EFFECT) and not (
+                self.requires_owner and self.approval_required and self.idempotency_required):
             raise ValueError("effects require explicit authority and replay protection")
 
     def public(self):
@@ -64,6 +67,8 @@ RUNTIME_ACTION_SPECS = (
     ActionSpec("source_read", Risk.READ, "extrait Git autorisé", False, False, 15, False),
     ActionSpec("source_symbols", Risk.READ, "symboles et imports Git autorisés", False, False, 15, False),
     ActionSpec("body_state", Risk.READ, "dernier état client rapporté", False, False, 2, False),
+    ActionSpec("hairstyle_set", Risk.BODY_PRESENTATION,
+               "demander une coiffure prédéfinie au rendu r21 mobile", False, False, 2),
     ActionSpec("voice_identity", Risk.READ, "profil vocal sémantique", False, False, 2, False),
     ActionSpec("document_list", Risk.READ, "documents générés accessibles à Jade pour cet interlocuteur", False, False, 5, False),
     ActionSpec("document_read", Risk.READ, "lecture bornée du texte source d’un document généré", False, False, 5, False),

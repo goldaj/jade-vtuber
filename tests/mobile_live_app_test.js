@@ -7,6 +7,7 @@ const vm = require("node:vm");
 const elements = new Map(), windows = {}, documents = {}, requests = [], stops = [], avatarEvents = [];
 let serial = 0, liveOptions, toggles = 0, refreshes = 0, pendingClose = null, holdPreference = true;
 let visionUnavailable = false, holdVision = false, resolveVision;
+let hairstyleCommand = {style:null, revision:null}, hairstyleFailure = false, holdHairstyle = false, resolveHairstyle;
 function node(id) {
   const classes = new Set();
   return {id, value:"", textContent:"", disabled:false, checked:false, hidden:false, children:[], handlers:{}, attrs:{}, dataset:{},
@@ -20,7 +21,9 @@ function node(id) {
     appendChild(value) { value.remove?.(); value.parentElement = this; this.children.push(value); return value; },
     insertBefore(value) { this.appendChild(value); },
     remove() { if (this.parentElement) this.parentElement.children = this.parentElement.children.filter(value => value !== this); this.parentElement = null; },
-    replaceChildren() { this.children.forEach(value => { value.parentElement = null; }); this.children = []; },
+    replaceChildren(...values) {
+      this.children.forEach(value => { value.parentElement = null; }); this.children = []; this.append(...values);
+    },
     querySelector() { return element("fake-submit"); }, focus() {}, getBoundingClientRect() { return {width:640}; }};
 }
 function element(id) { if (!elements.has(id)) elements.set(id, node(id)); return elements.get(id); }
@@ -30,7 +33,8 @@ const navigation = ["home", "chat", "profile"].map(view => {
 });
 const document = {hidden:false, documentElement:{}, body:element("body"),
   getElementById:element, querySelectorAll:selector => selector === ".app-nav-item" ? navigation : [],
-  querySelector:selector => ({".shell":shell, ".room-bottom":element("room-bottom"), ".room-plane":element("room-plane")})[selector] || null,
+  querySelector:selector => ({".shell":shell, ".room":element("room"),
+    ".room-bottom":element("room-bottom"), ".room-plane":element("room-plane")})[selector] || null,
   createElement:tag => node(tag), addEventListener(name, fn) { documents[name] = fn; }};
 const state = {mode:"live", revision:0, loaded:false, supported:true, available:true, capture:"closed",
   lease_state:"closed", session_state:"absent", session_id:null, active:false, changing:false, message:"",
@@ -70,6 +74,17 @@ const sandbox = {window, document, navigator:{}, crypto:window.crypto, performan
   async fetch(url, options) {
     requests.push({url, options});
     if (url === "/api/chat") return {status:200, ok:true, json:async () => ({reply:"Réponse classique", intent:"neutral"})};
+    if (url === "/api/avatar/hairstyle") {
+      assert.equal(options.headers.Authorization, "Bearer in-memory-token");
+      if (hairstyleFailure) return {status:401, ok:false};
+      const body = options.body && JSON.parse(options.body);
+      if (body?.revision) return {ok:true, json:async () => ({status:"accepted"})};
+      if (body) hairstyleCommand = {style:body.style, revision:"b".repeat(32)};
+      const command = hairstyleCommand;
+      const result = {ok:true, json:async () => command};
+      if (holdHairstyle) return new Promise(resolve => { resolveHairstyle = () => resolve(result); });
+      return result;
+    }
     if (url === "/api/perception/image") {
       const result = visionUnavailable
         ? {status:409, ok:false, json:async () => ({error:"Vision indisponible"})}
@@ -521,6 +536,62 @@ function expectLiveColor(phase) {
   emitState({available:true, waiting_for_close:false, session_state:"absent"});
   assert.equal(closeTimers.size, 0);
   assert.equal(mic.attrs["aria-label"], "Micro Live");
+
+  const hairstyleOptions = [
+    {id:"classic", label:"Classique"}, {id:"floral-long-bob", label:"Carré long fleuri"},
+  ];
+  const hairstyleControl = element("avatar-hairstyle-selector"), hairstyleChoice = element("avatar-hairstyle-choice");
+  const publishAvatar = () => element("room").handlers["jade-avatar-state"]();
+  const hairstyleCalls = () => requests.filter(call => call.url === "/api/avatar/hairstyle").map(({options}) =>
+    options.body ? JSON.parse(options.body) : "GET");
+  const runHairstyleTimer = async delay => {
+    const timer = [...closeTimers].find(([, scheduled]) => scheduled.ms === delay);
+    assert(timer, "the next hairstyle sync is scheduled");
+    closeTimers.delete(timer[0]);
+    timer[1].fn();
+    await tick();
+  };
+  assert.equal(hairstyleChoice.hidden, true, "hide the control until the loaded rig supports switching");
+  const currentAvatar = window.JadeAvatar;
+  Object.assign(currentAvatar, {hairstyles:hairstyleOptions, hairstyle:"classic",
+    setHairstyle(style) {
+      assert(this.hairstyles.some(candidate => candidate.id === style));
+      this.hairstyle = style;
+      return true;
+    }});
+  publishAvatar();
+  assert.equal(hairstyleChoice.hidden, false);
+  assert.deepEqual(hairstyleControl.children.map(option => option.value), ["classic", "floral-long-bob"]);
+  assert.equal(hairstyleControl.value, "classic");
+  await controlLive();
+  const stopsBeforeHair = stops.length;
+  const revision = "a".repeat(32);
+  hairstyleCommand = {style:"floral-long-bob", revision};
+  await runHairstyleTimer(0);
+  assert.equal(hairstyleControl.value, "floral-long-bob", "a request by Jade updates both model and selector");
+  assert.deepEqual(hairstyleCalls(), ["GET", {style:"floral-long-bob", revision}]);
+
+  holdHairstyle = true;
+  await runHairstyleTimer(1500);
+  hairstyleControl.value = "classic";
+  hairstyleControl.handlers.change();
+  assert.equal(currentAvatar.hairstyle, "classic", "a manual choice never waits on the server");
+  resolveHairstyle(); holdHairstyle = false;
+  await tick();
+  assert.equal(currentAvatar.hairstyle, "classic", "a late response cannot undo the manual choice");
+  await runHairstyleTimer(0);
+  assert.deepEqual(hairstyleCalls().slice(-2), [{style:"classic"}, {style:"classic", revision:"b".repeat(32)}]);
+
+  hairstyleFailure = true;
+  await runHairstyleTimer(1500);
+  assert.equal(state.active, true, "switching style leaves the connected microphone running");
+  assert.equal(stops.length, stopsBeforeHair, "an appearance request cannot reset a conversation");
+  assert.equal(element("auth-modal").classList.contains("hidden"), true);
+  currentAvatar.hairstyles = [];
+  publishAvatar();
+  assert.equal(hairstyleChoice.hidden, true);
+  assert.equal(closeTimers.size, 0, "an unavailable renderer is not polled");
+  await controlLive();
 
   // Exercise reauthentication with the real Live client. The old instance has
   // a verified classic choice and a second GET in flight; the new login must

@@ -10,6 +10,8 @@
     avatarShakeEnabled: value => typeof value === "boolean",
     room: value => ["bedroom", "kitchen", "living"].includes(value),
     avatarModel: value => ["classic", "next"].includes(value),
+    avatarHairstyle: value => ["classic", "floral-long-bob"].includes(value),
+    avatarHairstyleRevision: value => typeof value === "string" && /^[a-f0-9]{32}$/.test(value),
     deploymentLevel: value => ["all", "warning", "error"].includes(value)
   });
   const valid = (key, value) => Object.prototype.hasOwnProperty.call(validators, key) && validators[key](value);

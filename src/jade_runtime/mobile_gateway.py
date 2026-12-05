@@ -34,6 +34,7 @@ from .mobile_live import LIVE_GET_ROUTES, LIVE_POST_ROUTES, LIVE_SDP_BODY_LIMIT
 LOG = logging.getLogger("jade.mobile")
 DISCORD_LIVE_ROUTE = "/api/discord/live"
 STREAM_ROUTE = "/api/stream"
+HAIRSTYLE_ROUTE = "/api/avatar/hairstyle"
 HERE = Path(__file__).resolve().parent
 WEB_ROOT = HERE / "mobile_web"
 ROOT = HERE.parents[1]
@@ -743,7 +744,38 @@ class MobileGateway:
                 result.cancel()
             self.release_classic(session)
 
+    async def _hairstyle(self, writer, headers, body=None):
+        actions = getattr(self.runtime, "runtime_actions", None)
+        selection = getattr(actions, "hairstyle", None)
+        if selection is None:
+            await self._json(writer, 503, {"error": "hairstyle selection unavailable"})
+            return
+        if body is None:
+            await self._json(writer, 200, selection.current())
+            return
+        if headers.get("content-type", "").split(";")[0].strip() != "application/json":
+            await self._json(writer, 400, {"error": "expected JSON"})
+            return
+        try:
+            request = json.loads(body)
+            if not isinstance(request, dict):
+                raise ValueError("invalid hairstyle request")
+            if set(request) == {"style"}:
+                result = selection.request(request["style"])
+            elif set(request) == {"style", "revision"}:
+                accepted = selection.acknowledge(request["style"], request["revision"])
+                result = {"status": "accepted" if accepted else "ignored"}
+            else:
+                raise ValueError("invalid hairstyle request")
+        except (ValueError, UnicodeDecodeError):
+            await self._json(writer, 400, {"error": "invalid hairstyle request"})
+            return
+        await self._json(writer, 200, result)
+
     async def _post(self, writer, route: str, headers: dict, body: bytes, *, streaming=False):
+        if route == HAIRSTYLE_ROUTE:
+            await self._hairstyle(writer, headers, body)
+            return
         if route == "/api/perception/image":
             await self._perceive(writer, headers, body)
             return
@@ -1114,7 +1146,7 @@ class MobileGateway:
                 await self._json(writer, 403, {"error": "private owner required"})
                 return
             if method == "GET":
-                if route in LIVE_GET_ROUTES or route in ("/api/live/control", DISCORD_LIVE_ROUTE, STREAM_ROUTE):
+                if route in LIVE_GET_ROUTES or route in ("/api/live/control", DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE):
                     if not self._origin_allowed(headers) or not headers.get("host"):
                         await self._json(writer, 403, {"error": "invalid_origin"})
                         return
@@ -1127,6 +1159,8 @@ class MobileGateway:
                         await self._discord_live_settings(writer)
                     elif route == STREAM_ROUTE:
                         await self._stream_settings(writer)
+                    elif route == HAIRSTYLE_ROUTE:
+                        await self._hairstyle(writer, headers)
                     else:
                         from .mobile_live import live_http
                         await live_http(self, writer, "GET", route, headers)
@@ -1157,7 +1191,8 @@ class MobileGateway:
                 await self._static(writer, route, range_header=headers.get("range"))
                 return
             if route not in ("/api/chat", "/api/voice", "/api/link", "/api/billing", "/api/metrics",
-                              "/api/push", "/api/reminders", "/api/auth", "/api/body-state", "/api/perception/image", DISCORD_LIVE_ROUTE, STREAM_ROUTE) and route not in LIVE_POST_ROUTES:
+                              "/api/push", "/api/reminders", "/api/auth", "/api/body-state", "/api/perception/image",
+                              DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE) and route not in LIVE_POST_ROUTES:
                 await self._json(writer, 404, {"error": "unknown route"})
                 return
             if (headers.get("transfer-encoding") or not self._origin_allowed(headers)

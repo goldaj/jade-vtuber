@@ -1,3 +1,7 @@
+## 2026-12-05 — Carré long fleuri du r21 mobile
+
+Le sélecteur Coiffure et les demandes adressées à Jade pilotent le même paramètre Cubism sur le modèle déjà chargé. Le r21 v50 reprend les animations et trois atlas publiés, puis ajoute un atlas pour les quatre calques du carré long. Tests de la PWA, du runtime et du rendu natif WebGL. Recette Android suivie en REC-055. [Passation](handoffs/2026-12-05-codex-coupe-r21.md).
+
 ## 2026-12-04 — PnL global du compte Hyperliquid
 
 Jade expose le PnL net global affiché par le tableau de bord au même endroit que les autres données de compte. Le total multiactif exclut les apports et retraits, conserve la correction de la position BTC héritée et porte sa propre date de valorisation. Il reste accessible dans les lectures ciblées par actif. [Calcul de référence et recette](handoffs/2026-12-04-codex-suivi-hyperliquid.md#pnl-global-du-compte)

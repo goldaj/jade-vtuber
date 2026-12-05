@@ -36,6 +36,38 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         return self.service.command(Incoming("mobile", "Goldaj", "!jade-action confirmer " + code,
                                              channel=channel))
 
+    async def test_hairstyle_command_is_cosmetic_only_on_every_transport(self):
+        for platform in ("console", "microphone", "mobile", "local_http", "discord", "discord_voice", "twitch"):
+            with self.subTest(platform=platform):
+                incoming = Incoming(platform, "Interlocuteur", "Et si tu mettais ton carré fleuri ?")
+                for style in ("floral-long-bob", "classic"):
+                    result = await self.call("hairstyle_set", source=incoming, target="", value=style)
+                    self.assertEqual(result, {"status": "demandé", "style": style})
+                    self.assertEqual((await self.call("body_state", source=incoming))["hairstyle"], result)
+        prior = self.service.hairstyle.current()
+        for target, style in (("", "ParamJadeHairStyle"), ("somewhere/else", "floral-long-bob"), ("", "")):
+            result = await self.call("hairstyle_set", target=target, value=style)
+            self.assertEqual(result["status"], "refusé")
+            self.assertEqual(self.service.hairstyle.current(), prior)
+
+    async def test_explicit_hairstyle_request_refreshes_but_replay_leaves_newest_selection(self):
+        request = json.dumps({
+            "operation": "hairstyle_set", "target": "", "value": "floral-long-bob", "offset": 0,
+        })
+        action = self.service.for_turn(self.owner)
+        first = await action(request, call_id="request")
+        original = self.service.hairstyle.current()
+        self.assertTrue(self.service.hairstyle.acknowledge(original["style"], original["revision"]))
+
+        await self.service.for_turn(self.owner)(request, call_id="new-turn")
+        later = self.service.hairstyle.current()
+        self.assertNotEqual(later["revision"], original["revision"])
+        self.assertEqual(self.service.hairstyle.observation()["status"], "demandé")
+
+        manual = self.service.hairstyle.request("classic")
+        self.assertEqual(await action(request, call_id="request"), first)
+        self.assertEqual(self.service.hairstyle.current(), manual)
+
     async def test_trading_uses_the_same_read_tool_on_every_transport(self):
         view = {"assets": {"BTC": {"position": {"unrealized_pnl_usd": "123.45"}}}}
         report = SimpleNamespace(observation_age="12 min", for_asset=lambda target, *, history: view)

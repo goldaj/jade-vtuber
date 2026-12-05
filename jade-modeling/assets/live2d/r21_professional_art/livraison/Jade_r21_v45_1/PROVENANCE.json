@@ -36,6 +36,14 @@
       }
     },
     {
+      "fichiers": [
+        "Jade_r21_v45/mobile/carre-long-fleuri-v50-03bcabc2ed/",
+        "Sources/Jade_r21_carre_long_fleuri.psd"
+      ],
+      "origine": "Jade_r21_v50_carre_long_fleuri.cmo3 et export natif Cubism PRO 5.3.05 SDK 5.0",
+      "detail": "Le MOC garde les animations v49.2 et les trois atlas publiés auxquels s’ajoute l’atlas de la coiffure."
+    },
+    {
       "fichiers": "Jade_r21_v45/mobile/haut-du-buste-v49-2-cdf781a935/",
       "origine": "Jade_r21_v49_2_pilotes.cmo3, export natif Cubism PRO 5.3.05 pour SDK 5.0",
       "detail": "Le candidat mobile ajoute EarFold L/R et RefusalLid L/R. Deux vestiges masqués de l'ancienne découpe des oreilles ont été retirés de la sous-couche des cheveux dans la texture 02. Les tuiles 00 et 01 sont reprises du manifeste v49.1."
