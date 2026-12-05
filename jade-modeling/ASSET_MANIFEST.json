@@ -1930,8 +1930,8 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/PROVENANCE.json",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 6732,
-    "sha256": "b793d93e6e4a12c86ff90d416baa834a1ff72e936b5c29c7cebff8e8c24d3378",
+    "bytes": 6848,
+    "sha256": "f392744d9eca74e38c303f2fbbcf532cffe26f5f625fa1db73bb50fe9e26aa12",
     "storage": "git",
     "selection_reason": "Jade v45.1 portable release, editor sources and restoration instructions"
   },
@@ -1978,8 +1978,8 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/SHA256SUMS.txt",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 12344,
-    "sha256": "89d3bc60732e2e6ea5983bec499cf8fd0adf7c70db89e021ae48517d15050f42",
+    "bytes": 12874,
+    "sha256": "7a83280c8385e6818cfeafd59f80e9836bbba5ab1a05c081c1c421119c50c015",
     "storage": "git",
     "selection_reason": "Jade v45.1 portable release, editor sources and restoration instructions"
   },
@@ -2002,10 +2002,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 3153,
-    "sha256": "254a635577003a40e390ad8ddf93093551f0fd4937598666a2ae6e426faeecf1",
+    "bytes": 3159,
+    "sha256": "1b3b157e87b970c0730846783a2478babe06af7e5ea61d5d57ec75ec4b809a0e",
     "storage": "git",
-    "selection_reason": "Standing mobile r21 v50 with one runtime model for both hairstyles and twenty intent gestures"
+    "selection_reason": "Standing mobile r21 v50.1 with both hairstyles and twenty intent gestures"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json",
@@ -2544,12 +2544,12 @@
     "selection_reason": "Mobile capture for the owner review of the ten upper-bust expression pairs"
   },
   {
-    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v50_carre_long_fleuri.cmo3",
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v50_1_carre_long_fleuri.cmo3",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 64650814,
-    "sha256": "3d2beaac0201345e66038790ca8cba73126a867cd4b80983578a1b2fbea8cd86",
+    "bytes": 64675828,
+    "sha256": "4ff88ce4b3b75ee3624ff6c02e9294de5e41859e9baacaf6c16ac27246982f23",
     "storage": "lfs",
-    "selection_reason": "Editable r21 v50 Cubism source with hairstyle keys and four atlas pages"
+    "selection_reason": "Editable r21 v50.1 Cubism source with reinforced bob, ear trim and palette"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Sources/Jade_r21_carre_long_fleuri.psd",
@@ -2560,27 +2560,27 @@
     "selection_reason": "Four editable source layers for the floral long bob on the r21 canvas"
   },
   {
-    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/carre-long-fleuri-v50-03bcabc2ed/Jade_r21_mobile.moc3",
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/carre-long-fleuri-v50-1-5a6b9dac3f/Jade_r21_mobile.moc3",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 3171712,
-    "sha256": "03bcabc2ede555d28ad56a298361fd99bc637af43d92260197dfaa5379f6a34c",
+    "bytes": 3195712,
+    "sha256": "5a6b9dac3f6e3a437aab4bdc21de23f0b5e34e51f5e5ce41c54773f2da926b4b",
     "storage": "lfs",
-    "selection_reason": "Cubism SDK 5.0 mobile r21 model with keyed classic and floral long bob hairstyles"
+    "selection_reason": "Cubism SDK 5.0 mobile with reinforced floral bob and separate ear meshes"
   },
   {
-    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/carre-long-fleuri-v50-03bcabc2ed/Jade_r21_mobile.cdi3.json",
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/carre-long-fleuri-v50-1-5a6b9dac3f/Jade_r21_mobile.cdi3.json",
     "source_group": "jade-r21-mobile-current",
     "bytes": 4916,
     "sha256": "96c6e563664a8ec5da70718c86829a431852bce124a98492cfd1e314a9a32cf7",
     "storage": "git",
-    "selection_reason": "Cubism display info for the mobile r21 v50"
+    "selection_reason": "Cubism display info for the mobile r21 v50.1"
   },
   {
-    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/carre-long-fleuri-v50-03bcabc2ed/texture_03.png",
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/carre-long-fleuri-v50-1-5a6b9dac3f/texture_03.png",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 2534528,
-    "sha256": "d6b8023872a9136d22a8faaccadcaf8dac01986d328232bec7236ad52de026c8",
+    "bytes": 1893386,
+    "sha256": "90358d4bd6e0299cfe41d1dd72260f6273c997dccaf115a175503e6a8ccaf8ab",
     "storage": "lfs",
-    "selection_reason": "Fourth atlas holding all four floral long bob textures"
+    "selection_reason": "Fourth mobile atlas with baked floral bob color adjustment for the Web renderer"
   }
 ]
