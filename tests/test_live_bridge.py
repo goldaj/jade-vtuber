@@ -723,9 +723,14 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                     context["owner"], context["thread_id"], source=context.get("source"))
                 self.assertIn("Carré long fleuri", seed["instructions"])
                 await self.bridge.open_session(context)
-                await self.transcript("user", "Et si tu mettais ton carré fleuri ?", context=context)
+                await self.transcript("assistant", "J’ai essayé le carré et repris la coupe habituelle.",
+                                      0, 500, context=context)
+                request = "Remets plutôt celle que tu avais juste avant."
+                await self.transcript("user", request, 600, 1000, context=context)
                 delegation_id = "hairstyle-" + context["session_id"]
                 await self.delegation(delegation_id, context=context)
+                self.assertIn(request, self.model.requests[-1][-1]["content"])
+                self.assertIn("J’ai essayé le carré", str(self.model.requests[-1][:-1]))
                 spoken = [event["content"] for event in self.sent
                           if event["type"] == "session.commentary.append"
                           and event["delegation_id"] == delegation_id]

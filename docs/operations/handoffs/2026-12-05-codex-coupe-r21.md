@@ -17,3 +17,7 @@ Cubism PRO 5.3.05 a chargé la source et exporté un MOC SDK 5.0. Une recette Ch
 Le premier export de contrôle a montré un nœud inversé et un retour partiel de la masse arrière classique entre des clés physiques. Les formes sont réordonnées selon l’ordre natif des axes, avec l’axe de plus faible indice variant d’abord.
 
 La recette sur Android reste ouverte pour la fluidité, la navigation et la bascule en pleine conversation réelle. Aucun appel de test GPT-Live facturé n’a été nécessaire aux vérifications automatisées.
+
+## Choix en langage naturel
+
+Le propriétaire précise que Jade doit interpréter sa demande en langage naturel et savoir qu’elle change de coiffure. En texte et en GPT-Live, les consignes donnent les deux options à Jade et lui demandent de comprendre la référence à partir de la conversation. Les identifiants de coiffure sont réservés à l’appel d’outil. Le résultat distingue le choix demandé de la coupe signalée par l’appli. Le test GPT-Live vérifie la transmission d’une formulation indirecte et de son contexte à un modèle simulé. La compréhension en conversation réelle reste dans REC-055.
