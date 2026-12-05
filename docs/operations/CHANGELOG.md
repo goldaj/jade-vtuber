@@ -1,3 +1,7 @@
+## 2026-12-05 — Langage naturel et état de la coiffure
+
+Les consignes texte et GPT-Live explicitent l’interprétation du contexte pour choisir une coupe. Le résultat de l’action indique la demande. L’état du rendu indique la coupe signalée à l’écran. Le test de délégation utilise une demande indirecte et vérifie que le contexte parvient au modèle. [Passation](handoffs/2026-12-05-codex-coupe-r21.md#choix-en-langage-naturel)
+
 ## 2026-12-05 — Carré long fleuri du r21 mobile
 
 Le sélecteur Coiffure et les demandes adressées à Jade pilotent le même paramètre Cubism sur le modèle déjà chargé. Le r21 v50 reprend les animations et trois atlas publiés, puis ajoute un atlas pour les quatre calques du carré long. Tests de la PWA, du runtime et du rendu natif WebGL. Recette Android suivie en REC-055. [Passation](handoffs/2026-12-05-codex-coupe-r21.md).
