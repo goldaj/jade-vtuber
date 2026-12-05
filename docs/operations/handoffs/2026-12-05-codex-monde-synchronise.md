@@ -18,3 +18,26 @@ Une seconde recette dans le vrai salon PWA sous Chromium a vérifié la position
 La vérification sur un appareil Android avec son dialogue de permission est suivie en [REC-056](../../backlog/02-RECETTE.md#rec-056--ambiances-synchronisées-des-trois-pièces).
 
 [Open-Meteo, météo et codes WMO](https://open-meteo.com/en/docs) · [Open-Meteo, géocodage et GeoNames](https://open-meteo.com/en/docs/geocoding-api)
+
+## Météo et ambiance dans la conversation
+
+Le propriétaire a demandé à Jade de connaître la météo affichée autour d’elle et de pouvoir interroger l’API par choix personnel ou sur demande. Le salon privé signale l’état de son décor après application des attributs de rendu. Le signal est renouvelé à basse fréquence quand la scène est visible et marque l’arrêt de la visibilité. Le passage au décor d’origine indique l’absence de météo rendue. Aucune lecture de l’API Open-Meteo ne part de ces signaux seuls.
+
+L’outil de lecture `weather_status` consulte le cache partagé et actualise l’observation sur demande lorsque nécessaire. Il rend séparément la météo Open-Meteo horodatée et l’ambiance effectivement signalée par l’appli. Pour une autre ville, le relevé Open-Meteo correspond à la ville demandée. L’état du salon est identifié à part. Le LLM connaît les possibilités de l’outil dans les parcours texte et Live, sans exposer de coordonnées ni d’identifiants de navigateur.
+
+Le dialogue classique transmet l’outil depuis le texte et le micro de l’application, Discord écrit et vocal, les entrées Twitch et les entrées locales ou HTTP. En GPT-Live mobile et Discord, Jade peut déléguer une consultation au cours d’un échange à partir des paroles transcrites. Elle peut aussi lancer cette consultation si le contexte s’y prête. Aucun mot-clé ni commande ne déclenche l’outil. Le flux vocal classique restitue le résultat même si Jade a déjà commencé sa réponse avant l’appel.
+
+Une nouvelle recette Chromium avec le vrai r21 a vérifié la concordance de 27 rapports avec la pièce et le rendu, dont le passage en arrière-plan et le repli à expiration. L’outil a été testé en dialogue classique et GPT-Live mobile et Discord par simulation, puis sa lecture Open-Meteo a été vérifiée sur une ville publique avec relevé et température. Les essais sur Android et les échanges vocaux auprès du fournisseur restent à faire.
+
+## Échanges accessibles
+
+Extraits du propriétaire du 5 décembre 2026. Les heures individuelles ne sont pas disponibles.
+
+> Attention, nui, soir, aube, journée sont différenciés de pluie, neige, beau temps, nuage, orage
+> Puisqu’il peut être aube et neige par exemple.
+
+> Ah oui et bien sûr Jade aura accès à l’API de météo et connaîtra aussi la météo actuelle affichée autour d’elle. Elle sera consciente de l’utilisation de ce nouvel outil et pourra le consulter à la demande, mais aussi lorsqu’elle le souhaite
+
+> Et comme d’hab ça doit marcher en vocal, en gpt-live, à l’écrit, sur l’appli, sur discord, bref sur tous les supports et toutes les façons de faire la demande possible
+
+**Assistant, synthèse** — Un outil de lecture commun aux canaux de conversation et un état signalé par le salon permettent à Jade de distinguer la météo d’un lieu de l’ambiance affichée. La géolocalisation et le décor de repli suivent le fonctionnement décrit ci-dessus.

@@ -69,6 +69,7 @@ RUNTIME_ACTION_SPECS = (
     ActionSpec("body_state", Risk.READ, "dernier état client rapporté", False, False, 2, False),
     ActionSpec("hairstyle_set", Risk.BODY_PRESENTATION,
                "demander une coiffure prédéfinie au rendu r21 mobile", False, False, 2),
+    ActionSpec("weather_status", Risk.READ, "météo Open-Meteo et décor mobile signalé", False, False, 12, False),
     ActionSpec("voice_identity", Risk.READ, "profil vocal sémantique", False, False, 2, False),
     ActionSpec("document_list", Risk.READ, "documents générés accessibles à Jade pour cet interlocuteur", False, False, 5, False),
     ActionSpec("document_read", Risk.READ, "lecture bornée du texte source d’un document généré", False, False, 5, False),

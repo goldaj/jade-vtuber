@@ -107,7 +107,7 @@ Le contrôleur privé Windows et le parent PyCharm Run pilotent une seule instan
 
 ### Ambiance du décor (5 décembre 2026)
 
-La PWA propose **Config → Ambiance du décor**. Après connexion, elle demande la position du téléphone par défaut. Une ville choisie manuellement prend la priorité et reste mémorisée sur cet appareil. Avec une observation Open-Meteo valide, les trois décors suivent l’heure locale et une palette saisonnière. La pluie et la neige sont visibles dans les fenêtres. Sans lieu disponible ou sans donnée météo fraîche, la scène retrouve son rendu d’origine. La météo se renouvelle quand la page est visible. [Recette Android REC-056](../backlog/02-RECETTE.md#rec-056--ambiances-synchronisées-des-trois-pièces)
+La PWA propose **Config → Ambiance du décor**. Après connexion, elle demande la position du téléphone par défaut. Une ville choisie manuellement prend la priorité et reste mémorisée sur cet appareil. Avec une observation Open-Meteo valide, les trois décors suivent l’heure locale et une palette saisonnière. La pluie et la neige sont visibles dans les fenêtres. Sans lieu disponible ou sans donnée météo fraîche, la scène retrouve son rendu d’origine. La météo se renouvelle quand la page est visible. Jade peut appeler son outil météo dans une conversation classique ou Live, de sa propre initiative ou à la demande. Elle connaît l’ambiance rapportée par l’application et peut consulter en plus la météo actuelle du lieu de la scène ou d’une autre ville. [Recette Android REC-056](../backlog/02-RECETTE.md#rec-056--ambiances-synchronisées-des-trois-pièces)
 
 ### Mini-scènes et double appui (26/11/2026)
 

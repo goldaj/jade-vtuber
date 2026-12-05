@@ -455,6 +455,10 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 LOG.warning("Optional local vision unavailable; conversation preserved")
             else:
                 vision = PrivatePerception(candidate)
+        world_weather = None
+        if live or mobile:
+            from src.jade_runtime.world_weather import WorldWeather
+            world_weather = WorldWeather()
         if live:
             from src.jade_runtime.runtime_actions import RuntimeActions, Capability, HotSetting
             from src.jade_runtime.source_index import SourceIndex
@@ -471,6 +475,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                                                      "contracts": provider_scope.contract_report()},
                                       identity=dialogue.identity, documents=documents,
                                       trading_reader=trading_reader)
+            actions.register_world_weather_reader(world_weather.consult)
             runtime.runtime_actions = actions
             # Probes describe actual composition, not remote connection health.
             for name, description, probe in (
@@ -483,6 +488,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 ("self.diagnostic", "Autodiagnostic local agrégé", lambda: actions.health is not None),
                 ("continuity", "Continuité des tâches et transferts autorisés", lambda: cross_channel is not None),
                 ("web", "Recherche à la demande", lambda: web_service is not None),
+                ("world.weather", "Météo actuelle et ambiance rendue dans le salon mobile",
+                 lambda: world_weather is not None),
                 ("documents", "Documents", lambda: documents is not None),
                 ("reminders", "Rappels", lambda: reminders is not None),
                 ("speech", "Synthèse vocale classique", lambda: voice_services is not None and (voice or mobile)),
@@ -564,7 +571,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 reminder_service=reminders, live_manager=live_manager,
                 **({"vision": vision} if vision is not None else {}), **options)
             if components.mobile is None:
-                mobile_gateway = build_mobile(MobileGateway,
+                mobile_gateway = build_mobile(MobileGateway, world_weather=world_weather,
                     **({"adapter_mode": True} if providers is not None else {}))
             else:
                 mobile_gateway = provider_scope.registered("mobile", lambda: build_mobile(components.mobile))

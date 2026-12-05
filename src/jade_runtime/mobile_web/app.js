@@ -142,8 +142,8 @@
 
   function authorizeAgain() {
     resetLiveAuthentication("auth_lost");
-    token = "";
     roomWorld?.stop();
+    token = "";
     linkCommand = "";
     linkResult.textContent = "";
     linkCopy.disabled = true;
@@ -2301,15 +2301,15 @@
   window.JadeConversation = {stopForModelChange};
   window.JadeMobileApp = {
     worldModuleReady() {
-      roomWorld ??= window.JadeRoomWorld?.mount(async (path, body, signal) => {
+      roomWorld ??= window.JadeRoomWorld?.mount(async (path, body, signal, keepalive = false) => {
         if (!token) return null;
         const response = await fetch(path, {
-          method:"POST", mode:"same-origin", credentials:"omit", cache:"no-store", signal,
+          method:"POST", mode:"same-origin", credentials:"omit", cache:"no-store", signal, keepalive,
           headers:{"Authorization":"Bearer " + token, "Content-Type":"application/json"},
           body:JSON.stringify(body)
         });
         return response.ok ? response.json() : null;
-      });
+      }, bodyInstance);
       if (token) roomWorld?.start();
     },
     liveModuleReady:initializeLive,

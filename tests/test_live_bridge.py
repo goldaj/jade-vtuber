@@ -700,6 +700,48 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(spoken, [answer])
         self.assertEqual(calls, [True, True])
 
+    async def test_weather_delegation_uses_the_same_reader_for_mobile_and_discord(self):
+        actions = self.runtime.runtime_actions = RuntimeActions(self.store)
+        answer = "Mon décor montre de la neige à l’aube. Open-Meteo signale un ciel couvert."
+        queries = []
+
+        async def read_weather(target):
+            queries.append(target)
+            return {"display": {"status": "rapporté", "phase": "dawn", "condition": "snow"},
+                    "weather": {"status": "ready", "condition": "cloudy", "source": "open-meteo"}}
+
+        actions.register_world_weather_reader(read_weather)
+
+        async def script(action):
+            result = await action.runtime_action(json.dumps({
+                "operation": "weather_status", "target": "", "value": "", "offset": 0,
+            }), call_id="weather")
+            self.assertEqual(result["display"]["condition"], "snow")
+            self.assertEqual(result["weather"]["condition"], "cloudy")
+            return "[INTENT:neutral] " + answer
+
+        self.use_model(ToolModel(script))
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        discord_context = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                               session_id="discord-native-session", generation=2, source=discord)
+        for context in (self.ctx, discord_context):
+            with self.subTest(owner=context["owner"]):
+                seed = await self.bridge.prepare_context(
+                    context["owner"], context["thread_id"], source=context.get("source"))
+                self.assertIn("weather_status", seed["instructions"])
+                self.assertIn("de ta propre initiative", seed["instructions"])
+                await self.bridge.open_session(context)
+                await self.transcript("user", "Qu’est-ce qu’on voit par ta fenêtre ?", context=context)
+                delegation_id = "weather-" + context["session_id"]
+                await self.delegation(delegation_id, context=context)
+                spoken = [event["content"] for event in self.sent
+                          if event["type"] == "session.commentary.append"
+                          and event["delegation_id"] == delegation_id]
+                self.assertEqual(spoken, [answer])
+        self.assertEqual(queries, ["", ""])
+
     async def test_hairstyle_can_be_requested_during_mobile_and_discord_live_delegations(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
         answer = "J’ai demandé le changement de coiffure sur le mobile."
