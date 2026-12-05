@@ -635,6 +635,7 @@ Cubism PRO 5.3.05 a chargé la source et exporté un MOC SDK 5.0. Une recette Ch
 
 - Ouvrir le salon privé sur Android, accepter la position du téléphone et vérifier que l’heure et la saison locales changent l’ambiance lorsque la météo est disponible.
 - Dans **Config → Ambiance du décor**, chercher une ville, sélectionner le bon résultat, rouvrir l’application et vérifier le fuseau de la ville. Revenir à la position du téléphone avec le bouton prévu.
+- Demander en langage naturel à Jade le temps qu’il fait autour d’elle et l’ambiance affichée, en texte, en vocal classique et en GPT-Live sur l’application puis sur Discord. Confirmer qu’elle distingue une observation météo fraîche d’un décor d’origine ou d’une vue masquée. Demander ensuite la météo d’une autre ville par une formulation différente.
 - Refuser la position avec aucune ville sélectionnée. Vérifier également l’absence de météo, sa péremption, la remise au décor d’origine puis la reprise dès le retour d’une donnée fraîche.
 - Vérifier Chambre, Cuisine et Salon en portrait, en paysage et en plein écran avec le r21 et le décor déjà choisi. Combiner notamment aube et neige, puis nuit et orage. Vérifier que la météo conserve l’éclairage de l’heure et que les animations sont confinées aux fenêtres visibles. La préférence de mouvement réduit fige ces animations.
 

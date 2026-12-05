@@ -3,7 +3,7 @@
   const conditions = {clear:"Dégagé", cloud:"Nuageux", rain:"Pluie", snow:"Neige",
                       fog:"Brouillard", storm:"Orage"};
   const seasons = ["winter", "spring", "summer", "autumn"];
-  const retryMs = 120000;
+  const retryMs = 120000, reportIntervalMs = 120000;
   const route = "/api/world/weather";
 
   function calendar(now, place) {
@@ -37,10 +37,10 @@
         !Number.isFinite(result.observed_at) || !Number.isFinite(result.expires_at) ||
         result.observed_at * 1000 > now + 15 * 60 * 1000 ||
         result.expires_at * 1000 <= now || result.expires_at <= result.observed_at) return null;
-    return {condition:result.condition, expires:result.expires_at * 1000};
+    return {condition:result.condition, observedAt:result.observed_at, expires:result.expires_at * 1000};
   }
 
-  function mount(request) {
+  function mount(request, instance) {
     const room = document.querySelector(".room");
     const find = id => document.getElementById("room-world-" + id);
     const panel = find("panel"), source = find("status"), form = find("search"), city = find("city");
@@ -50,6 +50,33 @@
     let place = manual, choices = [], weather = null;
     let active = false, lookupStarted = false, lookupGeneration = 0, locationPending = false;
     let weatherRequest = null, searchRequest = null, nextRequest = 0, timer = null;
+    let reportSequence = 0, reportedAt = 0, lastReport = null;
+
+    function reportDisplay(visible) {
+      const shown = visible && weather;
+      const snapshot = {
+        action:"report", instance, visible, room:room.dataset.room,
+        phase:shown ? room.dataset.worldPhase : null,
+        season:shown ? room.dataset.worldSeason : null,
+        condition:shown ? room.dataset.worldWeather : null,
+        observed_at:shown ? weather.observedAt : null,
+        expires_at:shown ? weather.expires / 1000 : null,
+        latitude:place?.latitude ?? null, longitude:place?.longitude ?? null,
+        label:manual?.label ?? null
+      };
+      const signature = JSON.stringify(snapshot);
+      const now = Date.now(), age = now - reportedAt;
+      if (signature === lastReport && (!visible || (age >= 0 && age < reportIntervalMs))) return;
+      lastReport = signature;
+      reportedAt = now;
+      const sequence = ++reportSequence;
+      const retryOnNextTick = () => {
+        if (sequence === reportSequence) lastReport = null;
+      };
+      void request(route, {...snapshot, sequence}, undefined, !visible).then(
+        result => { if (!result) retryOnNextTick(); }, retryOnNextTick
+      );
+    }
 
     function clearWorld() {
       delete room.dataset.worldPhase;
@@ -77,11 +104,12 @@
                      : "Position indisponible. Le décor d’origine est affiché.";
         if (source.textContent !== message) source.textContent = message;
       }
-      if (!place) return;
-      if (!weatherRequest && nextRequest <= now) void refreshWeather();
-      const minute = 60000 - now % 60000;
-      const refresh = weatherRequest ? Infinity : nextRequest - now;
-      timer = window.setTimeout(tick, Math.min(minute, weather ? weather.expires - now : Infinity, refresh));
+      reportDisplay(true);
+      if (place && !weatherRequest && nextRequest <= now) void refreshWeather();
+      const minute = weather ? 60000 - now % 60000 : Infinity;
+      const refresh = !place || weatherRequest ? Infinity : nextRequest - now;
+      const heartbeat = Math.max(50, reportIntervalMs - (now - reportedAt));
+      timer = window.setTimeout(tick, Math.min(minute, weather ? weather.expires - now : Infinity, refresh, heartbeat));
     }
 
     function cancelWeather() {
@@ -150,6 +178,7 @@
         window.clearTimeout(timer);
         timer = null;
         cancelWeather();
+        reportDisplay(false);
         return;
       }
       if (!manual && !lookupStarted) usePhone();
@@ -204,6 +233,7 @@
     });
 
     document.addEventListener("visibilitychange", onVisibility);
+    room.addEventListener("jade-room-changed", tick);
     panel.hidden = false;
     return {
       start() {
@@ -211,6 +241,7 @@
         onVisibility();
       },
       stop() {
+        if (active) reportDisplay(false);
         active = false;
         lookupGeneration++;
         lookupStarted = locationPending = false;

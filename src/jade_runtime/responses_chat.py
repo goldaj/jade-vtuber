@@ -151,14 +151,14 @@ def _tool_calls(response) -> list[dict[str, str]]:
     return calls
 
 
-def _is_trading_read(call) -> bool:
+def _needs_stream_read_followup(call) -> bool:
     if call["name"] != "jade_runtime_action":
         return False
     try:
         arguments = json.loads(call["arguments"])
     except ValueError:
         return False
-    return isinstance(arguments, dict) and arguments.get("operation") == "trading_status"
+    return isinstance(arguments, dict) and arguments.get("operation") in ("trading_status", "weather_status")
 
 
 def _require_completed(response) -> None:
@@ -627,7 +627,7 @@ class ResponsesChat:
                     return
                 conversation = await self._after_tool(conversation, completed, memory_action)
                 if value:
-                    if any(_is_trading_read(call) for call in calls):
+                    if any(_needs_stream_read_followup(call) for call in calls):
                         # The spoken acknowledgement precedes the requested
                         # data. Resolve that read even if the model spoke first.
                         if not fragments:

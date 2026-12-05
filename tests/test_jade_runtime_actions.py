@@ -85,6 +85,38 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await action(request))["status"], "ok")
         self.assertEqual(read.await_count, 7)
 
+    async def test_weather_read_keeps_actual_weather_and_reported_scenery_separate(self):
+        displayed = {"status": "rapporté", "condition": "snow", "phase": "dawn", "mode": "synchronise"}
+        current = {"status": "ready", "condition": "cloudy", "source": "open-meteo", "label": "Annecy"}
+        reader = AsyncMock(return_value={"display": displayed, "weather": current})
+        self.assertNotIn("weather_status", self.service.note(self.other))
+        self.assertEqual(await self.call("weather_status", source=self.other, target=""), {"status": "indisponible"})
+        self.service.register_world_weather_reader(reader)
+        self.assertIn("de ta propre initiative", self.service.note(self.other))
+        actions = (await self.call("capabilities", source=self.other))["actions"]
+        weather = next(action for action in actions if action["id"] == "weather_status")
+        self.assertTrue(weather["authorized"])
+        self.assertEqual(weather["risk"], "read")
+        reader.assert_not_awaited()
+
+        for platform in ("console", "microphone", "mobile", "local_http", "discord", "discord_voice", "twitch"):
+            with self.subTest(platform=platform):
+                incoming = Incoming(platform, "Interlocuteur", "Il fait quel temps autour de toi ?")
+                result = await self.call("weather_status", source=incoming, target="")
+                self.assertEqual(result, {"status": "ok", "display": displayed, "weather": current})
+                reader.assert_awaited_with("")
+
+        result = await self.call("weather_status", source=self.other, target="  Annecy  ")
+        self.assertEqual(result["weather"]["label"], "Annecy")
+        reader.assert_awaited_with("Annecy")
+
+    async def test_weather_read_rejects_non_read_arguments_and_handles_provider_failure(self):
+        reader = AsyncMock(side_effect=TimeoutError)
+        self.service.register_world_weather_reader(reader)
+        self.assertEqual(await self.call("weather_status", target="", value="rain"), {"status": "refusé"})
+        reader.assert_not_awaited()
+        self.assertEqual(await self.call("weather_status", target="Annecy"), {"status": "indisponible"})
+
     async def test_confirmation_scope_replay_rollback_and_persistence(self):
         proposal = await self.call("propose_setting", value="0.5")
         self.assertEqual(proposal["status"], "confirmation_requise")

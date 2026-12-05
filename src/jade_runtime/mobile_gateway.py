@@ -149,7 +149,8 @@ class MobileGateway:
                  vendor_dir: Path | None = None, owner_login: str | None = None,
                  public_origin: str | None = None,
                  avatar_intent_enabled: bool = True, billing_admin_key: str = "",
-                 reminder_service=None, live_manager=None, vision=None, adapter_mode=False):
+                 reminder_service=None, live_manager=None, vision=None, adapter_mode=False,
+                 world_weather=None):
         if not isinstance(token, str) or len(token) < 32 or len(token) > 256:
             raise ValueError("JADE_MOBILE_TOKEN must contain 32-256 characters")
         if type(port) is not int or not 1024 <= port <= 65535:
@@ -160,7 +161,7 @@ class MobileGateway:
         self.reminders = reminder_service
         self.live_manager = live_manager
         self.vision = vision
-        self.world_weather = WorldWeather()
+        self.world_weather = world_weather if world_weather is not None else WorldWeather()
         self.discord_live_policy = None
         self.discord_live_adapter = None
         self.stream_control = None
