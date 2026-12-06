@@ -1,6 +1,6 @@
 ## 2026-12-06 — Interrupteur d’ambiance du décor
 
-Le panneau **Config → Ambiance du décor** permet de retrouver le rendu d’origine des trois pièces et de réactiver les effets à tout moment. Le choix et la ville sont mémorisés sur l’appareil. [Passation et vérifications](handoffs/2026-12-06-chatgpt-interrupteur-ambiance.md)
+Le panneau **Config → Ambiance du décor** permet de retrouver le rendu d’origine des trois pièces et de réactiver les effets à tout moment. Le choix et la ville sont mémorisés sur l’appareil. Le test de l’interrupteur accompagne aussi l’aperçu exporté. [Passation et vérifications](handoffs/2026-12-06-chatgpt-interrupteur-ambiance.md)
 
 ## 2026-12-05 — Météo accessible à Jade (DEV-058)
 
