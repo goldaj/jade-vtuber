@@ -121,10 +121,10 @@ Décision du propriétaire : enchaîner les chantiers conscience/contrôle (DEV-
 | Type | Vue | Objet | Nombre actuel |
 | --- | --- | --- | ---: |
 | `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 65 |
-| `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 53 |
+| `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 55 |
 | `OPS` | [Installation/Ops](03-INSTALLATION-OPS.md) | Préparer PC/Android, dépendances, comptes, sécurité, maintenance Git et passations | 16 |
 | `ART` | [Production 2D](04-PRODUCTION-2D.md) | Finir le dessin/rig/physique/animations/export r21 | 16 |
-| **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **150** |
+| **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **152** |
 
 Le décompte porte sur les cartes canoniques uniques de la vue priorisée ; les rappels d’une carte dans les tableaux de preuves ne constituent pas des cartes supplémentaires. La vue REC contient 54 identifiants canoniques, dont REC-028 classée sans suite : 53 restent dans la vue priorisée.
 
@@ -152,7 +152,7 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 
 ## Vue globale ordonnée
 
-### P0 · 27 tâches
+### P0 · 28 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
@@ -183,151 +183,152 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 25 | REC-010 | A | Latence et coût d'une session réelle | [REC](02-RECETTE.md) |
 | 26 | DEV-003 | A | Corriger la sortie indésirable du repli WAV s'il se produit réellement | [DEV](01-DEVELOPPEMENT.md) |
 | 27 | REC-034 | Transverse | Mesure du temps réellement perçu, du coût et des p50/p95 par canal | [REC](02-RECETTE.md) |
+| 28 | DEV-092 | Transverse | Augmenter fortement le volume de parole de Jade par traitement logiciel | [DEV](01-DEVELOPPEMENT.md) |
 
 ### P1 · 85 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
-| 28 | DEV-086 | Transverse | Événements internes canoniques et versionnés (NRM-01 à 06) | [DEV](01-DEVELOPPEMENT.md) |
-| 29 | DEV-087 | Transverse | Routeur centralisé des sorties (RTE-01) | [DEV](01-DEVELOPPEMENT.md) |
-| 30 | DEV-088 | Transverse | Sessions conversationnelles multicanales | [DEV](01-DEVELOPPEMENT.md) |
-| 31 | DEV-089 | Transverse | Mode Stream classique Twitch écrit et Discord vocal | [DEV](01-DEVELOPPEMENT.md) |
-| 32 | DEV-090 | Transverse | Compatibilité du mode Stream avec GPT Live Discord (reportée, hors PR #60) | [DEV](01-DEVELOPPEMENT.md) |
-| 33 | REC-042 | A | Valider le push-to-talk classique mobile pendant l’appui (ancienne DEV-039) | [REC](02-RECETTE.md) |
-| 34 | REC-044 | A | Socle API Live, configuration par canal et Discord désactivé | [REC](02-RECETTE.md) |
-| 35 | REC-045 | A | Cycle de vie, kill Android et fermeture fournisseur confirmée | [REC](02-RECETTE.md) |
-| 36 | REC-046 | A | Usage Live passif et mesures de coût/latence sans plafond mobile | [REC](02-RECETTE.md) |
-| 37 | REC-047 | Transverse | Personnalité, mémoire, histoire et délégations Live dans Jade | [REC](02-RECETTE.md) |
-| 38 | REC-048 | A | Audio mobile Live, réveil local, pré-roll et interruption | [REC](02-RECETTE.md) |
-| 39 | REC-049 | A | Chat, pièces jointes et avatar synchronisé sur le Live | [REC](02-RECETTE.md) |
-| 40 | REC-050 | A | Activer le Live dans Config et intégrer la bascule classique/Live | [REC](02-RECETTE.md) |
-| 41 | REC-052 | A | Valider Friponne avec son nouveau débit sur l’avatar r21 et sur Discord Live (ancienne DEV-041) | [REC](02-RECETTE.md#rec-052--voix-friponne-avec-lavatar-de-jade-ancienne-dev-041) |
-| 42 | REC-031 | Transverse | Conscience unique Jade et actions intercanaux autorisées | [REC](02-RECETTE.md) |
-| 43 | REC-033 | Transverse | Cache mémoire anticipé par présence et identité vérifiée | [REC](02-RECETTE.md) |
-| 44 | REC-036 | Transverse | Personnalité durable, cohérente et corrigible | [REC](02-RECETTE.md) |
-| 45 | REC-021 | A | Mémoire SQLite, Core et autobiographie | [REC](02-RECETTE.md) |
-| 46 | DEV-012 | A | Donner au LLM de Jade le contrôle conscient et confirmé des écritures mémoire L2/L3 | [DEV](01-DEVELOPPEMENT.md) |
-| 47 | REC-025 | A | Sauvegarde/restauration et suppression ciblée | [REC](02-RECETTE.md) |
-| 48 | OPS-009 | A | Configurer Tailscale Serve privé | [OPS](03-INSTALLATION-OPS.md) |
-| 49 | REC-014 | A | PWA Android texte et authentification | [REC](02-RECETTE.md) |
-| 50 | OPS-010 | A | Installer les dépendances Live2D Web de la PWA | [OPS](03-INSTALLATION-OPS.md) |
-| 51 | REC-019 | A | Avatar Web Android r20 | [REC](02-RECETTE.md) |
-| 52 | REC-015 | A | PWA Android voix et micro | [REC](02-RECETTE.md) |
-| 53 | REC-016 | A | PWA arrière-plan, connexion et réseau mobile | [REC](02-RECETTE.md) |
-| 54 | REC-017 | A | TTS mobile désactivé | [REC](02-RECETTE.md) |
-| 55 | OPS-011 | A | Préparer OAuth et authentification Twitch | [OPS](03-INSTALLATION-OPS.md) |
-| 56 | REC-012 | A | Twitch IRC réel | [REC](02-RECETTE.md) |
-| 57 | REC-013 | A | API HTTP locale authentifiée | [REC](02-RECETTE.md) |
-| 58 | REC-011 | A | Voix Étincelle et sept intentions | [REC](02-RECETTE.md) |
-| 59 | REC-018 | A | Avatar r20 Windows en rendu réel | [REC](02-RECETTE.md) |
-| 60 | REC-020 | A | Variantes d'intention A/B | [REC](02-RECETTE.md) |
-| 61 | ART-014 | B | Valider quatre variantes Triste et Colère sur le rig r21 existant | [ART](04-PRODUCTION-2D.md#art-014--expressions-et-animations-triste-et-colère-p1) |
-| 62 | REC-053 | Transverse | Valider Triste/Colère et la non-régression des neuf intentions et dix-huit variantes r21 | [REC](02-RECETTE.md#rec-053--intentions-triste-et-colère-sur-r21-ancienne-dev-053) |
-| 63 | REC-022 | A | Liaisons des comptes Discord/Twitch avec Goldaj | [REC](02-RECETTE.md) |
-| 64 | REC-023 | A | Résilience des canaux et arrêt propre | [REC](02-RECETTE.md) |
-| 65 | DEV-002 | A | Corriger une éventuelle incompatibilité SDK Live2D Web Android | [DEV](01-DEVELOPPEMENT.md) |
-| 66 | ART-001 | B | Aligner la reprise Codex avec l'avancement artistique v31 | [ART](04-PRODUCTION-2D.md) |
-| 67 | ART-002 | B | Identifier et sécuriser les sources r20/r21 | [ART](04-PRODUCTION-2D.md) |
-| 68 | ART-003 | B | Corriger les UV et construire un atlas plein pied | [ART](04-PRODUCTION-2D.md) |
-| 69 | ART-004 | B | Réparer les raccords cheveux, épaules, cou et vêtements | [ART](04-PRODUCTION-2D.md) |
-| 70 | ART-005 | B | Corriger le clignement et les yeux | [ART](04-PRODUCTION-2D.md) |
-| 71 | ART-006 | B | Finaliser tête, regard et rig du corps plein pied | [ART](04-PRODUCTION-2D.md) |
-| 72 | ART-007 | B | Finaliser les physiques cheveux, oreilles et vêtements | [ART](04-PRODUCTION-2D.md) |
-| 73 | ART-008 | B | Créer idle, expressions et règles de transitions r21 | [ART](04-PRODUCTION-2D.md) |
-| 74 | ART-009 | B | Créer 14 motions corporelles originales | [ART](04-PRODUCTION-2D.md) |
-| 75 | ART-010 | B | Réconcilier les sources éditables KRA/PSD avec le rig r21 | [ART](04-PRODUCTION-2D.md) |
-| 76 | ART-011 | B | Créer le bundle r21 versionné et réutilisable | [ART](04-PRODUCTION-2D.md) |
-| 77 | DEV-001 | B | Raccorder les 14 vraies motions r21 au runtime Jade | [DEV](01-DEVELOPPEMENT.md) |
-| 78 | ART-012 | B | Importer, calibrer et recetter r21 dans VTube Studio | [ART](04-PRODUCTION-2D.md) |
-| 79 | DEV-005 | A | Routage sans TTS pour Discord/Twitch/HTTP écrits | [DEV](01-DEVELOPPEMENT.md) |
-| 80 | DEV-006 | A | Hotkey VTS asynchrone, sans retarder la voix | [DEV](01-DEVELOPPEMENT.md) |
-| 81 | DEV-007 | A | Pool Realtime TTS partagé entre WAV et PCM | [DEV](01-DEVELOPPEMENT.md) |
-| 82 | DEV-008 | A | Jalons de latence multi-canaux sans contenu privé | [DEV](01-DEVELOPPEMENT.md) |
-| 83 | DEV-009 | A | Stabiliser le test micro synthétique avec Rubber Band | [DEV](01-DEVELOPPEMENT.md) |
-| 84 | DEV-013 | ECO | Contexte historique 24 h sélectif et curation mémoire par lots | [DEV](01-DEVELOPPEMENT.md) |
-| 85 | DEV-014 | ECO | Personnalité évolutive tirée des souvenirs autorisés | [DEV](01-DEVELOPPEMENT.md) |
-| 86 | REC-027 | ECO | Participation sociale hybride locale et LLM optionnel | [REC](02-RECETTE.md) |
-| 87 | REC-029 | ECO | Audio mobile PCM WebSocket et réponse progressive | [REC](02-RECETTE.md) |
-| 88 | REC-030 | ECO | VAD locale et annulation mobile | [REC](02-RECETTE.md) |
-| 89 | REC-038 | A | Recherche Internet Tavily interchangeable et journal privé exhaustif | [REC](02-RECETTE.md) |
-| 90 | DEV-027 | A | Suspendre le rendu Live2D mobile hors écran | [DEV](01-DEVELOPPEMENT.md) |
-| 91 | DEV-028 | Transverse | Confirmer les livraisons et fins de lecture dans les journaux | [DEV](01-DEVELOPPEMENT.md) |
-| 92 | DEV-029 | A | Hystérésis du rendu Live2D mobile et reprise cohérente (VIS-07) | [DEV](01-DEVELOPPEMENT.md) |
-| 93 | DEV-030 | A | Harmonisation des délais TTS et lecture audio (LAT-10) | [DEV](01-DEVELOPPEMENT.md) |
-| 94 | DEV-038 | Transverse | Connaissance des capacités et initiative autonome de Jade (NEW-38, P1) | [DEV](01-DEVELOPPEMENT.md) |
-| 95 | REC-041 | B | Valider le zoom et le déplacement tactile de Jade r21 (ancienne DEV-042) | [REC](02-RECETTE.md) |
-| 96 | DEV-054 | A | Live mobile par défaut sans plafond financier et diagnostics utilisables | [DEV](01-DEVELOPPEMENT.md) |
-| 97 | DEV-055 | A | Corriger le contrat d’ouverture Live et l’affichage de son arrêt | [DEV](01-DEVELOPPEMENT.md) |
-| 98 | DEV-056 | Transverse | Horodater toutes les mémoires à la seconde et conserver ces dates dans les rappels à Jade | [DEV](01-DEVELOPPEMENT.md#dev-056--horodatage-à-la-seconde-de-toutes-les-mémoires-p1) |
+| 29 | DEV-086 | Transverse | Événements internes canoniques et versionnés (NRM-01 à 06) | [DEV](01-DEVELOPPEMENT.md) |
+| 30 | DEV-087 | Transverse | Routeur centralisé des sorties (RTE-01) | [DEV](01-DEVELOPPEMENT.md) |
+| 31 | DEV-088 | Transverse | Sessions conversationnelles multicanales | [DEV](01-DEVELOPPEMENT.md) |
+| 32 | DEV-089 | Transverse | Mode Stream classique Twitch écrit et Discord vocal | [DEV](01-DEVELOPPEMENT.md) |
+| 33 | DEV-090 | Transverse | Compatibilité du mode Stream avec GPT Live Discord (reportée, hors PR #60) | [DEV](01-DEVELOPPEMENT.md) |
+| 34 | REC-042 | A | Valider le push-to-talk classique mobile pendant l’appui (ancienne DEV-039) | [REC](02-RECETTE.md) |
+| 35 | REC-044 | A | Socle API Live, configuration par canal et Discord désactivé | [REC](02-RECETTE.md) |
+| 36 | REC-045 | A | Cycle de vie, kill Android et fermeture fournisseur confirmée | [REC](02-RECETTE.md) |
+| 37 | REC-046 | A | Usage Live passif et mesures de coût/latence sans plafond mobile | [REC](02-RECETTE.md) |
+| 38 | REC-047 | Transverse | Personnalité, mémoire, histoire et délégations Live dans Jade | [REC](02-RECETTE.md) |
+| 39 | REC-048 | A | Audio mobile Live, réveil local, pré-roll et interruption | [REC](02-RECETTE.md) |
+| 40 | REC-049 | A | Chat, pièces jointes et avatar synchronisé sur le Live | [REC](02-RECETTE.md) |
+| 41 | REC-050 | A | Activer le Live dans Config et intégrer la bascule classique/Live | [REC](02-RECETTE.md) |
+| 42 | REC-052 | A | Valider Friponne avec son nouveau débit sur l’avatar r21 et sur Discord Live (ancienne DEV-041) | [REC](02-RECETTE.md#rec-052--voix-friponne-avec-lavatar-de-jade-ancienne-dev-041) |
+| 43 | REC-031 | Transverse | Conscience unique Jade et actions intercanaux autorisées | [REC](02-RECETTE.md) |
+| 44 | REC-033 | Transverse | Cache mémoire anticipé par présence et identité vérifiée | [REC](02-RECETTE.md) |
+| 45 | REC-036 | Transverse | Personnalité durable, cohérente et corrigible | [REC](02-RECETTE.md) |
+| 46 | REC-021 | A | Mémoire SQLite, Core et autobiographie | [REC](02-RECETTE.md) |
+| 47 | DEV-012 | A | Donner au LLM de Jade le contrôle conscient et confirmé des écritures mémoire L2/L3 | [DEV](01-DEVELOPPEMENT.md) |
+| 48 | REC-025 | A | Sauvegarde/restauration et suppression ciblée | [REC](02-RECETTE.md) |
+| 49 | OPS-009 | A | Configurer Tailscale Serve privé | [OPS](03-INSTALLATION-OPS.md) |
+| 50 | REC-014 | A | PWA Android texte et authentification | [REC](02-RECETTE.md) |
+| 51 | OPS-010 | A | Installer les dépendances Live2D Web de la PWA | [OPS](03-INSTALLATION-OPS.md) |
+| 52 | REC-019 | A | Avatar Web Android r20 | [REC](02-RECETTE.md) |
+| 53 | REC-015 | A | PWA Android voix et micro | [REC](02-RECETTE.md) |
+| 54 | REC-016 | A | PWA arrière-plan, connexion et réseau mobile | [REC](02-RECETTE.md) |
+| 55 | REC-017 | A | TTS mobile désactivé | [REC](02-RECETTE.md) |
+| 56 | OPS-011 | A | Préparer OAuth et authentification Twitch | [OPS](03-INSTALLATION-OPS.md) |
+| 57 | REC-012 | A | Twitch IRC réel | [REC](02-RECETTE.md) |
+| 58 | REC-013 | A | API HTTP locale authentifiée | [REC](02-RECETTE.md) |
+| 59 | REC-011 | A | Voix Étincelle et sept intentions | [REC](02-RECETTE.md) |
+| 60 | REC-018 | A | Avatar r20 Windows en rendu réel | [REC](02-RECETTE.md) |
+| 61 | REC-020 | A | Variantes d'intention A/B | [REC](02-RECETTE.md) |
+| 62 | ART-014 | B | Valider quatre variantes Triste et Colère sur le rig r21 existant | [ART](04-PRODUCTION-2D.md#art-014--expressions-et-animations-triste-et-colère-p1) |
+| 63 | REC-053 | Transverse | Valider Triste/Colère et la non-régression des neuf intentions et dix-huit variantes r21 | [REC](02-RECETTE.md#rec-053--intentions-triste-et-colère-sur-r21-ancienne-dev-053) |
+| 64 | REC-022 | A | Liaisons des comptes Discord/Twitch avec Goldaj | [REC](02-RECETTE.md) |
+| 65 | REC-023 | A | Résilience des canaux et arrêt propre | [REC](02-RECETTE.md) |
+| 66 | DEV-002 | A | Corriger une éventuelle incompatibilité SDK Live2D Web Android | [DEV](01-DEVELOPPEMENT.md) |
+| 67 | ART-001 | B | Aligner la reprise Codex avec l'avancement artistique v31 | [ART](04-PRODUCTION-2D.md) |
+| 68 | ART-002 | B | Identifier et sécuriser les sources r20/r21 | [ART](04-PRODUCTION-2D.md) |
+| 69 | ART-003 | B | Corriger les UV et construire un atlas plein pied | [ART](04-PRODUCTION-2D.md) |
+| 70 | ART-004 | B | Réparer les raccords cheveux, épaules, cou et vêtements | [ART](04-PRODUCTION-2D.md) |
+| 71 | ART-005 | B | Corriger le clignement et les yeux | [ART](04-PRODUCTION-2D.md) |
+| 72 | ART-006 | B | Finaliser tête, regard et rig du corps plein pied | [ART](04-PRODUCTION-2D.md) |
+| 73 | ART-007 | B | Finaliser les physiques cheveux, oreilles et vêtements | [ART](04-PRODUCTION-2D.md) |
+| 74 | ART-008 | B | Créer idle, expressions et règles de transitions r21 | [ART](04-PRODUCTION-2D.md) |
+| 75 | ART-009 | B | Créer 14 motions corporelles originales | [ART](04-PRODUCTION-2D.md) |
+| 76 | ART-010 | B | Réconcilier les sources éditables KRA/PSD avec le rig r21 | [ART](04-PRODUCTION-2D.md) |
+| 77 | ART-011 | B | Créer le bundle r21 versionné et réutilisable | [ART](04-PRODUCTION-2D.md) |
+| 78 | DEV-001 | B | Raccorder les 14 vraies motions r21 au runtime Jade | [DEV](01-DEVELOPPEMENT.md) |
+| 79 | ART-012 | B | Importer, calibrer et recetter r21 dans VTube Studio | [ART](04-PRODUCTION-2D.md) |
+| 80 | DEV-005 | A | Routage sans TTS pour Discord/Twitch/HTTP écrits | [DEV](01-DEVELOPPEMENT.md) |
+| 81 | DEV-006 | A | Hotkey VTS asynchrone, sans retarder la voix | [DEV](01-DEVELOPPEMENT.md) |
+| 82 | DEV-007 | A | Pool Realtime TTS partagé entre WAV et PCM | [DEV](01-DEVELOPPEMENT.md) |
+| 83 | DEV-008 | A | Jalons de latence multi-canaux sans contenu privé | [DEV](01-DEVELOPPEMENT.md) |
+| 84 | DEV-009 | A | Stabiliser le test micro synthétique avec Rubber Band | [DEV](01-DEVELOPPEMENT.md) |
+| 85 | DEV-013 | ECO | Contexte historique 24 h sélectif et curation mémoire par lots | [DEV](01-DEVELOPPEMENT.md) |
+| 86 | DEV-014 | ECO | Personnalité évolutive tirée des souvenirs autorisés | [DEV](01-DEVELOPPEMENT.md) |
+| 87 | REC-027 | ECO | Participation sociale hybride locale et LLM optionnel | [REC](02-RECETTE.md) |
+| 88 | REC-029 | ECO | Audio mobile PCM WebSocket et réponse progressive | [REC](02-RECETTE.md) |
+| 89 | REC-030 | ECO | VAD locale et annulation mobile | [REC](02-RECETTE.md) |
+| 90 | REC-038 | A | Recherche Internet Tavily interchangeable et journal privé exhaustif | [REC](02-RECETTE.md) |
+| 91 | DEV-027 | A | Suspendre le rendu Live2D mobile hors écran | [DEV](01-DEVELOPPEMENT.md) |
+| 92 | DEV-028 | Transverse | Confirmer les livraisons et fins de lecture dans les journaux | [DEV](01-DEVELOPPEMENT.md) |
+| 93 | DEV-029 | A | Hystérésis du rendu Live2D mobile et reprise cohérente (VIS-07) | [DEV](01-DEVELOPPEMENT.md) |
+| 94 | DEV-030 | A | Harmonisation des délais TTS et lecture audio (LAT-10) | [DEV](01-DEVELOPPEMENT.md) |
+| 95 | DEV-038 | Transverse | Connaissance des capacités et initiative autonome de Jade (NEW-38, P1) | [DEV](01-DEVELOPPEMENT.md) |
+| 96 | REC-041 | B | Valider le zoom et le déplacement tactile de Jade r21 (ancienne DEV-042) | [REC](02-RECETTE.md) |
+| 97 | DEV-054 | A | Live mobile par défaut sans plafond financier et diagnostics utilisables | [DEV](01-DEVELOPPEMENT.md) |
+| 98 | DEV-055 | A | Corriger le contrat d’ouverture Live et l’affichage de son arrêt | [DEV](01-DEVELOPPEMENT.md) |
+| 99 | DEV-056 | Transverse | Horodater toutes les mémoires à la seconde et conserver ces dates dans les rappels à Jade | [DEV](01-DEVELOPPEMENT.md#dev-056--horodatage-à-la-seconde-de-toutes-les-mémoires-p1) |
 
-| 99 | REC-056 | B | Valider le monde synchronisé (ancienne DEV-058) | [REC](02-RECETTE.md#rec-056--ambiances-synchronisées-des-trois-pièces) |
-| 100 | DEV-059 | B | Ses propres choix | [DEV](01-DEVELOPPEMENT.md) |
-| 101 | DEV-060 | Transverse | Son évolution individuelle (ancienne NEW-37) | [DEV](01-DEVELOPPEMENT.md) |
+| 100 | REC-056 | B | Valider le monde synchronisé (ancienne DEV-058) | [REC](02-RECETTE.md#rec-056--ambiances-synchronisées-des-trois-pièces) |
+| 101 | DEV-059 | B | Ses propres choix | [DEV](01-DEVELOPPEMENT.md) |
+| 102 | DEV-060 | Transverse | Son évolution individuelle (ancienne NEW-37) | [DEV](01-DEVELOPPEMENT.md) |
 
-| 102 | DEV-066 | Transverse | Identité indépendante du LLM | [DEV](01-DEVELOPPEMENT.md) |
-| 103 | DEV-067 | Transverse | Apprentissage durable par corrections du propriétaire (NEW-18) | [DEV](01-DEVELOPPEMENT.md) |
-| 104 | DEV-068 | Transverse | Configuration à chaud par Jade | [DEV](01-DEVELOPPEMENT.md) |
-| 105 | DEV-069 | Transverse | Architecture des actions, permissions et approbations (NEW-06/08) | [DEV](01-DEVELOPPEMENT.md) |
-| 106 | DEV-070 | Transverse | Associations entre souvenirs | [DEV](01-DEVELOPPEMENT.md) |
-| 107 | DEV-071 | Transverse | Utilisation instinctive et naturelle des souvenirs | [DEV](01-DEVELOPPEMENT.md) |
-| 108 | DEV-083 | Transverse | Orchestration des tours, diffusion et annulation (RTE-05/08) | [DEV](01-DEVELOPPEMENT.md) |
-| 109 | DEV-085 | Transverse | Ignorer les entrées classiques occupées ; Twitch oral | [DEV](01-DEVELOPPEMENT.md) |
-| 110 | DEV-072 | Transverse | Tâches longues en arrière-plan parallèles aux conversations (NEW-21) | [DEV](01-DEVELOPPEMENT.md) |
+| 103 | DEV-066 | Transverse | Identité indépendante du LLM | [DEV](01-DEVELOPPEMENT.md) |
+| 104 | DEV-067 | Transverse | Apprentissage durable par corrections du propriétaire (NEW-18) | [DEV](01-DEVELOPPEMENT.md) |
+| 105 | DEV-068 | Transverse | Configuration à chaud par Jade | [DEV](01-DEVELOPPEMENT.md) |
+| 106 | DEV-069 | Transverse | Architecture des actions, permissions et approbations (NEW-06/08) | [DEV](01-DEVELOPPEMENT.md) |
+| 107 | DEV-070 | Transverse | Associations entre souvenirs | [DEV](01-DEVELOPPEMENT.md) |
+| 108 | DEV-071 | Transverse | Utilisation instinctive et naturelle des souvenirs | [DEV](01-DEVELOPPEMENT.md) |
+| 109 | DEV-083 | Transverse | Orchestration des tours, diffusion et annulation (RTE-05/08) | [DEV](01-DEVELOPPEMENT.md) |
+| 110 | DEV-085 | Transverse | Ignorer les entrées classiques occupées ; Twitch oral | [DEV](01-DEVELOPPEMENT.md) |
+| 111 | DEV-072 | Transverse | Tâches longues en arrière-plan parallèles aux conversations (NEW-21) | [DEV](01-DEVELOPPEMENT.md) |
 
-| 111 | REC-054 | Transverse | Valider le lancement PyCharm et le pilotage mobile multibranches | [REC](02-RECETTE.md) |
-| 112 | DEV-091 | Transverse | Pondérer les souvenirs selon leur usage et leur utilité | [DEV](01-DEVELOPPEMENT.md) |
+| 112 | REC-054 | Transverse | Valider le lancement PyCharm et le pilotage mobile multibranches | [REC](02-RECETTE.md) |
+| 113 | DEV-091 | Transverse | Pondérer les souvenirs selon leur usage et leur utilité | [DEV](01-DEVELOPPEMENT.md) |
 
 ### P2 · 38 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
-| 113 | REC-032 | Transverse | Recherche de souvenirs ciblée, pertinente et sécurisée | [REC](02-RECETTE.md) |
-| 114 | REC-035 | Transverse | Compréhension des apartés et fils de discussion de groupe | [REC](02-RECETTE.md) |
-| 115 | REC-024 | A | Seule Démo Express distribuée | [REC](02-RECETTE.md) |
-| 116 | OPS-015 | B | Étudier les redondances artistiques et outils inutiles | [OPS](03-INSTALLATION-OPS.md) |
-| 117 | OPS-016 | Transverse | Vérifier secrets historiques, LFS, licences et provenance | [OPS](03-INSTALLATION-OPS.md) |
-| 118 | OPS-014 | Transverse | Auditer les branches divergentes | [OPS](03-INSTALLATION-OPS.md) |
-| 119 | OPS-013 | Transverse | Nettoyer les branches déjà intégrées | [OPS](03-INSTALLATION-OPS.md) |
-| 120 | OPS-017 | Transverse | Réviser les protections de branches et fermer les passations | [OPS](03-INSTALLATION-OPS.md) |
-| 121 | DEV-010 | B | Empêcher l'animation du rideau de déformer le cadre de la fenêtre mobile | [DEV](01-DEVELOPPEMENT.md) |
-| 122 | REC-037 | Transverse | Choisir une branche Git et redéployer/redémarrer Jade depuis l'application mobile | [REC](02-RECETTE.md) |
-| 123 | DEV-031 | Transverse | Explications d'indisponibilité sur demandes directes, PWA et client local (NEW-20) | [DEV](01-DEVELOPPEMENT.md) |
-| 124 | REC-039 | A | Valider les fichiers téléchargeables PWA et Discord, texte et voix (UX-19, ancienne DEV-032) | [REC](02-RECETTE.md) |
-| 125 | DEV-033 | A | Réception explicite d'images fixes par Jade (PER-01) | [DEV](01-DEVELOPPEMENT.md) |
-| 126 | DEV-034 | A | Compréhension des images et du texte visible (PER-02) | [DEV](01-DEVELOPPEMENT.md) |
-| 127 | DEV-035 | A | Réactions conversationnelles contextualisées aux images (PER-03) | [DEV](01-DEVELOPPEMENT.md) |
-| 128 | DEV-036 | Transverse | Rappels persistants et notifications push Android (NEW-16) | [DEV](01-DEVELOPPEMENT.md) |
-| 129 | REC-040 | A | Valider les quatre onglets PWA, les rappels et la chambre plein écran | [REC](02-RECETTE.md) |
-| 130 | DEV-037 | A | Sous-titres synchronisés de Jade dans l'application mobile (NEW-29, P2) | [DEV](01-DEVELOPPEMENT.md) |
-| 131 | DEV-043 | Transverse | Faire fonctionner Jade sur VPS avec le PC éteint et le mobile sans avatar | [DEV](01-DEVELOPPEMENT.md#dev-043--service-jade-indépendant-du-pc) |
-| 132 | DEV-044 | A | Livrer l’application Android installable (UX-14) | [DEV](01-DEVELOPPEMENT.md#dev-044--application-android-installable) |
-| 133 | REC-055 | B | Vérifier le carré long fleuri du r21 en conversation sur Android (ancienne DEV-045) | [REC](02-RECETTE.md#rec-055--coiffure-r21-en-conversation) |
-| 134 | REC-051 | A | Valider Live Discord automatique (50/40 EUR) et interrupteur global, mobile indépendant | [REC](02-RECETTE.md#rec-051--live-discord-automatique-et-interrupteur-global-ancienne-dev-052) |
+| 114 | REC-032 | Transverse | Recherche de souvenirs ciblée, pertinente et sécurisée | [REC](02-RECETTE.md) |
+| 115 | REC-035 | Transverse | Compréhension des apartés et fils de discussion de groupe | [REC](02-RECETTE.md) |
+| 116 | REC-024 | A | Seule Démo Express distribuée | [REC](02-RECETTE.md) |
+| 117 | OPS-015 | B | Étudier les redondances artistiques et outils inutiles | [OPS](03-INSTALLATION-OPS.md) |
+| 118 | OPS-016 | Transverse | Vérifier secrets historiques, LFS, licences et provenance | [OPS](03-INSTALLATION-OPS.md) |
+| 119 | OPS-014 | Transverse | Auditer les branches divergentes | [OPS](03-INSTALLATION-OPS.md) |
+| 120 | OPS-013 | Transverse | Nettoyer les branches déjà intégrées | [OPS](03-INSTALLATION-OPS.md) |
+| 121 | OPS-017 | Transverse | Réviser les protections de branches et fermer les passations | [OPS](03-INSTALLATION-OPS.md) |
+| 122 | DEV-010 | B | Empêcher l'animation du rideau de déformer le cadre de la fenêtre mobile | [DEV](01-DEVELOPPEMENT.md) |
+| 123 | REC-037 | Transverse | Choisir une branche Git et redéployer/redémarrer Jade depuis l'application mobile | [REC](02-RECETTE.md) |
+| 124 | DEV-031 | Transverse | Explications d'indisponibilité sur demandes directes, PWA et client local (NEW-20) | [DEV](01-DEVELOPPEMENT.md) |
+| 125 | REC-039 | A | Valider les fichiers téléchargeables PWA et Discord, texte et voix (UX-19, ancienne DEV-032) | [REC](02-RECETTE.md) |
+| 126 | DEV-033 | A | Réception explicite d'images fixes par Jade (PER-01) | [DEV](01-DEVELOPPEMENT.md) |
+| 127 | DEV-034 | A | Compréhension des images et du texte visible (PER-02) | [DEV](01-DEVELOPPEMENT.md) |
+| 128 | DEV-035 | A | Réactions conversationnelles contextualisées aux images (PER-03) | [DEV](01-DEVELOPPEMENT.md) |
+| 129 | DEV-036 | Transverse | Rappels persistants et notifications push Android (NEW-16) | [DEV](01-DEVELOPPEMENT.md) |
+| 130 | REC-040 | A | Valider les quatre onglets PWA, les rappels et la chambre plein écran | [REC](02-RECETTE.md) |
+| 131 | DEV-037 | A | Sous-titres synchronisés de Jade dans l'application mobile (NEW-29, P2) | [DEV](01-DEVELOPPEMENT.md) |
+| 132 | DEV-043 | Transverse | Faire fonctionner Jade sur VPS avec le PC éteint et le mobile sans avatar | [DEV](01-DEVELOPPEMENT.md#dev-043--service-jade-indépendant-du-pc) |
+| 133 | DEV-044 | A | Livrer l’application Android installable (UX-14) | [DEV](01-DEVELOPPEMENT.md#dev-044--application-android-installable) |
+| 134 | REC-055 | B | Vérifier le carré long fleuri du r21 en conversation sur Android (ancienne DEV-045) | [REC](02-RECETTE.md#rec-055--coiffure-r21-en-conversation) |
+| 135 | REC-051 | A | Valider Live Discord automatique (50/40 EUR) et interrupteur global, mobile indépendant | [REC](02-RECETTE.md#rec-051--live-discord-automatique-et-interrupteur-global-ancienne-dev-052) |
 
-| 135 | DEV-061 | Transverse | Registre des prédictions | [DEV](01-DEVELOPPEMENT.md) |
-| 136 | DEV-062 | Transverse | Mode incubation orale | [DEV](01-DEVELOPPEMENT.md) |
-| 137 | DEV-063 | B | Les occupations | [DEV](01-DEVELOPPEMENT.md) |
-| 138 | DEV-064 | B | Persistance du décor | [DEV](01-DEVELOPPEMENT.md) |
-| 139 | DEV-065 | Transverse | Histoire commune de Jade et Goldaj | [DEV](01-DEVELOPPEMENT.md) |
+| 136 | DEV-061 | Transverse | Registre des prédictions | [DEV](01-DEVELOPPEMENT.md) |
+| 137 | DEV-062 | Transverse | Mode incubation orale | [DEV](01-DEVELOPPEMENT.md) |
+| 138 | DEV-063 | B | Les occupations | [DEV](01-DEVELOPPEMENT.md) |
+| 139 | DEV-064 | B | Persistance du décor | [DEV](01-DEVELOPPEMENT.md) |
+| 140 | DEV-065 | Transverse | Histoire commune de Jade et Goldaj | [DEV](01-DEVELOPPEMENT.md) |
 
-| 140 | DEV-073 | Transverse | Création d’automatismes personnalisés | [DEV](01-DEVELOPPEMENT.md) |
-| 141 | DEV-074 | Transverse | Contrôle personnalisé du PC | [DEV](01-DEVELOPPEMENT.md) |
-| 142 | DEV-075 | Transverse | Portefeuille d’investissement virtuel autonome | [DEV](01-DEVELOPPEMENT.md) |
-| 143 | DEV-076 | Transverse | Compréhension des interpellations et du moment d’intervenir en groupe | [DEV](01-DEVELOPPEMENT.md) |
-| 144 | DEV-077 | A | Contrôle personnalisé du téléphone | [DEV](01-DEVELOPPEMENT.md) |
-| 145 | DEV-078 | B | Abstraction du corps 2D et 3D | [DEV](01-DEVELOPPEMENT.md) |
-| 146 | DEV-079 | Transverse | Abstraction de l’identité vocale | [DEV](01-DEVELOPPEMENT.md) |
-| 147 | DEV-080 | Transverse | Génération d’images à la demande | [DEV](01-DEVELOPPEMENT.md) |
-| 148 | DEV-081 | Transverse | Connaissance en lecture seule de son code source | [DEV](01-DEVELOPPEMENT.md) |
+| 141 | DEV-073 | Transverse | Création d’automatismes personnalisés | [DEV](01-DEVELOPPEMENT.md) |
+| 142 | DEV-074 | Transverse | Contrôle personnalisé du PC | [DEV](01-DEVELOPPEMENT.md) |
+| 143 | DEV-075 | Transverse | Portefeuille d’investissement virtuel autonome | [DEV](01-DEVELOPPEMENT.md) |
+| 144 | DEV-076 | Transverse | Compréhension des interpellations et du moment d’intervenir en groupe | [DEV](01-DEVELOPPEMENT.md) |
+| 145 | DEV-077 | A | Contrôle personnalisé du téléphone | [DEV](01-DEVELOPPEMENT.md) |
+| 146 | DEV-078 | B | Abstraction du corps 2D et 3D | [DEV](01-DEVELOPPEMENT.md) |
+| 147 | DEV-079 | Transverse | Abstraction de l’identité vocale | [DEV](01-DEVELOPPEMENT.md) |
+| 148 | DEV-080 | Transverse | Génération d’images à la demande | [DEV](01-DEVELOPPEMENT.md) |
+| 149 | DEV-081 | Transverse | Connaissance en lecture seule de son code source | [DEV](01-DEVELOPPEMENT.md) |
 
-| 149 | DEV-084 | Transverse | Concurrence et arbitrage des conversations (RTE-06/07) | [DEV](01-DEVELOPPEMENT.md) |
-| 150 | DEV-082 | Transverse | Contrats de fournisseurs échangeables (ancien ARC-13, périmètre résiduel) | [DEV](01-DEVELOPPEMENT.md) |
+| 150 | DEV-084 | Transverse | Concurrence et arbitrage des conversations (RTE-06/07) | [DEV](01-DEVELOPPEMENT.md) |
+| 151 | DEV-082 | Transverse | Contrats de fournisseurs échangeables (ancien ARC-13, périmètre résiduel) | [DEV](01-DEVELOPPEMENT.md) |
 
 ### P3 · 1 tâche
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
-| 151 | REC-043 | B | Valider la réaction du r21 aux secousses du téléphone (ancienne UX-20) | [REC](02-RECETTE.md) |
+| 152 | REC-043 | B | Valider la réaction du r21 aux secousses du téléphone (ancienne UX-20) | [REC](02-RECETTE.md) |
 
 ### Décisions classées sans suite (hors liste de priorisation)
 
