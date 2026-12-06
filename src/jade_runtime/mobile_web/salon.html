@@ -84,17 +84,20 @@
         <p id="notification-status" role="status" hidden></p>
         <details class="billing-panel" id="room-world-panel" hidden>
           <summary>Ambiance du décor</summary>
+          <label class="setting-choice"><input type="checkbox" id="room-world-enabled" aria-controls="room-world-controls" checked disabled> Activer l’ambiance du décor</label>
           <p id="room-world-status" role="status"></p>
-          <button type="button" id="room-world-use-phone">Utiliser la position du téléphone</button>
-          <form id="room-world-search">
-            <label for="room-world-city">Ou choisir une ville</label>
-            <input id="room-world-city" type="search" minlength="2" maxlength="80" autocomplete="off" required>
-            <button type="submit">Rechercher</button>
-          </form>
-          <select id="room-world-places" aria-label="Villes trouvées" hidden></select>
-          <p id="room-world-search-status" role="status"></p>
-          <p>Météo <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
-            · Villes <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></p>
+          <div id="room-world-controls">
+            <button type="button" id="room-world-use-phone">Utiliser la position du téléphone</button>
+            <form id="room-world-search">
+              <label for="room-world-city">Ou choisir une ville</label>
+              <input id="room-world-city" type="search" minlength="2" maxlength="80" autocomplete="off" required>
+              <button type="submit">Rechercher</button>
+            </form>
+            <select id="room-world-places" aria-label="Villes trouvées" hidden></select>
+            <p id="room-world-search-status" role="status"></p>
+            <p>Météo <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a>
+              · Villes <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a></p>
+          </div>
         </details>
       </section>
       <div class="chat-heading">

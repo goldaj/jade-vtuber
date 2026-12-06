@@ -1,3 +1,7 @@
+## 2026-12-06 — Interrupteur d’ambiance du décor
+
+Le panneau **Config → Ambiance du décor** permet de retrouver le rendu d’origine des trois pièces et de réactiver les effets à tout moment. Le choix et la ville sont mémorisés sur l’appareil. [Passation et vérifications](handoffs/2026-12-06-chatgpt-interrupteur-ambiance.md)
+
 ## 2026-12-05 — Météo accessible à Jade (DEV-058)
 
 Jade peut consulter Open-Meteo via son outil de conversation et lire l’ambiance signalée par le salon mobile. Les deux états ont leurs propres horodatages. L’outil commun traite les demandes en langage naturel dans le dialogue classique et GPT-Live. Le flux vocal classique restitue le résultat après une éventuelle introduction déjà prononcée. Une consultation vise une ville explicite ou le dernier lieu transmis par le salon. [Passation et vérifications](handoffs/2026-12-05-codex-monde-synchronise.md#météo-et-ambiance-dans-la-conversation)

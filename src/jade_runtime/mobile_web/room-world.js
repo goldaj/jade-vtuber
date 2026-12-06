@@ -45,7 +45,10 @@
     const find = id => document.getElementById("room-world-" + id);
     const panel = find("panel"), source = find("status"), form = find("search"), city = find("city");
     const results = find("places"), searchStatus = find("search-status"), phone = find("use-phone");
-    if (!room || !panel || !source || !form || !city || !results || !searchStatus || !phone) return null;
+    const toggle = find("enabled"), controls = find("controls");
+    if (!room || !panel || !source || !form || !city || !results ||
+        !searchStatus || !phone || !toggle || !controls) return null;
+    let enabled = window.JadePreferences?.get("worldEnabled", true) ?? true;
     let manual = location(window.JadePreferences?.get("worldPlace", null));
     let place = manual, choices = [], weather = null;
     let active = false, lookupStarted = false, lookupGeneration = 0, locationPending = false;
@@ -99,15 +102,16 @@
         if (source.textContent !== message) source.textContent = message;
       } else {
         clearWorld();
-        const message = place ? (place.label + " · Décor d’origine en attendant la météo.")
+        const message = !enabled ? "Le décor d’origine est affiché."
+                     : place ? (place.label + " · Décor d’origine en attendant la météo.")
                      : locationPending ? "En attente de la position du téléphone."
                      : "Position indisponible. Le décor d’origine est affiché.";
         if (source.textContent !== message) source.textContent = message;
       }
       reportDisplay(true);
-      if (place && !weatherRequest && nextRequest <= now) void refreshWeather();
+      if (enabled && place && !weatherRequest && nextRequest <= now) void refreshWeather();
       const minute = weather ? 60000 - now % 60000 : Infinity;
-      const refresh = !place || weatherRequest ? Infinity : nextRequest - now;
+      const refresh = !enabled || !place || weatherRequest ? Infinity : nextRequest - now;
       const heartbeat = Math.max(50, reportIntervalMs - (now - reportedAt));
       timer = window.setTimeout(tick, Math.min(minute, weather ? weather.expires - now : Infinity, refresh, heartbeat));
     }
@@ -181,13 +185,13 @@
         reportDisplay(false);
         return;
       }
-      if (!manual && !lookupStarted) usePhone();
+      if (enabled && !manual && !lookupStarted) usePhone();
       else tick();
     }
 
     form.addEventListener("submit", async event => {
       event.preventDefault();
-      if (!active) return;
+      if (!active || !enabled) return;
       const query = city.value.trim();
       if (query.length < 2 || query.length > 80) return;
       searchRequest?.abort();
@@ -213,7 +217,7 @@
     });
 
     results.addEventListener("change", () => {
-      if (!active || results.value === "") return;
+      if (!active || !enabled || results.value === "") return;
       const selected = choices[Number(results.value)];
       if (!selected) return;
       lookupGeneration++;
@@ -226,37 +230,53 @@
     });
 
     phone.addEventListener("click", () => {
-      if (!active) return;
+      if (!active || !enabled) return;
       manual = null;
       window.JadePreferences?.set("worldPlace", null);
       usePhone();
     });
 
+    function resetWorld() {
+      lookupGeneration++;
+      lookupStarted = locationPending = false;
+      cancelWeather();
+      searchRequest?.abort();
+      searchRequest = null;
+      choices = [];
+      results.hidden = true;
+      searchStatus.textContent = "";
+      window.clearTimeout(timer);
+      timer = null;
+      weather = null;
+      nextRequest = 0;
+      clearWorld();
+    }
+
+    toggle.checked = enabled;
+    controls.hidden = !enabled;
+    toggle.addEventListener("change", () => {
+      if (!active || enabled === toggle.checked) return;
+      enabled = toggle.checked;
+      window.JadePreferences?.set("worldEnabled", enabled);
+      controls.hidden = !enabled;
+      if (!enabled) resetWorld();
+      onVisibility();
+    });
     document.addEventListener("visibilitychange", onVisibility);
     room.addEventListener("jade-room-changed", tick);
     panel.hidden = false;
     return {
       start() {
         active = true;
+        toggle.disabled = false;
         onVisibility();
       },
       stop() {
         if (active) reportDisplay(false);
         active = false;
-        lookupGeneration++;
-        lookupStarted = locationPending = false;
-        cancelWeather();
-        searchRequest?.abort();
-        searchRequest = null;
-        choices = [];
-        results.hidden = true;
-        searchStatus.textContent = "";
-        window.clearTimeout(timer);
-        timer = null;
-        weather = null;
+        toggle.disabled = true;
+        resetWorld();
         place = manual;
-        nextRequest = 0;
-        clearWorld();
       }
     };
   }

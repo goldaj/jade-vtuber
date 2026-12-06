@@ -1,5 +1,8 @@
 """Offline forecast and geocoding tests for the mobile salon."""
 import asyncio
+from pathlib import Path
+import shutil
+import subprocess
 import unittest
 from unittest.mock import Mock
 
@@ -20,6 +23,12 @@ def report_at(now, **overrides):
 
 
 class WorldWeatherTests(unittest.IsolatedAsyncioTestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node is required for the mobile salon")
+    def test_mobile_ambience_toggle(self):
+        script = Path(__file__).with_name("mobile_room_world_test.js")
+        result = subprocess.run(["node", str(script)], capture_output=True, timeout=30)
+        self.assertEqual(result.returncode, 0, (result.stdout + result.stderr).decode("utf-8", "replace"))
+
     async def test_manual_search_labels_locations_and_keeps_timezone(self):
         fetch = Mock(return_value={"results": [
             {"name": "Lyon", "admin2": "Rhône", "admin1": "Auvergne-Rhône-Alpes",
