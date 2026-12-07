@@ -1,3 +1,7 @@
+## 2026-12-07 — Amplification de la parole (DEV-092)
+
+Gain de sortie de 2× en classique et 3× en Live, limitation progressive des crêtes, lecteur WebRTC natif muet lorsque le graphe amplifié est actif et repli natif sans doublon si le graphe est indisponible. Sur Android, essai de routage uniquement si le navigateur expose explicitement l’écouteur interne et le haut-parleur. Microphone, annulation d’écho, analyse de bouche, ambiance et appels fournisseur inchangés. [Passation et recette restante](handoffs/2026-12-07-chatgpt-volume-voix.md)
+
 ## 2026-12-06 — Interrupteur d’ambiance du décor
 
 Le panneau **Config → Ambiance du décor** permet de retrouver le rendu d’origine des trois pièces et de réactiver les effets à tout moment. Le choix et la ville sont mémorisés sur l’appareil. Le test de l’interrupteur accompagne aussi l’aperçu exporté. [Passation et vérifications](handoffs/2026-12-06-chatgpt-interrupteur-ambiance.md)

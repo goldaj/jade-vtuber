@@ -15,6 +15,8 @@ import struct
 import threading
 import time
 
+from .voice_gain import boost_pcm16, prepare_voice_gain
+
 
 FRAME_BYTES = 3840
 _SILENCE = b"\x00" * FRAME_BYTES
@@ -66,7 +68,7 @@ class DiscordPCMBuffer:
     """
 
     def __init__(self, *, max_frames=50, prebuffer_frames=1, on_frame=None, idle_timeout=30.0,
-                 max_input_bytes=4_800_000, live_audio=False):
+                 max_input_bytes=4_800_000, live_audio=False, voice_gain=1.0):
         if not isinstance(max_frames, int) or isinstance(max_frames, bool) or not 5 <= max_frames <= 150:
             raise ValueError("invalid PCM queue capacity")
         if not isinstance(prebuffer_frames, int) or not 1 <= prebuffer_frames <= max_frames:
@@ -80,6 +82,9 @@ class DiscordPCMBuffer:
         self._pending_byte = b""
         self._previous = None
         self._live_interpolator = _LivePCMInterpolator() if live_audio else None
+        self._voice_gain = voice_gain
+        if voice_gain != 1.0:
+            prepare_voice_gain(voice_gain)  # Build once off the Discord reader thread.
         self._done = threading.Event()
         self._aborted = threading.Event()
         self._on_frame = on_frame
@@ -200,7 +205,7 @@ class DiscordPCMBuffer:
                 self._on_frame(frame)
             except Exception:
                 pass  # animation cannot block or break voice playback
-        return frame
+        return boost_pcm16(frame, self._voice_gain)
 
     def abort(self):
         self._aborted.set()

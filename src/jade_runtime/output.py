@@ -11,6 +11,7 @@ from .openai_services import OpenAIServices
 from .provider_contracts import SpeechBackend, checked_speech_result, explicit_pcm_factory
 from .pitch_shift import shift_pcm, shift_wav
 from .turn_logging import observe_delivery
+from .voice_gain import boost_wav
 
 LOG = logging.getLogger("jade.output")
 
@@ -33,7 +34,7 @@ class AudioOutput:
         if self.mode == "none":
             return
         with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as fp:
-            fp.write(data)
+            fp.write(boost_wav(data))
             path = Path(fp.name)
         process = None
         spawn = None

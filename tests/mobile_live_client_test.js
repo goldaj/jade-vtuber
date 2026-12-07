@@ -15,7 +15,7 @@ function deferred() {
 function harness(options = {}) {
   let now = 0, nextTimer = 0, nextId = 0, amplitude = 0;
   const timers = new Map(), frames = new Map(), requests = [], sockets = [], peers = [], contexts = [], worklets = [];
-  const order = [], tracks = [], states = [], transcripts = [], playbacks = [], players = [], meters = [];
+  const order = [], tracks = [], states = [], transcripts = [], playbacks = [], players = [], meters = [], shapers = [];
   let authFailures = 0;
   const server = {mode:options.mode || "live", revision:0, lease:"lease-1", autoAck:true, autoConnect:true,
     available:true, sound:true, permission:null, arm:null, create:null, close:null, session:0};
@@ -49,6 +49,12 @@ function harness(options = {}) {
     constructor() {
       order.push("audio-context"); contexts.push(this); this.state = "running"; this.destination = {speaker:true};
       this.audioWorklet = {addModule:async url => { assert.equal(url, "/assets/live-audio-worklet.js"); }};
+      if (options.boost) this.createWaveShaper = () => {
+        const shaper = {connect(node) { this.destination = node; }, disconnect() { this.destination = null; }};
+        shapers.push(shaper);
+        return shaper;
+      };
+      if (options.route) this.setSinkId = async id => { this.sinkId = id; };
     }
     resume() { return Promise.resolve(); }
     close() { this.state = "closed"; return Promise.resolve(); }
@@ -178,6 +184,10 @@ function harness(options = {}) {
     }
     throw new Error("unexpected URL " + url);
   }};
+  if (options.route) {
+    env.navigator.userAgent = "Android";
+    env.navigator.mediaDevices.enumerateDevices = async () => options.route;
+  }
   Object.assign(env, options.browser || {});
   const sandbox = {window:env, document:doc, navigator:env.navigator, performance:env.performance,
     AbortController, Event, console};
@@ -206,12 +216,47 @@ function harness(options = {}) {
     now = target; await tick();
   }
   return {client, selectLive, arm, advance, server, sockets, peers, contexts, worklets, requests,
-    order, tracks, transcripts, states, playbacks, stream, response, doc, timers, frames, players, meters, retiredSessions, controlErrors,
+    order, tracks, transcripts, states, playbacks, stream, response, doc, timers, frames, players, meters, shapers, retiredSessions, controlErrors,
     get authFailures() { return authFailures; },
     audio(level) { amplitude = level; const pending = [...frames.values()]; frames.clear(); pending.forEach(fn => fn()); }};
 }
 
 (async () => {
+  {
+    const devices = [
+      {kind:"audiooutput", deviceId:"default", label:"Internal earpiece"},
+      {kind:"audiooutput", deviceId:"bt", label:"Bluetooth speaker"},
+      {kind:"audiooutput", deviceId:"speaker", label:"Built-in loudspeaker"}
+    ];
+    const h = harness({boost:true, route:devices});
+    await h.selectLive(); await h.arm(); await tick();
+    assert.equal(h.contexts[0].sinkId, "speaker");
+    h.worklets[0].emit({type:"speech"}); await tick();
+    const remote = h.stream();
+    h.peers[0].ontrack({streams:[remote], track:remote.track});
+    assert.equal(h.players[0].muted, true, "never play raw and amplified copies together");
+    assert.equal(h.players[0].paused, false, "native track activation is retained");
+    assert.equal(h.shapers.length, 1);
+    const shaper = h.shapers[0], curve = shaper.curve;
+    assert.equal(h.meters[0].destination, shaper);
+    assert.equal(shaper.destination, h.contexts[0].destination);
+    assert.equal(curve[2048], 0);
+    assert(Math.abs(curve[2253] - 3 * (2253 / 2048 - 1)) < .000001);
+    for (let i = 0; i < curve.length; i++) {
+      assert(Math.abs(curve[i]) < .98, "soft ceiling prevents full-scale clipping");
+      if (i) assert(curve[i] >= curve[i-1], "smooth monotonic limiter");
+    }
+    h.audio(.1);
+    assert(h.playbacks.at(-1).playing && Math.abs(h.playbacks.at(-1).level - .7) < .001,
+      "raw meter drives unchanged mouth and playback thresholds");
+    await h.client.stop("test_complete");
+    assert.equal(shaper.destination, null, "amplification is disconnected on stop");
+    assert.equal(h.players[0].srcObject, null);
+    const headset = harness({boost:true, route:[{kind:"audiooutput",deviceId:"default",label:"Bluetooth headset"},...devices.slice(1)]});
+    await headset.selectLive(); await headset.arm(); await tick();
+    assert.equal(headset.contexts[0].sinkId, undefined, "respect external/default device");
+    await headset.client.stop("test_complete");
+  }
   for (const wsFirst of [true,false]) {
     const intent = deferred(), cues = [], cancelled = [];
     const h = harness({strictControl:true,onIntent:(label,cue) => {cues.push([label,cue.turnId,cue.variant]); return intent.promise;},

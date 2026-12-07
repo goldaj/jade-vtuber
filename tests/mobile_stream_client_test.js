@@ -38,7 +38,7 @@ Object.defineProperty(global, "crypto", {value:{randomUUID: () => "01234567-89ab
 global.requestAnimationFrame = () => 1;
 global.cancelAnimationFrame = () => {};
 global.setInterval = () => 1;
-const played = [], stopped = [], performanceEvents = [];
+const played = [], stopped = [], performanceEvents = [], voiceShapers = [];
 let clockMs = 1000;
 Object.defineProperty(global, "performance", {value:{now:() => clockMs}, configurable:true});
 let microphoneProcessor;
@@ -54,7 +54,8 @@ class AudioContext {
     const samples = new Float32Array(length);
     return {duration:length/rate, getChannelData:() => samples};
   }
-  createAnalyser() {return {connect(){}, disconnect(){}, getByteTimeDomainData(a){a.fill(128);}};}
+  createAnalyser() {return {connect(node){this.destination = node;}, disconnect(){this.destination = null;}, getByteTimeDomainData(a){a.fill(128);}};}
+  createWaveShaper() {const node = {connect(destination){this.destination = destination;}, disconnect(){this.destination = null;}}; voiceShapers.push(node); return node;}
   decodeAudioData() {return Promise.resolve(this.createBuffer(1, 2, 24000));}
   createBufferSource() {return {connect(){}, disconnect(){}, stop(){stopped.push(this);},
     start(when) {this.when = when; played.push(this); performanceEvents.push(["audio"]);}};}
@@ -66,10 +67,12 @@ const avatar = {
   finishReply() {performanceEvents.push(["finish"]);},
   resetIntent() {performanceEvents.push(["reset"]);},
 };
+const liveSandbox = {window:{}};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../src/jade_runtime/mobile_web/live-client.js"), "utf8"), liveSandbox);
 global.window = {crypto:global.crypto, AudioContext, JadeAvatar:avatar,
   // This suite exercises a deliberately selected classic preference. The
   // app now waits for that choice instead of falling through during startup.
-  JadeLive:{create({onState}) { return {mode:"classic", active:false,
+  JadeLive:{createVoiceBoost:liveSandbox.window.JadeLive.createVoiceBoost, create({onState}) { return {mode:"classic", active:false,
     refresh() { onState({mode:"classic", loaded:true, supported:true, available:true,
       capture:"closed", lease_state:"closed", session_state:"absent", active:false}); return Promise.resolve(); },
     stop() { return Promise.resolve(); }}; }},
@@ -131,6 +134,8 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../src/jade_runtime/mo
   const streaming = element("composer").handlers.submit({preventDefault(){}});
   await tick();
   assert.equal(played.length, 1);
+  assert.equal(voiceShapers.length, 1);
+  assert(Math.abs(voiceShapers[0].curve[2253] - 2 * (2253 / 2048 - 1)) < .000001);
   assert.deepEqual(Array.from(played[0].buffer.getChannelData(0)), [-1, 32767 / 32768]);
   assert.equal(element("messages").children[1].children[0].textContent, "Salut, à toi !");
   const firstPose = performanceEvents.findIndex(([event]) => event === "pose");
@@ -138,6 +143,7 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../src/jade_runtime/mo
   assert(firstPose < performanceEvents.findIndex(([event]) => event === "audio"));
   assert(played[0].when >= 1.199, "the first PCM chunk gives the facial pose time to show");
   played[0].onended();
+  assert.equal(voiceShapers[0].destination, null, "classic voice gain is released with the audio graph");
   clockMs += 400;
   assert.equal(performanceEvents.some(([event]) => event === "finish"), false,
     "an empty PCM queue between packets must not end the expression");

@@ -36,6 +36,57 @@
   function closureReason(phase, reason) {
     return closingReasons[phase] || (Object.values(closingReasons).includes(reason) ? reason : "");
   }
+  // Speech-only output: linear gain for quiet syllables, then a smooth
+  // ceiling below full scale. No look-ahead, extra buffering or model call.
+  // Keep the analyser before this node so lip sync and drain thresholds do
+  // not change with listening gain.
+  function createVoiceBoost(context, source, multiplier) {
+    if (typeof context.createWaveShaper !== "function") return null;
+    let shaper = null;
+    try {
+      shaper = context.createWaveShaper();
+      const curve = new Float32Array(4097);
+      for (let i = 0; i < curve.length; i++) {
+        const sample = 2 * i / (curve.length - 1) - 1;
+        const level = Math.abs(sample) * multiplier;
+        const limited = level <= .65 ? level : .65 + .33 * (1 - Math.exp(-(level - .65) / .33));
+        curve[i] = Math.sign(sample) * limited;
+      }
+      shaper.curve = curve;
+      shaper.connect(context.destination);
+      source.connect(shaper);
+      return shaper;
+    } catch (_) {
+      if (shaper) {
+        try { source.disconnect(shaper); } catch (_) {}
+        try { shaper.disconnect(); } catch (_) {}
+      }
+      return null;
+    }
+  }
+
+  // The PWA cannot use Android's native AudioManager. Only switch if the
+  // browser actually identifies the default as the internal earpiece and
+  // exposes a distinct built-in loudspeaker. Respect headsets / Bluetooth
+  // and do not request additional permission or guess device IDs.
+  async function preferAndroidSpeaker(context, nav, isCurrent) {
+    if (!/Android/i.test(nav.userAgent || "") || typeof context.setSinkId !== "function" ||
+        typeof nav.mediaDevices?.enumerateDevices !== "function") return;
+    if (context.sinkId && context.sinkId !== "default") return;
+    try {
+      const outputs = (await nav.mediaDevices.enumerateDevices()).filter(device => device.kind === "audiooutput");
+      if (!isCurrent()) return;
+      const current = outputs.find(device => device.deviceId === "default" || device.deviceId === "");
+      const earpiece = /earpiece|internal receiver|écouteur interne|hörmuschel/i;
+      const loudspeaker = /speakerphone|loudspeaker|haut.parleur|speaker/i;
+      const accessory = /bluetooth|headset|headphone|casque|external|usb|wired|écouteurs|earbuds/i;
+      if (!current || !earpiece.test(current.label || "") || accessory.test(current.label || "")) return;
+      const speaker = outputs.find(device => device.deviceId && device.deviceId !== "default" &&
+        loudspeaker.test(device.label || "") && !accessory.test(device.label || ""));
+      if (speaker && isCurrent()) await context.setSinkId(speaker.deviceId);
+    } catch (_) { /* Routing is optional; the system-selected output still works. */ }
+  }
+
   function create(options = {}) {
     const env = options.environment || window;
     const doc = env.document || document;
@@ -67,7 +118,7 @@
     let leaseId = null, leaseThread = null, socket = null, controlReady = false;
     let heartbeatTimer = null, heartbeatSeq = 0, acknowledgedSeq = 0, lastAck = 0, lastHeartbeat = 0;
     let context = null, media = null, source = null, worklet = null, destination = null;
-    let peer = null, dataChannel = null, remoteAudio = null, remoteSource = null, analyser = null, playbackFrame = null;
+    let peer = null, dataChannel = null, remoteAudio = null, remoteSource = null, analyser = null, voiceBoost = null, playbackFrame = null;
     let openingTimer = null, drainTimer = null, disconnectTimer = null;
     let remoteTail = null, visualTurn = "", visualDelivered = false;
     let retiredSession = false, retiredLease = false;
@@ -289,7 +340,8 @@
         remoteAudio = null;
       }
       try { remoteSource?.disconnect(); analyser?.disconnect(); } catch (_) {}
-      remoteSource = analyser = null;
+      try { voiceBoost?.disconnect(); } catch (_) {}
+      remoteSource = analyser = voiceBoost = null;
       playbackActive = false;
       lastAudible = -Infinity;
       callbacks("onPlayback", 0, false);
@@ -544,15 +596,18 @@
       analyser = context.createAnalyser();
       analyser.fftSize = 512;
       remoteSource.connect(analyser);
-      let webAudioOutput = false;
+      // Prefer amplified Web Audio, but retain the attached native player
+      // (muted) to activate the WebRTC track on Chromium. Exactly one sink
+      // is audible. If the graph is unsupported, keep native playback and
+      // the previous autoplay fallback.
+      voiceBoost = createVoiceBoost(context, analyser, 3);
+      let webAudioOutput = Boolean(voiceBoost);
+      if (webAudioOutput) audio.muted = true;
       audio.play().catch(() => {
-        if (remoteAudio !== audio) return;
-        // The capture gesture already unlocked this context. Use it as the
-        // single audible sink if the media player is blocked by autoplay.
+        if (remoteAudio !== audio || webAudioOutput) return;
         audio.muted = true;
         analyser.connect(context.destination);
         webAudioOutput = true;
-        // Muted playback can still activate the WebRTC track on Chromium.
         audio.play().catch(() => {});
       });
       const samples = new Float32Array(analyser.fftSize);
@@ -709,6 +764,10 @@
         media = stream;
         await audioReady;
         if (audioError) throw audioError;
+        // Best effort only; do not make an optional device enumeration or
+        // routing promise delay capture, session opening or billing.
+        void preferAndroidSpeaker(currentContext, nav, () =>
+          generation === epoch && context === currentContext && !doc.hidden);
         if (currentContext.state !== "running") throw new Error("L’audio est suspendu. Touche le micro pour reprendre.");
         assertCurrent(generation);
         await currentContext.audioWorklet.addModule("/assets/live-audio-worklet.js");
@@ -828,6 +887,6 @@
       get state() { return snapshot(); }, get mode() { return state.mode; },
       get active() { return Boolean(leaseId || state.capture !== "closed" || closePromise); }};
   }
-  window.JadeLive = {create};
+  window.JadeLive = {create, createVoiceBoost};
   if (typeof window.dispatchEvent === "function") window.dispatchEvent(new Event("jade-live-ready"));
 })();

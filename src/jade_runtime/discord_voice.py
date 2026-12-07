@@ -21,6 +21,7 @@ import wave
 
 from .messages import Incoming
 from .discord_pcm import DiscordPCMBuffer, make_discord_source
+from .voice_gain import boost_wav
 from .pcm_timing import PCMProgressTiming, active_pcm_timing
 from .orchestrator import Work, BusyTurn
 from .voice_turns import PcmTurnSegmenter
@@ -1009,7 +1010,8 @@ class DiscordVoiceBridge:
 
         buffer = DiscordPCMBuffer(on_frame=observed_frame, prebuffer_frames=5,
                                   max_input_bytes=max_input_bytes,
-                                  live_audio=live_session is not None)
+                                  live_audio=live_session is not None,
+                                  voice_gain=3.0 if live_session is not None else 2.0)
         timing = PCMProgressTiming()
         timing_token = active_pcm_timing.set(timing)
         playback_completed = False
@@ -1109,7 +1111,7 @@ class DiscordVoiceBridge:
         started = False
         try:
             with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as fp:
-                fp.write(wav)
+                fp.write(boost_wav(wav))
                 path = Path(fp.name)
             if connection.is_playing():
                 # Caller serializes Jade voice; refuse overlapping attempts.

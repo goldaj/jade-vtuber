@@ -58,7 +58,7 @@
   let streamController = null;
   let activeDuplex = null;
   const audioSources = new Set();
-  let playbackAnalyser = null;
+  let playbackAnalyser = null, playbackVoiceBoost = null;
   let nextAudioTime = 0;
   let thread = newThread();
   const shell = document.querySelector(".shell");
@@ -761,7 +761,8 @@
     if (playFrame) cancelAnimationFrame(playFrame);
     playFrame = null;
     playbackAnalyser?.disconnect();
-    playbackAnalyser = null;
+    playbackVoiceBoost?.disconnect();
+    playbackAnalyser = playbackVoiceBoost = null;
     avatar().setMouth(0);
   }
 
@@ -893,7 +894,8 @@
     if (newAnalyser) {
       playbackAnalyser = context.createAnalyser();
       playbackAnalyser.fftSize = 1024;
-      playbackAnalyser.connect(context.destination);
+      playbackVoiceBoost = window.JadeLive?.createVoiceBoost?.(context, playbackAnalyser, 2) || null;
+      if (!playbackVoiceBoost) playbackAnalyser.connect(context.destination);
     }
     const source = context.createBufferSource();
     source.buffer = buffer;

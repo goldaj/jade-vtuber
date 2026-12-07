@@ -6,6 +6,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Amplification de la voix et routage mobile (7/12)](2026-12-07-chatgpt-volume-voix.md) · DEV-092, recette d’écoute Android restante.
+
 - [Déclenchement anticipé des expressions mobiles (2/12)](2026-12-02-codex-intention-mobile-decisions.md) · Raccordement Decisions en local et recette sur téléphone à confirmer.
 
 - [Recette conscience de soi et outils multicanaux (30/11)](2026-11-30-chatgpt-recette-conscience-outils.md) · Lot intégré sur develop ; DEV-067 et DEV-056 Done, six points acceptés ; recette restante directement sur develop.
