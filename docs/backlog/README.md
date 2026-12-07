@@ -185,7 +185,7 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 27 | REC-034 | Transverse | Mesure du temps réellement perçu, du coût et des p50/p95 par canal | [REC](02-RECETTE.md) |
 | 28 | DEV-092 | Transverse | Augmenter fortement le volume de parole de Jade par traitement logiciel | [DEV](01-DEVELOPPEMENT.md) |
 
-### P1 · 85 tâches
+### P1 · 86 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
@@ -277,58 +277,59 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 
 | 112 | REC-054 | Transverse | Valider le lancement PyCharm et le pilotage mobile multibranches | [REC](02-RECETTE.md) |
 | 113 | DEV-091 | Transverse | Pondérer les souvenirs selon leur usage et leur utilité | [DEV](01-DEVELOPPEMENT.md) |
+| 114 | DEV-093 | A | Donner à Jade accès à la position géographique exacte du téléphone | [DEV](01-DEVELOPPEMENT.md) |
 
 ### P2 · 38 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
-| 114 | REC-032 | Transverse | Recherche de souvenirs ciblée, pertinente et sécurisée | [REC](02-RECETTE.md) |
-| 115 | REC-035 | Transverse | Compréhension des apartés et fils de discussion de groupe | [REC](02-RECETTE.md) |
-| 116 | REC-024 | A | Seule Démo Express distribuée | [REC](02-RECETTE.md) |
-| 117 | OPS-015 | B | Étudier les redondances artistiques et outils inutiles | [OPS](03-INSTALLATION-OPS.md) |
-| 118 | OPS-016 | Transverse | Vérifier secrets historiques, LFS, licences et provenance | [OPS](03-INSTALLATION-OPS.md) |
-| 119 | OPS-014 | Transverse | Auditer les branches divergentes | [OPS](03-INSTALLATION-OPS.md) |
-| 120 | OPS-013 | Transverse | Nettoyer les branches déjà intégrées | [OPS](03-INSTALLATION-OPS.md) |
-| 121 | OPS-017 | Transverse | Réviser les protections de branches et fermer les passations | [OPS](03-INSTALLATION-OPS.md) |
-| 122 | DEV-010 | B | Empêcher l'animation du rideau de déformer le cadre de la fenêtre mobile | [DEV](01-DEVELOPPEMENT.md) |
-| 123 | REC-037 | Transverse | Choisir une branche Git et redéployer/redémarrer Jade depuis l'application mobile | [REC](02-RECETTE.md) |
-| 124 | DEV-031 | Transverse | Explications d'indisponibilité sur demandes directes, PWA et client local (NEW-20) | [DEV](01-DEVELOPPEMENT.md) |
-| 125 | REC-039 | A | Valider les fichiers téléchargeables PWA et Discord, texte et voix (UX-19, ancienne DEV-032) | [REC](02-RECETTE.md) |
-| 126 | DEV-033 | A | Réception explicite d'images fixes par Jade (PER-01) | [DEV](01-DEVELOPPEMENT.md) |
-| 127 | DEV-034 | A | Compréhension des images et du texte visible (PER-02) | [DEV](01-DEVELOPPEMENT.md) |
-| 128 | DEV-035 | A | Réactions conversationnelles contextualisées aux images (PER-03) | [DEV](01-DEVELOPPEMENT.md) |
-| 129 | DEV-036 | Transverse | Rappels persistants et notifications push Android (NEW-16) | [DEV](01-DEVELOPPEMENT.md) |
-| 130 | REC-040 | A | Valider les quatre onglets PWA, les rappels et la chambre plein écran | [REC](02-RECETTE.md) |
-| 131 | DEV-037 | A | Sous-titres synchronisés de Jade dans l'application mobile (NEW-29, P2) | [DEV](01-DEVELOPPEMENT.md) |
-| 132 | DEV-043 | Transverse | Faire fonctionner Jade sur VPS avec le PC éteint et le mobile sans avatar | [DEV](01-DEVELOPPEMENT.md#dev-043--service-jade-indépendant-du-pc) |
-| 133 | DEV-044 | A | Livrer l’application Android installable (UX-14) | [DEV](01-DEVELOPPEMENT.md#dev-044--application-android-installable) |
-| 134 | REC-055 | B | Vérifier le carré long fleuri du r21 en conversation sur Android (ancienne DEV-045) | [REC](02-RECETTE.md#rec-055--coiffure-r21-en-conversation) |
-| 135 | REC-051 | A | Valider Live Discord automatique (50/40 EUR) et interrupteur global, mobile indépendant | [REC](02-RECETTE.md#rec-051--live-discord-automatique-et-interrupteur-global-ancienne-dev-052) |
+| 115 | REC-032 | Transverse | Recherche de souvenirs ciblée, pertinente et sécurisée | [REC](02-RECETTE.md) |
+| 116 | REC-035 | Transverse | Compréhension des apartés et fils de discussion de groupe | [REC](02-RECETTE.md) |
+| 117 | REC-024 | A | Seule Démo Express distribuée | [REC](02-RECETTE.md) |
+| 118 | OPS-015 | B | Étudier les redondances artistiques et outils inutiles | [OPS](03-INSTALLATION-OPS.md) |
+| 119 | OPS-016 | Transverse | Vérifier secrets historiques, LFS, licences et provenance | [OPS](03-INSTALLATION-OPS.md) |
+| 120 | OPS-014 | Transverse | Auditer les branches divergentes | [OPS](03-INSTALLATION-OPS.md) |
+| 121 | OPS-013 | Transverse | Nettoyer les branches déjà intégrées | [OPS](03-INSTALLATION-OPS.md) |
+| 122 | OPS-017 | Transverse | Réviser les protections de branches et fermer les passations | [OPS](03-INSTALLATION-OPS.md) |
+| 123 | DEV-010 | B | Empêcher l'animation du rideau de déformer le cadre de la fenêtre mobile | [DEV](01-DEVELOPPEMENT.md) |
+| 124 | REC-037 | Transverse | Choisir une branche Git et redéployer/redémarrer Jade depuis l'application mobile | [REC](02-RECETTE.md) |
+| 125 | DEV-031 | Transverse | Explications d'indisponibilité sur demandes directes, PWA et client local (NEW-20) | [DEV](01-DEVELOPPEMENT.md) |
+| 126 | REC-039 | A | Valider les fichiers téléchargeables PWA et Discord, texte et voix (UX-19, ancienne DEV-032) | [REC](02-RECETTE.md) |
+| 127 | DEV-033 | A | Réception explicite d'images fixes par Jade (PER-01) | [DEV](01-DEVELOPPEMENT.md) |
+| 128 | DEV-034 | A | Compréhension des images et du texte visible (PER-02) | [DEV](01-DEVELOPPEMENT.md) |
+| 129 | DEV-035 | A | Réactions conversationnelles contextualisées aux images (PER-03) | [DEV](01-DEVELOPPEMENT.md) |
+| 130 | DEV-036 | Transverse | Rappels persistants et notifications push Android (NEW-16) | [DEV](01-DEVELOPPEMENT.md) |
+| 131 | REC-040 | A | Valider les quatre onglets PWA, les rappels et la chambre plein écran | [REC](02-RECETTE.md) |
+| 132 | DEV-037 | A | Sous-titres synchronisés de Jade dans l'application mobile (NEW-29, P2) | [DEV](01-DEVELOPPEMENT.md) |
+| 133 | DEV-043 | Transverse | Faire fonctionner Jade sur VPS avec le PC éteint et le mobile sans avatar | [DEV](01-DEVELOPPEMENT.md#dev-043--service-jade-indépendant-du-pc) |
+| 134 | DEV-044 | A | Livrer l’application Android installable (UX-14) | [DEV](01-DEVELOPPEMENT.md#dev-044--application-android-installable) |
+| 135 | REC-055 | B | Vérifier le carré long fleuri du r21 en conversation sur Android (ancienne DEV-045) | [REC](02-RECETTE.md#rec-055--coiffure-r21-en-conversation) |
+| 136 | REC-051 | A | Valider Live Discord automatique (50/40 EUR) et interrupteur global, mobile indépendant | [REC](02-RECETTE.md#rec-051--live-discord-automatique-et-interrupteur-global-ancienne-dev-052) |
 
-| 136 | DEV-061 | Transverse | Registre des prédictions | [DEV](01-DEVELOPPEMENT.md) |
-| 137 | DEV-062 | Transverse | Mode incubation orale | [DEV](01-DEVELOPPEMENT.md) |
-| 138 | DEV-063 | B | Les occupations | [DEV](01-DEVELOPPEMENT.md) |
-| 139 | DEV-064 | B | Persistance du décor | [DEV](01-DEVELOPPEMENT.md) |
-| 140 | DEV-065 | Transverse | Histoire commune de Jade et Goldaj | [DEV](01-DEVELOPPEMENT.md) |
+| 137 | DEV-061 | Transverse | Registre des prédictions | [DEV](01-DEVELOPPEMENT.md) |
+| 138 | DEV-062 | Transverse | Mode incubation orale | [DEV](01-DEVELOPPEMENT.md) |
+| 139 | DEV-063 | B | Les occupations | [DEV](01-DEVELOPPEMENT.md) |
+| 140 | DEV-064 | B | Persistance du décor | [DEV](01-DEVELOPPEMENT.md) |
+| 141 | DEV-065 | Transverse | Histoire commune de Jade et Goldaj | [DEV](01-DEVELOPPEMENT.md) |
 
-| 141 | DEV-073 | Transverse | Création d’automatismes personnalisés | [DEV](01-DEVELOPPEMENT.md) |
-| 142 | DEV-074 | Transverse | Contrôle personnalisé du PC | [DEV](01-DEVELOPPEMENT.md) |
-| 143 | DEV-075 | Transverse | Portefeuille d’investissement virtuel autonome | [DEV](01-DEVELOPPEMENT.md) |
-| 144 | DEV-076 | Transverse | Compréhension des interpellations et du moment d’intervenir en groupe | [DEV](01-DEVELOPPEMENT.md) |
-| 145 | DEV-077 | A | Contrôle personnalisé du téléphone | [DEV](01-DEVELOPPEMENT.md) |
-| 146 | DEV-078 | B | Abstraction du corps 2D et 3D | [DEV](01-DEVELOPPEMENT.md) |
-| 147 | DEV-079 | Transverse | Abstraction de l’identité vocale | [DEV](01-DEVELOPPEMENT.md) |
-| 148 | DEV-080 | Transverse | Génération d’images à la demande | [DEV](01-DEVELOPPEMENT.md) |
-| 149 | DEV-081 | Transverse | Connaissance en lecture seule de son code source | [DEV](01-DEVELOPPEMENT.md) |
+| 142 | DEV-073 | Transverse | Création d’automatismes personnalisés | [DEV](01-DEVELOPPEMENT.md) |
+| 143 | DEV-074 | Transverse | Contrôle personnalisé du PC | [DEV](01-DEVELOPPEMENT.md) |
+| 144 | DEV-075 | Transverse | Portefeuille d’investissement virtuel autonome | [DEV](01-DEVELOPPEMENT.md) |
+| 145 | DEV-076 | Transverse | Compréhension des interpellations et du moment d’intervenir en groupe | [DEV](01-DEVELOPPEMENT.md) |
+| 146 | DEV-077 | A | Contrôle personnalisé du téléphone | [DEV](01-DEVELOPPEMENT.md) |
+| 147 | DEV-078 | B | Abstraction du corps 2D et 3D | [DEV](01-DEVELOPPEMENT.md) |
+| 148 | DEV-079 | Transverse | Abstraction de l’identité vocale | [DEV](01-DEVELOPPEMENT.md) |
+| 149 | DEV-080 | Transverse | Génération d’images à la demande | [DEV](01-DEVELOPPEMENT.md) |
+| 150 | DEV-081 | Transverse | Connaissance en lecture seule de son code source | [DEV](01-DEVELOPPEMENT.md) |
 
-| 150 | DEV-084 | Transverse | Concurrence et arbitrage des conversations (RTE-06/07) | [DEV](01-DEVELOPPEMENT.md) |
-| 151 | DEV-082 | Transverse | Contrats de fournisseurs échangeables (ancien ARC-13, périmètre résiduel) | [DEV](01-DEVELOPPEMENT.md) |
+| 151 | DEV-084 | Transverse | Concurrence et arbitrage des conversations (RTE-06/07) | [DEV](01-DEVELOPPEMENT.md) |
+| 152 | DEV-082 | Transverse | Contrats de fournisseurs échangeables (ancien ARC-13, périmètre résiduel) | [DEV](01-DEVELOPPEMENT.md) |
 
 ### P3 · 1 tâche
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
-| 152 | REC-043 | B | Valider la réaction du r21 aux secousses du téléphone (ancienne UX-20) | [REC](02-RECETTE.md) |
+| 153 | REC-043 | B | Valider la réaction du r21 aux secousses du téléphone (ancienne UX-20) | [REC](02-RECETTE.md) |
 
 ### Décisions classées sans suite (hors liste de priorisation)
 
