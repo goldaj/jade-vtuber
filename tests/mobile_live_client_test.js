@@ -24,6 +24,7 @@ function harness(options = {}) {
     createElement(tag) {
       assert.equal(tag, "audio");
       const player = {paused:true, muted:false, setAttribute() {},
+        ...(options.nativeRouteOnly ? {setSinkId:async function(id) { this.sinkId = id; }} : {}),
         play() {
           assert(this.attached && this.srcObject);
           if (this.muted) order.push("muted-play");
@@ -54,7 +55,7 @@ function harness(options = {}) {
         shapers.push(shaper);
         return shaper;
       };
-      if (options.route) this.setSinkId = async id => { this.sinkId = id; };
+      if (options.route && !options.nativeRouteOnly) this.setSinkId = async id => { this.sinkId = id; };
     }
     resume() { return Promise.resolve(); }
     close() { this.state = "closed"; return Promise.resolve(); }
@@ -194,6 +195,7 @@ function harness(options = {}) {
   vm.runInNewContext(code, sandbox);
   const client = env.JadeLive.create({environment:env, getToken:() => "in-memory-owner-token",
     getThread:() => "thread-1", getSoundEnabled:() => server.sound,
+    getVoiceBoostLevel:() => options.boostLevel ?? 100,
     onState:value => states.push(value), onTranscript:event => transcripts.push(event),
     onIntent:options.onIntent, onIntentCancelled:options.onIntentCancelled,
     onAuthFailure:() => { authFailures++; },
@@ -234,6 +236,7 @@ function harness(options = {}) {
     h.worklets[0].emit({type:"speech"}); await tick();
     const remote = h.stream();
     h.peers[0].ontrack({streams:[remote], track:remote.track});
+    assert.equal(h.players[0].volume, 1, "native player always has full output level");
     assert.equal(h.players[0].muted, true, "never play raw and amplified copies together");
     assert.equal(h.players[0].paused, false, "native track activation is retained");
     assert.equal(h.shapers.length, 1);
@@ -246,6 +249,19 @@ function harness(options = {}) {
       assert(Math.abs(curve[i]) < .98, "soft ceiling prevents full-scale clipping");
       if (i) assert(curve[i] >= curve[i-1], "smooth monotonic limiter");
     }
+    h.client.setVoiceBoostLevel(0);
+    assert.equal(shaper.curve, null, "zero is a true pass-through, without limiting or muting");
+    assert.equal(h.contexts[0].sinkId, "speaker", "native speaker selection is independent of amplification");
+    assert.equal(h.players[0].muted, true, "zero does not introduce a second audible path");
+    h.client.setVoiceBoostLevel(50);
+    const middle = shaper.curve;
+    assert(Math.abs(middle[2253] - 2 * (2253 / 2048 - 1)) < .000001);
+    for (let i = 0; i < middle.length; i++) {
+      assert(Math.abs(middle[i]) <= 1);
+      if (i) assert(middle[i] >= middle[i-1]);
+    }
+    h.client.setVoiceBoostLevel(100);
+    assert.deepEqual(shaper.curve, curve, "the previous maximum curve is unchanged");
     h.audio(.1);
     assert(h.playbacks.at(-1).playing && Math.abs(h.playbacks.at(-1).level - .7) < .001,
       "raw meter drives unchanged mouth and playback thresholds");
@@ -256,6 +272,23 @@ function harness(options = {}) {
     await headset.selectLive(); await headset.arm(); await tick();
     assert.equal(headset.contexts[0].sinkId, undefined, "respect external/default device");
     await headset.client.stop("test_complete");
+    const zero = harness({boost:true, boostLevel:0, route:devices});
+    await zero.selectLive(); await zero.arm(); await tick();
+    zero.worklets[0].emit({type:"speech"}); await tick();
+    const zeroRemote = zero.stream();
+    zero.peers[0].ontrack({streams:[zeroRemote], track:zeroRemote.track});
+    assert.equal(zero.shapers[0].curve, null, "saved zero applies to the next session");
+    assert.equal(zero.contexts[0].sinkId, "speaker");
+    await zero.client.stop("test_complete");
+    const fallback = harness({route:devices, nativeRouteOnly:true});
+    await fallback.selectLive(); await fallback.arm(); await tick();
+    fallback.worklets[0].emit({type:"speech"}); await tick();
+    const fallbackRemote = fallback.stream();
+    fallback.peers[0].ontrack({streams:[fallbackRemote], track:fallbackRemote.track}); await tick();
+    assert.equal(fallback.players[0].volume, 1);
+    assert.equal(fallback.players[0].muted, false);
+    assert.equal(fallback.players[0].sinkId, "speaker", "route the native fallback if it exposes the API");
+    await fallback.client.stop("test_complete");
   }
   for (const wsFirst of [true,false]) {
     const intent = deferred(), cues = [], cancelled = [];

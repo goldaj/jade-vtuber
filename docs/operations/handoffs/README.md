@@ -6,6 +6,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Réglage de l’amplification et sorties natives mobile (8/12)](2026-12-08-chatgpt-reglage-volume-voix.md) · DEV-092, recette d’écoute restante.
+
 - [Amplification de la voix et routage mobile (7/12)](2026-12-07-chatgpt-volume-voix.md) · DEV-092, recette d’écoute Android restante.
 
 - [Déclenchement anticipé des expressions mobiles (2/12)](2026-12-02-codex-intention-mobile-decisions.md) · Raccordement Decisions en local et recette sur téléphone à confirmer.

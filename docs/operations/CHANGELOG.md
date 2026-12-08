@@ -1,3 +1,7 @@
+## 2026-12-08 — Réglage de l’amplification mobile (DEV-092)
+
+Dans Config, curseur local de 0 à 100 % : zéro conserve exactement le signal non amplifié, 100 % (défaut) conserve la courbe du 07/12 (Live ×3, classique ×2), les valeurs intermédiaires interpolent les deux signaux. Mise à jour du graphe en cours sans réouverture Live, ni variation du micro, de la bouche, de l’ambiance ou des voix PC/Discord. Volume du lecteur natif fixé à 1 ; routage Android opportuniste sur le graphe classique/Live et le repli natif Live, indépendant du curseur, avec réévaluation lors d’un changement de périphérique. Pas de modification du volume système ni de promesse de routage non exposé. Tests de préférence, interface et graphe étendus ; vérification physique et CI à constater. [Passation](handoffs/2026-12-08-chatgpt-reglage-volume-voix.md)
+
 ## 2026-12-07 — Amplification de la parole (DEV-092)
 
 Gain de sortie de 2× en classique et 3× en Live, limitation progressive des crêtes, lecteur WebRTC natif muet lorsque le graphe amplifié est actif et repli natif sans doublon si le graphe est indisponible. Sur Android, essai de routage uniquement si le navigateur expose explicitement l’écouteur interne et le haut-parleur. Microphone, annulation d’écho, analyse de bouche, ambiance et appels fournisseur inchangés. [Passation et recette restante](handoffs/2026-12-07-chatgpt-volume-voix.md)

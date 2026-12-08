@@ -126,6 +126,11 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
   margin:0;color:#285639;cursor:pointer;line-height:1.4}
 .setting-choice input{accent-color:#2f5d45;width:18px;height:18px;flex:none;margin:0}
 .setting-choice:has(input:disabled){opacity:.65;cursor:wait}
+.voice-boost-choice{display:grid;gap:2px;margin:6px 0 12px;color:#285639;min-width:0}
+.voice-boost-heading,.voice-boost-limits{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.voice-boost-heading output{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.voice-boost-choice input[type="range"]{width:100%;height:44px;margin:0;accent-color:#2f5d45;cursor:pointer}
+.voice-boost-limits{font-size:.75rem;color:#53765e}
 .profile-intro :is(#live-mode-status,#notification-status,#portrait-motion-status,#avatar-shake-status){
   font-size:.78rem;line-height:1.4;margin:3px 0 8px;overflow-wrap:anywhere}
 #live-mode-retry{min-height:44px;padding:8px 14px;border:1px solid #8caf96;border-radius:12px;

@@ -8,7 +8,7 @@ const web = path.join(__dirname, "../src/jade_runtime/mobile_web");
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
 function harness(storage = new Map(), device = {permission:"default", subscription:null}) {
-  const elements = new Map(), requests = [], stops = [], intervals = [];
+  const elements = new Map(), requests = [], stops = [], intervals = [], boosts = [];
   let serial = 0, permissionRequests = 0, audioContexts = 0, captureRequests = 0, subscribeFailure = false;
   let discordEnabled = true, discordFailure = false, branchFailure = false, trackingRefs = false;
   let options;
@@ -56,6 +56,7 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
   const emit = change => { Object.assign(state, change); options?.onState({...state}); };
   const live = {get state() { return {...state}; }, get mode() { return state.mode; }, get active() { return state.active; },
     async refresh() { emit({}); }, async setMode(mode) { emit({mode}); },
+    setVoiceBoostLevel(level) { boosts.push(level); },
     async stop(reason) { stops.push(reason); emit({active:false, capture:"closed", lease_state:"closed"}); }};
   const interval = fn => { intervals.push(fn); return intervals.length; };
   const window = {document, navigator, location:{hash:""}, crypto:{randomUUID:() => "thread-" + (++serial)},
@@ -103,7 +104,7 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
     element(id).handlers.change();
     await tick();
   }
-  return {window, element, requests, stops, state, emit, storage, device, change,
+  return {window, element, requests, stops, boosts, state, emit, storage, device, change,
     get options() { return options; }, get permissionRequests() { return permissionRequests; },
     get audioContexts() { return audioContexts; }, get captureRequests() { return captureRequests; },
     set subscribeFailure(value) { subscribeFailure = value; },
@@ -118,6 +119,16 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
   const first = harness(); await first.login();
   assert.equal(first.element("sound-toggle").checked, true, "voice is enabled for a new installation");
   first.emit({active:true, capture:"armed", lease_state:"armed"});
+  assert.equal(first.element("voice-boost-level").value, "100");
+  assert.equal(first.options.getVoiceBoostLevel(), 100);
+  first.element("voice-boost-level").value = "0";
+  first.element("voice-boost-level").handlers.input();
+  assert.equal(first.element("voice-boost-value").textContent, "0 %");
+  assert.equal(first.options.getVoiceBoostLevel(), 0);
+  assert.equal(first.boosts.at(-1), 0);
+  assert.equal(first.state.active, true, "adjusting volume must not close Live");
+  assert.equal(first.stops.length, 0);
+  assert.equal(first.audioContexts, 0); assert.equal(first.captureRequests, 0);
   await first.change("sound-toggle", false);
   assert.equal(first.options.getSoundEnabled(), false);
   assert.equal(first.stops.at(-1), "sound_off", "unchecking voice stops active Live audio");
@@ -125,6 +136,13 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
 
   const restored = harness(first.storage, first.device); await restored.login();
   assert.equal(restored.element("sound-toggle").checked, false, "closing and opening keeps the unchecked choice");
+  assert.equal(restored.element("voice-boost-level").value, "0", "the device remembers zero");
+  assert.equal(restored.options.getVoiceBoostLevel(), 0);
+  restored.element("voice-boost-level").value = "50";
+  restored.element("voice-boost-level").handlers.input();
+  assert.equal(restored.options.getVoiceBoostLevel(), 50);
+  assert.equal(restored.boosts.at(-1), 50);
+  assert.equal(restored.window.JadePreferences.get("voiceBoostLevel"), 50);
   assert.equal(restored.options.getSoundEnabled(), false, "the restored choice controls the audio path, not only the checkbox");
   restored.element("message").value = "Bonjour";
   await restored.element("composer").handlers.submit({preventDefault() {}});

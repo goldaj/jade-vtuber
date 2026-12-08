@@ -40,19 +40,32 @@
   // ceiling below full scale. No look-ahead, extra buffering or model call.
   // Keep the analyser before this node so lip sync and drain thresholds do
   // not change with listening gain.
-  function createVoiceBoost(context, source, multiplier) {
+  function normalizeVoiceBoostLevel(percent) {
+    return Number.isFinite(percent) ? Math.min(100, Math.max(0, Math.round(percent))) : 100;
+  }
+  function updateVoiceBoost(shaper, multiplier, percent = 100) {
+    if (!shaper) return;
+    const fraction = normalizeVoiceBoostLevel(percent) / 100;
+    // A null curve is the Web Audio identity, not a limiter or a mute.
+    // Interpolate the whole transfer function to avoid a sudden change
+    // of loud peaks as soon as the slider leaves zero.
+    if (fraction === 0) { shaper.curve = null; return; }
+    const curve = new Float32Array(4097);
+    for (let i = 0; i < curve.length; i++) {
+      const sample = 2 * i / (curve.length - 1) - 1;
+      const level = Math.abs(sample) * multiplier;
+      const limited = level <= .65 ? level : .65 + .33 * (1 - Math.exp(-(level - .65) / .33));
+      const boosted = Math.sign(sample) * limited;
+      curve[i] = fraction === 1 ? boosted : sample + fraction * (boosted - sample);
+    }
+    shaper.curve = curve;
+  }
+  function createVoiceBoost(context, source, multiplier, percent = 100) {
     if (typeof context.createWaveShaper !== "function") return null;
     let shaper = null;
     try {
       shaper = context.createWaveShaper();
-      const curve = new Float32Array(4097);
-      for (let i = 0; i < curve.length; i++) {
-        const sample = 2 * i / (curve.length - 1) - 1;
-        const level = Math.abs(sample) * multiplier;
-        const limited = level <= .65 ? level : .65 + .33 * (1 - Math.exp(-(level - .65) / .33));
-        curve[i] = Math.sign(sample) * limited;
-      }
-      shaper.curve = curve;
+      updateVoiceBoost(shaper, multiplier, percent);
       shaper.connect(context.destination);
       source.connect(shaper);
       return shaper;
@@ -65,14 +78,16 @@
     }
   }
 
-  // The PWA cannot use Android's native AudioManager. Only switch if the
-  // browser actually identifies the default as the internal earpiece and
-  // exposes a distinct built-in loudspeaker. Respect headsets / Bluetooth
-  // and do not request additional permission or guess device IDs.
-  async function preferAndroidSpeaker(context, nav, isCurrent) {
-    if (!/Android/i.test(nav.userAgent || "") || typeof context.setSinkId !== "function" ||
+  // Native routing is independent of the software boost. Use the speaker
+  // only when the browser identifies an internal earpiece as the default
+  // and exposes a distinct internal loudspeaker. Never guess device IDs,
+  // prompt for additional permission, or override a selected accessory.
+  const managedSpeakerRoutes = new WeakMap();
+  async function preferAndroidSpeaker(output, nav, isCurrent) {
+    if (!/Android/i.test(nav.userAgent || "") || typeof output.setSinkId !== "function" ||
         typeof nav.mediaDevices?.enumerateDevices !== "function") return;
-    if (context.sinkId && context.sinkId !== "default") return;
+    const managed = managedSpeakerRoutes.get(output);
+    if (output.sinkId && output.sinkId !== "default" && output.sinkId !== managed) return;
     try {
       const outputs = (await nav.mediaDevices.enumerateDevices()).filter(device => device.kind === "audiooutput");
       if (!isCurrent()) return;
@@ -80,11 +95,40 @@
       const earpiece = /earpiece|internal receiver|écouteur interne|hörmuschel/i;
       const loudspeaker = /speakerphone|loudspeaker|haut.parleur|speaker/i;
       const accessory = /bluetooth|headset|headphone|casque|external|usb|wired|écouteurs|earbuds/i;
-      if (!current || !earpiece.test(current.label || "") || accessory.test(current.label || "")) return;
-      const speaker = outputs.find(device => device.deviceId && device.deviceId !== "default" &&
-        loudspeaker.test(device.label || "") && !accessory.test(device.label || ""));
-      if (speaker && isCurrent()) await context.setSinkId(speaker.deviceId);
+      const speaker = current && earpiece.test(current.label || "") && !accessory.test(current.label || "") &&
+        outputs.find(device => device.deviceId && device.deviceId !== "default" &&
+          loudspeaker.test(device.label || "") && !accessory.test(device.label || ""));
+      if (speaker && output.sinkId !== speaker.deviceId && isCurrent()) {
+        await output.setSinkId(speaker.deviceId);
+        managedSpeakerRoutes.set(output, speaker.deviceId);
+      } else if (!speaker && managed && output.sinkId === managed && isCurrent()) {
+        // If a headset becomes the system default, release our own override.
+        await output.setSinkId("");
+        managedSpeakerRoutes.delete(output);
+      }
     } catch (_) { /* Routing is optional; the system-selected output still works. */ }
+  }
+  function watchAndroidSpeaker(output, nav, isCurrent) {
+    if (!/Android/i.test(nav.userAgent || "") || typeof output.setSinkId !== "function" ||
+        typeof nav.mediaDevices?.enumerateDevices !== "function") return () => {};
+    let active = true, pending = false, again = false;
+    const current = () => active && isCurrent();
+    async function refresh() {
+      if (!current()) return;
+      if (pending) { again = true; return; }
+      pending = true;
+      try { await preferAndroidSpeaker(output, nav, current); }
+      finally {
+        pending = false;
+        if (again) { again = false; void refresh(); }
+      }
+    }
+    void refresh();
+    nav.mediaDevices.addEventListener?.("devicechange", refresh);
+    return () => {
+      active = false;
+      nav.mediaDevices.removeEventListener?.("devicechange", refresh);
+    };
   }
 
   function create(options = {}) {
@@ -118,6 +162,12 @@
     let leaseId = null, leaseThread = null, socket = null, controlReady = false;
     let heartbeatTimer = null, heartbeatSeq = 0, acknowledgedSeq = 0, lastAck = 0, lastHeartbeat = 0;
     let context = null, media = null, source = null, worklet = null, destination = null;
+    let stopContextRouting = null, stopNativeRouting = null;
+    let boostPercent = normalizeVoiceBoostLevel(options.getVoiceBoostLevel?.() ?? 100);
+    function setVoiceBoostLevel(percent) {
+      boostPercent = normalizeVoiceBoostLevel(percent);
+      updateVoiceBoost(voiceBoost, 3, boostPercent);
+    }
     let peer = null, dataChannel = null, remoteAudio = null, remoteSource = null, analyser = null, voiceBoost = null, playbackFrame = null;
     let openingTimer = null, drainTimer = null, disconnectTimer = null;
     let remoteTail = null, visualTurn = "", visualDelivered = false;
@@ -333,6 +383,7 @@
       }
       if (playbackFrame !== null) env.cancelAnimationFrame(playbackFrame);
       playbackFrame = null;
+      stopNativeRouting?.(); stopNativeRouting = null;
       if (remoteAudio) {
         remoteAudio.pause();
         remoteAudio.srcObject = null;
@@ -372,6 +423,7 @@
     function releaseAudio(interrupted = true) {
       stopCapture();
       closePeer(interrupted);
+      stopContextRouting?.(); stopContextRouting = null;
       if (context) {
         context.onstatechange = null;
         Promise.resolve(context.close()).catch(() => {});
@@ -588,6 +640,7 @@
       // builds leave WebRTC output silent with only a Web Audio consumer.
       const audio = doc.createElement("audio");
       audio.hidden = true;
+      audio.volume = 1; // Maximum native player level, even with no software boost.
       audio.setAttribute("playsinline", "");
       doc.body.appendChild(audio);
       remoteAudio = audio;
@@ -600,11 +653,14 @@
       // (muted) to activate the WebRTC track on Chromium. Exactly one sink
       // is audible. If the graph is unsupported, keep native playback and
       // the previous autoplay fallback.
-      voiceBoost = createVoiceBoost(context, analyser, 3);
+      voiceBoost = createVoiceBoost(context, analyser, 3, boostPercent);
       let webAudioOutput = Boolean(voiceBoost);
       if (webAudioOutput) audio.muted = true;
+      else stopNativeRouting = watchAndroidSpeaker(audio, nav, () =>
+        generation === epoch && remoteAudio === audio && !webAudioOutput && !doc.hidden);
       audio.play().catch(() => {
         if (remoteAudio !== audio || webAudioOutput) return;
+        stopNativeRouting?.(); stopNativeRouting = null;
         audio.muted = true;
         analyser.connect(context.destination);
         webAudioOutput = true;
@@ -766,7 +822,7 @@
         if (audioError) throw audioError;
         // Best effort only; do not make an optional device enumeration or
         // routing promise delay capture, session opening or billing.
-        void preferAndroidSpeaker(currentContext, nav, () =>
+        stopContextRouting = watchAndroidSpeaker(currentContext, nav, () =>
           generation === epoch && context === currentContext && !doc.hidden);
         if (currentContext.state !== "running") throw new Error("L’audio est suspendu. Touche le micro pour reprendre.");
         assertCurrent(generation);
@@ -883,10 +939,10 @@
     function toggleMicrophone() {
       return state.capture !== "closed" || leaseId ? mute() : arm();
     }
-    return {refresh, recover, setMode, arm, mute, stop, toggleMicrophone,
+    return {refresh, recover, setMode, arm, mute, stop, toggleMicrophone, setVoiceBoostLevel,
       get state() { return snapshot(); }, get mode() { return state.mode; },
       get active() { return Boolean(leaseId || state.capture !== "closed" || closePromise); }};
   }
-  window.JadeLive = {create, createVoiceBoost};
+  window.JadeLive = {create, createVoiceBoost, updateVoiceBoost, watchAndroidSpeaker};
   if (typeof window.dispatchEvent === "function") window.dispatchEvent(new Event("jade-live-ready"));
 })();

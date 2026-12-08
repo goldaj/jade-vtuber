@@ -5,6 +5,7 @@
   const STORAGE_KEY = "jade.mobile.preferences.v1";
   const validators = Object.freeze({
     soundEnabled: value => typeof value === "boolean",
+    voiceBoostLevel: value => Number.isInteger(value) && value >= 0 && value <= 100,
     notificationsEnabled: value => typeof value === "boolean",
     portraitMotionEnabled: value => typeof value === "boolean",
     worldEnabled: value => typeof value === "boolean",

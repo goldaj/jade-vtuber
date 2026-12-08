@@ -15,6 +15,7 @@
   const authFeedback = $("auth-feedback"), authSubmit = authForm.querySelector('button[type="submit"]');
   let authPending = false;
   const connection = $("connection-status"), soundToggle = $("sound-toggle");
+  const voiceBoostSlider = $("voice-boost-level"), voiceBoostValue = $("voice-boost-value");
   const newChat = $("new-chat");
   const liveModeToggle = $("live-mode-toggle"), liveModeStatus = $("live-mode-status");
   const liveModeRetry = $("live-mode-retry");
@@ -50,6 +51,14 @@
   let modelChanging = false;
   let soundEnabled = preferences?.get("soundEnabled", true) ?? true;
   soundToggle.checked = soundEnabled;
+  let voiceBoostLevel = preferences?.get("voiceBoostLevel", 100) ?? 100;
+  function renderVoiceBoost() {
+    if (voiceBoostSlider) voiceBoostSlider.value = String(voiceBoostLevel);
+    if (voiceBoostValue) voiceBoostValue.textContent = voiceBoostLevel + " %";
+    voiceBoostSlider?.setAttribute("aria-valuetext", voiceBoostLevel === 0 ? "0 %, sans forçage" :
+      voiceBoostLevel === 100 ? "100 %, amplification maximale" : voiceBoostLevel + " %");
+  }
+  renderVoiceBoost();
   let audioContext = null;
   let playFrame = null;
   let playbackGeneration = 0;
@@ -58,7 +67,7 @@
   let streamController = null;
   let activeDuplex = null;
   const audioSources = new Set();
-  let playbackAnalyser = null, playbackVoiceBoost = null;
+  let playbackAnalyser = null, playbackVoiceBoost = null, stopPlaybackRouting = null;
   let nextAudioTime = 0;
   let thread = newThread();
   const shell = document.querySelector(".shell");
@@ -434,6 +443,7 @@
       const generation = liveAuthentication, authenticatedToken = token;
       const options = {
       getToken:() => authenticatedToken, getThread:() => thread, getSoundEnabled:() => soundEnabled,
+      getVoiceBoostLevel:() => voiceBoostLevel,
       beforeArm:() => cancelConversation("live_arm", {keepLive:true}),
       onState:renderLiveState,
       onTranscript:receiveLiveTranscript,
@@ -760,6 +770,7 @@
   function stopMouthPlayback() {
     if (playFrame) cancelAnimationFrame(playFrame);
     playFrame = null;
+    stopPlaybackRouting?.(); stopPlaybackRouting = null;
     playbackAnalyser?.disconnect();
     playbackVoiceBoost?.disconnect();
     playbackAnalyser = playbackVoiceBoost = null;
@@ -894,8 +905,11 @@
     if (newAnalyser) {
       playbackAnalyser = context.createAnalyser();
       playbackAnalyser.fftSize = 1024;
-      playbackVoiceBoost = window.JadeLive?.createVoiceBoost?.(context, playbackAnalyser, 2) || null;
+      playbackVoiceBoost = window.JadeLive?.createVoiceBoost?.(context, playbackAnalyser, 2, voiceBoostLevel) || null;
       if (!playbackVoiceBoost) playbackAnalyser.connect(context.destination);
+      const currentAnalyser = playbackAnalyser;
+      stopPlaybackRouting = window.JadeLive?.watchAndroidSpeaker?.(context, navigator, () =>
+        playbackAnalyser === currentAnalyser && soundEnabled && !document.hidden) || null;
     }
     const source = context.createBufferSource();
     source.buffer = buffer;
@@ -2163,6 +2177,15 @@
     }
   });
   window.addEventListener("pagehide", cancelConversation);
+  voiceBoostSlider?.addEventListener("input", () => {
+    const next = Number(voiceBoostSlider.value);
+    if (!Number.isInteger(next) || next < 0 || next > 100) { renderVoiceBoost(); return; }
+    voiceBoostLevel = next;
+    renderVoiceBoost();
+    preferences?.set("voiceBoostLevel", voiceBoostLevel);
+    liveClient?.setVoiceBoostLevel?.(voiceBoostLevel);
+    window.JadeLive?.updateVoiceBoost?.(playbackVoiceBoost, 2, voiceBoostLevel);
+  });
   soundToggle.addEventListener("change", () => {
     soundEnabled = soundToggle.checked;
     preferences?.set("soundEnabled", soundEnabled);

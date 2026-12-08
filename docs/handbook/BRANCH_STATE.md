@@ -54,6 +54,10 @@ Les acceptations nommées de REC-008/010/022/023 et OPS-006/015 priment sur leur
 
 Dans **Config → Coiffure**, le r21 v50.1 propose Classique et Carré long fleuri. Le choix reste enregistré dans le navigateur. Jade peut utiliser la même commande depuis le texte ou le vocal, y compris le Live mobile et Discord. L’appli garde le modèle et la conversation en cours pendant la bascule. Essai Android suivi en [REC-055](../backlog/02-RECETTE.md#rec-055--coiffure-r21-en-conversation). [Passation du sélecteur](../operations/handoffs/2026-12-05-codex-coupe-r21.md) · [Correction des raccords du carré](../operations/handoffs/2026-12-05-codex-raccords-carre-r21.md).
 
+## PWA · Amplification vocale réglable (8 décembre 2026)
+
+Dans **Config → Amplification de la voix**, le curseur local (0–100 %, défaut 100 %) ajuste uniquement le gain logiciel supplémentaire des réponses classiques et Live : 0 % est un signal non amplifié, 100 % conserve les maxima du 07/12 (×2 classique, ×3 Live aux niveaux faibles, limitation douce). Le changement s'applique au graphe actif, reste mémorisé sur l'appareil et n'arrête pas Live. La case Voix activée continue à contrôler le silence indépendamment. Le niveau du lecteur natif reste maximal et la sélection du haut-parleur Android est opportuniste, même à 0 %, sans contourner le casque ou demander de nouvelle permission. Le volume système est contrôlé par Android. PC et Discord restent au gain du 07/12. [Passation et recette](../operations/handoffs/2026-12-08-chatgpt-reglage-volume-voix.md).
+
 ## PWA · Config épurée et préférences conservées (27 novembre 2026)
 
 - L’onglet **Config** remplace Profil. **Paramètres** contient le sélecteur **Modèle** puis les cases **Mode Live**, **Voix activée**, **Animations de la chambre**, **Réagir aux secousses** et **Recevoir les rappels sur ce téléphone**. Les paragraphes permanents demandés sont retirés ; les erreurs utiles restent visibles.
