@@ -270,7 +270,8 @@
   }
 
   function publishBody(phase = bodyState.phase, intent = bodyState.intent) {
-    const ready = Boolean(model && activeProfile?.id === "next" && rendererState.status === "ready");
+    const arActive = document.querySelector?.(".room")?.dataset?.arActive === "true";
+    const ready = Boolean(!arActive && model && activeProfile?.id === "next" && rendererState.status === "ready");
     const next = Object.freeze({version:1, model:ready ? "r21" : "unavailable",
       phase:ready ? (phase === "unavailable" ? "idle" : phase) : "unavailable",
       intent:ready && Object.hasOwn(R21_MOTIONS, intent) ? intent : "neutral",
@@ -830,7 +831,7 @@
     if (!pixi || !pixi.ticker) return;
     // Hard stops must be immediate. Backgrounded tabs can throttle timers;
     // detached/hidden surfaces should never spend GPU time during the grace period.
-    const hardHidden = document.hidden || !isMounted();
+    const hardHidden = document.hidden || !isMounted() || document.querySelector?.(".room")?.dataset?.arActive === "true";
     const visible = Boolean(model && !hardHidden && onScreen);
     publishBody();
     if (visible) {
@@ -864,6 +865,7 @@
 
   document.addEventListener("visibilitychange", syncRenderVisibility);
   document.querySelector?.(".room")?.addEventListener?.("jade-room-changed", () => resize());
+  document.querySelector?.(".room")?.addEventListener?.("jade-ar-changed", () => { resize(); syncRenderVisibility(); });
   if (typeof IntersectionObserver === "function") {
     visibilityObserver = new IntersectionObserver(([entry]) => {
       onScreen = Boolean(entry?.isIntersecting);

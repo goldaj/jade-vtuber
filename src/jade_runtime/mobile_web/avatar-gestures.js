@@ -22,7 +22,7 @@
   const inScene = () => shell.dataset.view === "home" || shell.classList.contains("is-room-only");
   function ready() {
     const state = renderer()?.state;
-    return !document.hidden && inScene() && state?.modelId === "next" && state.status === "ready";
+    return !document.hidden && room.dataset.arActive !== "true" && inScene() && state?.modelId === "next" && state.status === "ready";
   }
 
   function stopHold() {
@@ -209,6 +209,7 @@
   room.addEventListener("jade-avatar-framing", queueSync);
   room.addEventListener("jade-avatar-state", layoutChanged);
   room.addEventListener("jade-room-changed", layoutChanged);
+  room.addEventListener("jade-ar-changed", () => { stopGesture(); layoutChanged(); });
   document.addEventListener("fullscreenchange", layoutChanged);
   document.addEventListener("visibilitychange", layoutChanged);
   window.addEventListener("resize", layoutChanged);

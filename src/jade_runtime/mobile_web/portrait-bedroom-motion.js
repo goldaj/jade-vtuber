@@ -339,7 +339,7 @@
   }
   function sync() {
     const enabled=toggle?toggle.checked:true;
-    const inBedroom=room.dataset.room==="bedroom";
+    const inBedroom=room.dataset.room==="bedroom"&&room.dataset.arActive!=="true";
     if(inBedroom&&enabled&&visible&&!document.hidden&&!backdrop.naturalWidth){
       stop();
       if(backdrop.complete)report("unavailable","Décor de la chambre indisponible.");
@@ -357,6 +357,7 @@
     if(frame===null)frame=requestAnimationFrame(tick);
   }
   room.addEventListener("jade-room-changed",sync);
+  room.addEventListener("jade-ar-changed",sync);
   backdrop.addEventListener("load",sync);
   backdrop.addEventListener("error",sync);
   document.addEventListener("visibilitychange",sync);

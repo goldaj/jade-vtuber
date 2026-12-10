@@ -102,6 +102,10 @@
     void loadScript("/assets/room-world.js", 8000)
       .then(() => window.JadeMobileApp?.worldModuleReady?.())
       .catch(() => {}); // The scene retains its original appearance.
+    // AR is an independent optional extension, loaded only after verified login.
+    void loadScript("/assets/ar-lite-core.js", 8000)
+      .then(() => loadScript("/assets/ar-lite.js", 8000))
+      .catch(() => { const button=document.getElementById("ar-lite-toggle"); if(button)button.title="Module AR indisponible"; });
     // Optional assets must never postpone the chat or the private login.
     void (async () => {
       for (const url of [

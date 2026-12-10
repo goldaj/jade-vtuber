@@ -1,3 +1,5 @@
+> Mise à jour propriétaire : le premier POC statique fixe à 1,30 m est désormais autorisé ; la passation de réalisation [du POC](2026-12-10-chatgpt-jade-3d-ar-lite-poc.md) prime sur les anciennes restrictions de préparation ci-dessous. Le vrai modèle et les animations restent reportés.
+
 # Passation — Cadrage Jade 3D AR Lite — 10 décembre 2026
 
 **Propriétaire : Goldaj. Mission : préparation uniquement.** Branche dédiée `feat/jade-3d-ar-lite`, base develop [53b0fac](https://github.com/goldaj/jade-vtuber/commit/53b0facc1a0f3702b8e9cfef46f455cc0d5497d2). Aucun développement, intégration, test matériel ou déploiement autorisé par cette demande. Ne pas interrompre le chantier architectural courant.

@@ -1,3 +1,18 @@
+# Addendum — premier POC statique, fixe uniquement (10/12/2026)
+
+Décision propriétaire : taille de Jade 130 cm provisoire ; dernière V5 AR Pet en référence, extension du salon mobile existant, aucun modèle artistique ni animation pour le POC. Ce lot est autorisé sur la branche dédiée, pas sur develop/main. Les US initiales sont conservées pour la cible ultérieure, sans doublon dans la backlog active.
+
+| Travail POC | Statut | Critères et limites |
+| --- | --- | --- |
+| J3D-02 · Portage fixe V5 | Implémentation candidate | Projections/repères/ajustement robustes et tests synthétiques ; caméra web non calibrée, conformité native et recette physique à vérifier. |
+| J3D-07 · Ancrage fixe et placement | Implémentation candidate | Centre, toucher/replacement, 130 cm, hauteur caméra, masquage en perte ; aucune locomotion ; mesure Redmi à faire. |
+| J3D-08 · Bouton AR | Implémentation candidate | Salon existant, AR OFF par défaut, ON/OFF au même endroit, aucun redémarrage volontaire voix/dialogue. |
+| J3D-09 · Cycle de vie POC | Implémentation candidate | Caméra locale, worker borné, arrêt OFF/auth/navigation/arrière-plan ; tests physiques et performance ouverts. |
+| J3D-10 · Recette POC statique | À faire après vérifications logicielles | Recette réelle distincte de la parité artistique. |
+| J3D-01/03/04/05/06 et parité J3D-09/10 | Reportés | Inventaire final du rig, asset Jade, 20 motions, lip-sync 3D et gestes animés après validation POC. |
+
+Statut « implémentation candidate » ne signifie pas Done. [Passation et protocole](../operations/handoffs/2026-12-10-chatgpt-jade-3d-ar-lite-poc.md).
+
 # US — Jade 3D en AR Lite (lot préparatoire)
 
 Date : 10/12/2026. Branche `feat/jade-3d-ar-lite`. [Cadrage technique et matrice de parité](../architecture/JADE_3D_AR_LITE.md). IDs locaux au lot J3D (pas de collision avec DEV/ART/REC). Toutes les cartes sont **À cadrer / non engagées** ; l'ordre ci-dessous est proposé par dépendances, pas une priorité P0/P1 arbitrée. Pas de développement demandé aujourd'hui. Les critères décrivent la cible, pas des résultats acquis.
