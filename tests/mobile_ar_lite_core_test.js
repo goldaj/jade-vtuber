@@ -39,3 +39,27 @@ const recovered=track.observe(frame(4,tex));assert(recovered,"return to known re
 assert(Math.abs(recovered.pose.height-1.25)<.02);
 assert(track.keyCount<=4);assert(!track.pin(999));
 console.log("AR Lite geometry, metric scale, static mesh, pin/loss/recovery OK");
+
+/* Continuous synthetic floor: actual height changes while calibration stays 1.25m. */
+function floor(x,z){
+  const grid=.075,ix=Math.floor(x/grid),iz=Math.floor(z/grid),a=x/grid-ix,b=z/grid-iz;
+  function v(i,j){let n=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;n=Math.imul(n^(n>>>13),1274126177);return (n^(n>>>16))>>>24;}
+  return (1-a)*(1-b)*v(ix,iz)+a*(1-b)*v(ix+1,iz)+(1-a)*b*v(ix,iz+1)+a*b*v(ix+1,iz+1);
+}
+function image(id,pose,basis){
+  const w=120,h=160,optics=c.optics(w,h),f={id,time:id*120,w,h,optics,basis,heightMetres:1.25,grey:new Uint8Array(w*h)};
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const p=c.ground(f,x,y);
+    f.grey[y*w+x]=p?floor(pose.x+p.x*pose.height/1.25,pose.z+p.z*pose.height/1.25):80;
+  }
+  return f;
+}
+const floorTracker=c.makeTracker(),initial=c.basis(0,60,0),raised=c.basis(3,62,0);
+assert(floorTracker.observe(image(10,{x:0,z:0,height:1.25},initial)));
+const up=floorTracker.observe(image(11,{x:.03,z:-.015,height:1.36},raised));
+assert(up,"same floor with perspective and vertical motion is registered");
+assert(Math.abs(up.pose.height-1.36)<.025,"11 cm vertical shift, estimated within 2.5 cm");
+assert(Math.hypot(up.pose.x-.03,up.pose.z+.015)<.025,"horizontal shift within 2.5 cm");
+const back=floorTracker.observe(image(12,{x:0,z:0,height:1.25},initial));
+assert(back&&Math.abs(back.pose.height-1.25)<.02&&Math.hypot(back.pose.x,back.pose.z)<.02);
+console.log("AR Lite V5 synthetic floor: vertical + horizontal + rotation and return passed");

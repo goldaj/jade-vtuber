@@ -22,7 +22,7 @@
   const inScene = () => shell.dataset.view === "home" || shell.classList.contains("is-room-only");
   function ready() {
     const state = renderer()?.state;
-    return !document.hidden && room.dataset.arActive !== "true" && inScene() && state?.modelId === "next" && state.status === "ready";
+    return !document.hidden && room.dataset?.arActive !== "true" && inScene() && state?.modelId === "next" && state.status === "ready";
   }
 
   function stopHold() {

@@ -1,3 +1,7 @@
+## 2026-12-10 — Correctifs de recette du POC AR Lite fixe
+
+Après CI du premier commit : export privé des trois scripts, non-régression de la structure salon/micro et des secousses ; le toucher utilise l'image effectivement affichée. Drag/multitouch ignorés, nettoyage des surfaces caméra à OFF, diagnostics limités. Tests de sol synthétique avec 11 cm de variation verticale et de cycle de vie simulé (permission, annulation, arrêt, placement) ajoutés aux deux CI. [Passation](handoffs/2026-12-10-chatgpt-jade-3d-ar-lite-poc.md).
+
 ## 2026-12-10 — POC Jade AR Lite fixe, gabarit statique 1,30 m (branche dédiée)
 
 Sur `feat/jade-3d-ar-lite` uniquement : bouton AR OFF/ON dans le salon PWA après authentification, caméra arrière, géométrie 3D rigide provisoire, centre/toucher sur sol supposé, repère fixe inspiré du portage V5 d'AR Pet (d0b4504). Calcul local dans un worker, perspective/translation/hauteur, références retenues, image appariée, masquage en perte de suivi ; aucune locomotion, ARCore, caméra serveur ni seconde application. Retour au décor, arrêt des ressources au changement de vue/auth/arrière-plan ; voix et dialogue conservés, aucune confirmation de motion 3D statique. Optique approximative et orientation web, pas de validation physique. Tests numériques et scénarios CI à constater. [Passation](handoffs/2026-12-10-chatgpt-jade-3d-ar-lite-poc.md).

@@ -34,7 +34,7 @@
   }
 
   function inScene() {
-    return !document.hidden && room.dataset.arActive !== "true" && (shell.dataset.view === "home" || shell.classList.contains("is-room-only")) &&
+    return !document.hidden && room.dataset?.arActive !== "true" && (shell.dataset.view === "home" || shell.classList.contains("is-room-only")) &&
       window.JadeAvatar?.state?.modelId === "next" && window.JadeAvatar.state.status === "ready";
   }
 
