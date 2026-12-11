@@ -7,6 +7,6 @@ self.onmessage=({data})=>{
   if(data.kind!=="frame")return;
   try{
     const result=tracker.observe(data.frame);
-    self.postMessage({kind:"result",id:data.frame.id,result});
+    self.postMessage({kind:"result",id:data.frame.id,result,waitingForVideo:tracker.waitingForVideo});
   }catch(_){self.postMessage({kind:"error",id:data.frame.id});}
 };

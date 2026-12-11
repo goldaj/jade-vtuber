@@ -29,7 +29,7 @@ class Worker{
   receive(data){this.onmessage?.({data});}
 }
 const navigator={mediaDevices:{getUserMedia:constraints=>new Promise((resolve,reject)=>requests.push({constraints,resolve,reject}))}};
-const frame=()=>{now+=120;const callbacks=[...rafs.values()];rafs.clear();for(const f of callbacks)f(now);};
+const frame=(elapsed=120)=>{now+=elapsed;const callbacks=[...rafs.values()];rafs.clear();for(const f of callbacks)f(now);};
 let load=async()=>{},views=[],shown=true,acknowledged=[],visibilityChanges=[];
 window.JadeAvatar={arMotionState:{clip:"Playful_A",sequence:2},arFrameRendered:id=>acknowledged.push(id)};
 room.addEventListener("jade-ar-visibility",()=>visibilityChanges.push(window.JadeARLite.visible));
@@ -68,9 +68,14 @@ function tap(x,y){const e={pointerId:1,isPrimary:true,button:0,clientX:x,clientY
   tap(200,380);
   assert.equal(worker.messages.filter(x=>x.kind==="pin").at(-1).id,first.frame.id);
   const view=views[0],placed=JSON.stringify(ar.placement.anchor);
-  orientation();frame();
+  orientation();video.currentTime=2.5;frame();
   assert.equal(ar.visible,true);assert.equal(view.states.at(-1),window.JadeAvatar.arMotionState);assert(acknowledged.includes(2));
   assert.equal(JSON.stringify(ar.placement.anchor),placed);
+  const delayed=worker.messages.filter(x=>x.kind==="frame").at(-1);
+  worker.receive({kind:"result",id:delayed.frame.id,result:null,waitingForVideo:true});
+  window.fire("deviceorientation",{alpha:9,beta:65,gamma:0});frame(30);
+  assert(ar.placement.tracking);assert.deepEqual(view.frames.at(-1).basis,core.basis(0,65,0,0));
+  frame(65);assert(!ar.placement.tracking&&ar.visible,"old video may only be retained for two sampling intervals");
   video.currentTime=3;frame();
   const third=worker.messages.filter(x=>x.kind==="frame").at(-1);
   worker.receive({kind:"result",id:third.frame.id,result:null});

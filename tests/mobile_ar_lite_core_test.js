@@ -138,3 +138,20 @@ assert(creep.observe(image(400,p,towardsBack)));assert(creep.observe(image(401,p
 let moving;
 for(let i=1;i<=30;i++)moving=creep.observe(image(401+i,{x:i*.001,z:0,height:p.height},towardsBack));
 assert(moving&&Math.abs(moving.pose.x-.030)<.008,"successive 1 mm moves add up against a fixed visual reference");
+
+// Video and orientation have independent clocks. Neither arrival order may
+// register the wrong pose or poison the reference used for the next frame.
+const asynchronous=c.makeTracker();
+let sequence=0;
+function sampleCamera(imageAngle,imuAngle){
+  return asynchronous.observe({id:++sequence,time:sequence*120,w:scene.width,h:scene.height,
+    grey:scene.frame(imageAngle).grey,basis:c.basis(imuAngle,60,0),optics:c.optics(scene.width,scene.height),
+    heightMetres:scene.cameraHeight});
+}
+assert(sampleCamera(0,0));assert(sampleCamera(0,0));
+assert(asynchronous.pin(sequence,c.place(c.basis(0,60,0),p,c.optics(scene.width,scene.height))));
+assert.equal(sampleCamera(0,2),null);assert(asynchronous.waitingForVideo);
+const pair2=sampleCamera(2,2);assert(pair2&&pair2.inliers>=8);assert(!asynchronous.waitingForVideo);
+assert.equal(sampleCamera(4,2),null,"a frame leading the orientation must not become a reference");
+const pair4=sampleCamera(4,4),position4=scene.frame(4);
+assert(pair4&&pair4.inliers>=8&&Math.hypot(pair4.pose.x-position4.x,pair4.pose.z-position4.z)<.02);

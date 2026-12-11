@@ -28,27 +28,20 @@ async def run():
 asyncio.run(run())
 `;
 
-function installCamera() {
-  const scene = syntheticFloorCamera();
-  const canvas = Object.assign(document.createElement("canvas"), {width:scene.width, height:scene.height});
+function installCamera({width, height, initial}) {
+  const canvas = Object.assign(document.createElement("canvas"), {width, height});
   const ctx = canvas.getContext("2d", {alpha:false});
   const pixels = ctx.createImageData(canvas.width, canvas.height);
-  let stream, degrees = 0, requests = 0, counter = 0;
+  let stream, requested, submitted, awaitingPresentation = false, requests = 0, counter = 0;
   const recentViews = [];
   const camera = window.testARCamera = {
     latest:null,
     csp:[],
+    sensorImageMismatches:0,
     trace:{events:[], images:{}, truncated:false},
-    setView(angle, blank = false) {
-      degrees = angle;
-      const {grey} = scene.frame(angle, blank);
-      recentViews.unshift({angle, blank, grey});
-      if (recentViews.length > 3) recentViews.pop();
-      for (let i = 0; i < grey.length; i++) {
-        pixels.data[4 * i] = pixels.data[4 * i + 1] = pixels.data[4 * i + 2] = grey[i];
-        pixels.data[4 * i + 3] = 255;
-      }
-      ctx.putImageData(pixels, 0, 0);
+    queue({angle, blank, encoded}) {
+      requested = {angle, blank, grey:Uint8Array.from(atob(encoded), c => c.charCodeAt(0))};
+      return counter;
     },
     get stopped() { return stream?.getVideoTracks().every(track => track.readyState === "ended"); },
     get requests() { return requests; }
@@ -59,19 +52,36 @@ function installCamera() {
   // The orientation feed below belongs to this fixture. New Chromium builds
   // ask for the absent host sensor even when all events are synthetic.
   Object.defineProperty(window.DeviceOrientationEvent, "requestPermission", {value:async () => "granted"});
-  camera.setView(0);
+  camera.queue(initial);
   Object.defineProperty(navigator.mediaDevices, "getUserMedia", {value:async constraints => {
     if (constraints.audio || constraints.video?.facingMode?.exact !== "environment")
       throw new Error("The AR route must only request the rear-facing camera");
     requests++;
+    awaitingPresentation = false;
     stream = canvas.captureStream(0);
     return stream;
   }});
   setInterval(() => {
-    // Keep an unchanged scene flowing through an actual MediaStream/video element.
+    const track = stream?.getVideoTracks()[0];
+    if (track?.readyState !== "live" || awaitingPresentation) return;
+    const video = document.querySelector("#ar-lite-video");
+    // Keep at most one frame in flight. Once the previous frame is presented,
+    // submit the prepared image and its matching sensor reading in the same task.
+    // A Playwright call between frames only queues the next exposure.
+    if (requested !== submitted) {
+      submitted = requested;
+      recentViews.unshift(submitted);
+      if (recentViews.length > 3) recentViews.pop();
+      for (let i = 0; i < submitted.grey.length; i++) {
+        pixels.data[4*i] = pixels.data[4*i+1] = pixels.data[4*i+2] = submitted.grey[i];
+        pixels.data[4*i+3] = 255;
+      }
+    }
+    awaitingPresentation = true;
+    video.requestVideoFrameCallback(() => { if (track.readyState === "live") awaitingPresentation = false; });
+    window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", {alpha:submitted.angle, beta:60, gamma:0}));
+    track.requestFrame();
     ctx.putImageData(pixels, 0, 0);
-    stream?.getVideoTracks()[0]?.requestFrame();
-    window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", {alpha:degrees, beta:60, gamma:0}));
   }, 50);
   // Observe the real Worker and its real frame IDs without replacing its response.
   const NativeWorker = window.Worker;
@@ -87,7 +97,15 @@ function installCamera() {
           const {grey, ...frame} = data.frame, right = frame.basis.right;
           const measured = Math.atan2(-right[2], right[0]) * 180 / Math.PI;
           const angle = (Math.round(measured) + 360) % 360;
-          const record = {kind:"frame", frame, angle};
+          const source = recentViews.map(view => {
+            let sum = 0, n = 0;
+            for (let i = 23; i < grey.length; i += 97) {sum += Math.abs(grey[i] - view.grey[i]); n++;}
+            return {angle:view.angle, blank:view.blank, meanError:Math.round(100*sum/n)/100};
+          }).sort((a,b) => a.meanError - b.meanError);
+          const best = source[0];
+          const aligned = best && !best.blank && best.meanError < 3 && best.angle % 360 === angle;
+          if (best && !best.blank && !aligned) camera.sensorImageMismatches++;
+          const record = {kind:"frame", frame, angle, source, aligned};
           angles.set(frame.id, record);
           // Only the generated floor is recorded. Deduplicate identical frames
           // and keep enough history to rebuild the whole keyframe map on failure.
@@ -102,11 +120,7 @@ function installCamera() {
               if (Object.keys(images).length >= 600) camera.trace.truncated = true;
               else images[key] = btoa(String.fromCharCode(...grey));
             }
-            Object.assign(record, {image:key, low, high, source:recentViews.map(view => {
-              let sum = 0, n = 0;
-              for (let i = 23; i < grey.length; i += 97) {sum += Math.abs(grey[i] - view.grey[i]); n++;}
-              return {angle:view.angle, blank:view.blank, meanError:Math.round(100*sum/n)/100};
-            })});
+            Object.assign(record, {image:key, low, high});
             events.push(record);
           } else camera.trace.truncated = true;
         } else if (data.kind === "pin") events.push(data);
@@ -118,8 +132,8 @@ function installCamera() {
           if (!record) return;
           record.result = data.result;
           const angle = record.angle;
-          const sustained = camera.latest?.angle === angle && data.result
-            ? camera.latest.sustained + 1 : Number(Boolean(data.result));
+          const sustained = record.aligned && data.result
+            ? (camera.latest?.angle === angle ? camera.latest.sustained + 1 : 1) : 0;
           camera.latest = {angle, result:data.result, count:++counter, sustained};
           angles.delete(data.id);
         }
@@ -187,8 +201,13 @@ async function main() {
     ]});
     const context = await browser.newContext({viewport:{width:393, height:873}, isMobile:true,
       hasTouch:true, deviceScaleFactor:1});
-    await context.addInitScript({content:camera.toString() + "\n(" + installCamera.toString() + ")();"});
+    const scene = camera();
+    const exposure = (angle, blank = false) => ({angle, blank,
+      encoded:Buffer.from(scene.frame(angle, blank).grey).toString("base64")});
+    await context.addInitScript(installCamera, {width:scene.width, height:scene.height, initial:exposure(0)});
     page = await context.newPage();
+    const queueView = (angle, blank = false) =>
+      page.evaluate(view => testARCamera.queue(view), exposure(angle, blank));
     const errors = [], downloads = [];
     page.on("pageerror", e => errors.push(e.message));
     context.on("response", response => {
@@ -262,23 +281,23 @@ async function main() {
     });
     await page.waitForFunction(() => window.JadeAvatar.arMotionState.clip === "Idle");
     assert.deepEqual((await placement()).anchor, reference.anchor, "speaking shifted the floor placement");
-    await page.evaluate(() => testARCamera.setView(0, true));
+    await queueView(0, true);
     await page.waitForFunction(() => !window.JadeARLite.placement?.tracking && window.JadeARLite.visible);
     assert.deepEqual((await placement()).anchor, reference.anchor);
     await capture("tracking-loss");
-    await page.evaluate(() => testARCamera.setView(0));
+    await queueView(0);
     await page.waitForFunction(() => window.JadeARLite.placement?.tracking);
     let worstMetres = 0, endMetres = 0;
-    const scene = camera();
     for (let angle = 2; angle <= 360; angle += 2) {
-      const previous = await page.evaluate(a => {
-        testARCamera.setView(a);
-        return testARCamera.latest.count;
-      }, angle);
-      await page.waitForFunction(({angle, previous}) => testARCamera.latest?.angle === angle % 360
-        && testARCamera.latest.count > previous && testARCamera.latest.sustained >= 2 && testARCamera.latest.result?.inliers >= 8,
-      {angle, previous}, {polling:50, timeout:15000});
-      const observed = await page.evaluate(() => testARCamera.latest.result.pose);
+      const previous = await queueView(angle);
+      const measured = await page.waitForFunction(({angle, previous}) => {
+        const latest = testARCamera.latest;
+        if (latest?.angle === angle % 360 && latest.count > previous && latest.sustained >= 2 && latest.result?.inliers >= 8)
+          return latest.result.pose;
+        return null;
+      }, {angle, previous}, {polling:50, timeout:15000});
+      const observed = await measured.jsonValue();
+      await measured.dispose();
       const ideal = scene.frame(angle);
       endMetres = Math.hypot(observed.x - ideal.x, observed.z - ideal.z);
       worstMetres = Math.max(endMetres, worstMetres);
@@ -322,7 +341,8 @@ async function main() {
     assert.deepEqual(errors, [], "uncaught page errors");
     const metrics = {model:"Jade 3D", orbit:360, maxCameraErrorCm:+(100*worstMetres).toFixed(1),
       returnCameraErrorCm:+(100*endMetres).toFixed(1), animatedPixels:changed, frontFace, backFace,
-      glbResponses:downloads.length, camera:"synthetic"};
+      glbResponses:downloads.length, sensorImageMismatches:await page.evaluate(() => testARCamera.sensorImageMismatches),
+      camera:"synthetic"};
     console.log(JSON.stringify(metrics));
     if (output) await fs.writeFile(path.join(output, "metrics.json"), JSON.stringify(metrics, null, 2));
   } catch (error) {

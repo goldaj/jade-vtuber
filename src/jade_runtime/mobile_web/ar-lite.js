@@ -73,6 +73,12 @@
       if (data.kind === "error") { trackingFailure(s); return; }
       if (data.kind !== "result" || s.pending?.id !== data.id) return;
       const frame = s.pending; s.pending = null;
+      // Sensor callbacks may lead the video by a frame. Keep the genuinely
+      // matched preview for up to two sampling intervals, without applying the
+      // new rotation to those old pixels. Real loss still shows the live camera.
+      if (data.waitingForVideo && s.matched && performance.now() - s.matched.time < INTERVAL * 2) {
+        s.matched.waitingForPixels = true; return;
+      }
       if (!data.result || performance.now() - frame.time > MAX_AGE) { s.matched = null; return; }
       s.matched = {...frame, pose:data.result.pose, inliers:data.result.inliers};
     };
@@ -153,7 +159,7 @@
     if (s.samples.length && angle !== s.angle) {
       s.basis = C.basis(...s.samples.at(-1).angles, angle); s.angle = angle;
     }
-    const tracked = m && now - m.time <= MAX_AGE && m.angle === angle;
+    const tracked = m && now - m.time <= (m.waitingForPixels ? INTERVAL * 2 : MAX_AGE) && m.angle === angle;
     let basis = s.basis, pose = s.lastPose, optics = C.crop(video.videoWidth, video.videoHeight, width, heightPx);
     if (tracked) {
       optics = C.crop(m.w, m.h, width, heightPx); basis = m.basis;

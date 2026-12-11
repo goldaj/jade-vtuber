@@ -180,10 +180,18 @@
     const ins=pairs.filter(p=>norm(sub(p.old,add(bestT,mul(p.next,bestS))))<=.043);
     let om=ZERO(),nm=ZERO();for(const p of ins){om=add(om,p.old);nm=add(nm,p.next);}
     om=mul(om,1/ins.length);nm=mul(nm,1/ins.length);
-    let num=0,den=0,xx=0,zz=0,xz=0;
-    for(const p of ins){const a=sub(p.old,om),b=sub(p.next,nm);num+=dot(a,b);den+=dot(b,b);xx+=b.x*b.x;zz+=b.z*b.z;xz+=b.x*b.z;}
+    let num=0,cross=0,den=0,xx=0,zz=0,xz=0;
+    for(const p of ins){
+      const a=sub(p.old,om),b=sub(p.next,nm);
+      num+=dot(a,b);cross+=a.x*b.z-a.z*b.x;den+=dot(b,b);
+      xx+=b.x*b.x;zz+=b.z*b.z;xz+=b.x*b.z;
+    }
     const eigen=(xx+zz-Math.sqrt((xx-zz)**2+4*xz*xz))/(2*ins.length);
     if(eigen<.010||den<.15)return null;
+    // The IMU has already rotated both sets of rays into world coordinates.
+    // A coherent residual yaw means pixels and orientation disagree. Otherwise
+    // translation alone can fit many points and register a false keyframe.
+    if(Math.abs(Math.atan2(cross,num))>1.25*DEG)return null;
     let scale=num/den;if(scale<.70||scale>1.30)return null;
     let translation=sub(om,mul(nm,scale));
     const residual=ins.reduce((n,p)=>n+norm(sub(p.old,add(translation,mul(p.next,scale)))),0)/ins.length;
@@ -199,6 +207,18 @@
     let xx=0,zz=0,xz=0;
     for(const {p} of points){const dx=p.x-x,dz=p.z-z;xx+=dx*dx;zz+=dz*dz;xz+=dx*dz;}
     return (xx+zz-Math.hypot(xx-zz,2*xz))/(2*points.length)>=.010;
+  }
+  function unchangedPixels(a,b){
+    if(a.w!==b.w||a.h!==b.h)return false;
+    let total=0,samples=0;
+    // Sample the whole frame, with tolerance for one luma quantisation step.
+    // A genuine camera turn moves high-contrast floor details across pixels.
+    for(let i=11;i<a.grey.length;i+=31){
+      const difference=Math.abs(a.grey[i]-b.grey[i]);
+      if(difference>3)return false;
+      total+=difference;samples++;
+    }
+    return samples>0&&total/samples<.65;
   }
   // Patches are projected through the calibrated axes of EACH frame. A screen
   // rotation or new camera dimensions do not by themselves move the origin.
@@ -222,7 +242,7 @@
     // A small local map lets the owner revisit the side or back after a dropout
     // on a walk around Jade. Keep the placement reference until an explicit tap.
     const maxKeys=24;
-    let keys=[],root=null,active=null,lastRootAttempt=-Infinity,recent=[],placement=null,verified=null;
+    let keys=[],root=null,active=null,lastRootAttempt=-Infinity,recent=[],placement=null,verified=null,waitingForVideo=false;
     function separation(a,b) {
       return Math.hypot(a.pose.x-b.pose.x,a.pose.z-b.pose.z,a.pose.height-b.pose.height)
         + 2*(1-dot3(a.frame.basis.back,b.frame.basis.back));
@@ -252,6 +272,7 @@
       return {id:frame.id,pose,inliers,keys:keys.length};
     }
     function observe(frame) {
+      waitingForVideo=false;
       // Avoid scanning an entire map of perspective patches behind a covered lens.
       let low=255,high=0;
       for(let i=0;i<frame.grey.length&&high-low<16;i+=7){
@@ -261,6 +282,12 @@
       if(!root){
         const pose={x:0,z:0,height:frame.heightMetres},key=makeKey(frame,pose);
         if(!key)return null;addKey(key,true);return remember(frame,pose,0);
+      }
+      const last=recent.at(-1),previous=recent.at(-2);
+      if(last&&(dot3(last.frame.basis.right,frame.basis.right)<.99998||
+                dot3(last.frame.basis.back,frame.basis.back)<.99998)&&unchangedPixels(last.frame,frame)){
+        waitingForVideo=true;
+        return null; // The IMU has turned but the video still shows the last accepted image.
       }
       // When the camera is put down, continually refitting against different
       // keyframes can move the drawn soles by a few millimetres. Check the
@@ -283,7 +310,6 @@
       ordered.push(...nearby.slice(0,2));
       // A short velocity prediction only chooses the patch search windows.
       // Rendering still requires an observed fit, never an extrapolated position.
-      const last=recent.at(-1),previous=recent.at(-2);
       let expected=null,orbit=null;
       if(previous&&frame.time-last.frame.time<400&&last.frame.time>previous.frame.time){
         const ratio=clamp((frame.time-last.frame.time)/(last.frame.time-previous.frame.time),0,1.5);
@@ -344,7 +370,7 @@
       const r=recent.find(r=>r.frame.id===id);if(!r)return false;
       const k=makeKey(r.frame,r.pose);if(!k)return false;addKey(k,true);return true;
     }
-    return {observe,pin,get keyCount(){return keys.length;}};
+    return {observe,pin,get keyCount(){return keys.length;},get waitingForVideo(){return waitingForVideo;}};
   }
   function place(b,pose,o,x=.5,y=.5) {
     const point=hit(b,pose,o,x,y);if(!point)return null;
