@@ -22,6 +22,8 @@ L'empreinte SHA-256 du GLB animé est `3b231aab84801c4cd5d53f70ac2708f9b8b9f2d0a
 
 Les quatre anciens aperçus de travail ont été remplacés par les rendus de cette source. Les deux copies temporaires utilisées pour transférer le dessin du profil et du dos ont été retirées après comparaison de leur SHA-256 avec la planche conservée. L'installation TripoSR réutilisable et les résidus de son installation sont localisés dans le [compte rendu des essais IA](../../../jade-modeling/3d/ai/README.md).
 
+Après publication, le GLB et la source Blender téléchargés depuis GitHub ont donné les mêmes empreintes que les fichiers livrés. Leurs copies de contrôle, huit anciens GLB d'essai, les captures intermédiaires et la paire de fichiers reconstruite pour l'épreuve de reproductibilité ont été retirés de D: (227 fichiers temporaires, 127,3 Mio). Les mesures et planches qui documentent les régressions et le résultat final sont conservées. Les binaires intermédiaires retirés ne constituent pas des versions publiées récupérables dans Git.
+
 ## Qui a éprouvé ce lot
 
 Les panels étaient composés d'agents Codex travaillant sous des angles de métier distincts. Côté création, le pôle artistique a pris en charge les références, les volumes, les zones masquées, les UV et la peinture. Le pôle mouvement a calibré les os et les déformations sur le MOC mobile et ses courbes. L'atelier relie ces deux travaux à la caméra de la branche AR.
