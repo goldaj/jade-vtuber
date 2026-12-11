@@ -1,0 +1,182 @@
+"""Section curves for Jade's skull. Depth landmarks are in the profile drawing."""
+import json
+import math
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+
+from turnaround import DEPTH_SCALE, axis, drawing_row
+
+
+HERE = Path(__file__).parent
+SECTIONS = np.asarray(json.loads((HERE / "profiles.json").read_bytes())["parts"]["head"]["sections"])
+# Crown, forehead, brow, eye, nose, lips, mandibular angle and underside.
+# Each row records native drawing Y, then profile X for the most anterior
+# skin, the widest part of the cheek, and the back of the skull/jaw.
+SAGITTAL = np.array([
+    (322, 371, 372, 373), (354, 339, 371, 403), (405, 323, 375, 418),
+    (475, 314, 377, 430), (565, 305, 380, 442), (640, 301, 382, 450),
+    (688, 304, 382, 452), (748, 306, 382, 451), (797, 306, 383, 446),
+    (825, 304, 382, 441), (844, 299, 380, 435), (856, 293.4, 377, 431),
+    (868, 294.2, 375, 428), (886, 296.8, 373, 421), (913, 298.8, 369, 413),
+    (925, 299, 367, 409), (940, 300.6, 362, 402), (962, 305.1, 355, 392),
+    (991, 307.8, 343.5, 368), (1006, 308.4, 334, 350),
+    (1015, 309.2, 326, 337), (1020, 310.6, 319, 327), (1024.23, 314.3, 316, 318),
+])
+CROWN = np.array([(322, 1), (354, 100), (405, 161), (475, 196), (565, 215),
+                  (SECTIONS[0, 0], (SECTIONS[0, 2]-SECTIONS[0, 1])/2)])
+TOP, BOTTOM = SAGITTAL[0, 0], SECTIONS[-1, 0]
+ATLAS_WIDTH, HEAD_HEIGHT, NECK_HEIGHT, GUTTER = 2560, 704, 224, 8
+ATLAS_HEIGHT = HEAD_HEIGHT+NECK_HEIGHT+GUTTER
+NECK = np.asarray(json.loads((HERE / "profiles.json").read_bytes())["parts"]["neck"]["sections"])
+
+
+def interpolate(keys, values, argument):
+    """Monotone cubic sections keep the nose and the chin round at landmarks."""
+    i = int(np.clip(np.searchsorted(keys, argument)-1, 0, len(keys)-2))
+    slopes = np.diff(values) / np.diff(keys)
+    def tangent(k):
+        if k == 0 or k == len(keys)-1:
+            return slopes[0 if k == 0 else -1]
+        a, b = slopes[k-1], slopes[k]
+        return 2*a*b/(a+b) if a*b > 0 else 0
+    width = keys[i+1]-keys[i]
+    t = np.clip((argument-keys[i])/width, 0, 1)
+    return ((1+2*t)*(1-t)**2*values[i] + t*(1-t)**2*width*tangent(i)
+            + t*t*(3-2*t)*values[i+1] - t*t*(1-t)*width*tangent(i+1))
+
+
+@lru_cache(maxsize=4096)
+def cross_section(row):
+    pole, temple, rear = (interpolate(SAGITTAL[:,0], SAGITTAL[:,k], row) for k in (1, 2, 3))
+    if row < SECTIONS[0,0]:
+        radius = interpolate(CROWN[:,0], CROWN[:,1], row)
+        mid = (SECTIONS[0,1] + SECTIONS[0,2]) / 2
+    else:
+        left, right = (np.interp(row, SECTIONS[:,0], SECTIONS[:,k]) for k in (1, 2))
+        mid, radius = (left+right)/2, (right-left)/2
+    return mid, radius, pole, temple, rear
+
+
+def depth(x, row, front=True):
+    mid, radius, pole, temple, rear = cross_section(float(row))
+    rel = min(1., abs((x-mid) / radius))
+    normal = math.sqrt(max(0, 1-rel*rel))
+    if front:
+        # A small central nose, independent of the broad upper cheek.
+        relief = 8.0 * math.exp(-((row-857)/25)**2)
+        section_x = temple + (pole + relief - temple)*normal
+        section_x -= relief * math.exp(-((x-mid)/38)**2)
+        # Set the entire eye socket back without wrapping the pupil across a
+        # steep cheek. The flatter patch keeps the far eye legible in 3/4.
+        orbital = math.exp(-((row-757)/123)**4)
+        rim = float(np.clip((rel-.80)/.20, 0, 1))
+        orbital_x = (pole + 35*(1-normal) + 12*(1-math.exp(-(rel/.27)**2))
+                     + (temple-pole-47)*rim*rim*(3-2*rim))
+        section_x += orbital*(orbital_x-section_x)
+        side_x = abs(x-mid)
+        cheekbone = math.exp(-((side_x-132)/79)**2-((row-851)/55)**2)
+        brow = math.exp(-((side_x-142)/76)**2-((row-704)/24)**2)
+        section_x -= normal * (2.6*cheekbone + 1.8*brow)
+        # The corners of the relaxed lip roll around the mouth towards the
+        # cheeks. Keep this relief local: the tiny nose has its own profile.
+        mouth_corner = (1-math.exp(-((x-mid)/29)**2))*math.exp(-((x-mid)/81)**4)
+        section_x += 9.7*mouth_corner*math.exp(-((row-927)/23)**2)*normal
+    else:
+        section_x = temple + (rear-temple)*normal
+    return (axis(drawing_row(row)) - section_x)*DEPTH_SCALE
+
+
+def texture_uv(longitude, row, neck=False):
+    if neck:
+        fraction = (row-NECK[0,0])/(NECK[-1,0]-NECK[0,0])
+        v = HEAD_HEIGHT+GUTTER+fraction*(NECK_HEIGHT-1)
+    else:
+        v = (row-TOP)/(BOTTOM-TOP)*(HEAD_HEIGHT-1)
+    return ((.5 + longitude*(ATLAS_WIDTH-1)) / ATLAS_WIDTH,
+            1-(.5+v) / ATLAS_HEIGHT)
+
+
+def skin_material(materials):
+    import bpy
+    existing = bpy.data.materials.get("Jade | peau continue")
+    if existing is not None:
+        return existing
+    material = materials[2].copy()
+    material.name = "Jade | peau continue"
+    image = bpy.data.images.load(str(HERE / "face-skin.png"))
+    image.pack()
+    next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE").image = image
+    return material
+
+
+def build_head(rig, materials, surface_class):
+    material = skin_material(materials)
+    surface = surface_class("head")
+    rows = np.unique(np.r_[np.arange(TOP, BOTTOM, 6), SAGITTAL[:,0], SECTIONS[:,0], BOTTOM])
+    count = 100
+    for row in rows:
+        mid, radius, *_ = cross_section(float(row))
+        for j in range(count):
+            angle = math.tau*j/count
+            x = mid+radius*math.sin(angle)
+            surface.vertex(x, row, depth(x, row, math.cos(angle)>=0))
+    for i, (row, next_row) in enumerate(zip(rows, rows[1:])):
+        for j in range(count):
+            k = (j+1)%count
+            ids = (i*count+j, (i+1)*count+j, (i+1)*count+k, i*count+k)
+            coords = [texture_uv(u,y) for u,y in ((j/count,row),(j/count,next_row),
+                                                    ((j+1)/count,next_row),((j+1)/count,row))]
+            surface.face(ids, 0, coords)
+    for base,row in ((0,TOP),((len(rows)-1)*count,BOTTOM)):
+        ring = list(range(base,base+count))
+        if base:
+            ring.reverse()
+        surface.face(ring, 0, [texture_uv(.5,row)]*count)
+    head = surface.mesh(rig, (material,))
+    jaw_ink(head, rig, rows, count, surface_class)
+    return head
+
+
+def jaw_ink(head, rig, rows, count, surface_class):
+    """A tapered inverted hull continues the drawn jawline into strict profile."""
+    import bpy
+    ink = bpy.data.materials.new("Jade | trait de mâchoire")
+    ink.use_nodes = True
+    ink.use_backface_culling = True
+    tree = ink.node_tree
+    tree.nodes.clear()
+    out = tree.nodes.new("ShaderNodeOutputMaterial")
+    mix = tree.nodes.new("ShaderNodeMixShader")
+    inverse = tree.nodes.new("ShaderNodeMath")
+    inverse.operation = "SUBTRACT"
+    inverse.inputs[0].default_value = 1
+    tree.links.new(tree.nodes.new("ShaderNodeNewGeometry").outputs["Backfacing"], inverse.inputs[1])
+    tree.links.new(inverse.outputs[0],mix.inputs[0])
+    tree.links.new(tree.nodes.new("ShaderNodeBsdfTransparent").outputs[0],mix.inputs[1])
+    color = tree.nodes.new("ShaderNodeRGB")
+    color.outputs[0].default_value = (.40,.212,.158,1.)
+    tree.links.new(color.outputs[0],mix.inputs[2])
+    tree.links.new(mix.outputs[0],out.inputs["Surface"])
+    hull = surface_class("head")
+    first = int(np.searchsorted(rows, 796))
+    for i in range(first,len(rows)):
+        row = rows[i]
+        for j in range(count):
+            angle = math.tau*j/count
+            vertex = head.data.vertices[i*count+j]
+            depth_scale = .57+.43*max(0.,math.cos(angle))
+            entry = np.clip((row-rows[first])/40,0,1)
+            thickness = (.00048 + .00075*min(1.,(row-rows[first])/180))*entry*depth_scale
+            hull.points.append(tuple(vertex.co+vertex.normal*thickness))
+            hull.uv.append((0.,0.))
+            hull.pigment.append((1.,1.,1.))
+            hull.weights.append({"head":1.})
+    for i in range(len(rows)-first-1):
+        for j in range(count):
+            k = (j+1)%count
+            hull.face((i*count+k,(i+1)*count+k,(i+1)*count+j,i*count+j))
+    hull.face(tuple(range((len(rows)-first-1)*count,(len(rows)-first)*count)))
+    obj = hull.mesh(rig,(ink,))
+    obj.name = "Trait du menton et des joues"

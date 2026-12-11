@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from body_finish import ARM_PAINT_END, clean_reference_strip, fill_arm_underpaint
 from turnaround import PARTS, ROWS, section
 
 HERE=Path(__file__).resolve().parent
@@ -64,6 +65,7 @@ def filled_scanline(view,y,start,end,kind):
         # Hair sits behind the separately skinned ear. Replace the white
         # fur and skin on the reference with nearby hair pigment.
         valid &= (gg>rr*.92)&(gg>bb*1.12)&~skin
+    valid=clean_reference_strip(kind,view,y,lo,strip,valid,skin,section)
     if not valid.any():
         fallback=(157,188,169) if kind in ("torso","skirt") else (249,216,198)
         return np.tile(fallback,(len(strip),1))
@@ -93,6 +95,8 @@ def bake():
         else:
             secs=np.array(FRONT["parts"][name]["sections"])
             y0,y1=secs[0,0],secs[-1,0]
+            if kind=="arm":
+                y1=ARM_PAINT_END
         ring=np.zeros((height,WIDTH,3),dtype=np.uint8)
         for i,row in enumerate(np.linspace(y0,y1,height)):
             if name=="nape":
@@ -139,20 +143,24 @@ def bake():
             if name=="scalp":
                 # Front paint for the underdrawing is taken from the actual
                 # MOC. Separately skinned ears and expression targets sit above.
-                r=float(np.interp(row,[265,320,500,700,860,1050,1390,1607],
-                                      [12,180,360,382,396,432,522,346]))
+                r=float(np.interp(row,[234,251,270,310,375,445,525,625,730,870,1000,1285,1607],
+                                      [2,99,153,223,310,361,388,390,376,353,329,113,80]))
                 x=1920+r*np.sin(angles)
-                front=np.tile([74.,111.,71.],(WIDTH,1))
-                for part in ["hairBack","fringe"]:
-                    rgba=paint_front(part,x,row)
-                    bounds=FRONT["parts"][part]["crop"]
-                    alpha=(rgba[:,3:]/255)*(x[:,None]>=bounds[0])*(x[:,None]<bounds[2])*(bounds[1]<=row<bounds[3])
-                    front=front*(1-alpha)+rgba[:,:3]*alpha
+                # Reconstruct the pigment beneath the cropped frontal bangs
+                # from adjacent opaque fibres, keeping the layered ink above.
+                xx=np.linspace(1508,2303,720)
+                pigment=paint_front("fringe",xx,row)
+                valid=pigment[:,3]>150
+                if row<884 and valid.any():
+                    front=np.stack([np.interp(x,xx[valid],pigment[valid,k]) for k in range(3)],axis=1)
+                else:
+                    front=np.tile([64.,99.,74.],(WIDTH,1))
             else:
                 lx=np.interp(row,secs[:,0],secs[:,1])
                 rx=np.interp(row,secs[:,0],secs[:,2])
                 x=(lx+rx)/2+(rx-lx)/2*np.sin(angles)
-                front=paint_front(name,x,row)[:,:3].astype(float)
+                rgba=paint_front(name,x,row).astype(float)
+                front=fill_arm_underpaint(rgba) if kind=="arm" else rgba[:,:3]
             # Side and rear paint replace the frontal projection where it
             # would stretch. Transition widths remain narrow at the florals.
             side_w=smooth(39,70,facing)[:,None]

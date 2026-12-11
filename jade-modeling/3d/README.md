@@ -4,7 +4,7 @@ Cet atelier conserve la version éditable de Jade 3D sur la branche `feat/jade-3
 
 ## Voir Jade
 
-Le [tour complet en six secondes](review/rotation.webp) montre le modèle au repos dans le lecteur. Les [huit gros plans en rotation](qa/angles.jpg) permettent d'observer les mèches et le petit nez. La [planche en pied](qa/silhouettes.jpg) superpose la silhouette dessinée au rendu des deux profils et du dos. Le [comparatif des mouvements du visage](qa/details-mouvements.jpg) réunit le MOC3 et les deux révisions du GLB.
+Le [tour complet en six secondes](review/rotation.webp) montre le modèle au repos dans le lecteur. La [recette de sculpture du profil](qa/PASSE_3.md) compare la version actuelle aux dessins et à la passe précédente, en profil strict, tête tournée sur un buste fixe et en pied. Les [captures des mouvements du visage à la deuxième passe](qa/details-mouvements.jpg) documentent le transfert initial du MOC3 au GLB. [Passation à Sol](../../docs/operations/handoffs/2026-12-11-codex-jade-3d-profil.md)
 
 Sous Windows, double-cliquer sur **[Ouvrir-Jade-3D.cmd](Ouvrir-Jade-3D.cmd)**. La fenêtre ouvre un lecteur local dans le navigateur. Glisser pour tourner autour de Jade, choisir **Visage** pour examiner ses traits et sélectionner par exemple **Playful_A** ou **Curious_A** dans **Mouvement**. **Repos** rend la pose neutre. **Idle** joue la boucle respirée. Fermer la console de l'atelier pour arrêter le serveur. Le premier lancement sur un autre poste nécessite Python, Node/npm et l'installation de la dépendance indiquée dans le fichier de verrouillage.
 
@@ -46,7 +46,10 @@ $coreJade = 'D:\SteamLibrary\steamapps\common\VTube Studio\VTube Studio_Data\Plu
 git lfs pull --include="jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/**"
 python jade-modeling/3d/reference/inventory.py --core $coreJade
 python jade-modeling/3d/art/bake_paint.py --tools 'D:\Codex\projects\Jade AI Streamer Project\tools' --core $coreJade
+python jade-modeling/3d/art/bake_face.py --tools 'D:\Codex\projects\Jade AI Streamer Project\tools' --core $coreJade
 python jade-modeling/3d/art/bake_turnaround.py
+python jade-modeling/3d/art/bake_hair.py
+python jade-modeling/3d/art/bake_hair_views.py
 ```
 
 ## Architecture

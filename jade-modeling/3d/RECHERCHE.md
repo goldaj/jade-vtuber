@@ -1,5 +1,9 @@
 # Concevoir une Jade que l'on reconnaît à côté de soi
 
+## Reprendre un profil qui paraît plat
+
+Le cours de Blender Studio sur le personnage Rain conserve les étapes de sculpture de la tête pour comparer leurs volumes, puis prépare les boucles du visage et les formes d’ouverture des yeux et de la bouche. Sur Jade, l’essai en argile et les profils stricts ont montré que le défaut touchait la relation entre le front, l’orbite, le menton et l’occiput. La correction a donc porté sur ces sections du volume. Les pigments de Jade et le petit nez du portrait ont ensuite été contrôlés sur le modèle animé. [Étapes de sculpture de Rain](https://studio.blender.org/training/stylized-character-workflow/5d358d1acb14814e3f8f3fde/) · [Étape de préparation du maillage](https://studio.blender.org/training/stylized-character-workflow/5d52987f1afa2dafe69820c9/) · [Application et comparatif sur Jade](qa/PASSE_3.md)
+
 ## Les références qui tranchent
 
 La face doit conserver l'écart et la taille des yeux, les pointes blanches, les oreilles, le minuscule signe du nez et le rapport entre menton et bouche. Comparer à cadrage et expression identiques. La planche enjouée apporte la silhouette des deux trois-quarts, y compris le raccourcissement de la joue éloignée. Elle ne donne ni profil orthographique ni vue arrière. La profondeur du crâne, le dos de la coiffure et les faces cachées du vêtement sont donc des choix de sculpture à montrer au propriétaire. [Portrait frontal de develop](../reports/Jade_portrait_frontal_mobile_develop_990dfbe.png) · [Dessin des deux trois-quarts](../reports/Jade_cible_dessinee_trois_quarts_depuis_develop.png)

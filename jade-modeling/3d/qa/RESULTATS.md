@@ -1,8 +1,12 @@
 # Revue indépendante du modèle AR · 11 décembre 2026
 
-## Deuxième passe · modèle du dépôt
+## Troisième passe · profil et coiffure du modèle actuel
 
-Le [rapport de la deuxième passe](PASSE_2.md) donne les résultats sur le GLB animé `a1fd0b33`, dont les 21 clips, les mesures du visage et les écarts de silhouette. Les planches de ce dossier montrent cet export. Les sections suivantes retracent les jalons antérieurs.
+La [recette illustrée de la troisième passe](PASSE_3.md) compare le profil, le visage de face, les deux rotations de tête sur un buste fixe et les volumes du modèle animé. Le GLB de cette passe, `fcb589a1`, a été reconstruit deux fois à l’identique.
+
+## Deuxième passe
+
+Le [rapport de la deuxième passe](PASSE_2.md) donne les résultats sur le GLB animé `a1fd0b33`, dont les 21 clips, les mesures du visage et les écarts de silhouette. Les planches reliées depuis ce rapport montrent cet export. Les sections suivantes retracent les jalons antérieurs.
 
 ## Premier jalon sur le modèle habillé et peint de tous côtés
 

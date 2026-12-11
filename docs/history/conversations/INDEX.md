@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+La [reprise artistique du profil](../../operations/handoffs/2026-12-11-codex-jade-3d-profil.md#échanges-accessibles) consigne le retour sur la tête aplatie en vue latérale et les corrections du modèle de travail.
+
 La [mission modèle 3D du 11 décembre](../../operations/handoffs/2026-12-11-codex-modele-jade-3d.md#échanges-accessibles) et sa [deuxième passe](../../operations/handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md#échanges-accessibles) consignent les demandes du propriétaire et les réponses sur la branche AR, sous forme de synthèses avec rôles distincts.
 
 Cet index est créé le 2 novembre 2026, avant les modifications documentaires de l’audit de migration. La couverture est **partielle** : aucune exhaustivité historique n’est revendiquée.

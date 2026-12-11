@@ -98,11 +98,14 @@ if __name__ == "__main__":
     parser.add_argument("--motion", type=Path, default=ROOT / "3d/motion")
     parser.add_argument("--native-tools", type=Path)
     parser.add_argument("--core", type=Path)
+    parser.add_argument("--portraits", action="store_true", help="use the frontal torso and two turned-head drawing poses")
     args = parser.parse_args()
     if bool(args.native_tools) != bool(args.core):
         parser.error("--native-tools and --core must be supplied together")
     args.out.mkdir(parents=True, exist_ok=True)
-    poses = stimuli()
+    poses = ({"repos": {}, "tourne-gauche": {"ParamAngleX": -30, "ParamMouthOpenY": .35, "ParamMouthForm": .45},
+              "tourne-droite": {"ParamAngleX": 30}, "parole-clin": stimuli()["parole-clin"]}
+             if args.portraits else stimuli())
     if args.native_tools:
         native = args.out / "moc3"
         native.mkdir(exist_ok=True)

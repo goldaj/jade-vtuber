@@ -1,3 +1,7 @@
+## 2026-12-11 · Profil et sculpture de Jade sur la branche AR
+
+Le modèle de travail reçoit un crâne, des orbites et une mâchoire sculptés d’après les vues de Jade. Les mèches et les pavillons ont des sections en profondeur ; leur texture reste attachée au maillage pendant la rotation de tête. Les planches de comparaison et le contrôle en argile rendent visibles les écarts artistiques restants. [Passation](handoffs/2026-12-11-codex-jade-3d-profil.md) · [Recette indépendante](../../jade-modeling/3d/qa/PASSE_3.md)
+
 ## 2026-12-11 · Deuxième passe Jade 3D sur la branche AR
 
 L'atelier rapproche l'épaisseur de la jupe et la largeur arrière de la coiffure et des oreilles de la planche de travail. Les raccords de mèches et leur peinture latérale suivent les volumes. Les iris, la ligne des lèvres et les paupières de refus sont articulés indépendamment. Les formes de frange et de pointes suivent les relevés du Core 2D.

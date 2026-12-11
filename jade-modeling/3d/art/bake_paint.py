@@ -162,6 +162,18 @@ def make_atlas():
             mask=Image.fromarray(((delta>4)*255).astype(np.uint8))
             mask=mask.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(1.0))
             im.putalpha(Image.fromarray(np.minimum(np.asarray(im.getchannel("A")),np.asarray(mask))))
+        if name == "torso":
+            # The shirt artist airbrushed its neckline over the neck drawing.
+            # Bake that gradient before the 3D alpha test so it stays smooth
+            # across the two independently weighted surfaces.
+            under,_ = render(default,textures,crop,ART_SCALE,isolate=["RESTORED_NECK"])
+            neck = np.asarray(under,dtype=float)
+            shirt = np.array(im)
+            coverage = shirt[:,:,3].astype(float)/255
+            at_neck = (neck[:,:,3]>225) & (coverage>0) & (coverage<1)
+            ramp = np.clip((coverage-.38)/.62,0,1)[at_neck,None]
+            shirt[at_neck,:3] = np.rint(neck[at_neck,:3]*(1-ramp)+shirt[at_neck,:3]*ramp)
+            im = Image.fromarray(shirt)
         rgba = np.asarray(im)
         alpha = rgba[:, :, 3] >= 100
         sections = []

@@ -103,11 +103,11 @@ async function main() {
         camera.updateProjectionMatrix();
         renderer.render(scene, camera);
       };
-      window.drawProfile = degrees => {
+      window.drawProfile = (degrees, portrait = false) => {
         const backdrop = scene.background;
         scene.background = null;
         renderer.setClearColor(0, 0);
-        window.drawJade(degrees, false);
+        window.drawJade(degrees, portrait);
         scene.background = backdrop;
       };
       window.drawShapeProbe = (weights, yaw) => {
@@ -246,6 +246,10 @@ async function main() {
       await page.evaluate(angle => window.drawProfile(angle), degrees);
       await page.screenshot({ path: path.join(outputPath, "silhouette-" + degrees + ".png"), omitBackground: true });
     }
+    for (const degrees of [90, -90]) {
+      await page.evaluate(angle => window.drawProfile(angle, true), degrees);
+      await page.screenshot({ path: path.join(outputPath, "tete-silhouette-" + degrees + ".png"), omitBackground: true });
+    }
     const plan = diagnosticPlan ? JSON.parse(fs.readFileSync(diagnosticPlan, "utf8")) : undefined;
     if (plan?.mode === "shapes") {
       const probes = path.join(outputPath, "probes");
@@ -287,6 +291,12 @@ async function main() {
         const pose = await page.evaluate(([name, t]) => window.drawClip(name, t), [clip, time]);
         keyPoses[label] = { clip, time, ...pose };
         await page.screenshot({ path: path.join(outputPath, label + ".png") });
+        if (label === "clin") {
+          for (const yaw of [90, -90]) {
+            await page.evaluate(([name, t, angle]) => window.drawClip(name, t, angle), [clip, time, yaw]);
+            await page.screenshot({ path: path.join(outputPath, "clin-profil-" + yaw + ".png") });
+          }
+        }
         if (suppressed) {
           await page.evaluate(([name, t, targets]) => window.drawClip(name, t, 0, targets), [clip, time, suppressed]);
           await page.screenshot({ path: path.join(outputPath, label + "-sans.png") });
