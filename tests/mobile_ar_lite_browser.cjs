@@ -51,6 +51,9 @@ function installCamera() {
   document.addEventListener("securitypolicyviolation", event => {
     camera.csp.push({directive:event.effectiveDirective, blocked:event.blockedURI.split(":")[0]});
   });
+  // The orientation feed below belongs to this fixture. New Chromium builds
+  // ask for the absent host sensor even when all events are synthetic.
+  Object.defineProperty(window.DeviceOrientationEvent, "requestPermission", {value:async () => "granted"});
   camera.setView(0);
   Object.defineProperty(navigator.mediaDevices, "getUserMedia", {value:async constraints => {
     if (constraints.audio || constraints.video?.facingMode?.exact !== "environment")
@@ -168,8 +171,10 @@ async function main() {
     assert.equal(await page.evaluate(() => testARCamera.requests), 0);
     assert.equal(downloads.length, 0, "opening the salon must not fetch the AR model");
     await button.click();
-    await page.waitForFunction(() => window.JadeARLite.placement?.tracking && window.JadeARLite.visible,
-      null, {timeout:90000});
+    await page.waitForFunction(() => (window.JadeARLite.placement?.tracking && window.JadeARLite.visible) ||
+      !document.querySelector("#ar-lite-error").hidden, null, {timeout:90000});
+    assert(await page.evaluate(() => window.JadeARLite.active && window.JadeARLite.visible),
+      await page.locator("#ar-lite-error").textContent());
     const placement = () => page.evaluate(() => window.JadeARLite.placement);
     const reference = await placement();
     assert.equal(await page.evaluate(() => window.JadeAvatar.bodyState.model), "jade-3d");
