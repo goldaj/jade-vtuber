@@ -6,6 +6,7 @@
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const { once } = require("node:events");
+const { gzipSync } = require("node:zlib");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium } = require("playwright-core");
@@ -33,12 +34,16 @@ function installCamera() {
   const ctx = canvas.getContext("2d", {alpha:false});
   const pixels = ctx.createImageData(canvas.width, canvas.height);
   let stream, degrees = 0, requests = 0, counter = 0;
+  const recentViews = [];
   const camera = window.testARCamera = {
     latest:null,
     csp:[],
+    trace:{events:[], images:{}, truncated:false},
     setView(angle, blank = false) {
       degrees = angle;
       const {grey} = scene.frame(angle, blank);
+      recentViews.unshift({angle, blank, grey});
+      if (recentViews.length > 3) recentViews.pop();
       for (let i = 0; i < grey.length; i++) {
         pixels.data[4 * i] = pixels.data[4 * i + 1] = pixels.data[4 * i + 2] = grey[i];
         pixels.data[4 * i + 3] = 255;
@@ -75,17 +80,44 @@ function installCamera() {
       super(url, options);
       if (!String(url).includes("ar-lite-worker")) return;
       const angles = new Map(), send = this.postMessage.bind(this);
+      const {events, images} = camera.trace;
+      events.push({kind:"start"});
       this.postMessage = (data, ...rest) => {
         if (data.kind === "frame") {
-          const right = data.frame.basis.right;
+          const {grey, ...frame} = data.frame, right = frame.basis.right;
           const measured = Math.atan2(-right[2], right[0]) * 180 / Math.PI;
-          angles.set(data.frame.id, (Math.round(measured) + 360) % 360);
-        }
+          const angle = (Math.round(measured) + 360) % 360;
+          const record = {kind:"frame", frame, angle};
+          angles.set(frame.id, record);
+          // Only the generated floor is recorded. Deduplicate identical frames
+          // and keep enough history to rebuild the whole keyframe map on failure.
+          if (events.length < 2400 && !camera.trace.truncated) {
+            let hash = 2166136261, low = 255, high = 0;
+            for (const pixel of grey) {
+              hash = Math.imul(hash ^ pixel, 16777619);
+              low = Math.min(low, pixel); high = Math.max(high, pixel);
+            }
+            const key = String(hash >>> 0);
+            if (!(key in images)) {
+              if (Object.keys(images).length >= 600) camera.trace.truncated = true;
+              else images[key] = btoa(String.fromCharCode(...grey));
+            }
+            Object.assign(record, {image:key, low, high, source:recentViews.map(view => {
+              let sum = 0, n = 0;
+              for (let i = 23; i < grey.length; i += 97) {sum += Math.abs(grey[i] - view.grey[i]); n++;}
+              return {angle:view.angle, blank:view.blank, meanError:Math.round(100*sum/n)/100};
+            })});
+            events.push(record);
+          } else camera.trace.truncated = true;
+        } else if (data.kind === "pin") events.push(data);
         send(data, ...rest);
       };
       this.addEventListener("message", ({data}) => {
         if (data.kind === "result") {
-          const angle = angles.get(data.id);
+          const record = angles.get(data.id);
+          if (!record) return;
+          record.result = data.result;
+          const angle = record.angle;
           const sustained = camera.latest?.angle === angle && data.result
             ? camera.latest.sustained + 1 : Number(Boolean(data.result));
           camera.latest = {angle, result:data.result, count:++counter, sustained};
@@ -297,6 +329,13 @@ async function main() {
     if (page) console.error("Last AR state", await page.evaluate(() => ({status:document.querySelector("#ar-lite-status")?.textContent,
       error:document.querySelector("#ar-lite-error")?.textContent, phase:window.JadeARLite?.phase,
       placement:window.JadeARLite?.placement, latest:window.testARCamera?.latest})).catch(() => null));
+    if (output && page) {
+      const trace = await page.evaluate(() => window.testARCamera?.trace).catch(() => null);
+      if (trace) {
+        await fs.writeFile(path.join(output, "synthetic-tracker.json.gz"), gzipSync(JSON.stringify(trace)));
+        console.error("Last synthetic observation", trace.events.at(-1));
+      }
+    }
     throw error;
   } finally {
     await browser?.close();
