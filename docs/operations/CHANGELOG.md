@@ -1,3 +1,7 @@
+## 2026-12-11 · Joue et commissure de Jade en trois-quarts
+
+La sculpture réunit la joue et le côté de la bouche sur une courbe continue. Les captures du salon comparent le résultat dans les deux sens, au repos et en parole. [Comparaison et passation](handoffs/2026-12-11-codex-jade-joue-ar.md)
+
 ## 2026-12-11 · Regard de Jade au trois-quarts dans le salon AR
 
 L'orbite et le coin externe de l’œil ont été repris sur la branche AR. Les gros plans du modèle animé comparent l'œil proche et l'œil éloigné au dessin, sous les deux angles du trois-quarts et en profil. [Passation et contrôle du regard](handoffs/2026-12-11-codex-jade-yeux-ar.md)

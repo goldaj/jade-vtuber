@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+La [revue du contour de la joue en trois-quarts](../../operations/handoffs/2026-12-11-codex-jade-joue-ar.md#échanges-accessibles) retrace l'accord provisoire sur les yeux et la reprise de la forme du visage d'après la capture du propriétaire.
+
 La [revue du regard en AR](../../operations/handoffs/2026-12-11-codex-jade-yeux-ar.md#échanges-accessibles) retrace l'accord provisoire sur la mâchoire et le choix des yeux comme point de travail suivant.
 
 La [revue du bas du visage dans le salon AR](../../operations/handoffs/2026-12-11-codex-jade-mandibule-ar.md#échanges-accessibles) retrace le choix du premier point à corriger et la demande de validation artistique à chaque étape.

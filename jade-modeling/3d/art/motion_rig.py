@@ -4,7 +4,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from facial_volume import eye_x
+from facial_volume import eye_x, lip_surface
 
 
 HERE = Path(__file__).parent
@@ -26,11 +26,11 @@ def register_face(rig, materials, surface_class, cranium, xyz):
     next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE").image = image
     paint = (material, *materials[1:])
 
-    def position(x, y, depth):
+    def position(x, y, depth, support=cranium):
         x = eye_x(x, y)
-        return xyz(x, y, cranium(x, y) + depth)
+        return xyz(x, y, support(x, y) + depth)
 
-    def plate(name, grid, depth, basis, targets):
+    def plate(name, grid, depth, basis, targets, support=cranium):
         x0, y0, x1, y1 = data[name]["crop"]
         ax, ay = data[name]["atlas"]
         nx, ny = grid
@@ -40,7 +40,7 @@ def register_face(rig, materials, surface_class, cranium, xyz):
         for x, y in canvas:
             bx, by = basis(x, y)
             bx = eye_x(bx, by)
-            i = surface.vertex(bx, by, cranium(bx, by) + depth)
+            i = surface.vertex(bx, by, support(bx, by) + depth)
             surface.uv[i] = ((ax + x - x0) / 512, 1 - (ay + y - y0) / 512)
         for row in range(ny):
             for col in range(nx):
@@ -49,7 +49,7 @@ def register_face(rig, materials, surface_class, cranium, xyz):
         obj = surface.mesh(rig, paint)
         obj.name = name + " | paint"
         for target, transform in targets.items():
-            shape_key(obj, target, [position(*transform(x, y), depth) for x, y in canvas])
+            shape_key(obj, target, [position(*transform(x, y), depth, support) for x, y in canvas])
 
     def same(x, y):
         return x, y
@@ -99,7 +99,7 @@ def register_face(rig, materials, surface_class, cranium, xyz):
         "mouthFrown": lambda x,y: shape_lips(x,y,-1),
         "mouthQuietLine": lambda x,y: (1921+.76*(x-1921), y-3.8*(1-min(1, ((x-1921)/41)**2))),
         "mouthRestHide": closed_away,
-    })
+    }, support=lip_surface)
 
     # The native lower-lid landmarks on the anatomical left eye. Draw two
     # thin ribbons following their quadratic arc, with an inset highlight.

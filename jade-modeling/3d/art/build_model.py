@@ -15,7 +15,7 @@ sys.path.insert(0,str(HERE))
 from body_finish import cap_skin, footwear_pigment, make_heel, surface_point
 import hair_sculpt
 from turnaround import DEPTH_SCALE, drawing_row, section, axis
-from facial_volume import build_head, depth as cranium, eye_surface, eye_x, skin_material, texture_uv as skin_uv
+from facial_volume import build_head, depth as cranium, eye_surface, eye_x, lip_surface, skin_material, texture_uv as skin_uv
 from motion_rig import fit_open_lips, register_face, register_hair
 TURN = json.loads((HERE / "turnaround-uv.json").read_text(encoding="utf-8-sig"))
 DATA = json.loads((HERE / "profiles.json").read_text(encoding="utf-8-sig"))
@@ -418,7 +418,11 @@ def face_detail(part, rig, mats):
     surface = Surface(part)
     is_lid = part.startswith("lid.")
     morph = is_lid or part == "mouth"
-    support = eye_surface if is_lid else cranium
+    support = cranium
+    if part == "mouth":
+        support = lip_surface
+    elif is_lid:
+        support = eye_surface
     nx,ny = (20,16) if morph else (16,8)
     deployed = []
     for i in range(ny+1):
@@ -485,7 +489,7 @@ def main():
         if part.startswith(("lid.","brow.")) or part == "mouth":
             detail = face_detail(part,rig,mats)
             if part == "mouth":
-                fit_open_lips(detail, cranium, xyz, UNIT, FLOOR)
+                fit_open_lips(detail, lip_surface, xyz, UNIT, FLOOR)
         elif part == "head":
             build_head(rig,mats,Surface)
         elif part.startswith("ear."):

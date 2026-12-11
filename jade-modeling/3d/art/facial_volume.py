@@ -59,6 +59,11 @@ def cross_section(row):
     return mid, radius, pole, temple, rear
 
 
+def oral_band(row):
+    """Blend the mouth section into the nose above and the chin below."""
+    return smooth_ramp(854, 913, row) * (1 - smooth_ramp(940, 1004, row))
+
+
 def depth(x, row, front=True):
     mid, radius, pole, temple, rear = cross_section(float(row))
     rel = min(1., abs((x-mid) / radius))
@@ -79,10 +84,16 @@ def depth(x, row, front=True):
         cheekbone = math.exp(-((side_x-132)/79)**2-((row-851)/55)**2)
         brow = math.exp(-((side_x-142)/76)**2-((row-704)/24)**2)
         section_x -= normal * (2.6*cheekbone + 1.8*brow)
-        # The corners of the relaxed lip roll around the mouth towards the
-        # cheeks. Keep this relief local: the tiny nose has its own profile.
-        mouth_corner = (1-math.exp(-((x-mid)/29)**2))*math.exp(-((x-mid)/81)**4)
-        section_x += 9.7*mouth_corner*math.exp(-((row-927)/23)**2)*normal
+        # Carry the cheek into the side of the mouth as one convex section.
+        # A narrow depression at the commissure folds over itself in a 3/4 view.
+        if 854 < row < 1004:
+            # A rounded central arc lets the painted mouth turn into profile.
+            # Both guides progress outwards to the same temple, with no lip groove.
+            rounding = .19
+            arc = (math.hypot(rel, rounding) - rounding) / (math.hypot(1, rounding) - rounding)
+            centre = pole + 3.8
+            oral_x = centre + (temple - centre) * (.52 * (1 - normal) + .48 * arc)
+            section_x += oral_band(row) * (oral_x - section_x)
     else:
         section_x = temple + (rear-temple)*normal
     return (axis(drawing_row(row)) - section_x)*DEPTH_SCALE
@@ -167,7 +178,16 @@ def jaw_guides(row):
     return front, depth(middle, row, False)
 
 
-def mandibular_point(x, row, skin_depth):
+def cheek_height(row):
+    return smooth_ramp(846, 908, row) * (1 - smooth_ramp(947, 1012, row))
+
+
+def cheek_width(side, radius, height):
+    """Broaden the front of the cheek inside the fixed frontal silhouette."""
+    return 34 * height * smooth_ramp(14, 108, side) * (1 - smooth_ramp(.50, 1, side/radius))
+
+
+def mandibular_point(x, row, skin_depth, front_surface=True):
     """Round the lower jaw in depth, retaining its registered frontal width."""
     if row <= 846:
         return x, row, skin_depth
@@ -178,14 +198,38 @@ def mandibular_point(x, row, skin_depth):
         # preserves depth ordering across a whole slice, including the far cheek.
         t = min(1., max(0., (front - skin_depth) / span))
         fullness = .77 * smooth_ramp(846, 942, row)
+        # Fade the jaw pad behind the mouth so it joins the lip arc tangentially.
+        fullness *= 1 - .70 * oral_band(row) * (1 - smooth_ramp(.10, .45, t))
         skin_depth += fullness * span * t*t * (1 - t) / (t + .14)
 
     # Ease the underside back below the lip; every point of the ring follows
     # the same arc. A rounded terminal replaces the final straight taper.
     skin_depth -= 15 * smooth_ramp(972, BOTTOM, row)
+    if front_surface and row < 1012:
+        middle, radius, *_ = cross_section(float(row))
+        side = abs(x - middle)
+        height = cheek_height(row)
+        x += math.copysign(cheek_width(side, radius, height), x - middle)
+        skin_depth += 18 * height * smooth_ramp(19, 104, side) * (1 - smooth_ramp(.76, 1, side/radius))
     tip = max(0., (row - 990) / (BOTTOM - 990))
     row -= 9 * tip**3
     return x, row, skin_depth
+
+
+def lip_surface(x, row):
+    """Seat the native lip drawing at its registered frontal X on the sculpt."""
+    middle, radius, *_ = cross_section(float(row))
+    side, height = abs(x - middle), cheek_height(row)
+    # Invert the monotone cheek-width guide from the midline to this lip sample.
+    low, high = 0., side
+    for _ in range(16):
+        source = (low + high) / 2
+        if source + cheek_width(source, radius, height) < side:
+            low = source
+        else:
+            high = source
+    source_x = middle + math.copysign((low + high) / 2, x - middle)
+    return mandibular_point(source_x, row, depth(source_x, row))[2]
 
 
 def build_head(rig, materials, surface_class):
@@ -198,8 +242,9 @@ def build_head(rig, materials, surface_class):
         for j in range(count):
             angle = eye_longitude(math.tau*j/count, row)
             x = mid+radius*math.sin(angle)
-            skin_depth = eye_surface(x, row, math.cos(angle)>=0)
-            surface.vertex(*mandibular_point(x, row, skin_depth))
+            front = math.cos(angle) >= 0
+            skin_depth = eye_surface(x, row, front)
+            surface.vertex(*mandibular_point(x, row, skin_depth, front))
     for i, (row, next_row) in enumerate(zip(rows, rows[1:])):
         for j in range(count):
             k = (j+1)%count
@@ -239,7 +284,16 @@ def jaw_ink(head, rig, rows, count, surface_class):
     tree.links.new(mix.outputs[0],out.inputs["Surface"])
     hull = surface_class("head")
     first = int(np.searchsorted(rows, 796))
-    for i in range(first,len(rows)):
+    # Keep authored landmarks. A regular sample almost coincident with one
+    # (e.g. 958 and 958.08) makes a sliver that inverts when offset for ink.
+    landmarks = np.unique(np.r_[SAGITTAL[:, 0], SECTIONS[:, 0]])
+    ink_rings = []
+    for i in range(first, len(rows)):
+        distance = np.min(np.abs(landmarks - rows[i]))
+        if rows[i] > 854 and 0 < distance < .5:
+            continue
+        ink_rings.append(i)
+    for i in ink_rings:
         row = rows[i]
         for j in range(count):
             angle = math.tau*j/count
@@ -251,14 +305,14 @@ def jaw_ink(head, rig, rows, count, surface_class):
             hull.uv.append((0.,0.))
             hull.pigment.append((1.,1.,1.))
             hull.weights.append({"head":1.})
-    for i in range(len(rows)-first-1):
+    for i, ring in enumerate(ink_rings[:-1]):
         for j in range(count):
             k = (j+1)%count
             # The front of the ink hull is only for the jaw. If it crosses
             # the lower lid its backfaces leave stray brown dots on the cheek.
-            if rows[first+i] < 846 and math.cos(math.tau*(j+.5)/count) > 0:
+            if rows[ring] < 846 and math.cos(math.tau*(j+.5)/count) > 0:
                 continue
             hull.face((i*count+k,(i+1)*count+k,(i+1)*count+j,i*count+j))
-    hull.face(tuple(range((len(rows)-first-1)*count,(len(rows)-first)*count)))
+    hull.face(tuple(range((len(ink_rings)-1)*count, len(ink_rings)*count)))
     obj = hull.mesh(rig,(ink,))
     obj.name = "Trait du menton et des joues"

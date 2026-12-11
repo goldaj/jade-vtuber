@@ -4,6 +4,8 @@ Cet atelier conserve la version éditable de Jade 3D sur la branche `feat/jade-3
 
 ## Voir Jade
 
+La [revue de la joue et du coin de la bouche](../../docs/operations/handoffs/2026-12-11-codex-jade-joue-ar.md) montre la nouvelle sculpture au repos et en parole. [Gros plan avant/après](qa/joue-trois-quarts.png) · [Dessin, têtes entières et profils](qa/joue-rotation.jpg)
+
 La [revue des yeux au trois-quarts](../../docs/operations/handoffs/2026-12-11-codex-jade-yeux-ar.md) compare le dessin et l'orbite du modèle dans le moteur du téléphone, à caméra et pose identiques pour les vues 3D.
 
 La [revue du visage en perspective](../../docs/operations/handoffs/2026-12-11-codex-jade-mandibule-ar.md) présente la correction de la mâchoire et du menton sur le modèle de travail. [Avant et après en plongée](qa/visage-plongee.jpg) · [Dessin de référence et vues complémentaires](qa/visage-angles.jpg)

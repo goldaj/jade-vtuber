@@ -38,12 +38,40 @@ const eyeViews = [
   { name: "triste", yaw: 0, pitch: 0, clip: "Sad_A", timeMs: 667 },
 ].map(camera => ({ verticalFov: 38, aimBelowMetres: .025, ...camera }));
 
+// Keep the lens, distance and camera angles from the eye review for direct comparison.
+const contourViews = [
+  ...eyeViews.filter(camera => ["face", "detail-gauche", "detail-droite",
+    "orbite-90", "orbite90"].includes(camera.name)),
+  ...[-55, -35, 35, 55].map(yaw => ({ name: "joue" + yaw,
+    yaw, pitch: 12, verticalFov: 38, aimBelowMetres: .025 })),
+  ...[-40, 40].map(yaw => ({ name: yaw < 0 ? "ensemble-gauche" : "ensemble-droite",
+    yaw, pitch: 12, verticalFov: 80, aimBelowMetres: 0 })),
+  ...[-40, 40].map(yaw => ({ name: yaw < 0 ? "parole-gauche" : "parole-droite",
+    yaw, pitch: 12, verticalFov: 38, aimBelowMetres: .025,
+    clip: "Surprised_A", timeMs: 300, mouthOpen: .75 })),
+  ...[-90, 90].map(yaw => ({ name: yaw < 0 ? "parole-profil-gauche" : "parole-profil-droit",
+    yaw, pitch: 0, verticalFov: 38, aimBelowMetres: .025,
+    clip: "Surprised_A", timeMs: 300, mouthOpen: .75 })),
+];
+
+// Level, longer-distance portraits let the review select a view whose visible
+// far/near iris widths approach the drawing. The drawing has no camera metadata.
+const drawingAngles = [-35, -30, -25, -20, 20, 25, 30, 35];
+const drawingPortraits = drawingAngles.map(yaw => ({ name: "dessin" + yaw,
+  yaw, pitch: 0, radius: .85, verticalFov: 17.5, aimBelowMetres: .025 }));
+const drawingViews = [
+  ...drawingPortraits,
+  ...drawingPortraits.map(camera => ({ ...camera, name: "parole-" + camera.name,
+    clip: "Surprised_A", timeMs: 300, mouthOpen: .75 })),
+];
+
 async function main() {
   const [assetPath, outputPath, executablePath, suite = "visage"] = process.argv.slice(2);
-  if (!assetPath || !outputPath || !executablePath || !["visage", "yeux"].includes(suite)) {
-    throw new Error("Usage: node controle-visage-ar.cjs <asset.glb> <output-dir> <chromium-exe> [visage|yeux]");
+  const suites = { visage: faceCameras, yeux: eyeViews, contour: contourViews, dessin: drawingViews };
+  if (!assetPath || !outputPath || !executablePath || !Object.hasOwn(suites, suite)) {
+    throw new Error("Usage: node controle-visage-ar.cjs <asset.glb> <output-dir> <chromium-exe> [visage|yeux|contour|dessin]");
   }
-  const cameras = suite === "yeux" ? eyeViews : faceCameras;
+  const cameras = suites[suite];
   const rendererPath = path.resolve(__dirname, "../../../src/jade_runtime/mobile_web/ar-lite-renderer.js");
   const asset = fs.readFileSync(assetPath);
   fs.mkdirSync(outputPath, { recursive: true });
@@ -76,7 +104,7 @@ async function main() {
       const visible = await page.evaluate(({ camera, width, height, framing }) => {
         const yaw = camera.yaw * Math.PI / 180, pitch = camera.pitch * Math.PI / 180;
         const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
-        const offset = [sy * cp, sp, cy * cp].map(value => value * framing.radius);
+        const offset = [sy * cp, sp, cy * cp].map(value => value * (camera.radius ?? framing.radius));
         const [x, y, z] = framing.target.map((t, i) => t + offset[i]);
         // Keep the eye point fixed. Tilt only the close-up lens so the chin and neck fit.
         offset[1] += camera.aimBelowMetres ?? 0;
