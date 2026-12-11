@@ -9,7 +9,7 @@ import struct
 import tempfile
 from pathlib import Path
 
-from retarget import bind
+from retarget import BONES, bind
 from face_accents import apply_face_accent
 
 
@@ -119,6 +119,37 @@ class Glb:
             temporary.unlink(missing_ok=True)
 
 
+def fringe_follow(times, samples, loop):
+    """Bake the lag of short and long fringe tips behind the moving head."""
+    # Yaw sweeps the frontal locks sideways. Head roll and the authored idle
+    # lean move the forehead in the same direction in Jade's bone convention.
+    lateral = {key: yaw-roll for bone in ("head", "chest")
+               for key, (_, yaw, roll) in BONES[(bone, "rotation")].items()}
+    drive = [sum(weight*s.get(key, 0) for key, weight in lateral.items()) for s in samples]
+    if max(drive) - min(drive) < 1e-8:
+        # A face-only gesture should leave the running Idle fringe unbound.
+        return False
+    duration = times[-1]
+
+    def at(t):
+        t = t % duration if loop else max(0, min(duration, t))
+        i = min(len(times)-2, bisect.bisect_right(times, t)-1)
+        ratio = (t-times[i])/(times[i+1]-times[i])
+        return drive[i] + ratio*(drive[i+1]-drive[i])
+
+    for t, sample in zip(times, samples):
+        # A non-looping clip settles before the hand-off to Idle. Sampling the
+        # previous cycle gives the long Idle loop the same lead-in at both ends.
+        settle = 1 if loop else min(1., (duration-t)/.12)
+        for key, delay in (("fringeFlexQuick", .065), ("fringeFlexTrailing", .135)):
+            previous = (at(t-.75*delay) + at(t-1.25*delay)) / 2
+            sample[key] = max(-1., min(1., (previous-at(t)) / 6)) * settle
+    if loop:
+        for key in ("fringeFlexQuick", "fringeFlexTrailing"):
+            samples[-1][key] = samples[0][key]
+    return True
+
+
 def bake_clip(model, tracks, name, reference, content, face_accents=True):
     motion = json.loads(content)
     if motion["Version"] != 3:
@@ -140,6 +171,9 @@ def bake_clip(model, tracks, name, reference, content, face_accents=True):
         for time, sample in zip(times, samples):
             apply_face_accent(name, time, sample)
             active.update(sample)
+        if (any("fringeFlexQuick" in track.parameters for track in tracks)
+                and fringe_follow(times, samples, meta["Loop"])):
+            active.update(("fringeFlexQuick", "fringeFlexTrailing"))
     samplers, channels, supported = [], [], set()
     time_accessor = None
     for track in tracks:
@@ -158,8 +192,11 @@ def bake_clip(model, tracks, name, reference, content, face_accents=True):
         raise ValueError(f"{name}: no bound rig controls for {sorted(curves)}")
     extras = {"motion3": reference, "sha256": hashlib.sha256(content).hexdigest(),
               "duration": duration, "fps": fps, "loop": meta["Loop"], "mapped": sorted(supported.intersection(curves)),
-              "faceAccents": sorted(supported - curves.keys()),
+              "faceAccents": sorted(supported - curves.keys() - {"fringeFlexQuick", "fringeFlexTrailing"}),
               "unmapped": sorted(curves.keys()-supported)}
+    fringe = supported.intersection(("fringeFlexQuick", "fringeFlexTrailing"))
+    if fringe:
+        extras["fringeFollow"] = sorted(fringe)
     return {"name": name, "samplers": samplers, "channels": channels, "extras": extras}
 
 
@@ -168,7 +205,8 @@ def main():
     parser.add_argument("neutral", type=Path, help="neutral GLB exported from Jade's Blender source")
     parser.add_argument("output", type=Path, help="animated GLB in an existing output directory")
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
-    parser.add_argument("--native-only", action="store_true", help="omit mobile-only face details")
+    parser.add_argument("--native-only", action="store_true",
+                        help="use only authored curves, omitting mobile face details and derived fringe motion")
     args = parser.parse_args()
     if args.neutral.resolve() == args.output.resolve():
         parser.error("Choose a separate output path to preserve the neutral export.")

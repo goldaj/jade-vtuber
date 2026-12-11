@@ -76,6 +76,8 @@ for side, sign in (("L", 1), ("R", -1)):
 
 # Positive/negative controls select separate, artist-calibrated shapes.
 MORPHS = {
+    "fringeFlexQuick": ("fringeFlexQuick", 0, 1),
+    "fringeFlexTrailing": ("fringeFlexTrailing", 0, 1),
     "mouthRound": ("mouthRound", 0, 1),
     "mouthQuietLine": ("mouthQuietLine", 0, 1),
     "tearGlint": ("tearGlint", 0, 1),
@@ -267,7 +269,8 @@ def bind(gltf):
                     # The 2D lip corners move 6 px at half aperture and
                     # about 9 px at full aperture. Keep ink hidden at contact.
                     weight *= jaw * (1.68 - .68 * jaw)
-                result[j] = max(0, min(1, weight))
+                minimum = -1 if name in ("fringeFlexQuick", "fringeFlexTrailing") else 0
+                result[j] = max(minimum, min(1, weight))
             return result
 
         tracks.append(Track(i, "weights", {cfg[0] for _, _, cfg in controls} |

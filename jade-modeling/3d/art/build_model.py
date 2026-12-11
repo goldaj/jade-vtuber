@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from body_finish import cap_skin, footwear_pigment, make_heel, surface_point
 import hair_sculpt
+import fringe_tips
 from turnaround import DEPTH_SCALE, drawing_row, section, axis
 from facial_volume import build_head, depth as cranium, eye_surface, eye_x, lip_surface, skin_material, texture_uv as skin_uv
 from motion_rig import fit_open_lips, register_face, register_hair
@@ -327,6 +328,7 @@ def build_fringe(rig, mats, pixels):
     # fleck on the nose or a second line under the eye in strict profile.
     boundary=np.minimum(boundary,np.interp(yy,[635,683,709,728,746],[400,350,240,186,135]))
     alpha *= (yy[:,None]>=236)*(xx[None,:]<boundary[:,None])
+    fringe_tips.trim_backing(alpha)
 
     # A thin painted edge and a rounded centre make the lock taper in depth
     # as well as in silhouette. Inset rings approximate distance to alpha
@@ -407,10 +409,17 @@ def build_fringe(rig, mats, pixels):
             clip(v,v+n+1,v+1)
     for a,b in borders.values():
         s.face((a,b,b+1,a+1),1)
+    groups = fringe_tips.add_tips(s, rgba, (cx,cy), DATA["artScale"],
+                                  lambda x,y: hair_sculpt.fringe_depth(x,y,cranium), uv)
     hair_sculpt.add_curl(s)
     hair_sculpt.temple_bangs(s,1)
     hair_sculpt.temple_bangs(s,-1)
-    return s.mesh(rig,mats)
+    fringe = s.mesh(rig,mats)
+    for side,rings in groups.items():
+        group = fringe.vertex_groups.new(name="fringeTip"+side)
+        for weight,ring in rings:
+            group.add(ring, weight, "REPLACE")
+    return fringe
 
 
 def face_detail(part, rig, mats):

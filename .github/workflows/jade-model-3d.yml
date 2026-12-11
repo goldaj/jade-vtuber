@@ -46,6 +46,8 @@ jobs:
         run: |
           python3 -m pip install --only-binary=:all: numpy==2.4.6 Pillow==13.0.0
           python3 jade-modeling/3d/qa/controle-contact-iris.py jade-modeling/3d/model/jade.glb
+      - name: Check anchored fringe roots, independent tips and their baked loop
+        run: python3 jade-modeling/3d/qa/controle-flexion-frange.py jade-modeling/3d/model/jade.glb
       - name: Check far-cheek folds and chin outline winding
         run: python3 jade-modeling/3d/qa/mesure-machoire.py --check-cheeks jade-modeling/3d/model/jade.glb
       - name: Test the camera and animations and reproduce the shipped renderer

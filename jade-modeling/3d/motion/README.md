@@ -35,6 +35,8 @@ Sur la première géométrie exportée, les 21 clips ont produit 174 pistes. Le 
 
 ## Transfert complet des courbes du catalogue
 
+La frange conserve les commandes du dessin. Au bas de huit mèches, la rotation latérale du haut du corps entraîne aussi deux flexions signées, échantillonnées sur des fenêtres centrées à 65 et 135 ms de retard. Les mèches les plus longues donnent davantage de poids à la réponse lente. `Idle`, `Playful_A` et `Tender_A` activent cette flexion. Les clips stockent les poids dans le GLB. [Détail du mouvement et test des attaches](../../../docs/operations/handoffs/2026-12-11-codex-jade-frange-ar.md)
+
 La deuxième cuisson couvre les 30 identifiants distincts des 21 clips. Le contrôle `--complete` lit les pistes binaires des temps forts et éprouve les commandes isolées sur le rig exporté. Sur le troisième rig d’atelier, il retrouve les 30 paramètres, le roulis de −3,56° à 0,40 s sur Enjouée A et une dérive maximale des chevilles de 0,000166 mm sur le repos. Il conserve le contrôle des appuis et du signe du clin. Les bras du squelette peuvent recevoir du mouvement. Le catalogue r21 fournit les accents du buste et du visage ainsi que les appuis du repos.
 
 | Entrée du Core r21 | Cibles du rig glTF | Calage et sens |

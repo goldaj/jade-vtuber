@@ -1,3 +1,7 @@
+## 2026-12-11 · Pointes de la frange de Jade en AR
+
+Le bas de la frange reprend la peinture du portrait sur huit mèches effilées. Leur longueur règle la flexion pendant les rotations de tête. [Comparaison au dessin, vues tournées et mouvement](handoffs/2026-12-11-codex-jade-frange-ar.md)
+
 ## 2026-12-11 · Joue et commissure de Jade en trois-quarts
 
 La sculpture réunit la joue et le côté de la bouche sur une courbe continue. Les captures du salon comparent le résultat dans les deux sens, au repos et en parole. [Comparaison et passation](handoffs/2026-12-11-codex-jade-joue-ar.md)

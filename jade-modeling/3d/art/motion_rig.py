@@ -175,6 +175,51 @@ def projected_displacements(points, source):
     return results
 
 
+def fringe_flex(obj, coordinates, unit):
+    """Make two signed bend shapes on the new locks, using their root-to-tip rings."""
+    groups = {g.index for g in obj.vertex_groups if g.name in ("fringeTipLeft", "fringeTipRight")}
+    if not groups:
+        return
+    along = {v.index: g.weight for v in obj.data.vertices for g in v.groups if g.group in groups}
+    neighbours = {i: [] for i in along}
+    for edge in obj.data.edges:
+        a, b = edge.vertices
+        if a in along and b in along:
+            neighbours[a].append(b)
+            neighbours[b].append(a)
+
+    quick, trailing = np.zeros_like(coordinates), np.zeros_like(coordinates)
+    remaining = set(along)
+    while remaining:
+        pending = [remaining.pop()]
+        lock = []
+        while pending:
+            vertex = pending.pop()
+            lock.append(vertex)
+            for other in neighbours[vertex]:
+                if other in remaining:
+                    remaining.remove(other)
+                    pending.append(other)
+        t = np.array([along[i] for i in lock])
+        points = coordinates[lock]
+        if t.min() > .001 or t.max() < .999:
+            raise ValueError("A fringe lock must contain both its root and its tip ring")
+        length = np.linalg.norm(points[t > .999].mean(axis=0) - points[t < .001].mean(axis=0))
+        # A lateral bend follows the convex forehead. The attachment itself
+        # still follows the original painted fringe under its native controls.
+        bend = np.zeros_like(points)
+        bend[:, 0] = .14 * length * t**2
+        bend[:, 1] = bend[:, 0] * np.clip(points[:, 0] / .065, -.65, .65)
+        # A short lock catches up sooner. The last part of each lock also
+        # trails its own upper rings, including locks on the same side.
+        slow = t * np.clip((length / unit - 160) / 105, .12, .92)
+        quick[lock] = bend * (1-slow[:, None])
+        trailing[lock] = bend * slow[:, None]
+    for name, delta in (("fringeFlexQuick", quick), ("fringeFlexTrailing", trailing)):
+        shape_key(obj, name, coordinates + delta)
+        obj.data.shape_keys.key_blocks[name].slider_min = -1
+
+
 def register_hair(obj, unit, floor, names):
     data = json.loads((HERE / "motion-art.json").read_text(encoding="utf-8"))["hair"]
     coordinates = np.array([vertex.co[:] for vertex in obj.data.vertices])
@@ -186,3 +231,5 @@ def register_hair(obj, unit, floor, names):
             base[:,0] += delta[:,0]*unit
             base[:,2] -= delta[:,1]*unit
             shape_key(obj, name+suffix, base)
+    if "hairCenterLeft" in names:
+        fringe_flex(obj, coordinates, unit)

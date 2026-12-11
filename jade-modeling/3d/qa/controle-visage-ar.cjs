@@ -65,13 +65,36 @@ const drawingViews = [
     clip: "Surprised_A", timeMs: 300, mouthOpen: .75 })),
 ];
 
+const bangMotion = Array.from({ length: 31 }, (_, i) => ({
+  name: "frange-" + String(i).padStart(2, "0"), yaw: 40, pitch: 12, verticalFov: 38,
+  aimBelowMetres: .025, clip: "Serious_A", sequence: 1, timeMs: i * 50,
+  // A controlled spoken opening through the salon input, identical in both recordings.
+  mouthOpen: .55 * Math.sin(Math.PI * i / 30) ** 2,
+}));
+const bangViews = [
+  ...eyeViews.filter(camera => ["face", "detail-gauche", "detail-droite",
+    "orbite-90", "orbite90"].includes(camera.name)),
+  ...[-40, 0, 40].map(yaw => ({ name: "coiffure" + yaw,
+    yaw, pitch: 0, radius: .70, verticalFov: 50, aimBelowMetres: 0 })),
+  { name: "dessous-frange", yaw: 25, pitch: -18, verticalFov: 42, aimBelowMetres: .025 },
+  ...bangMotion,
+];
+// An independent session starts at zero for the head-turn comparison as well.
+const bangTurn = bangMotion.slice(0, 25).map((camera, i) => ({
+  ...camera, name: "rotation-" + String(i).padStart(2, "0"), clip: "Playful_A",
+  mouthOpen: .55 * Math.sin(Math.PI * i / 24) ** 2,
+}));
+
 async function main() {
-  const [assetPath, outputPath, executablePath, suite = "visage"] = process.argv.slice(2);
-  const suites = { visage: faceCameras, yeux: eyeViews, contour: contourViews, dessin: drawingViews };
+  const [assetPath, outputPath, executablePath, suite = "visage", selectedNames] = process.argv.slice(2);
+  const suites = { visage: faceCameras, yeux: eyeViews, contour: contourViews, dessin: drawingViews,
+    frange: bangViews, "frange-flexion": bangTurn };
   if (!assetPath || !outputPath || !executablePath || !Object.hasOwn(suites, suite)) {
-    throw new Error("Usage: node controle-visage-ar.cjs <asset.glb> <output-dir> <chromium-exe> [visage|yeux|contour|dessin]");
+    throw new Error("Usage: node controle-visage-ar.cjs <asset.glb> <output-dir> <chromium-exe> [visage|yeux|contour|dessin|frange|frange-flexion] [view1,view2]");
   }
-  const cameras = suites[suite];
+  const selection = selectedNames && new Set(selectedNames.split(","));
+  const cameras = selection ? suites[suite].filter(camera => selection.has(camera.name)) : suites[suite];
+  if (selection && cameras.length !== selection.size) throw new Error("Vue absente de la suite " + suite);
   const rendererPath = path.resolve(__dirname, "../../../src/jade_runtime/mobile_web/ar-lite-renderer.js");
   const asset = fs.readFileSync(assetPath);
   fs.mkdirSync(outputPath, { recursive: true });
@@ -123,7 +146,7 @@ async function main() {
             window.view.setAvatarState({ phase: "idle", phaseChangedAt: 0, sequence: 0 });
             window.view.render(frame);
           }
-          window.view.setAvatarState({ clip: camera.clip, phase: "accent", sequence: camera.timeMs,
+          window.view.setAvatarState({ clip: camera.clip, phase: "accent", sequence: camera.sequence ?? camera.timeMs,
             startedAt: 0, speaking: true, mouthOpen: camera.mouthOpen });
           window.previousClip = camera.clip;
         }
