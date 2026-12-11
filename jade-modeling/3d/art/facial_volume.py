@@ -116,6 +116,46 @@ def smooth_ramp(start, end, value):
     return t * t * (3 - 2 * t)
 
 
+def eye_longitude(angle, row):
+    """Lay the drawn outer canthus on the front of the temple, before its turn."""
+    if not 645 < row < 845:
+        return angle
+    signed = math.remainder(angle, math.tau)
+    degrees = abs(math.degrees(signed))
+    lateral = smooth_ramp(56, 89, degrees) * (1 - smooth_ramp(90, 142, degrees))
+    height = smooth_ramp(645, 699, row) * (1 - smooth_ramp(823, 845, row))
+    return angle - math.copysign(math.radians(14) * lateral * height, signed)
+
+
+def eye_x(x, row):
+    """Transform a drawing landmark by the same longitude as its painted skin."""
+    if not 645 < row < 845:
+        return x
+    mid, radius, *_ = cross_section(float(row))
+    t = max(-1., min(1., (x - mid) / radius))
+    angle = math.asin(t)
+    return x + radius * (math.sin(eye_longitude(angle, row)) - t)
+
+
+def eye_surface(x, row, front=True):
+    """Seat the painted iris, white and lid on one softly curved orbital rim."""
+    skin = depth(x, row, front)
+    if not front or row <= 655 or row >= 845:
+        return skin
+    mid, radius, pole, *_ = cross_section(float(row))
+    lateral = abs(x - mid)
+    relative = lateral / radius
+    # Keep the nasal bridge and the actual side of the skull. The ocular
+    # surface crosses the eye opening in front of the steep temporal turn.
+    across = smooth_ramp(28, 94, lateral) * (1 - smooth_ramp(.86, 1, relative))
+    lower_lid = 822 - 36 * smooth_ramp(162, 209, lateral)
+    vertical = smooth_ramp(655, 718, row) * (1 - smooth_ramp(lower_lid, 845, row))
+    bridge = (axis(drawing_row(row)) - pole) * DEPTH_SCALE
+    centre = lateral - 138
+    guide = bridge - 20 - .46 * centre - .0012 * centre**2
+    return skin + across * vertical * (guide - skin)
+
+
 @lru_cache(maxsize=256)
 def jaw_guides(row):
     """Front edge of the cheek pad and rear of its slice, in drawing units."""
@@ -156,9 +196,9 @@ def build_head(rig, materials, surface_class):
     for row in rows:
         mid, radius, *_ = cross_section(float(row))
         for j in range(count):
-            angle = math.tau*j/count
+            angle = eye_longitude(math.tau*j/count, row)
             x = mid+radius*math.sin(angle)
-            skin_depth = depth(x, row, math.cos(angle)>=0)
+            skin_depth = eye_surface(x, row, math.cos(angle)>=0)
             surface.vertex(*mandibular_point(x, row, skin_depth))
     for i, (row, next_row) in enumerate(zip(rows, rows[1:])):
         for j in range(count):
@@ -214,6 +254,10 @@ def jaw_ink(head, rig, rows, count, surface_class):
     for i in range(len(rows)-first-1):
         for j in range(count):
             k = (j+1)%count
+            # The front of the ink hull is only for the jaw. If it crosses
+            # the lower lid its backfaces leave stray brown dots on the cheek.
+            if rows[first+i] < 846 and math.cos(math.tau*(j+.5)/count) > 0:
+                continue
             hull.face((i*count+k,(i+1)*count+k,(i+1)*count+j,i*count+j))
     hull.face(tuple(range((len(rows)-first-1)*count,(len(rows)-first)*count)))
     obj = hull.mesh(rig,(ink,))

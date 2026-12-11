@@ -15,7 +15,7 @@ sys.path.insert(0,str(HERE))
 from body_finish import cap_skin, footwear_pigment, make_heel, surface_point
 import hair_sculpt
 from turnaround import DEPTH_SCALE, drawing_row, section, axis
-from facial_volume import build_head, depth as cranium, skin_material, texture_uv as skin_uv
+from facial_volume import build_head, depth as cranium, eye_surface, eye_x, skin_material, texture_uv as skin_uv
 from motion_rig import fit_open_lips, register_face, register_hair
 TURN = json.loads((HERE / "turnaround-uv.json").read_text(encoding="utf-8-sig"))
 DATA = json.loads((HERE / "profiles.json").read_text(encoding="utf-8-sig"))
@@ -416,7 +416,9 @@ def build_fringe(rig, mats, pixels):
 def face_detail(part, rig, mats):
     x0,y0,x1,y1 = PART[part]["crop"]
     surface = Surface(part)
-    morph = part.startswith("lid.") or part == "mouth"
+    is_lid = part.startswith("lid.")
+    morph = is_lid or part == "mouth"
+    support = eye_surface if is_lid else cranium
     nx,ny = (20,16) if morph else (16,8)
     deployed = []
     for i in range(ny+1):
@@ -426,14 +428,16 @@ def face_detail(part, rig, mats):
             at = row
             if morph:
                 at = y0 if part != "mouth" else 932
-            d = cranium(x,at) + (4 if morph else 5)
+            bx = eye_x(x, at) if is_lid else x
+            dx = eye_x(x, row) if is_lid else x
+            d = support(bx,at) + (4 if morph else 5)
             if part.startswith("brow."):
                 # The native drawing shows fine eyebrow strokes through the
                 # anterior bangs. Follow that curved surface in three dimensions.
                 d = max(d,hair_sculpt.fringe_depth(x,at,cranium)+4)
-            idx = surface.vertex(x,at,d)
+            idx = surface.vertex(bx,at,d)
             surface.uv[idx] = uv(part,x,row)
-            deployed.append(xyz(x,row,cranium(x,row)+4))
+            deployed.append(xyz(dx,row,support(dx,row)+4))
     for i in range(ny):
         for j in range(nx):
             v = i*(nx+1)+j
@@ -494,7 +498,7 @@ def main():
             build_fringe(rig,hair_mats,pixels)
         else:
             body_surface(part,rig,mats)
-    register_face(rig, mats, Surface, cranium, xyz)
+    register_face(rig, mats, Surface, eye_surface, xyz)
     for hair, controls in (
         ("fringe", ("hairCenterLeft", "hairCenterRight", "hairAhoge")),
         ("hairBack", ("hairBackTips",)),

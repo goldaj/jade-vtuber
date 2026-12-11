@@ -4,7 +4,7 @@ const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { chromium } = require("playwright-core");
 
-const cameras = [
+const faceCameras = [
   { name: "face", yaw: 0, pitch: 0 },
   { name: "plongee", yaw: 0, pitch: 30 },
   { name: "gauche", yaw: -40, pitch: 30 },
@@ -21,11 +21,29 @@ const cameras = [
     clip: "Surprised_A", timeMs: 300, mouthOpen: .75 },
 ];
 
+const eyeViews = [
+  { name: "face", yaw: 0, pitch: 0 },
+  { name: "plongee", yaw: 0, pitch: 12 },
+  { name: "plongee-haute", yaw: 0, pitch: 30 },
+  { name: "detail-gauche", yaw: -40, pitch: 12 },
+  { name: "detail-droite", yaw: 40, pitch: 12 },
+  { name: "portrait-gauche", yaw: 35, pitch: 0, verticalFov: 70, aimBelowMetres: 0 },
+  { name: "portrait-droit", yaw: -35, pitch: 0, verticalFov: 70, aimBelowMetres: 0 },
+  ...[-120, -90, -60, -35, 35, 60, 90, 120].map(yaw => ({
+    name: "orbite" + yaw, yaw, pitch: 0,
+  })),
+  { name: "clin", yaw: 0, pitch: 0, clip: "Playful_A", timeMs: 400 },
+  { name: "clin-profil-gauche", yaw: -90, pitch: 0, clip: "Playful_A", timeMs: 400 },
+  { name: "clin-profil-droit", yaw: 90, pitch: 0, clip: "Playful_A", timeMs: 400 },
+  { name: "triste", yaw: 0, pitch: 0, clip: "Sad_A", timeMs: 667 },
+].map(camera => ({ verticalFov: 38, aimBelowMetres: .025, ...camera }));
+
 async function main() {
-  const [assetPath, outputPath, executablePath] = process.argv.slice(2);
-  if (!assetPath || !outputPath || !executablePath) {
-    throw new Error("Usage: node controle-visage-ar.cjs <asset.glb> <output-dir> <chromium-exe>");
+  const [assetPath, outputPath, executablePath, suite = "visage"] = process.argv.slice(2);
+  if (!assetPath || !outputPath || !executablePath || !["visage", "yeux"].includes(suite)) {
+    throw new Error("Usage: node controle-visage-ar.cjs <asset.glb> <output-dir> <chromium-exe> [visage|yeux]");
   }
+  const cameras = suite === "yeux" ? eyeViews : faceCameras;
   const rendererPath = path.resolve(__dirname, "../../../src/jade_runtime/mobile_web/ar-lite-renderer.js");
   const asset = fs.readFileSync(assetPath);
   fs.mkdirSync(outputPath, { recursive: true });
@@ -66,15 +84,22 @@ async function main() {
         const back = offset.map(value => value / length);
         const up = [-sy * back[1], Math.hypot(back[0], back[2]), -cy * back[1]];
         const ty = Math.tan((camera.verticalFov ?? framing.verticalFov) * Math.PI / 360);
-        if (camera.clip) {
-          window.view.setAvatarState({ clip: camera.clip, phase: "accent", sequence: 1,
-            startedAt: 0, speaking: true, mouthOpen: camera.mouthOpen });
-        }
-        return window.view.render({
+        const frame = {
           basis: { back, right: [cy, 0, -sy], up },
           pose: { x, height: y, z }, optics: { tx: ty * width / height, ty },
           anchor: { x: 0, z: 0, yaw: 0 }, time: camera.timeMs ?? 0, width, height,
-        });
+        };
+        if (camera.clip) {
+          if (window.previousClip && window.previousClip !== camera.clip) {
+            // End the previous wink before sampling a different baked gesture.
+            window.view.setAvatarState({ phase: "idle", phaseChangedAt: 0, sequence: 0 });
+            window.view.render(frame);
+          }
+          window.view.setAvatarState({ clip: camera.clip, phase: "accent", sequence: camera.timeMs,
+            startedAt: 0, speaking: true, mouthOpen: camera.mouthOpen });
+          window.previousClip = camera.clip;
+        }
+        return window.view.render(frame);
       }, { camera, width, height, framing });
       if (!visible) throw new Error("GLB absent du cadre " + camera.name);
       await page.screenshot({ path: path.join(outputPath, camera.name + ".png") });

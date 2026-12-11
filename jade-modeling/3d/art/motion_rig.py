@@ -4,6 +4,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
+from facial_volume import eye_x
 
 
 HERE = Path(__file__).parent
@@ -26,6 +27,7 @@ def register_face(rig, materials, surface_class, cranium, xyz):
     paint = (material, *materials[1:])
 
     def position(x, y, depth):
+        x = eye_x(x, y)
         return xyz(x, y, cranium(x, y) + depth)
 
     def plate(name, grid, depth, basis, targets):
@@ -37,6 +39,7 @@ def register_face(rig, materials, surface_class, cranium, xyz):
         surface = surface_class("head")
         for x, y in canvas:
             bx, by = basis(x, y)
+            bx = eye_x(bx, by)
             i = surface.vertex(bx, by, cranium(bx, by) + depth)
             surface.uv[i] = ((ax + x - x0) / 512, 1 - (ay + y - y0) / 512)
         for row in range(ny):
@@ -66,7 +69,9 @@ def register_face(rig, materials, surface_class, cranium, xyz):
             px = float(np.clip(cx + (x-cx)*size + dx, left+.27, max(left+.27, right-.27)))
             return px, lowest + (py-lowest)*open_amount
 
-        plate(iris_name, (40,34), 2.0, place_iris, {
+        # Linear combinations of blink and gaze cut across the curved socket.
+        # Leave clearance below the closed lid (4 drawing units from the skin).
+        plate(iris_name, (40,34), 3.6, place_iris, {
             "gazeLeft": lambda x,y: place_iris(x,y,dx=-26),
             "gazeRight": lambda x,y: place_iris(x,y,dx=26),
             "gazeUp": lambda x,y: place_iris(x,y,dy=-12),
@@ -100,6 +105,7 @@ def register_face(rig, materials, surface_class, cranium, xyz):
     # thin ribbons following their quadratic arc, with an inset highlight.
     tear = surface_class("head")
     arc = np.array(((2073,823), (2089,822.46), (2109,813.15)))
+    base_x, base_row = eye_x(*arc[1]), arc[1][1]
     bead = []
     for spread, width, tint, depth in ((1,6,(.51,.79,.85),7), (.75,2,(1,.985,.955),8)):
         start = len(tear.points)
@@ -107,7 +113,7 @@ def register_face(rig, materials, surface_class, cranium, xyz):
             t = (s+1)/2
             x,y = (1-t)**2*arc[0]+2*t*(1-t)*arc[1]+t*t*arc[2]
             for v in (0, 1):
-                tear.vertex(*arc[1], cranium(*arc[1])+depth, tint)
+                tear.vertex(base_x, base_row, cranium(base_x, base_row)+depth, tint)
                 bead.append(position(x, y+width*v*(1-s*s), depth))
         for k in range(14):
             i = start+2*k

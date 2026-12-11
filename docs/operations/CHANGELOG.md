@@ -1,3 +1,7 @@
+## 2026-12-11 · Regard de Jade au trois-quarts dans le salon AR
+
+L'orbite et le coin externe de l’œil ont été repris sur la branche AR. Les gros plans du modèle animé comparent l'œil proche et l'œil éloigné au dessin, sous les deux angles du trois-quarts et en profil. [Passation et contrôle du regard](handoffs/2026-12-11-codex-jade-yeux-ar.md)
+
 ## 2026-12-11 · Bas du visage de Jade en perspective
 
 Les bas-joues et le dessous du menton ont été repris sur la branche AR après une capture du téléphone. La revue compare le GLB animé dans le moteur du salon à caméra fixe, de face, en plongée et en rotation. Le résultat est proposé à la validation du propriétaire. [Captures et passation](handoffs/2026-12-11-codex-jade-mandibule-ar.md)
