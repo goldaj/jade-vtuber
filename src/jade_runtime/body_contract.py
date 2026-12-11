@@ -1,8 +1,8 @@
 """Semantic incarnation boundary. The renderer owns timing and physical state.
 
 A body command is not a GPU parameter, animation path or success assertion.
-The only maintained concrete body is r21 mobile. Other semantic commands are
-contract vocabulary for future adapters, never silently mapped to r20.
+The r21 mobile and Jade AR renderers implement intent and reset. Other semantic
+commands are contract vocabulary for future adapters.
 """
 from __future__ import annotations
 
@@ -153,11 +153,11 @@ class BodyObservations:
                 or type(value["version"]) is not int or value["version"] != BODY_VERSION
                 or not isinstance(value["instance"], str) or not _INSTANCE.fullmatch(value["instance"])
                 or type(value["sequence"]) is not int or not 1 <= value["sequence"] <= 2**31 - 1
-                or value["model"] not in ("r21", "unavailable")
+                or value["model"] not in ("r21", "jade-3d", "unavailable")
                 or not isinstance(value["phase"], str) or value["phase"] not in _PHASES
                 or not isinstance(value["intent"], str) or value["intent"] not in INTENTS
                 or type(value["visible"]) is not bool
-                or (value["model"] == "r21" and value["phase"] == "unavailable")
+                or (value["model"] != "unavailable" and value["phase"] == "unavailable")
                 or (value["model"] == "unavailable" and
                     (value["phase"] != "unavailable" or value["visible"] or value["intent"] != "neutral"))):
             raise ValueError("invalid body observation")
@@ -205,7 +205,8 @@ class BodyObservations:
             return {**base, "status": "ambigu", "fresh_instances": len(fresh),
                     "visible_instances": sum(item["visible"] for _, item in fresh)}
         at, last = fresh[0]
-        return {**base, "status": "rapporté", "age_seconds": round(max(0, now - at)),
+        return {**base, "source": "client_reported_ar" if last["model"] == "jade-3d" else base["source"],
+                "status": "rapporté", "age_seconds": round(max(0, now - at)),
                 "fresh_instances": 1,
                 "capabilities": list(last.get("capabilities", ())),
                 "capability_status": "rapporté" if "capabilities" in last else "inconnu",

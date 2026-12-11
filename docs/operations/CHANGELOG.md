@@ -1,3 +1,7 @@
+## 2026-12-11 · Placement tactile et tour de Jade 3D dans le salon AR
+
+La branche AR remplace le gabarit du salon par le GLB animé. Le suivi local conserve la position et l'orientation choisies au toucher, compose la vue avec la caméra et garde Jade affichée lors d'une perte de texture tant que son emplacement reste dans le champ. La voix et les intentions du salon pilotent le visage et les gestes. [Passation et essais](handoffs/2026-12-11-codex-salon-ar-jade.md)
+
 ## 2026-12-11 · Profil et sculpture de Jade sur la branche AR
 
 Le modèle de travail reçoit un crâne, des orbites et une mâchoire sculptés d’après les vues de Jade. Les mèches et les pavillons ont des sections en profondeur ; leur texture reste attachée au maillage pendant la rotation de tête. Les planches de comparaison et le contrôle en argile rendent visibles les écarts artistiques restants. [Passation](handoffs/2026-12-11-codex-jade-3d-profil.md) · [Recette indépendante](../../jade-modeling/3d/qa/PASSE_3.md)

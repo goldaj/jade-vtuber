@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+La [passation du salon AR](../../operations/handoffs/2026-12-11-codex-salon-ar-jade.md#échanges-accessibles) consigne les demandes de raccordement, de placement tactile et de tour complet sur le téléphone actuel.
+
 La [reprise artistique du profil](../../operations/handoffs/2026-12-11-codex-jade-3d-profil.md#échanges-accessibles) consigne le retour sur la tête aplatie en vue latérale et les corrections du modèle de travail.
 
 La [mission modèle 3D du 11 décembre](../../operations/handoffs/2026-12-11-codex-modele-jade-3d.md#échanges-accessibles) et sa [deuxième passe](../../operations/handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md#échanges-accessibles) consignent les demandes du propriétaire et les réponses sur la branche AR, sous forme de synthèses avec rôles distincts.

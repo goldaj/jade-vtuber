@@ -14,7 +14,7 @@ const digest = createHash("sha256").update(asset).digest("hex");
 const url = origin + "/models/next/public-v1/" + digest + "/texture.png";
 
 function client({failOffset = -1, corrupt = false, denied = false, quota = false,
-  truncated = false, fullResponse = false, omitLength = false} = {}) {
+  truncated = false, fullResponse = false, omitLength = false, ar = false} = {}) {
   const handlers = {}, records = new Map(), calls = [];
   let interrupted = false;
   const cache = {
@@ -29,7 +29,7 @@ function client({failOffset = -1, corrupt = false, denied = false, quota = false
   const ctx = {
     self:{location:{origin},addEventListener(name,fn){handlers[name]=fn;}},
     URL,Response,Request,Headers,Uint8Array,AbortController,crypto:webcrypto,
-    caches:{async open(name) { assert.equal(name,"jade-r21-public-assets-v1"); return cache; }},
+    caches:{async open(name) { assert.equal(name,ar ? "jade-ar-public-model-v1" : "jade-r21-public-assets-v1"); return cache; }},
     setTimeout(fn,ms) { return ms === 60000 ? setTimeout(fn,ms) : setTimeout(fn,0); },
     clearTimeout,
     async fetch(input,options) {
@@ -48,7 +48,7 @@ function client({failOffset = -1, corrupt = false, denied = false, quota = false
       if (fullResponse) return new Response(asset,{status:200,headers:{"Content-Type":"image/png"}});
       let data = asset.slice(start,end+1);
       if (corrupt && start === 0) data[0] = 17;
-      const headers = {"Content-Type":"image/png",
+      const headers = {"Content-Type":ar ? "model/gltf-binary" : "image/png",
         "Content-Range":"bytes "+start+"-"+end+"/"+asset.length};
       if (!omitLength) headers["Content-Length"] = String(data.length);
       if (truncated && start === size && !interrupted) {
@@ -105,5 +105,13 @@ function client({failOffset = -1, corrupt = false, denied = false, quota = false
   const noStorage = client({quota:true});
   assert.deepEqual(new Uint8Array(await (await noStorage.request(url)).arrayBuffer()),asset);
   assert.equal(noStorage.records.size,0,"a full cache does not block r21");
+  const ar = client({ar:true,failOffset:size});
+  const model = origin + "/assets/ar/public-v1/" + digest + "/jade.glb";
+  const glb = await ar.request(model);
+  assert.equal(glb.headers.get("Content-Type"), "model/gltf-binary");
+  assert.deepEqual(new Uint8Array(await glb.arrayBuffer()), asset);
+  await ar.request(model);
+  assert.equal(ar.calls.length, 4, "subsequent AR activation uses the verified GLB");
+  assert.equal(await (await ar.request(model.replace("jade.glb", "local.glb"))).text(), "network only");
   console.log("Public r21 assets: ranges, retry, verified cache, private-route isolation PASS");
 })().catch(error=>{console.error(error);process.exitCode=1;});

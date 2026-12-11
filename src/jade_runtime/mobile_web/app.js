@@ -468,7 +468,7 @@
       onIntent:prepareLiveCue,
       onIntentCancelled:turnId => cancelLiveFace(turnId || ""),
       onPlayback:(level, speaking) => {
-        const target = avatar(), standing = target.bodyState?.model === "r21";
+        const target = avatar(), standing = hasAnimatedBody(target);
         const voicePresent = speaking || level > LIVE_QUIET_LEVEL;
         target.setMouth(level);
         target.setSpeaking(standing ? voicePresent : speaking);
@@ -676,32 +676,36 @@
     });
   }
 
+  function hasAnimatedBody(target) {
+    return target?.bodyState?.model === "r21" || target?.bodyState?.model === "jade-3d";
+  }
+
   function dispatchLiveCue() {
     const cue = liveCue;
     if (!cue || cue.sent) return;
     const target = window.JadeAvatar;
-    // The static AR fixture has no expression receipt. Never gate Live audio
-    // on a hidden 2D renderer or falsely acknowledge a displayed gesture.
-    if (window.JadeARLite?.active) {
-      target?.setIntent?.(cue.intent);
-      settleLiveCue(false);
-      return;
-    }
-    if (performance.now() >= cue.expires || target?.state?.status === "error") return settleLiveCue(false);
+    const ar = window.JadeARLite?.active;
+    if (performance.now() >= cue.expires || (!ar && target?.state?.status === "error")) return settleLiveCue(false);
     // Voice and the SDK load independently. Keep only the current turn
     // until the standing model can actually accept an intent.
-    if (!target || ["loading","idle"].includes(target.state?.status)) {
+    if (!target || (ar ? target.bodyState?.model !== "jade-3d" : ["loading","idle"].includes(target.state?.status))) {
       cue.waitingForR21 = true;
       return;
     }
-    if (target.state?.modelId === "next" && target.bodyState?.model !== "r21") return;
+    if (!ar && target.state?.modelId === "next" && target.bodyState?.model !== "r21") return;
     cue.sent = true; // accepted/started can synchronously publish a body-state event.
-    if (target.bodyState?.model !== "r21" || !target.applyBodyCommand) {
+    if (!hasAnimatedBody(target) || !target.applyBodyCommand) {
       // The legacy model does not expose a frame receipt.
       if (!cue.waitingForR21) {
         applyAvatarIntent(cue.intent, false);
         if (!liveSpeaking) target.finishReply?.(false);
       }
+      settleLiveCue(false);
+      return;
+    }
+    if (ar && !window.JadeARLite.visible) {
+      // Keep time with speech before placement or while the camera faces away.
+      if (applyAvatarIntent(cue.intent, false)) displayedLiveTurn = cue.turnId;
       settleLiveCue(false);
       return;
     }
@@ -718,10 +722,9 @@
     const target = avatar();
     const options = {deferMotion};
     if (onPrepared) options.onPrepared = onPrepared;
-    if (window.JadeARLite?.active) { target.setIntent(intent || "neutral", {deferMotion}); return false; }
     // r21 owns motion arbitration, lip-sync and the existing animation path.
     // The archived renderer retains its old compatibility path, unmaintained.
-    if (target.bodyState?.model === "r21" && typeof target.applyBodyCommand === "function")
+    if (hasAnimatedBody(target) && typeof target.applyBodyCommand === "function")
       return target.applyBodyCommand({version:1, kind:"intent", value:intent || "neutral"}, options).status === "accepted";
     return target.setIntent(intent || "neutral", options);
   }
@@ -2222,7 +2225,8 @@
     scheduleHairstyleSync();
   });
   scene?.addEventListener("jade-ar-changed", () => {
-    if (window.JadeARLite?.active && liveCue) settleLiveCue(false);
+    renderHairstyleSelector();
+    scheduleHairstyleSync();
     queueBodyReport();
   });
   let nativeRoomFullscreen = false;

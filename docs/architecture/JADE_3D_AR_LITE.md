@@ -1,6 +1,12 @@
-# 11 décembre 2026 · démarrage du modèle artistique
+# Jade 3D dans le salon AR du Redmi Note 13
 
-Le propriétaire engage la création de Jade, de son rig et du premier transfert des mouvements sur cette branche. L'[atelier 3D](../../jade-modeling/3d/README.md) réunit la source Blender, le GLB, l'inventaire natif et la visualisation locale. Le [relais à 6.2 Sol](../operations/handoffs/2026-12-11-codex-modele-jade-3d.md) précise comment passer de cette étape au rendu animé dans le salon. Le salon de la branche affiche encore le gabarit du premier POC.
+Sur `feat/jade-3d-ar-lite`, le salon PWA charge le même GLB animé que l'atelier. Un toucher projette le point choisi sur le sol et fixe la position et l'orientation de Jade. Le téléphone peut ensuite franchir le profil et passer derrière elle. Le premier placement la tourne vers l'observateur. Son orientation dans la pièce est ensuite indépendante de celle du téléphone. [Utilisation et vérifications](../operations/handoffs/2026-12-11-codex-salon-ar-jade.md)
+
+Le worker suit des détails du sol dans les images de la caméra arrière. Les capteurs donnent les axes du téléphone. La projection utilise le recadrage de l'image présentée à l'écran. En perte de texture, la translation de caméra garde sa dernière mesure et les rotations disponibles continuent de modifier le point de vue. Le signal de suivi limité explique la baisse de précision. La fermeture de la caméra termine la session spatiale. En revenant après une interruption, le propriétaire peut redéfinir le point au doigt. [Orientation des appareils, W3C](https://www.w3.org/TR/orientation-event/) · [Horodatage des images vidéo, MDN](https://developer.mozilla.org/en-US/docs/Web/API/HTMLVideoElement/requestVideoFrameCallback)
+
+L'avatar 2D et le lecteur 3D partagent le choix de l'intention, la variante A/B, les étapes de la réplique et l'ouverture de bouche fournie par le lecteur audio. Le squelette et les formes animées sont enfants de l'ancre. Les mouvements du personnage restent locaux. Le serveur livre le module WebGL et le fichier publié à la demande. Le service worker vérifie le SHA-256 avant la mise en cache du GLB. Les images du salon physique restent en mémoire sur le téléphone. [Atelier](../../jade-modeling/3d/README.md) · [Rendu Three.js WebGL 2](https://threejs.org/docs/pages/WebGLRenderer.html)
+
+Les sections qui suivent retracent le cadrage initial du 10 décembre.
 
 # Addendum propriétaire — 10 décembre 2026 (périmètre du premier POC)
 

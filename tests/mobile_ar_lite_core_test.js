@@ -19,8 +19,7 @@ const f=c.fit(pairs);assert(f);assert(Math.abs(f.scale-1.09)<1e-8);assert(Math.a
 assert.equal(c.fit(pairs.slice(0,7)),null);
 const anchor=c.place(b,p,o);assert(Object.isFrozen(anchor));
 const old=JSON.stringify(anchor);
-assert.equal(c.faces(anchor,b,p,o).length,36);
-c.faces(anchor,b,{x:.1,z:0,height:1.36},o);
+assert.notDeepEqual(c.project(b,p,o,{...anchor,y:0}),c.project(b,{x:.1,z:0,height:1.36},o,{...anchor,y:0}));
 assert.equal(JSON.stringify(anchor),old);
 assert.notDeepEqual(c.place(b,p,o,.65,.6),anchor);
 function frame(id,grey,basis=b){
@@ -37,8 +36,15 @@ assert(track.pin(2),"registered frame can be protected");
 assert.equal(track.observe(frame(3,new Uint8Array(tex.length))),null,"loss must not reset");
 const recovered=track.observe(frame(4,tex));assert(recovered,"return to known reference");
 assert(Math.abs(recovered.pose.height-1.25)<.02);
-assert(track.keyCount<=4);assert(!track.pin(999));
-console.log("AR Lite geometry, metric scale, static mesh, pin/loss/recovery OK");
+assert(track.keyCount<=24);assert(!track.pin(999));
+const unrelated=Uint8Array.from(tex,()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng>>>24;});
+assert.equal(track.observe(frame(5,unrelated)),null,"an unrelated textured room must not register");
+assert(track.observe(frame(6,tex)),"rejecting the foreign room keeps the floor map");
+const tiles=Uint8Array.from(tex,(_,i)=>((Math.floor((i%120)/4)+Math.floor(Math.floor(i/120)/4))%2)*220);
+const repeating=c.makeTracker();
+assert(repeating.observe(frame(7,tiles)));
+assert.equal(repeating.observe(frame(8,tiles)),null,"ambiguous repeating tiles must not provide a camera translation");
+console.log("AR Lite geometry, metric scale, fixed feet, pin/loss/recovery OK");
 
 /* Continuous synthetic floor: actual height changes while calibration stays 1.25m. */
 function floor(x,z){
@@ -46,8 +52,8 @@ function floor(x,z){
   function v(i,j){let n=(Math.imul(i,374761393)+Math.imul(j,668265263))|0;n=Math.imul(n^(n>>>13),1274126177);return (n^(n>>>16))>>>24;}
   return (1-a)*(1-b)*v(ix,iz)+a*(1-b)*v(ix+1,iz)+(1-a)*b*v(ix,iz+1)+a*b*v(ix+1,iz+1);
 }
-function image(id,pose,basis){
-  const w=120,h=160,optics=c.optics(w,h),f={id,time:id*120,w,h,optics,basis,heightMetres:1.25,grey:new Uint8Array(w*h)};
+function image(id,pose,basis,w=120,h=160){
+  const optics=c.optics(w,h),f={id,time:id*120,w,h,optics,basis,heightMetres:1.25,grey:new Uint8Array(w*h)};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const p=c.ground(f,x,y);
     f.grey[y*w+x]=p?floor(pose.x+p.x*pose.height/1.25,pose.z+p.z*pose.height/1.25):80;
@@ -63,3 +69,37 @@ assert(Math.hypot(up.pose.x-.03,up.pose.z+.015)<.025,"horizontal shift within 2.
 const back=floorTracker.observe(image(12,{x:0,z:0,height:1.25},initial));
 assert(back&&Math.abs(back.pose.height-1.25)<.02&&Math.hypot(back.pose.x,back.pose.z)<.02);
 console.log("AR Lite V5 synthetic floor: vertical + horizontal + rotation and return passed");
+
+// Walk a full circle on a continuous, fixed floor, looking towards the statue.
+// The input describes only camera pixels/orientation. The estimator never sees the true path.
+const orbit=c.makeTracker(),radius=1.6,feet={x:0,z:-radius,y:0};
+let worldAnchor,peakError=0,peakPixels=0,last;
+for(let step=0;step<=90;step++){
+  const degrees=step*4,theta=degrees*Math.PI/180;
+  const pose={x:radius*Math.sin(theta),z:radius*(Math.cos(theta)-1),height:1.25};
+  const basis=c.basis(degrees,55,0);
+  const frame=image(100+step,pose,basis);
+  const result=orbit.observe(frame);
+  assert(result,"registered floor at "+degrees+" degrees");
+  const trueFeet=c.project(basis,pose,frame.optics,feet);
+  if(!worldAnchor){worldAnchor=c.place(basis,result.pose,frame.optics,trueFeet.x,trueFeet.y);assert(orbit.pin(frame.id));}
+  const displayed=c.project(basis,result.pose,frame.optics,{...worldAnchor,y:0});
+  peakError=Math.max(peakError,Math.hypot(result.pose.x-pose.x,result.pose.z-pose.z,result.pose.height-pose.height));
+  peakPixels=Math.max(peakPixels,Math.hypot((displayed.x-trueFeet.x)*frame.w,(displayed.y-trueFeet.y)*frame.h));
+  assert.equal(worldAnchor.yaw,0);
+  last=result;
+}
+assert(peakError<.13,"peak 3D error "+peakError+" m");
+assert(peakPixels<5,"projected sole error "+peakPixels+" px");
+assert(Math.hypot(last.pose.x,last.pose.z,last.pose.height-1.25)<.04,"return to placement reference");
+assert(orbit.keyCount<=24);
+console.log("Full textured-floor orbit: 91 poses, max "+peakError.toFixed(3)+" m, soles "+peakPixels.toFixed(2)+" px at 120x160");
+
+// With the phone rolled by 90 degrees, the display rotates its axes in the
+// opposite direction. Pixel patches can be recovered in a transposed frame.
+const rot=c.basis(0,55,0,90),portrait=c.basis(0,55,0);
+assert.deepEqual(rot.right,portrait.up.map(v=>-v));assert.deepEqual(rot.up,portrait.right);
+const acrossOrientation=c.makeTracker();
+assert(acrossOrientation.observe(image(201,p,portrait)));
+const afterRotate=acrossOrientation.observe(image(202,p,rot,160,120));
+assert(afterRotate && Math.hypot(afterRotate.pose.x,afterRotate.pose.z,afterRotate.pose.height-p.height)<.03);

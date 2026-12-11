@@ -1,6 +1,6 @@
 # Jade en trois dimensions · modèle de travail provisoire
 
-Cet atelier conserve la version éditable de Jade 3D sur la branche `feat/jade-3d-ar-lite`. On peut tourner autour d'elle, afficher le visage ou le corps entier et rejouer ses accents r21. Le dessin de face et les deux trois-quarts approuvés restent les références de direction artistique. Le salon AR emploie encore son gabarit pour les essais de placement. [Recherches et tutoriels appliqués](RECHERCHE.md) · [Première passe](../../docs/operations/handoffs/2026-12-11-codex-modele-jade-3d.md) · [Reprise des volumes et des mouvements](../../docs/operations/handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md)
+Cet atelier conserve la version éditable de Jade 3D sur la branche `feat/jade-3d-ar-lite`. Le lecteur d'atelier et le salon AR ouvrent le même GLB animé. Dans le salon, toucher le sol place Jade à l'endroit choisi. Marcher autour d'elle permet d'inspecter son visage, sa silhouette et les détails de dos. Les dessins de face et de trois-quarts approuvés restent les références artistiques. [Salon AR, fonctionnement et recette](../../docs/operations/handoffs/2026-12-11-codex-salon-ar-jade.md) · [Recherches et tutoriels](RECHERCHE.md) · [Reprise des volumes et des mouvements](../../docs/operations/handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md)
 
 ## Voir Jade
 

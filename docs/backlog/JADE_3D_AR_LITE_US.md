@@ -5,7 +5,8 @@
 | J3D-01 | En cours. Plages et valeurs au repos des 52 canaux du MOC actif relevées, sources et routage des clips/physiques inventoriés. | Mesurer les couches runtime composées dans les vingt variantes sous parole. |
 | J3D-03 | En cours. Crâne, joue et menton sculptés en profil. Coiffure peinte sur les volumes, épaules couvertes quand la tête tourne. Source Blender éditable et modèle animé disponibles. | Affiner l’ouverture des yeux de face, le sillon de la calotte et les deux pointes basses. Produire le carré long fleuri. |
 | J3D-04/05 | Transfert hors ligne des 30 canaux du catalogue. Les 21 clips et les détails du visage à des instants repères ont été vérifiés. | Comparer les gestes, les visages et la coiffure lors des transitions et répliques réellement composées dans le salon. |
-| J3D-06 à 10 | Le lecteur d'atelier et l'adaptateur de projection sont disponibles. La recette mobile du modèle artistique reste à faire. | Lire le modèle dans le salon privé et vérifier l'ancrage et le jeu en parole sur le téléphone. |
+| J3D-06 à 09 | Sur la branche AR, le salon lit le GLB, compose la parole, permet le placement tactile et le tour du personnage. Caméra, suivi, rendu et mise en cache sont raccordés. | Mesurer sur le téléphone la stabilité du sol et le délai des lèvres en conversation réelle. |
+| J3D-10 | Recette logicielle du modèle dans le salon et parcours sur sol synthétique. | Recette physique ouverte sur Redmi Note 13, dont circuit complet, sol peu texturé, tenue au repos et chauffe. [Protocole](../operations/handoffs/2026-12-11-codex-salon-ar-jade.md) |
 
 [Atelier](../../jade-modeling/3d/README.md) · [Troisième passe, profils et contrôle en argile](../../jade-modeling/3d/qa/PASSE_3.md)
 

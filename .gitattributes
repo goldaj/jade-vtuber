@@ -29,3 +29,5 @@ jade-modeling/3d/**/*.txt text eol=lf
 jade-modeling/3d/**/*.html text eol=lf
 jade-modeling/3d/*.ps1 text eol=lf
 jade-modeling/3d/*.cmd text eol=crlf
+# Generated JavaScript embeds Three.js shader sources verbatim.
+src/jade_runtime/mobile_web/ar-lite-renderer.js text eol=lf -whitespace linguist-generated=true

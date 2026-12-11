@@ -1,0 +1,221 @@
+import { AnimationMixer, LoopOnce, PropertyBinding, Quaternion, Vector3 } from "three";
+
+const FADE_IN_MS = 140;
+const FADE_OUT_MS = 220;
+const clamp = (x, min = 0, max = 1) => Math.min(max, Math.max(min, x));
+const localTime = (value, fallback) => Number.isFinite(value) ? value : fallback;
+
+function ease(value) {
+  const t = clamp(value);
+  return t * t * (3 - 2 * t);
+}
+
+const mouthCurve = [[0, 0], [.15, .25], [.25, .26], [.5, .47], [.75, .73], [1, 1]];
+
+function mouthSample(value, source, target) {
+  const i = mouthCurve.findIndex((point, index) => index > 0 && value <= point[source]);
+  const from = mouthCurve[i - 1];
+  const to = mouthCurve[i];
+  return from[target] + (to[target] - from[target]) * (value - from[source]) / (to[source] - from[source]);
+}
+
+// Matches the two plates in motion/retarget.py: the open painting needs both
+// jaw height and corner travel, and the closed line retreats as the jaw opens.
+export function voiceMouthWeights(opening, form) {
+  const aperture = clamp(opening);
+  const lineHide = clamp(aperture / .31);
+  const corners = aperture * (1.68 - .68 * aperture);
+  const smile = clamp(form);
+  const frown = clamp(-form);
+  return {
+    opening: mouthSample(aperture, 0, 1),
+    lineHide,
+    openSmile: smile * corners,
+    openFrown: frown * corners,
+    lineSmile: smile * (1 - lineHide),
+    lineFrown: frown * (1 - lineHide),
+  };
+}
+
+function createFace(root) {
+  const patches = [];
+  const eyes = [[], []];
+  const mouths = {};
+  const turn = new Quaternion();
+
+  function morphs(mesh) {
+    const weights = mesh.morphTargetInfluences;
+    const indices = mesh.morphTargetDictionary;
+    const base = weights.slice();
+    patches.push({
+      restore() { base.forEach((value, i) => { weights[i] = value; }); },
+      save() { weights.forEach((value, i) => { base[i] = value; }); },
+    });
+    return {
+      read(name) { return weights[indices[name]] ?? 0; },
+      write(name, value) { if (name in indices) weights[indices[name]] = value; },
+    };
+  }
+
+  root.traverse(mesh => {
+    const indices = mesh.morphTargetDictionary;
+    if (!indices) return;
+    if ("blinkLeft" in indices) eyes[0].push(morphs(mesh));
+    if ("blinkRight" in indices) eyes[1].push(morphs(mesh));
+    if ("mouthOpen" in indices) mouths.open = morphs(mesh);
+    if ("mouthRestHide" in indices) mouths.line = morphs(mesh);
+  });
+
+  function joint(name) {
+    const node = root.getObjectByName(PropertyBinding.sanitizeNodeName(name));
+    if (!node) return null;
+    const position = node.position.clone();
+    const orientation = node.quaternion.clone();
+    const parentInverse = node.parent.getWorldQuaternion(new Quaternion()).invert();
+    const axis = new Vector3(0, 0, 1).applyQuaternion(parentInverse);
+    const up = new Vector3(0, 1, 0).applyQuaternion(parentInverse);
+    patches.push({
+      restore() { node.position.copy(position); node.quaternion.copy(orientation); },
+      save() { position.copy(node.position); orientation.copy(node.quaternion); },
+    });
+    return (offset, degrees) => {
+      node.position.addScaledVector(up, offset);
+      node.quaternion.premultiply(turn.setFromAxisAngle(axis, degrees * Math.PI / 180));
+    };
+  }
+
+  const brows = [joint("brow.L"), joint("brow.R")];
+  const ears = [joint("ear.L"), joint("ear.R")];
+  const readHeld = (face, channel, side, rest = 0) => face?.[channel]?.[side] ?? rest;
+
+  function apply(held, speaking, elapsed, gestureWeight) {
+    for (const patch of patches) patch.save();
+    const heldSum = (channel, side, rest = 0) => held.reduce((sum, {face, weight}) =>
+      sum + (readHeld(face, channel, side, rest) - rest) * weight, 0);
+    // Independent closing and reopening of the original r21 iris/lid pairs.
+    const blinkAge = ((elapsed + 740) % 4130) / 1000;
+    const blink = ease(blinkAge / .070) * (1 - ease((blinkAge - .105) / .130)) * (1 - gestureWeight);
+    for (const side of [0, 1]) {
+      const blinkName = side === 0 ? "blinkLeft" : "blinkRight";
+      const closure = clamp(-heldSum("eyes", side, 1));
+      for (const eye of eyes[side]) {
+        eye.write(blinkName, 1 - (1 - eye.read(blinkName)) * (1 - blink) * (1 - closure));
+      }
+      brows[side]?.(.0042 * heldSum("brows", side), [-10, 7.8][side] * heldSum("browAngles", side));
+      const fold = heldSum("fold", side);
+      const foldAngle = side === 0 ? (fold < 0 ? -15 : -28) : (fold < 0 ? 15 : 26.4);
+      ears[side]?.(0, foldAngle * fold + [3.8, -9.2][side] * heldSum("ears", side) +
+        [2.3, -2.3][side] * heldSum("tips", side));
+    }
+
+    const {open, line} = mouths;
+    if (!open || !line || (!speaking.voiced && !held.length)) return;
+    const oldHide = line.read("mouthRestHide");
+    const clipForm = line.read("mouthSmile") - line.read("mouthFrown");
+    const form = Number.isFinite(speaking.mouthForm) && speaking.voiced ? speaking.mouthForm :
+      clipForm / Math.max(.15, 1 - oldHide) + held.reduce((sum, {face, weight}) =>
+        sum + (face?.mouth ?? 0) * weight, 0);
+    const opening = speaking.voiced ? speaking.mouthOpen : mouthSample(clamp(open.read("mouthOpen")), 1, 0);
+    const weights = voiceMouthWeights(opening, form);
+    const quiet = line.read("mouthQuietLine");
+    const round = open.read("mouthRound");
+    // Keep silent Surprise's baked gasp until the live reply takes over.
+    open.write("mouthOpen", weights.opening);
+    line.write("mouthRestHide", weights.lineHide);
+    open.write("mouthSmile", weights.openSmile);
+    open.write("mouthFrown", weights.openFrown);
+    open.write("mouthRound", speaking.voiced ? round * ease(opening / .055) : round);
+    line.write("mouthSmile", weights.lineSmile);
+    line.write("mouthFrown", weights.lineFrown);
+    line.write("mouthQuietLine", clamp(quiet / Math.max(.15, 1 - oldHide)) * (1 - weights.lineHide));
+  }
+
+  return { apply, restore() { for (const patch of patches) patch.restore(); } };
+}
+
+export function createJadeARAnimation(root, clips) {
+  const mixer = new AnimationMixer(root);
+  const byName = new Map(clips.map(clip => [clip.name, clip]));
+  const idle = mixer.clipAction(byName.get("Idle")).play();
+  idle.paused = true;
+  const face = createFace(root);
+  let state = {};
+  let active = null;
+  let outgoing = null;
+  let selectedClip;
+  let selectedSequence;
+  let firstTime;
+
+  function stop(gesture) {
+    if (!gesture) return;
+    gesture.action.stop();
+    mixer.uncacheClip(gesture.action.getClip());
+  }
+
+  function start(clip, now) {
+    const action = mixer.clipAction(clip.clone());
+    action.setLoop(LoopOnce, 1).play();
+    action.paused = true;
+    return {action, clip, sequence: state.sequence, startedAt: localTime(state.startedAt, now),
+      fadeAt: Infinity, face: state.heldFace, heard: false};
+  }
+
+  function drawGesture(gesture, now, held) {
+    if (!gesture) return 0;
+    const clock = Math.min(now, gesture.fadeAt);
+    const age = Math.max(0, (clock - gesture.startedAt) / 1000);
+    const duration = gesture.clip.duration;
+    const enter = ease(age * 1000 / FADE_IN_MS);
+    const exit = 1 - ease((now - gesture.fadeAt) / FADE_OUT_MS);
+    const holdStart = Math.max(.72, duration - .52);
+    const hold = gesture.face ? ease((age - holdStart) / (duration - holdStart)) : 0;
+    const weight = enter * exit;
+    if (hold * weight > 0) held.push({face: gesture.face, weight: hold * weight});
+    // Keep clips absolute so the idle and accent poses can share the same leg
+    // chain without accumulating offsets at the fixed point of contact.
+    const accent = weight * (1 - (gesture.face ? hold : ease((age - holdStart) / (duration - holdStart))));
+    gesture.action.time = Math.min(age, duration);
+    gesture.action.setEffectiveWeight(accent);
+    return accent;
+  }
+
+  function update(now) {
+    firstTime ??= now;
+    face.restore();
+    const clip = state.clip && state.clip !== "Idle" ? byName.get(state.clip) : null;
+    if (clip && state.phase !== "idle" && (clip !== selectedClip || state.sequence !== selectedSequence)) {
+      selectedClip = clip;
+      selectedSequence = state.sequence;
+      stop(outgoing);
+      outgoing = active;
+      if (outgoing) outgoing.fadeAt = Math.min(outgoing.fadeAt, now);
+      active = start(clip, now);
+    }
+    if (active) {
+      active.face = state.heldFace ?? active.face;
+      if (!clip || state.phase === "idle" || state.phase === "return") {
+        active.fadeAt = Math.min(active.fadeAt, localTime(state.phaseChangedAt ?? state.returnAt, now));
+      }
+      if (now >= active.fadeAt + FADE_OUT_MS) { stop(active); active = null; }
+    }
+    if (outgoing && now >= outgoing.fadeAt + FADE_OUT_MS) { stop(outgoing); outgoing = null; }
+    const elapsed = now - firstTime;
+    const held = [];
+    const accents = drawGesture(outgoing, now, held) + drawGesture(active, now, held);
+    idle.time = (elapsed / 1000) % idle.getClip().duration;
+    idle.setEffectiveWeight(Math.max(0, 1 - accents));
+    mixer.update(0);
+    if (active) active.heard ||= Boolean(state.speaking);
+    face.apply(held, {
+      voiced: Boolean(state.speaking || active?.heard || outgoing?.heard),
+      mouthOpen: state.speaking ? state.mouthOpen ?? 0 : 0,
+      mouthForm: state.mouthForm,
+    }, elapsed, clamp(accents));
+  }
+
+  return {
+    update,
+    setState(next) { state = next ?? {}; },
+    dispose() { mixer.stopAllAction(); mixer.uncacheRoot(root); },
+  };
+}

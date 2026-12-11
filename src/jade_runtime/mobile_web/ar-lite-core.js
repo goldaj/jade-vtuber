@@ -1,4 +1,4 @@
-/* Jade AR Lite fixed POC. Numerical port of AR Pet V5 (d0b4504): floor plane, retained keyframes, perspective patches, scale fit. No ARCore or external dependency. */
+/* Jade AR Lite floor tracking. Numerical port of AR Pet V5 (d0b4504): floor plane, retained keyframes, perspective patches, scale fit. No ARCore or external dependency. */
 "use strict";
 (function(root){ const api = (function createCore() {
   "use strict";
@@ -21,9 +21,9 @@
     const y=[-s*d,t,-c*d];
     const z=[c*u+s*t*e,d*e,-(s*u-c*t*e)];
     switch (((angle%360)+360)%360) {
-      case 90:return {right:y,up:neg3(x),back:z};
+      case 90:return {right:neg3(y),up:x,back:z};
       case 180:return {right:neg3(x),up:neg3(y),back:z};
-      case 270:return {right:neg3(y),up:x,back:z};
+      case 270:return {right:y,up:neg3(x),back:z};
       default:return {right:x,up:y,back:z};
     }
   }
@@ -192,22 +192,28 @@
     if(Math.abs(scale-1)<.0015)scale=1;
     return {translation,scale,inliers:ins.length,matches:pairs.length,residual};
   }
-  function estimate(key,frame) {
+  // Patches are projected through the calibrated axes of EACH frame. A screen
+  // rotation or new camera dimensions do not by themselves move the origin.
+  function estimate(key,frame,prior=key.prior,scale=key.scale) {
     const old=key.frame;
-    if(old.w!==frame.w||old.h!==frame.h||Math.abs(old.optics.tx-frame.optics.tx)>.005||
-       Math.abs(old.optics.ty-frame.optics.ty)>.005||Math.abs(old.heightMetres-frame.heightMetres)>.005||
-       dot3(old.basis.right,frame.basis.right)<.91||dot3(old.basis.back,frame.basis.back)<.91)return null;
+    if(Math.abs(old.heightMetres-frame.heightMetres)>.005||
+       dot3(old.basis.back,frame.basis.back)<.91)return null;
     const pairs=[];
     for(const f of key.features){
-      const m=patchMatch(old,f,frame,key.prior,key.scale);
+      const m=patchMatch(old,f,frame,prior,scale);
       if(!m)continue;const p=ground(frame,m.x,m.y);if(p)pairs.push({old:f.p,next:p});
     }
     return fit(pairs);
   }
   function makeTracker() {
-    // At most four registered keyframes, including the protected placement
-    // reference, plus two recently displayed frames for asynchronous pin.
+    // A small local map lets the owner revisit the side or back after a dropout
+    // on a walk around Jade. Keep the placement reference until an explicit tap.
+    const maxKeys=24;
     let keys=[],root=null,active=null,lastRootAttempt=-Infinity,recent=[];
+    function separation(a,b) {
+      return Math.hypot(a.pose.x-b.pose.x,a.pose.z-b.pose.z,a.pose.height-b.pose.height)
+        + 2*(1-dot3(a.frame.basis.back,b.frame.basis.back));
+    }
     function makeKey(frame,pose) {
       const fs=features(frame);
       if(!fit(fs.map(f=>({old:f.p,next:f.p}))))return null;
@@ -218,7 +224,15 @@
       if(protect||!root)root=key;
       // root may be an older object with the same id; replace it if needed.
       if(root.frame.id===key.frame.id)root=key;
-      while(keys.length>4)keys.splice(keys.findIndex(k=>k!==root&&k!==active),1);
+      if(keys.length>maxKeys){
+        let remove=null,nearest=Infinity;
+        for(const candidate of keys){
+          if(candidate===root||candidate===active)continue;
+          const distance=Math.min(...keys.filter(k=>k!==candidate).map(k=>separation(candidate,k)));
+          if(distance<nearest){remove=candidate;nearest=distance;}
+        }
+        keys.splice(keys.indexOf(remove),1);
+      }
     }
     function remember(frame,pose,inliers) {
       recent.push({frame,pose});if(recent.length>2)recent.shift();
@@ -232,9 +246,33 @@
       const ordered=[];
       if(root!==active&&frame.time-lastRootAttempt>700){ordered.push(root);lastRootAttempt=frame.time;}
       if(!ordered.includes(active))ordered.push(active);
-      const other=[...keys].reverse().find(k=>!ordered.includes(k)&&k!==root);if(other)ordered.push(other);
-      for(const k of ordered){
-        const f=estimate(k,frame);if(!f)continue;
+      const nearby=keys.filter(k=>!ordered.includes(k))
+        .sort((a,b)=>dot3(b.frame.basis.back,frame.basis.back)-dot3(a.frame.basis.back,frame.basis.back));
+      ordered.push(...nearby.slice(0,2));
+      // A short velocity prediction only chooses the patch search windows.
+      // Rendering still requires an observed fit, never an extrapolated position.
+      const last=recent.at(-1),previous=recent.at(-2);
+      let expected=null;
+      if(previous&&frame.time-last.frame.time<400&&last.frame.time>previous.frame.time){
+        const ratio=clamp((frame.time-last.frame.time)/(last.frame.time-previous.frame.time),0,1.5);
+        expected=add(last.pose,mul(sub(last.pose,previous.pose),ratio));
+      }
+      for(let index=0;index<=ordered.length;index++){
+        let k=ordered[index];
+        if(!k){
+          // A lost frame can leave every long-lived patch too far away. The
+          // last accepted image is registered in the same world coordinates.
+          if(!last||ordered.some(item=>item.frame.id===last.frame.id))break;
+          if(last.key===undefined)last.key=makeKey(last.frame,last.pose);
+          k=last.key;if(!k)break;
+        }
+        let f;
+        if(expected&&norm(sub(expected,k.pose))<.70){
+          const prior=mul(sub(expected,k.pose),frame.heightMetres/k.pose.height);
+          f=estimate(k,frame,prior,last.pose.height/k.pose.height);
+        }
+        if(!f)f=estimate(k,frame);
+        if(!f)continue;
         const scale=k.pose.height/frame.heightMetres;
         const p=add(k.pose,mul(f.translation,scale)),height=k.pose.height*f.scale;
         if(height<.4||height>2.4)continue;
@@ -259,31 +297,5 @@
     const yaw=Math.atan2(pose.x-point.x,pose.z-point.z);
     return Object.freeze({...point,yaw});
   }
-  // Procedural rigid test geometry. A true metric 3D mesh, not Jade artwork.
-  const BOXES=[
-    [-.16,0,0,.14,.53,.18], [.16,0,0,.14,.53,.18],
-    [0,.49,0,.42,.48,.23],[-.28,.49,0,.12,.43,.15],[.28,.49,0,.12,.43,.15],
-    [0,.97,0,.29,.33,.28]
-  ];
-  const FACES=[[0,1,3,2],[4,6,7,5],[0,4,5,1],[2,3,7,6],[0,2,6,4],[1,5,7,3]];
-  const COLORS=["#3c6b59","#76b98c","#4e8d70","#b9e2b9","#579d79","#8fcca4"];
-  function faces(anchor,b,pose,o) {
-    if(!anchor)return [];
-    const cs=Math.cos(anchor.yaw),sn=Math.sin(anchor.yaw),out=[];
-    for(const [x,y,z,w,h,d] of BOXES){
-      const vertices=[];
-      for(let iz=0;iz<2;iz++)for(let iy=0;iy<2;iy++)for(let ix=0;ix<2;ix++){
-        const lx=x+(ix-.5)*w,lz=z+(iz-.5)*d;
-        vertices.push(project(b,pose,o,{x:anchor.x+cs*lx+sn*lz,y:y+iy*h,z:anchor.z-sn*lx+cs*lz}));
-      }
-      if(vertices.some(v=>!v))continue;
-      for(let i=0;i<FACES.length;i++){
-        const points=FACES[i].map(index=>vertices[index]);
-        // Painter's algorithm sufficient for simple opaque test boxes.
-        out.push({points,depth:points.reduce((s,p)=>s+p.depth,0)/4,color:COLORS[i]});
-      }
-    }
-    return out.sort((a,b)=>b.depth-a.depth);
-  }
-  return Object.freeze({HEIGHT,basis,optics,crop,ground,project,pixel,hit,fit,makeTracker,place,faces});
+  return Object.freeze({HEIGHT,basis,optics,crop,ground,project,pixel,hit,fit,makeTracker,place});
 })(); if(typeof module==='object'&&module.exports)module.exports=api; else root.JadeARLiteCore=api; })(globalThis);

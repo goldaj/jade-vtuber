@@ -1,6 +1,6 @@
-## Branche dédiée — Jade AR Lite fixe (10 décembre 2026)
+## Branche dédiée · Jade 3D dans le salon AR (11 décembre 2026)
 
-Sur `feat/jade-3d-ar-lite` uniquement, le salon PWA propose un bouton AR ON/OFF et un gabarit 3D statique métrique de 1,30 m. Suivi local V5 porté en JavaScript, placement centre/toucher, repère conservé, masquage si perdu, calibration hauteur caméra ; retour au décor 2D et préservation de la voix. Les mouvements du r21 ne sont **pas** reproduits par le gabarit : modèle final, rig et parité des 20 variantes reportés après POC. Caméra/capteurs réels et stabilité non validés. [Passation](../operations/handoffs/2026-12-10-chatgpt-jade-3d-ar-lite-poc.md).
+Sur `feat/jade-3d-ar-lite`, le bouton AR du salon affiche Jade à 1,30 m avec son modèle artistique de travail, son idle, ses vingt gestes et l'articulation de la voix. Le toucher place les pieds sur le sol. La caméra peut tourner autour d'elle. Le repère du personnage est conservé pendant les pertes de suivi. La dérive, la chauffe et la fluidité en pièce réelle restent à mesurer sur le Redmi Note 13. [Passation et mode d'emploi](../operations/handoffs/2026-12-11-codex-salon-ar-jade.md)
 
 **Recette propriétaire du 30/11/2026 sur develop :** DEV-056 horodatage Done ; mémoire intercanaux, connaissance des capacités, reconnaissance du propriétaire, outils en Live et non-régression des expressions r21 acceptés. 6/31 points de la checklist du chantier validés, 25 encore ouverts ; DEV-067 déjà Done hors compteur. Les autres critères des cartes composites restent à valider. [Checklist](../backlog/02-RECETTE.md#recette-du-chantier-architectural-sur-develop). Aucun changement de code ni de main.
 

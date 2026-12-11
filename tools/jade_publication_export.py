@@ -47,6 +47,7 @@ MOBILE_WEB_PUBLIC = frozenset({
     "src/jade_runtime/mobile_web/ar-lite-core.js",
     "src/jade_runtime/mobile_web/ar-lite-worker.js",
     "src/jade_runtime/mobile_web/ar-lite.js",
+    "src/jade_runtime/mobile_web/ar-lite-renderer.js",
     "src/jade_runtime/mobile_web/avatar-gestures.js",
     "src/jade_runtime/mobile_web/avatar-shake.js",
     "src/jade_runtime/mobile_web/avatar-models.js",
