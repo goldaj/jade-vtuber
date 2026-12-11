@@ -1,0 +1,30 @@
+name: Jade 3D workshop
+on:
+  pull_request:
+    paths:
+      - jade-modeling/3d/**
+      - jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/**
+      - src/jade_runtime/mobile_web/ar-lite-core.js
+      - .github/workflows/jade-model-3d.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch the animated character
+        run: git lfs pull --include="jade-modeling/3d/model/jade.glb" --exclude=""
+      - name: Check the published rig and its source motions
+        run: |
+          python3 jade-modeling/3d/motion/check_bake.py jade-modeling/3d/model/jade.glb
+          python3 jade-modeling/3d/reference/check_source.py
+      - name: Compare the review camera with AR Lite
+        working-directory: jade-modeling/3d/viewer
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test

@@ -1,0 +1,50 @@
+# Recette du premier modèle 3D de Jade
+
+## Rejouer l’import et les mesures
+
+Depuis la racine du dépôt, installer les dépendances du [visualiseur](../viewer) avec son fichier de verrouillage. Le banc de recette utilise le même paquet Three.js et importe le GLB dans une scène indépendante. L’affichage a lieu dans Chromium local, hors de la PWA. La caméra physique, les capteurs, le micro et les services de Jade sont inutiles pour cette mesure.
+
+```powershell
+npm.cmd ci --prefix jade-modeling/3d/viewer --cache D:\Codex\caches\npm
+npm.cmd install --prefix D:\Codex\tools\jade-ar-qa --cache D:\Codex\caches\npm --ignore-scripts --no-audit --no-fund --save-exact gltf-validator@2.0.0-dev.3.10 playwright-core@1.66.0
+$env:NODE_PATH = 'D:\Codex\tools\jade-ar-qa\node_modules'
+$chromium = 'D:\Codex\caches\playwright\chromium_headless_shell-1228\chrome-headless-shell-win64\chrome-headless-shell.exe'
+node jade-modeling/3d/qa/controle-glb.cjs jade-modeling/3d/model/jade.glb D:\Codex\tmp\jade-ar-qa-20261211\rendu $chromium
+node tests/mobile_ar_lite_core_test.js
+node tests/mobile_ar_lite_lifecycle_test.js
+```
+
+Le dernier argument du banc accepte aussi le chemin d’un Chromium installé. Pour éprouver un nouvel export, passer à cette même commande le fichier animé créé par le [pont de mouvement](../motion) et choisir un dossier de sortie distinct. Le rapport `khronos.json` contient les problèmes avec leur sévérité et leur emplacement. Le rapport `review.json` associe l’empreinte du fichier aux dimensions au repos en mètres, aux appels de dessin dans la vue cadrée, aux résultats du lecteur d’animations et aux versions réellement utilisées. Les six vues de base montrent la géométrie réimportée sous un éclairage fixe. La face et les deux trois-quarts partagent le même cadrage orthographique. Le profil, le dos et le plein pied complètent la revue. Les noms gauche/droite indiquent la position de la caméra dans le repère du modèle. [Validateur glTF de Khronos](https://github.com/KhronosGroup/glTF-Validator)
+
+## Deux lectures du prototype
+
+| Lecture indépendante de la création | Épreuve | Ce que l’on cherche |
+| --- | --- | --- |
+| Direction artistique, face | Aligner les centres des iris et l’échelle de la tête du rendu avec le [portrait de référence](../../reports/Jade_portrait_frontal_mobile_develop_990dfbe.png). Regarder ensuite les deux images côte à côte à taille téléphone. | Proportions de la frange, écarts entre les yeux et longueur du menton cohérents. Iris lumineux, nez minuscule, ligne de bouche discrète. Silhouette des oreilles, dégradés, mèche du sommet et pointes blanches reconnaissables. |
+| Direction artistique, volume | Faire orbiter la caméra, tête immobile, à −35°, de face, puis à +35°. Comparer les deux portraits avec la [planche approuvée](../../reports/Jade_cible_dessinee_trois_quarts_depuis_develop.png). Observer ensuite les profils et le dos. | Le nez reste discret. La joue masque naturellement l’œil éloigné. Cheveux, oreilles et cou présentent leur volume. Relever les contours multiples, ouvertures et textures réfléchies ou étirées. La planche montre deux expressions différentes, aussi les lettres A/B se jugent en mouvement. |
+| Rendu mobile, géométrie | Ouvrir le GLB seul, charger ses images intégrées, mesurer sa boîte au repos et cadrer le corps en entier. Compter les appels de dessin réellement observés et regarder les chevilles et le bas du vêtement. | Deux chaussures au niveau du plan de sol, échelle nominale 1,30 m héritée du POC à confirmer avec le propriétaire. Relever tout écart brut dû aux contours transparents ou au volume. Pas de ressource externe manquante. |
+| Animation, transfert | Jouer les motions réelles par nom. Comparer repos, premier accent, maintien et retour avec les courbes d’origine. Pour chaque clip, le banc relève le plus grand déplacement par rapport à t=0 sur 16 intervalles et jusqu’à 64 sommets par mesh. | Un changement mesurable de la peau ou d’une pièce visible. Le test numérique attrape une armature animée dans le vide. L’observation des côtés, des intensités et de la composition exige les images du geste. Tester Enjouée A (clin), Curieuse A (relais d’oreilles), Surprise A/B et respiration. |
+| Jeu en parole | Enchaîner parole faible et forte, silence interne, interruption puis retour au repos. Regarder les yeux, la bouche et les oreilles pendant une rotation de tête authentique. | Iris non écrasé, fermeture complète et réouverture lisse, lèvres jointes au silence, maintien des intentions selon la [conduite des vingt variantes](../../CONDUITE_20_VARIANTES.md). Rejouer avec les deux coiffures une fois livrées. |
+| AR Lite sur le téléphone du propriétaire | Placer au sol sur texture identifiable, comparer les pieds à un repère physique. Rester fixe 30–60 s. Déplacer le téléphone de 2–10 cm, monter/descendre, tourner puis revenir. Masquer un instant, retrouver la scène. Essayer AR OFF et retour en pleine réponse. | Distinguer mouvement de caméra, placement monde et animation locale. Relever glissement et relocalisation, disponibilité du son et arrêt caméra/capteurs. Mesurer temps d’image médian et P95, durée de l’essai et chauffe sur cet appareil. La [procédure du POC](../../../docs/operations/handoffs/2026-12-10-chatgpt-jade-3d-ar-lite-poc.md) fixe le scénario de comparaison. |
+
+Les rotations du banc testent l’apparence de Jade lorsqu’on tourne autour d’elle. Pour vérifier une rotation anatomique, utiliser une caméra immobile et faire tourner l’os de tête pendant le clip. Pour vérifier un ancrage, utiliser le téléphone avec le modèle posé. Ces trois épreuves ont des causes de mouvement et des critères différents.
+
+Le GLB animé ajoute cinq captures à des instants tirés des clés r21. À 0,40 s sur `Playful_A`, l’œil droit anatomique est fermé alors que l’autre reste ouvert. À 0,48 s sur `Curious_A`, l’oreille droite est en action et la gauche au repos. À 1,28 s c’est l’oreille gauche qui porte le geste. Sur `Surprised_A` à 0,40 s les oreilles sont levées, sur `Surprised_B` à 0,47 s elles se replient légèrement. La [motion originale du clin](../../assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_playful_A_clin.motion3.json) et la [motion du relais](../../assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_curious_A_relais.motion3.json) fournissent les côtés et les temps attendus.
+
+## Portée des outils AR
+
+Le téléphone cible de la branche utilise l’AR Lite. L’exemple WebXR Hit Test illustre une autre méthode de placement, sur des appareils qui exposent les intersections de surfaces. Pour Android Scene Viewer, Google indique une animation lue, l’absence de morph targets dans son profil et une unité glTF d’un mètre. Ces contraintes s’appliquent à ce lecteur. Un éventuel fichier USDZ destiné à Quick Look sur iOS se contrôlerait à part sur iPhone ou iPad. [Exemple WebXR de placement sur une surface](https://immersive-web.github.io/webxr-samples/hit-test.html) · [Profil Android Scene Viewer](https://developers.google.com/ar/develop/scene-viewer) · [Galerie Apple Quick Look](https://developer.apple.com/quick-look-gallery/)
+
+## Comparer les volumes au dessin de profil et de dos
+
+Le banc Chromium produit aussi trois images orthographiques en pied sur fond transparent et quatre captures intermédiaires à 60°, 120°, 240° et 300°. Avec les paquets Python Pillow et NumPy, la commande suivante compare la [planche de travail](../art/jade-profil-dos.png) à l’alpha réellement rendu par Three.js. Le script produit une planche annotée et un JSON de mesures.
+
+```powershell
+python jade-modeling/3d/qa/mesure-silhouettes.py D:\Codex\tmp\jade-ar-qa-20261211\rendu D:\Codex\tmp\jade-ar-qa-20261211\rendu
+```
+
+Le masque garde les pixels d’alpha ≥ 128. Sur le dessin, un filtre médian 3 × 3 et la composante connexe traversant la taille ôtent les poussières isolées du détourage. Sur le GLB tous les pixels ainsi rendus participent à la mesure. Chaque vue est calée en hauteur du point visible le plus haut de la mèche au-dessous de la semelle. La translation horizontale aligne le milieu de l’emprise des chaussures entre 97 et 99 % de cette hauteur. La largeur et la position médianes de l’enveloppe extérieure sont relevées ligne par ligne sur quatre bandes. Mesurées depuis le sommet, elles couvrent 10–18 % de la hauteur pour le crâne avec les cheveux et les oreilles, 33–38 % pour le torse habillé, 52–60 % pour la jupe et 88–93 % pour les chevilles. La position des bras ou des mèches peut contribuer aux largeurs. Les deux chevilles contribuent à la mesure de dos.
+
+Le second profil utilise le miroir du seul profil disponible sur le dessin. Les longueurs sont exprimées en pourcentage de la hauteur totale de chaque vue. Comparer les écarts en points de pourcentage puis observer la peinture sur les vues intermédiaires. Le tracé rouge sur le rendu restitue l’enveloppe du dessin au même sol et à la même hauteur.
+
+Pour surveiller l’occultation de l’œil sur les profils stricts, le JSON indique aussi la largeur de la zone bleu saturé dans une fenêtre située sur l’avant du visage (`iris_blue_width`). Le seuil et la fenêtre sont identiques pour le GLB et le dessin. La mesure sert à retrouver une perte d’iris entre deux exports. Le fichier `iris.json` consigne les groupes de colonnes bleues de chaque portrait. Un contrôle visuel recherche les iris surnuméraires, puis vérifie la fermeture de l’œil dans les clips. L’inspection en gros plan vérifie que le bleu appartient bien à un seul œil en place et que ses contours, le nez et la joue restent lisibles.

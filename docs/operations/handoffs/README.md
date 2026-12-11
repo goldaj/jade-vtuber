@@ -5,6 +5,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 **Pour clore une carte du backlog :** utiliser la [Definition of Done officielle](../../backlog/DEFINITION_OF_DONE.md) et le [modèle de passation](TEMPLATE.md). La validation explicite de **Codex (n'importe lequel de ses modèles ou sous-agents) OU du propriétaire** suffit, après vérification distincte, preuves, intégration applicable et mise à jour du statut dans la vue opérationnelle ; pas de double validation imposée.
 
 ## Missions actuelles
+
+- [Premier modèle artistique Jade 3D et relais à 6.2 Sol (11/12)](2026-12-11-codex-modele-jade-3d.md) · Source Blender, GLB, transfert des gestes et recette indépendante.
 - [Jade AR Lite fixe — POC statique 1,30 m (10/12)](2026-12-10-chatgpt-jade-3d-ar-lite-poc.md) · Branche dédiée, extension PWA, V5 AR Pet en référence ; tests physiques et modèle final distincts.
 
 - [Réglage de l’amplification et sorties natives mobile (8/12)](2026-12-08-chatgpt-reglage-volume-voix.md) · DEV-092, recette d’écoute restante.

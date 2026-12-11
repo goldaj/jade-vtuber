@@ -1,3 +1,9 @@
+## 2026-12-11 · Premier modèle artistique Jade 3D sur la branche AR
+
+L'atelier `jade-modeling/3d/` introduit le personnage éditable, le GLB à l'échelle provisoire de 1,30 m, les outils de reconstruction et de transfert r21, le lecteur de revue et l'adaptateur de projection AR Lite. Le natif a fourni les bornes de 52 paramètres et 99 maillages de dessin. Les compromis artistiques sur les angles latéraux, les canaux restant à transférer et les essais sur téléphone sont suivis dans le [rapport de recette](../../jade-modeling/3d/qa/RECETTE.md). [Atelier](../../jade-modeling/3d/README.md) · [Passation à Sol](handoffs/2026-12-11-codex-modele-jade-3d.md)
+
+La planche de travail redessine le profil et le dos. Les atlas de peinture, les volumes et les repères UV restent éditables et reproductibles dans l'atelier. Une contre-épreuve mesure les silhouettes en hauteur normalisée. Un essai TripoSR indépendant documente la reconstruction depuis une seule vue. Le workflow `jade-model-3d.yml` télécharge le GLB livré via LFS, contrôle le transfert de mouvement, ses sources et la projection. Le contrôle documentaire a aussi retrouvé un défaut hérité de la PR : les liens de passation de DEV-092 se trouvaient dans la colonne des dépendances. Leur déplacement dans la colonne des vérifications rétablit le contrôle de cette table.
+
 ## 2026-12-10 — Correctifs de recette du POC AR Lite fixe
 
 Après CI du premier commit : export privé des trois scripts, non-régression de la structure salon/micro et des secousses ; le toucher utilise l'image effectivement affichée. Drag/multitouch ignorés, nettoyage des surfaces caméra à OFF, diagnostics limités. Tests de sol synthétique avec 11 cm de variation verticale et de cycle de vie simulé (permission, annulation, arrêt, placement) ajoutés aux deux CI. [Passation](handoffs/2026-12-10-chatgpt-jade-3d-ar-lite-poc.md).

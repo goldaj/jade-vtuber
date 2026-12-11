@@ -1,0 +1,6 @@
+__pycache__/
+node_modules/
+*.blend1
+!reference/r21-channels.json
+!viewer/package.json
+!viewer/package-lock.json

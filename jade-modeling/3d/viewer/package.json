@@ -1,0 +1,13 @@
+{
+  "name": "jade-atelier-3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python -m http.server 8830 --bind 127.0.0.1 --directory ..",
+    "test": "node --test projection.test.js"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  }
+}

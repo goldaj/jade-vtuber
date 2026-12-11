@@ -1,4 +1,8 @@
-# Addendum propriétaire — 10 décembre 2026 (prioritaire sur le cadrage initial ci-dessous)
+# 11 décembre 2026 · démarrage du modèle artistique
+
+Le propriétaire engage la création de Jade, de son rig et du premier transfert des mouvements sur cette branche. L'[atelier 3D](../../jade-modeling/3d/README.md) réunit la source Blender, le GLB, l'inventaire natif et la visualisation locale. Le [relais à 6.2 Sol](../operations/handoffs/2026-12-11-codex-modele-jade-3d.md) précise comment passer de cette étape au rendu animé dans le salon. Le salon de la branche affiche encore le gabarit du premier POC.
+
+# Addendum propriétaire — 10 décembre 2026 (périmètre du premier POC)
 
 Hauteur Jade : **1,30 m provisoire**, à confirmer après POC. Référence AR Pet la plus récente consultée : [V5, d0b4504](https://github.com/goldaj/arpet/commit/d0b45048e45000ba3639a6b27ac4e53c35e916ff). Premier POC **fixe uniquement, gabarit statique** ; aucune création du modèle artistique, rig, expression ou animation 3D dans ce lot. Réalisation de l'extension du salon mobile existant autorisée sur la seule branche dédiée. Les US de parité du véritable modèle restent futures ; ne pas assimiler le test statique à leur livraison. Pas de mode libre ni de nouvelle application. Voir [passation de réalisation](../operations/handoffs/2026-12-10-chatgpt-jade-3d-ar-lite-poc.md).
 

@@ -1,0 +1,765 @@
+{
+  "unit": "Native Cubism parameter units",
+  "scope": "Native bounds, motion curves, expressions and physics routing. JavaScript composition is described in RECHERCHE.md.",
+  "filesSha256": {
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json": "1b3b157e87b970c0730846783a2478babe06af7e5ea61d5d57ec75ec4b809a0e",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/carre-long-fleuri-v50-1-5a6b9dac3f/Jade_r21_mobile.moc3": "5a6b9dac3f6e3a437aab4bdc21de23f0b5e34e51f5e5ce41c54773f2da926b4b",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_v45.physics3.json": "1f19de3b17aea99aace4c287051747cabc8b3404e57092a39bf400bd24dd4216",
+    "src/jade_runtime/mobile_web/avatar.js": "c62f24b1d3411a9e4eb7a035c558471253cac29aecba780a038b42574c525521",
+    "src/jade_runtime/mobile_web/r21-face-details.js": "2110256321a71ff423aa6304f153040280202757c72a516069b95e2bb96599d1",
+    "src/jade_runtime/mobile_web/avatar-shake.js": "f5775bdc4d5760d9c8d303db2d75d651749fc2bc60b51126be2c2539f7cf42e2",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_idle.motion3.json": "71f18df5b447aacb7e25a91d9a483b62625a8a4e390e3e0392bac64220e29f49",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_curious_A_relais.motion3.json": "606acdaf8d2cdf14aece3438e5363922533724ba335c1a0e839f21cf57698bf4",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_curious_B_question.motion3.json": "f5658d528040afdf9f2ca7cf170ec59e4dbba22e325f708774c270867f75a09f",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_neutral_A_indication.motion3.json": "db0a2b2cdaf2c21841ab9a92c6652afc96a1d5e24d9021e0feb111c05bdad2ca",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_neutral_B_virgule.motion3.json": "dd514b5dd789b615377c3723a9b1c1d75fce3107018c1c93e1bad6a0eb84d2da",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_playful_A_clin.motion3.json": "de2d61cd556e0a4db283de82d669c73c58148514120da08b7bec647857ec122a",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_playful_B_air_de_rien.motion3.json": "81a4c332b1562d37cbb33f6fa8b3fbdc8c1fcea51797e90866c327854fd4c480",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_excited_A_bonne_nouvelle.motion3.json": "21940670fc90c1a69fc9dea77f2d42d4b45ae16c2ebacda419000e9495b15391",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_excited_B_impatience.motion3.json": "e5bea82e7b1c8e4d24956f0ab36d5504f17304f14b3ffb67ef135bb5ebe52303",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_tender_A_etreinte.motion3.json": "031a4567b6ecd2c5cc5d0a7b892a84b2d68a94a79777485963a444904e5ab0eb",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_tender_B_mot_offert.motion3.json": "3ccef90c102db7d868df88b3c510a4c873a9b4f38ae10d165eea38d31de3ab3a",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_reassuring_A_acquiescement.motion3.json": "845c8c6443f018b50229040ec8a7c462371670a2023112b9ac08e2243c87a135",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_reassuring_B_presence.motion3.json": "fd7391f8cf851e6c833f2d1e063b1f18f9b381942b88b0a52ed11288a0a47352",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_serious_A_point_precis.motion3.json": "7cbc33f380592ef9402a7e1ee1d7296317dc1f15483ea2cbb326c85ef0b840bf",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_serious_B_pese_ses_mots.motion3.json": "9f9a4eb81eb118c11a93255240762ee122abed21e056a5c9bf8b56db62928c0a",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_sad_A_ourlet.motion3.json": "35ece68cd61cb4577bb1da5bc2ddeb60b60044a77bf6681ca67ae6698621b157",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_sad_B_larme_retenue.motion3.json": "4d499a6e63103f9714463d069ca5d50c32969d320fc335c8e927c363f4f478d4",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_angry_A_indignation.motion3.json": "ec934c4d794431edcb143fe10a8c7015d8f3f7862b5fe4e604d599000a487a02",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_angry_B_refus.motion3.json": "4aa215df2ec8dc9e92d3b28b6c32abc0f96d16e499bd6d62126737740b85398a",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_surprised_A.motion3.json": "f6ab964175e9cb581f41a8eb415e78dc5f3f21d9392ac9393aef95088eb67e87",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/Jade_surprised_B.motion3.json": "9c43301358bd0b5b8d180119c9dd917a6f764c19d25056a53361fcc6fa4251d5",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Smile.exp3.json": "3b52153e458a846ae31f6b0dd8e335f4de7992b84e2551eee649dccebddf764e",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Sad.exp3.json": "ce4c8d5bee4ca85f588ffc2b65b1ba29f6f5cbf5c31b4fc5b7387f43546ad44e",
+    "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json": "3fa564c0c2fa752defdbf3114ad68ba12770f619df18edd4092a3802e22400e3"
+  },
+  "drawableCount": 99,
+  "channels": {
+    "ParamAngleX": {
+      "min": -30.0,
+      "default": 0.0,
+      "max": 30.0,
+      "physicsInput": [
+        "PhysicsR21HairLockL",
+        "PhysicsR21HairLockR",
+        "PhysicsR21HairBangLOuter",
+        "PhysicsR21HairBangLInner",
+        "PhysicsR21HairBangCenterL",
+        "PhysicsR21HairBangCenterR",
+        "PhysicsR21HairBangRInner",
+        "PhysicsR21HairBangROuter",
+        "PhysicsR21HairAhoge",
+        "PhysicsR21HairBackMass",
+        "PhysicsR21HairBackTips",
+        "PhysicsR21EarFollowL",
+        "PhysicsR21EarFollowR"
+      ]
+    },
+    "ParamAngleY": {
+      "min": -30.0,
+      "default": 0.0,
+      "max": 30.0,
+      "motions": [
+        "Excited/1",
+        "Reassuring/0"
+      ],
+      "physicsInput": [
+        "PhysicsR21HairLockL",
+        "PhysicsR21HairLockR",
+        "PhysicsR21HairBangLOuter",
+        "PhysicsR21HairBangLInner",
+        "PhysicsR21HairBangCenterL",
+        "PhysicsR21HairBangCenterR",
+        "PhysicsR21HairBangRInner",
+        "PhysicsR21HairBangROuter",
+        "PhysicsR21HairAhoge",
+        "PhysicsR21HairBackTips",
+        "PhysicsR21EarFollowL",
+        "PhysicsR21EarFollowR"
+      ]
+    },
+    "ParamAngleZ": {
+      "min": -30.0,
+      "default": 0.0,
+      "max": 30.0,
+      "motions": [
+        "Playful/0",
+        "Tender/0"
+      ],
+      "physicsInput": [
+        "PhysicsR21HairLockL",
+        "PhysicsR21HairLockR",
+        "PhysicsR21HairBangLOuter",
+        "PhysicsR21HairBangLInner",
+        "PhysicsR21HairBangCenterL",
+        "PhysicsR21HairBangCenterR",
+        "PhysicsR21HairBangRInner",
+        "PhysicsR21HairBangROuter",
+        "PhysicsR21HairAhoge",
+        "PhysicsR21HairAhoge",
+        "PhysicsR21HairBackMass",
+        "PhysicsR21HairBackMass",
+        "PhysicsR21HairBackTips",
+        "PhysicsR21EarFollowL",
+        "PhysicsR21EarFollowR"
+      ]
+    },
+    "ParamEyeLOpen": {
+      "min": 0.0,
+      "default": 1.0,
+      "max": 1.0,
+      "motions": [
+        "Curious/0",
+        "Curious/1",
+        "Neutral/1",
+        "Playful/1",
+        "Excited/1",
+        "Tender/0",
+        "Tender/1",
+        "Reassuring/0",
+        "Reassuring/1",
+        "Serious/0",
+        "Serious/1",
+        "Sad/0",
+        "Sad/1",
+        "Angry/0",
+        "Angry/1"
+      ]
+    },
+    "ParamEyeLSmile": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0
+    },
+    "ParamEyeROpen": {
+      "min": 0.0,
+      "default": 1.0,
+      "max": 1.0,
+      "motions": [
+        "Curious/0",
+        "Curious/1",
+        "Neutral/1",
+        "Playful/0",
+        "Playful/1",
+        "Excited/1",
+        "Tender/0",
+        "Tender/1",
+        "Reassuring/0",
+        "Reassuring/1",
+        "Serious/0",
+        "Serious/1",
+        "Sad/0",
+        "Sad/1",
+        "Angry/0",
+        "Angry/1"
+      ]
+    },
+    "ParamEyeRSmile": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0
+    },
+    "ParamEyeBallX": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Neutral/0",
+        "Playful/1"
+      ]
+    },
+    "ParamEyeBallY": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Neutral/0",
+        "Playful/1",
+        "Excited/0",
+        "Excited/1",
+        "Tender/1",
+        "Sad/0",
+        "Sad/1",
+        "Angry/0"
+      ],
+      "expressions": [
+        "Smile",
+        "Sad",
+        "Angry"
+      ]
+    },
+    "ParamBrowLY": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Curious/0",
+        "Curious/1",
+        "Neutral/0",
+        "Neutral/1",
+        "Playful/1",
+        "Excited/0",
+        "Excited/1",
+        "Tender/0",
+        "Tender/1",
+        "Reassuring/0",
+        "Reassuring/1",
+        "Serious/0",
+        "Serious/1",
+        "Sad/0",
+        "Sad/1",
+        "Angry/0",
+        "Angry/1",
+        "Surprised/0",
+        "Surprised/1"
+      ],
+      "expressions": [
+        "Smile",
+        "Sad",
+        "Angry"
+      ]
+    },
+    "ParamBrowRY": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Curious/0",
+        "Curious/1",
+        "Neutral/0",
+        "Neutral/1",
+        "Playful/0",
+        "Playful/1",
+        "Excited/0",
+        "Excited/1",
+        "Tender/0",
+        "Tender/1",
+        "Reassuring/0",
+        "Reassuring/1",
+        "Serious/0",
+        "Serious/1",
+        "Sad/0",
+        "Sad/1",
+        "Angry/0",
+        "Angry/1",
+        "Surprised/0",
+        "Surprised/1"
+      ],
+      "expressions": [
+        "Smile",
+        "Sad",
+        "Angry"
+      ]
+    },
+    "ParamBrowLX": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0
+    },
+    "ParamBrowRX": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0
+    },
+    "ParamBrowLAngle": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Curious/0",
+        "Curious/1",
+        "Playful/0",
+        "Playful/1",
+        "Excited/0",
+        "Excited/1",
+        "Tender/0",
+        "Tender/1",
+        "Reassuring/0",
+        "Reassuring/1",
+        "Serious/0",
+        "Serious/1",
+        "Sad/0",
+        "Sad/1",
+        "Angry/0",
+        "Angry/1",
+        "Surprised/0",
+        "Surprised/1"
+      ],
+      "expressions": [
+        "Smile",
+        "Sad",
+        "Angry"
+      ]
+    },
+    "ParamBrowRAngle": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Curious/0",
+        "Excited/0",
+        "Excited/1",
+        "Tender/0",
+        "Tender/1",
+        "Reassuring/0",
+        "Reassuring/1",
+        "Serious/0",
+        "Serious/1",
+        "Sad/0",
+        "Sad/1",
+        "Angry/0",
+        "Angry/1",
+        "Surprised/0",
+        "Surprised/1"
+      ],
+      "expressions": [
+        "Smile",
+        "Sad",
+        "Angry"
+      ]
+    },
+    "ParamBrowLForm": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0
+    },
+    "ParamBrowRForm": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0
+    },
+    "ParamMouthForm": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Curious/0",
+        "Curious/1",
+        "Neutral/0",
+        "Neutral/1",
+        "Playful/1",
+        "Excited/0",
+        "Excited/1",
+        "Tender/0",
+        "Tender/1",
+        "Reassuring/0",
+        "Reassuring/1",
+        "Serious/0",
+        "Serious/1",
+        "Sad/0",
+        "Sad/1",
+        "Angry/0",
+        "Surprised/0",
+        "Surprised/1"
+      ],
+      "expressions": [
+        "Smile",
+        "Sad",
+        "Angry"
+      ]
+    },
+    "ParamMouthOpenY": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0
+    },
+    "ParamCheek": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0
+    },
+    "ParamBodyAngleX": {
+      "min": -10.0,
+      "default": 0.0,
+      "max": 10.0,
+      "physicsInput": [
+        "PhysicsR21HairLockL",
+        "PhysicsR21HairLockR",
+        "PhysicsR21HairBangLOuter",
+        "PhysicsR21HairBangLInner",
+        "PhysicsR21HairBangCenterL",
+        "PhysicsR21HairBangCenterR",
+        "PhysicsR21HairBangRInner",
+        "PhysicsR21HairBangROuter",
+        "PhysicsR21SkirtHem",
+        "PhysicsR21HairBackMass",
+        "PhysicsR21HairBackTips",
+        "PhysicsR21ArmFollow"
+      ]
+    },
+    "ParamBodyAngleY": {
+      "min": -10.0,
+      "default": 0.0,
+      "max": 10.0
+    },
+    "ParamBodyAngleZ": {
+      "min": -10.0,
+      "default": 0.0,
+      "max": 10.0,
+      "physicsInput": [
+        "PhysicsR21HairLockL",
+        "PhysicsR21HairLockR",
+        "PhysicsR21HairBangLOuter",
+        "PhysicsR21HairBangLInner",
+        "PhysicsR21HairBangCenterL",
+        "PhysicsR21HairBangCenterR",
+        "PhysicsR21HairBangRInner",
+        "PhysicsR21HairBangROuter",
+        "PhysicsR21SkirtHem",
+        "PhysicsR21HairBackMass",
+        "PhysicsR21HairBackTips",
+        "PhysicsR21ArmFollow"
+      ]
+    },
+    "ParamBreath": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Idle/0"
+      ]
+    },
+    "ParamHairFront": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0
+    },
+    "ParamHairSide": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0
+    },
+    "ParamHairBack": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "physicsOutput": [
+        "PhysicsR21HairBackMass"
+      ],
+      "physicsInput": [
+        "PhysicsR21HairBackTips"
+      ]
+    },
+    "ParamJadeWeightShift": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Idle/0"
+      ],
+      "physicsInput": [
+        "PhysicsR21SkirtHem"
+      ]
+    },
+    "ParamJadeSkirtSway": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "physicsOutput": [
+        "PhysicsR21SkirtHem"
+      ]
+    },
+    "ParamJadeLegRelaxR": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Idle/0"
+      ]
+    },
+    "ParamJadeLegRelaxL": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Idle/0"
+      ]
+    },
+    "ParamJadeHairLockL": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Playful/1",
+        "Tender/1",
+        "Reassuring/0",
+        "Reassuring/1",
+        "Serious/1",
+        "Sad/0",
+        "Sad/1",
+        "Angry/0",
+        "Surprised/1"
+      ],
+      "physicsOutput": [
+        "PhysicsR21HairLockL"
+      ]
+    },
+    "ParamJadeHairLockR": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Playful/1",
+        "Tender/1",
+        "Reassuring/0",
+        "Reassuring/1",
+        "Serious/1",
+        "Sad/0",
+        "Angry/0",
+        "Surprised/1"
+      ],
+      "physicsOutput": [
+        "PhysicsR21HairLockR"
+      ]
+    },
+    "ParamJadeHairBangLOuter": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "physicsOutput": [
+        "PhysicsR21HairBangLOuter"
+      ]
+    },
+    "ParamJadeHairBangLInner": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "physicsOutput": [
+        "PhysicsR21HairBangLInner"
+      ]
+    },
+    "ParamJadeHairBangCenterL": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Serious/0"
+      ],
+      "physicsOutput": [
+        "PhysicsR21HairBangCenterL"
+      ]
+    },
+    "ParamJadeHairBangCenterR": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Serious/0"
+      ],
+      "physicsOutput": [
+        "PhysicsR21HairBangCenterR"
+      ]
+    },
+    "ParamJadeHairBangRInner": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "physicsOutput": [
+        "PhysicsR21HairBangRInner"
+      ]
+    },
+    "ParamJadeHairBangROuter": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "physicsOutput": [
+        "PhysicsR21HairBangROuter"
+      ]
+    },
+    "ParamJadeHairAhoge": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Excited/0",
+        "Excited/1",
+        "Surprised/0",
+        "Surprised/1"
+      ],
+      "physicsOutput": [
+        "PhysicsR21HairAhoge"
+      ]
+    },
+    "ParamJadeEarTwitchL": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Idle/0",
+        "Curious/0",
+        "Curious/1",
+        "Excited/0",
+        "Excited/1",
+        "Surprised/0"
+      ]
+    },
+    "ParamJadeEarTwitchR": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Idle/0",
+        "Curious/0",
+        "Curious/1",
+        "Playful/0",
+        "Excited/0",
+        "Excited/1",
+        "Surprised/0"
+      ]
+    },
+    "ParamJadeHairBackTips": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Neutral/1",
+        "Excited/0",
+        "Excited/1",
+        "Tender/0",
+        "Angry/0",
+        "Surprised/0"
+      ],
+      "physicsOutput": [
+        "PhysicsR21HairBackTips"
+      ]
+    },
+    "ParamJadeEarFollowL": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Curious/0",
+        "Surprised/0",
+        "Surprised/1"
+      ],
+      "physicsOutput": [
+        "PhysicsR21EarFollowL"
+      ]
+    },
+    "ParamJadeEarFollowR": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Curious/0",
+        "Surprised/0",
+        "Surprised/1"
+      ],
+      "physicsOutput": [
+        "PhysicsR21EarFollowR"
+      ]
+    },
+    "ParamJadeIdleLean": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Idle/0"
+      ],
+      "physicsInput": [
+        "PhysicsR21HairLockL",
+        "PhysicsR21HairLockL",
+        "PhysicsR21HairLockR",
+        "PhysicsR21HairLockR",
+        "PhysicsR21HairBangLOuter",
+        "PhysicsR21HairBangLOuter",
+        "PhysicsR21HairBangLInner",
+        "PhysicsR21HairBangLInner",
+        "PhysicsR21HairBangCenterL",
+        "PhysicsR21HairBangCenterL",
+        "PhysicsR21HairBangCenterR",
+        "PhysicsR21HairBangCenterR",
+        "PhysicsR21HairBangRInner",
+        "PhysicsR21HairBangRInner",
+        "PhysicsR21HairBangROuter",
+        "PhysicsR21HairBangROuter",
+        "PhysicsR21HairAhoge",
+        "PhysicsR21HairAhoge",
+        "PhysicsR21HairBackMass",
+        "PhysicsR21HairBackMass",
+        "PhysicsR21HairBackTips",
+        "PhysicsR21EarFollowL",
+        "PhysicsR21EarFollowR",
+        "PhysicsR21ArmFollow"
+      ]
+    },
+    "ParamJadeArmFollow": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "physicsOutput": [
+        "PhysicsR21ArmFollow"
+      ]
+    },
+    "ParamJadeEarFoldR": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Curious/0",
+        "Curious/1",
+        "Neutral/1",
+        "Playful/1",
+        "Excited/0",
+        "Excited/1",
+        "Tender/0",
+        "Tender/1",
+        "Reassuring/0",
+        "Reassuring/1",
+        "Serious/0",
+        "Serious/1",
+        "Sad/0",
+        "Sad/1",
+        "Angry/0",
+        "Surprised/0",
+        "Surprised/1"
+      ]
+    },
+    "ParamJadeEarFoldL": {
+      "min": -1.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Curious/0",
+        "Curious/1",
+        "Neutral/1",
+        "Playful/1",
+        "Excited/0",
+        "Excited/1",
+        "Tender/0",
+        "Tender/1",
+        "Reassuring/0",
+        "Reassuring/1",
+        "Serious/0",
+        "Serious/1",
+        "Sad/0",
+        "Sad/1",
+        "Angry/0",
+        "Surprised/0",
+        "Surprised/1"
+      ]
+    },
+    "ParamJadeRefusalLidL": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Angry/0"
+      ]
+    },
+    "ParamJadeRefusalLidR": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0,
+      "motions": [
+        "Angry/0"
+      ]
+    },
+    "ParamJadeHairStyle": {
+      "min": 0.0,
+      "default": 0.0,
+      "max": 1.0
+    }
+  },
+  "fileChannelsAbsentFromMoc": {}
+}
