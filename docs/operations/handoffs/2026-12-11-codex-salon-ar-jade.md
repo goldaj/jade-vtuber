@@ -26,6 +26,12 @@ Pour servir cette version, utiliser le lancement habituel de Jade dans le checko
 
 6.2 Sol a réalisé le lecteur animé. Le suivi du sol et le raccordement au salon ont été traités séparément. La recette indépendante ouvre le vrai salon derrière sa passerelle HTTP et injecte des images de caméra synthétiques, des événements d'orientation et des gestes tactiles. Les captures montrent les pixels du personnage dans WebGL.
 
+Sur `165a742`, le salon a passé le circuit complet de 180 étapes de 2° dans Chromium avec le vrai GLB. Les coordonnées au sol et l'orientation de Jade restent identiques. L'écart maximal entre la position horizontale estimée de la **caméra** et sa trajectoire synthétique est de 7,9 cm. Au retour, l'écart arrondi au millimètre est nul. Après le circuit, un toucher déplace Jade au nouveau point. La vérification couvre également la perte de texture, la reprise, la deuxième activation et le cache du GLB. [Exécution et journaux](https://github.com/goldaj/jade-vtuber/actions/runs/48825389861)
+
+![Captures du salon AR au passage devant Jade, sur son premier profil, derrière elle et sur son autre profil. Le sol de test est synthétique.](../../../jade-modeling/3d/qa/salon-ar-tour.png)
+
+Le panneau de placement replié laisse le visage et les pieds dégagés dans la vue mobile de 393 × 873 pixels CSS. [Capture de l'accueil avec ses commandes tactiles](../../../jade-modeling/3d/qa/salon-ar-accueil.png)
+
 - Le test de géométrie fait le tour d'un point fixe en 91 poses séparées de 4°, sur un rayon de 1,60 m. Sur ce sol de synthèse, l'erreur maximale de la position de caméra est de 2,5 cm et celle de la projection des pieds de 0,73 pixel dans l'image d'analyse de 120 × 160. Il contrôle aussi la reprise de la vue initiale et le rejet de correspondances ambiguës.
 - Les tests de mouvement couvrent l'idle, les dix intentions A/B, l'articulation, la tenue pendant la réplique, son interruption et le retour 2D. Le contrôle des clips mesure un déplacement maximum des chevilles de 0,000166 mm pendant l'idle.
 - La première recette avec les en-têtes HTTP réels a révélé une silhouette blanche. Le chargement des textures embarquées du GLB requiert l'accès aux URL `blob:` locales. Le contrôle des pixels a ensuite retrouvé les cheveux verts, les yeux bleus et les fleurs de la robe. Une autre correction a sorti les réglages de la surface caméra en mode Accueil.

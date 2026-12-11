@@ -4,6 +4,8 @@ Cet atelier conserve la version éditable de Jade 3D sur la branche `feat/jade-3
 
 ## Voir Jade
 
+Les [quatre captures du tour dans le salon AR](qa/salon-ar-tour.png) montrent le modèle de face, des deux profils et de dos. La [vue de l'accueil mobile](qa/salon-ar-accueil.png) situe le placement tactile et le microphone. Le sol est celui de la recette synthétique du téléphone.
+
 Le [tour complet en six secondes](review/rotation.webp) montre le modèle au repos dans le lecteur. La [recette de sculpture du profil](qa/PASSE_3.md) compare la version actuelle aux dessins et à la passe précédente, en profil strict, tête tournée sur un buste fixe et en pied. Les [captures des mouvements du visage à la deuxième passe](qa/details-mouvements.jpg) documentent le transfert initial du MOC3 au GLB. [Passation à Sol](../../docs/operations/handoffs/2026-12-11-codex-jade-3d-profil.md)
 
 Sous Windows, double-cliquer sur **[Ouvrir-Jade-3D.cmd](Ouvrir-Jade-3D.cmd)**. La fenêtre ouvre un lecteur local dans le navigateur. Glisser pour tourner autour de Jade, choisir **Visage** pour examiner ses traits et sélectionner par exemple **Playful_A** ou **Curious_A** dans **Mouvement**. **Repos** rend la pose neutre. **Idle** joue la boucle respirée. Fermer la console de l'atelier pour arrêter le serveur. Le premier lancement sur un autre poste nécessite Python, Node/npm et l'installation de la dépendance indiquée dans le fichier de verrouillage.
