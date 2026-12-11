@@ -103,3 +103,26 @@ const acrossOrientation=c.makeTracker();
 assert(acrossOrientation.observe(image(201,p,portrait)));
 const afterRotate=acrossOrientation.observe(image(202,p,rot,160,120));
 assert(afterRotate && Math.hypot(afterRotate.pose.x,afterRotate.pose.z,afterRotate.pose.height-p.height)<.03);
+
+// A late Android camera frame may still show the previous direction. The owner
+// has moved another 23 cm before a synchronized image becomes available.
+const scene=require("./fixtures/ar-lite-camera.js")(),gapTracker=c.makeTracker();
+let gapId=0;
+function observeAt(angle,sensorAngle=angle){
+  const {grey}=scene.frame(angle);
+  const f={id:++gapId,time:gapId*150,w:scene.width,h:scene.height,grey,basis:c.basis(sensorAngle,60,0),
+    optics:c.optics(scene.width,scene.height),heightMetres:scene.cameraHeight};
+  return gapTracker.observe(f);
+}
+const startAngle=132,origin=scene.frame(startAngle);
+for(let degrees=startAngle;degrees<=156;degrees+=3){
+  assert(observeAt(degrees));const settled=observeAt(degrees);assert(settled);
+  if(degrees===startAngle){
+    const placement=c.place(c.basis(degrees,60,0),settled.pose,c.optics(scene.width,scene.height));
+    assert(gapTracker.pin(gapId,placement));
+  }
+}
+assert.equal(observeAt(156,159),null);assert.equal(observeAt(156,159),null);
+const realigned=observeAt(162),truePose=scene.frame(162);
+assert(realigned&&realigned.inliers>=8,"first aligned frame after the missed orbit step must resolve visually");
+assert(Math.hypot(realigned.pose.x-(truePose.x-origin.x),realigned.pose.z-(truePose.z-origin.z))<.02);

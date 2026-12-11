@@ -127,7 +127,7 @@
     if (!anchor) { status("Vise un sol dégagé à moins de 4 m."); return false; }
     s.anchor = anchor; s.target = null; s.placedAt = m.pose; s.lastPose = m.pose;
     requiresTap = false;
-    s.worker.postMessage({kind:"pin", id:m.id});
+    s.worker.postMessage({kind:"pin", id:m.id, anchor});
     notify(s, "Jade est placée."); return true;
   }
   function reposition(s, x, y) {

@@ -209,7 +209,7 @@
     // A small local map lets the owner revisit the side or back after a dropout
     // on a walk around Jade. Keep the placement reference until an explicit tap.
     const maxKeys=24;
-    let keys=[],root=null,active=null,lastRootAttempt=-Infinity,recent=[];
+    let keys=[],root=null,active=null,lastRootAttempt=-Infinity,recent=[],placement=null;
     function separation(a,b) {
       return Math.hypot(a.pose.x-b.pose.x,a.pose.z-b.pose.z,a.pose.height-b.pose.height)
         + 2*(1-dot3(a.frame.basis.back,b.frame.basis.back));
@@ -239,6 +239,12 @@
       return {id:frame.id,pose,inliers,keys:keys.length};
     }
     function observe(frame) {
+      // Avoid scanning an entire map of perspective patches behind a covered lens.
+      let low=255,high=0;
+      for(let i=0;i<frame.grey.length&&high-low<16;i+=7){
+        low=Math.min(low,frame.grey[i]);high=Math.max(high,frame.grey[i]);
+      }
+      if(high-low<16)return null;
       if(!root){
         const pose={x:0,z:0,height:frame.heightMetres},key=makeKey(frame,pose);
         if(!key)return null;addKey(key,true);return remember(frame,pose,0);
@@ -252,10 +258,20 @@
       // A short velocity prediction only chooses the patch search windows.
       // Rendering still requires an observed fit, never an extrapolated position.
       const last=recent.at(-1),previous=recent.at(-2);
-      let expected=null;
+      let expected=null,orbit=null;
       if(previous&&frame.time-last.frame.time<400&&last.frame.time>previous.frame.time){
         const ratio=clamp((frame.time-last.frame.time)/(last.frame.time-previous.frame.time),0,1.5);
         expected=add(last.pose,mul(sub(last.pose,previous.pose),ratio));
+      }
+      if(placement&&last){
+        const from=last.frame.basis.back,to=frame.basis.back;
+        const lengths=Math.hypot(from[0],from[2])*Math.hypot(to[0],to[2]);
+        if(lengths>.25){
+          const cos=(from[0]*to[0]+from[2]*to[2])/lengths;
+          const sin=(to[0]*from[2]-to[2]*from[0])/lengths;
+          const offset=sub(last.pose,placement);
+          orbit=add(placement,{x:cos*offset.x+sin*offset.z,z:cos*offset.z-sin*offset.x});
+        }
       }
       for(let index=0;index<=ordered.length;index++){
         let k=ordered[index];
@@ -272,6 +288,13 @@
           f=estimate(k,frame,prior,last.pose.height/k.pose.height);
         }
         if(!f)f=estimate(k,frame);
+        // After a gap in the stream the owner may have kept walking around
+        // Jade. Use that hypothesis only to find image patches. The pose below
+        // always comes from a verified fit of physical floor features.
+        if(!f&&orbit&&norm(sub(orbit,k.pose))<.70){
+          const prior=mul(sub(orbit,k.pose),frame.heightMetres/k.pose.height);
+          if(norm(sub(prior,k.prior))>.03)f=estimate(k,frame,prior,last.pose.height/k.pose.height);
+        }
         if(!f)continue;
         const scale=k.pose.height/frame.heightMetres;
         const p=add(k.pose,mul(f.translation,scale)),height=k.pose.height*f.scale;
@@ -286,7 +309,8 @@
       }
       return null; // loss never creates a new coordinate system.
     }
-    function pin(id) {
+    function pin(id,anchor) {
+      if(anchor&&finite(anchor.x)&&finite(anchor.z))placement={x:anchor.x,z:anchor.z};
       const r=recent.find(r=>r.frame.id===id);if(!r)return false;
       const k=makeKey(r.frame,r.pose);if(!k)return false;addKey(k,true);return true;
     }
