@@ -5,6 +5,9 @@ on:
       - jade-modeling/3d/**
       - jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/**
       - src/jade_runtime/mobile_web/ar-lite-core.js
+      - src/jade_runtime/mobile_web/avatar.js
+      - src/jade_runtime/mobile_web/avatar-shake.js
+      - src/jade_runtime/mobile_web/r21-face-details.js
       - .github/workflows/jade-model-3d.yml
   workflow_dispatch:
 
@@ -21,7 +24,7 @@ jobs:
         run: git lfs pull --include="jade-modeling/3d/model/jade.glb" --exclude=""
       - name: Check the published rig and its source motions
         run: |
-          python3 jade-modeling/3d/motion/check_bake.py jade-modeling/3d/model/jade.glb
+          python3 jade-modeling/3d/motion/check_bake.py jade-modeling/3d/model/jade.glb --complete
           python3 jade-modeling/3d/reference/check_source.py
       - name: Compare the review camera with AR Lite
         working-directory: jade-modeling/3d/viewer

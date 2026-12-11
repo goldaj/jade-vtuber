@@ -3,11 +3,11 @@
 | Carte | Statut du lot artistique sur la branche | Prochain critère |
 | --- | --- | --- |
 | J3D-01 | En cours. Plages et valeurs au repos des 52 canaux du MOC actif relevées, sources et routage des clips/physiques inventoriés. | Mesurer les couches runtime composées dans les vingt variantes sous parole. |
-| J3D-03 | En cours. Source Blender et premier export texturé en taille réelle disponibles. | Examiner les deux trois-quarts avec le propriétaire, finir les volumes latéraux, le dos et les deux coiffures. |
-| J3D-04/05 | En cours. Premier rig et transfert hors ligne des courbes prises en charge. | Résoudre les canaux ouverts, vérifier regard, membres et temps forts en regard de la 2D. |
+| J3D-03 | En cours. Deuxième passe sur la jupe, la largeur arrière et les raccords de mèches. Source Blender et export texturé en taille réelle disponibles. | Examiner les deux trois-quarts avec le propriétaire, affiner les pointes arrière et produire le carré long fleuri. |
+| J3D-04/05 | Transfert hors ligne des 30 canaux du catalogue. Les 21 clips et les détails du visage à des instants repères ont été vérifiés. | Comparer les gestes, les visages et la coiffure lors des transitions et répliques réellement composées dans le salon. |
 | J3D-06 à 10 | Le lecteur d'atelier et l'adaptateur de projection sont disponibles. La recette mobile du modèle artistique reste à faire. | Lire le modèle dans le salon privé et vérifier l'ancrage et le jeu en parole sur le téléphone. |
 
-[Atelier](../../jade-modeling/3d/README.md) · [Passation et ordre de reprise](../operations/handoffs/2026-12-11-codex-modele-jade-3d.md)
+[Atelier](../../jade-modeling/3d/README.md) · [Deuxième passe et vérifications](../operations/handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md)
 
 # Addendum — premier POC statique, fixe uniquement (10/12/2026)
 

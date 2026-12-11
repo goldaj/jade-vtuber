@@ -72,13 +72,41 @@ for side, sign in (("L", 1), ("R", -1)):
     BONES[(f"hair.{side}", "rotation")] = {f"ParamJadeHairLock{side}": (0, 0, 7)}
     BONES[(f"brow.{side}", "translation")] = {f"ParamBrow{side}Y": (0, .0042, 0)}
     BONES[(f"brow.{side}", "rotation")] = {f"ParamBrow{side}Angle": (0, 0, -10 if side == "L" else 7.8)}
-    BONES[(f"eye.{side}", "translation")] = {
-        "ParamEyeBallX": (.003, 0, 0), "ParamEyeBallY": (0, .002, 0),
-    }
 
-# name : (input, rest value, gain); eye openness is the inverse of blink.
-MORPHS = {"blinkLeft": ("ParamEyeLOpen", 1, -1), "blinkRight": ("ParamEyeROpen", 1, -1),
-          "mouthOpen": ("ParamMouthOpenY", 0, 1)}
+
+# Positive/negative controls select separate, artist-calibrated shapes.
+MORPHS = {
+    "mouthRound": ("mouthRound", 0, 1),
+    "mouthQuietLine": ("mouthQuietLine", 0, 1),
+    "tearGlint": ("tearGlint", 0, 1),
+    "blinkLeft": ("ParamEyeLOpen", 1, -1), "blinkRight": ("ParamEyeROpen", 1, -1),
+    "mouthOpen": ("ParamMouthOpenY", 0, 1),
+    "mouthRestHide": ("ParamMouthOpenY", 0, 1),
+    "mouthSmile": ("ParamMouthForm", 0, 1), "mouthFrown": ("ParamMouthForm", 0, -1),
+    "gazeLeft": ("ParamEyeBallX", 0, -1), "gazeRight": ("ParamEyeBallX", 0, 1),
+    "gazeDown": ("ParamEyeBallY", 0, -1), "gazeUp": ("ParamEyeBallY", 0, 1),
+    "refusalLeft": ("ParamJadeRefusalLidL", 0, 1),
+    "refusalRight": ("ParamJadeRefusalLidR", 0, 1),
+}
+for target, parameter in {
+    "hairCenterLeft": "ParamJadeHairBangCenterL",
+    "hairCenterRight": "ParamJadeHairBangCenterR",
+    "hairAhoge": "ParamJadeHairAhoge",
+    "hairBackTips": "ParamJadeHairBackTips",
+}.items():
+    MORPHS[target + "Positive"] = (parameter, 0, 1)
+    MORPHS[target + "Negative"] = (parameter, 0, -1)
+
+
+
+MOUTH_OPENING = ((0, 0), (.15, .25), (.25, .26), (.5, .47), (.75, .73), (1, 1))
+
+
+def mouth_open_weight(value):
+    for (x0, y0), (x1, y1) in zip(MOUTH_OPENING, MOUTH_OPENING[1:]):
+        if value <= x1:
+            return y0 + (y1 - y0) * max(0, value - x0) / (x1 - x0)
+    return 1
 
 
 @dataclass
@@ -98,7 +126,7 @@ def leg_tracks(side, joints, parents, world):
     """
     upper, lower, foot = (joints[f"{part}.{side}"] for part in ("upperLeg", "lowerLeg", "foot"))
     if (parents.get(upper), parents.get(lower), parents.get(foot)) != (joints["hips"], upper, lower):
-        raise ValueError(f"Unexpected hip–knee–ankle hierarchy on side {side}")
+        raise ValueError(f"Unexpected hipÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“kneeÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“ankle hierarchy on side {side}")
     u, uq, us = world(upper)
     k, kq, ks = world(lower)
     f, fq, _ = world(foot)
@@ -172,7 +200,7 @@ def bind(gltf):
             delta = [0.0, 0.0, 0.0]
             for key, xyz in mapping.items():
                 value = values.get(key, 0)
-                # The native raised ear turns about 15°, the lowered ear 26–28°.
+                # The native raised ear turns about 15Ãƒâ€šÃ‚Â°, the lowered ear 26ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“28Ãƒâ€šÃ‚Â°.
                 if key.startswith("ParamJadeEarFold") and value < 0:
                     value *= 15 / abs(xyz[2])
                 for j, coefficient in enumerate(xyz):
@@ -193,6 +221,14 @@ def bind(gltf):
             i = by_name[name]
             tracks.append(Track(i, path, set(mapping), bone_sampler(i, path, mapping)))
 
+    head = by_name["head"]
+    rest_scale = nodes[head].get("scale", (1, 1, 1))
+
+    def head_scale(values):
+        factor = 1 + .036 * values.get("headDepth", 0)
+        return tuple(component * factor for component in rest_scale)
+
+    tracks.append(Track(head, "scale", {"headDepth"}, head_scale))
     for side in ("L", "R"):
         tracks.extend(leg_tracks(side, by_name, parents, world))
 
@@ -201,18 +237,39 @@ def bind(gltf):
             continue
         mesh = gltf["meshes"][node["mesh"]]
         names = mesh.get("extras", {}).get("targetNames", [])
-        controls = [(j, MORPHS[name]) for j, name in enumerate(names) if name in MORPHS]
+        controls = [(j, name, MORPHS[name]) for j, name in enumerate(names) if name in MORPHS]
+        if "irisSmall" in names:
+            sides = [side for side, blink in (("L", "blinkLeft"), ("R", "blinkRight")) if blink in names]
+            if len(sides) != 1:
+                raise ValueError(f"Iris must specify its own blink side on {node.get('name')}")
+            controls.append((names.index("irisSmall"), "irisSmall", ("irisSmall." + sides[0], 0, 1)))
         if not controls:
             continue
         weights = node.get("weights", mesh.get("weights", [0.0] * len(names)))
         if len(weights) != len(names):
             raise ValueError(f"Morph target count differs from weights on {node.get('name')}")
 
-        def morph_sample(values, rest=weights, channels=controls):
+        def morph_sample(values, rest=weights, channels=controls,
+                         rest_lips="mouthRestHide" in names, open_lips="mouthOpen" in names):
             result = list(rest)
-            for j, (key, neutral, gain) in channels:
-                result[j] = max(0, min(1, rest[j] + gain * (values.get(key, neutral) - neutral)))
+            opening = values.get("ParamMouthOpenY", 0)
+            rest_hide = max(0, min(1, opening / .31))
+            for j, name, (key, neutral, gain) in channels:
+                weight = rest[j] + gain * (values.get(key, neutral) - neutral)
+                if name == "mouthOpen":
+                    weight = mouth_open_weight(opening)
+                elif name == "mouthRestHide":
+                    weight = rest_hide
+                elif rest_lips and name in ("mouthSmile", "mouthFrown", "mouthQuietLine"):
+                    weight *= 1 - rest_hide
+                elif open_lips and name in ("mouthSmile", "mouthFrown"):
+                    jaw = max(0, min(1, opening))
+                    # The 2D lip corners move 6 px at half aperture and
+                    # about 9 px at full aperture. Keep ink hidden at contact.
+                    weight *= jaw * (1.68 - .68 * jaw)
+                result[j] = max(0, min(1, weight))
             return result
 
-        tracks.append(Track(i, "weights", {cfg[0] for _, cfg in controls}, morph_sample))
+        tracks.append(Track(i, "weights", {cfg[0] for _, _, cfg in controls} |
+                            ({"ParamMouthOpenY"} if "mouthRestHide" in names else set()), morph_sample))
     return tracks

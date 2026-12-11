@@ -1,10 +1,10 @@
 # Jade en trois dimensions · modèle de travail provisoire
 
-Cet atelier conserve la première version éditable de Jade 3D sur la branche `feat/jade-3d-ar-lite`. On peut tourner autour d'elle, afficher le visage ou le corps entier et rejouer ses accents r21. Le dessin de face et les deux trois-quarts approuvés restent les références de direction artistique. Le salon AR emploie encore son gabarit pour les essais de placement. [Recherches et tutoriels appliqués](RECHERCHE.md) · [Plan de reprise par 6.2 Sol](../../docs/operations/handoffs/2026-12-11-codex-modele-jade-3d.md)
+Cet atelier conserve la version éditable de Jade 3D sur la branche `feat/jade-3d-ar-lite`. On peut tourner autour d'elle, afficher le visage ou le corps entier et rejouer ses accents r21. Le dessin de face et les deux trois-quarts approuvés restent les références de direction artistique. Le salon AR emploie encore son gabarit pour les essais de placement. [Recherches et tutoriels appliqués](RECHERCHE.md) · [Première passe](../../docs/operations/handoffs/2026-12-11-codex-modele-jade-3d.md) · [Reprise des volumes et des mouvements](../../docs/operations/handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md)
 
 ## Voir Jade
 
-Le [tour complet en six secondes](review/rotation.webp) montre le modèle animé au repos dans le lecteur. Les [huit gros plans en rotation](qa/angles.jpg) permettent d'observer les mèches et le petit nez. La [planche en pied](qa/silhouettes.jpg) superpose la silhouette dessinée au rendu des deux profils et du dos.
+Le [tour complet en six secondes](review/rotation.webp) montre le modèle au repos dans le lecteur. Les [huit gros plans en rotation](qa/angles.jpg) permettent d'observer les mèches et le petit nez. La [planche en pied](qa/silhouettes.jpg) superpose la silhouette dessinée au rendu des deux profils et du dos. Le [comparatif des mouvements du visage](qa/details-mouvements.jpg) réunit le MOC3 et les deux révisions du GLB.
 
 Sous Windows, double-cliquer sur **[Ouvrir-Jade-3D.cmd](Ouvrir-Jade-3D.cmd)**. La fenêtre ouvre un lecteur local dans le navigateur. Glisser pour tourner autour de Jade, choisir **Visage** pour examiner ses traits et sélectionner par exemple **Playful_A** ou **Curious_A** dans **Mouvement**. **Repos** rend la pose neutre. **Idle** joue la boucle respirée. Fermer la console de l'atelier pour arrêter le serveur. Le premier lancement sur un autre poste nécessite Python, Node/npm et l'installation de la dépendance indiquée dans le fichier de verrouillage.
 
@@ -12,7 +12,7 @@ Sous Windows, double-cliquer sur **[Ouvrir-Jade-3D.cmd](Ouvrir-Jade-3D.cmd)**. L
 | --- | --- |
 | [jade.blend](model/jade.blend) | Source Blender avec armature, formes de visage et peinture embarquée. Travailler sur une copie pour conserver les retouches manuelles. |
 | [jade.glb](model/jade.glb) | Modèle autonome avec texture, squelette et 21 clips. Le lecteur de l'atelier ouvre ce fichier. |
-| [Atlas](art/paint.png) et [sections du modèle](art/profiles.json) | Entrées reproductibles du constructeur. Les valeurs de profondeur et les parties cachées sont définies dans [build_model.py](art/build_model.py). |
+| [Atlas principal](art/paint.png), [atlas des mouvements du visage](art/motion-paint.png) et [sections du modèle](art/profiles.json) | Entrées reproductibles du constructeur. Les valeurs de profondeur et les parties cachées sont définies dans [build_model.py](art/build_model.py). Le [rig de détail](art/motion_rig.py) projette les formes et les déplacements natifs sur le volume. |
 | [Inventaire de référence](reference/r21-channels.json) | Les 52 paramètres du MOC mobile v50.1, leurs valeurs natives et leurs emplois dans les fichiers de mouvements, d'expressions et de physique. |
 | [Transfert des mouvements](motion/README.md) | Correspondances et mesures sur Jade, conventions, génération des clips et limites du premier rig. |
 | [Recette](qa/RECETTE.md) | Réimport indépendant du GLB, poses comparées et protocole sur téléphone. |

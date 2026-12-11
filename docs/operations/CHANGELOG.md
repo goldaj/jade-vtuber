@@ -1,3 +1,9 @@
+## 2026-12-11 · Deuxième passe Jade 3D sur la branche AR
+
+L'atelier rapproche l'épaisseur de la jupe et la largeur arrière de la coiffure et des oreilles de la planche de travail. Les raccords de mèches et leur peinture latérale suivent les volumes. Les iris, la ligne des lèvres et les paupières de refus sont articulés indépendamment. Les formes de frange et de pointes suivent les relevés du Core 2D.
+
+Le GLB couvre les 30 paramètres utilisés par les 20 accents et l'idle. Les effets de visage de la PWA sont échantillonnés pour la présentation silencieuse. La CI vérifie la provenance et la cuisson sur la branche AR. Les essais sur téléphone et la parole en direct relèvent de l'intégration du personnage dans le salon. [Passation](handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md) · [Recette](../../jade-modeling/3d/qa/RESULTATS.md)
+
 ## 2026-12-11 · Premier modèle artistique Jade 3D sur la branche AR
 
 L'atelier `jade-modeling/3d/` introduit le personnage éditable, le GLB à l'échelle provisoire de 1,30 m, les outils de reconstruction et de transfert r21, le lecteur de revue et l'adaptateur de projection AR Lite. Le natif a fourni les bornes de 52 paramètres et 99 maillages de dessin. Les compromis artistiques sur les angles latéraux, les canaux restant à transférer et les essais sur téléphone sont suivis dans le [rapport de recette](../../jade-modeling/3d/qa/RECETTE.md). [Atelier](../../jade-modeling/3d/README.md) · [Passation à Sol](handoffs/2026-12-11-codex-modele-jade-3d.md)

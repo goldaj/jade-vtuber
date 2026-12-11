@@ -13,6 +13,7 @@ from mathutils import Vector
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from turnaround import DEPTH_SCALE, drawing_row, section, axis
+from motion_rig import fit_open_lips, register_face, register_hair
 TURN = json.loads((HERE / "turnaround-uv.json").read_text(encoding="utf-8-sig"))
 DATA = json.loads((HERE / "profiles.json").read_text(encoding="utf-8-sig"))
 PART = DATA["parts"]
@@ -26,6 +27,22 @@ TAU = math.tau
 
 def xyz(x, row, depth):
     return ((x - 1920) * UNIT, -depth * UNIT, (FLOOR - row) * UNIT)
+
+
+def ease_between(value, start, end):
+    weight = max(0.0, min(1.0, (value - start) / (end - start)))
+    return weight * weight * (3 - 2 * weight)
+
+
+def crown_fit_x(x, row):
+    """Keep the attachment fixed and bring both outer silhouettes in 5.1 cm."""
+    relative = x - 1920
+    outside_temple = ease_between(abs(relative), 296, 465)
+    cranial_band = ease_between(row, 412, 554) * (1 - ease_between(row, 925, 1135))
+    # The outermost fibres receive the full sweep. The reported width is
+    # the median at 10–18 % of standing height and includes the attachments.
+    per_side = 0.0256 / UNIT
+    return x - math.copysign(per_side * outside_temple * cranial_band, relative)
 
 
 def uv(name, x, row):
@@ -226,6 +243,14 @@ def turn_uv(part, longitude, row):
     return ((x+.5+longitude*(w-1))/aw,1-(y+.5+v*(h-1))/ah)
 
 
+def nape_uv(sign, x, y, depth):
+    # Positional registration makes the paint agree where two separately
+    # skinned locks overlap. Both sides use their own half of the back study.
+    across=(99-depth+.15*(abs(x-1920)-287))/378
+    u=.5+sign*(.025+.456*max(0,min(1,across)))
+    return turn_uv("nape",u,y)
+
+
 def depth_at(part, x, y, a, rx, mid):
     c = math.cos(a)
     if part == "head":
@@ -243,7 +268,12 @@ def depth_at(part, x, y, a, rx, mid):
     # The measured silhouette shapes the bust, glutes, calf and heel.
     center=(front+rear)/2
     radius=(rear-front)/2
-    return (axis(sy)-center+radius*c)*DEPTH_SCALE
+    depth = (axis(sy)-center+radius*c)*DEPTH_SCALE
+    if part == "skirt":
+        # 14.5 mm on each sagittal extremity in the measured skirt band.
+        # Blend out towards the waist, retaining its original stitched seam.
+        depth += c * (0.0145 / UNIT) * ease_between(y, 1985, 2450)
+    return depth
 
 def body_surface(part, rig, mats):
     # Cross sections form a closed shell. The painted front uses the same
@@ -275,7 +305,12 @@ def body_surface(part, rig, mats):
                 tint = np.array([157,191,169])*(1+.068*pleat)
                 if part=="skirt" and row<1930:
                     tint *= .82
-            s.vertex(x,row,d,tuple(np.clip(tint*shade/255,0,1)))
+            vi=s.vertex(x,row,d,tuple(np.clip(tint*shade/255,0,1)))
+            if part == "neck":
+                # The extreme edge of the old neck layer contains an
+                # alignment outline, visible in profile as a serrated stripe.
+                # Continue the clean central skin pigment over the curved side.
+                s.uv[vi]=uv(part,mid+(x-mid)*.70,row)
     for i in range(len(sections)-1):
         for j in range(count):
             k = (j+1)%count
@@ -289,6 +324,8 @@ def body_surface(part, rig, mats):
                 u,v=j/count,(j+1)/count
                 a,b=sections[i][0],sections[i+1][0]
                 s.face(ids,2,[turn_uv(part,u,a),turn_uv(part,u,b),turn_uv(part,v,b),turn_uv(part,v,a)])
+            elif part == "neck":
+                s.face(ids,0)
             else:
                 s.face(ids,back)
     # Triangle fans leave no open neck, wrist, hem or sole in the geometric shell.
@@ -302,20 +339,38 @@ def cut_shell(part, rig, mats, pixels):
     # Clip each lattice triangle at the alpha contour. Both the front and
     # the return follow each painted lock, including gaps between strands.
     # An extrusion of a whole horizontal span would bridge these empty gaps.
-    tw = DATA["atlasSize"]
-
     ax,ay,w,h = PART[part]["atlas"]
     rgba = pixels[::-1][ay:ay+h,ax:ax+w]
-    stride = 9 if part=="hairBack" else 6
+    cx,cy = PART[part]["crop"][:2]
+    alpha = rgba[:,:,3].copy()
+    if part == "hairBack":
+        # The original Live2D underpaint has two square roots and a flat
+        # lower edge. Keep its painted outer tufts on the rounded 3D nape.
+        xx = np.abs(cx + (np.arange(w) + .5) / DATA["artScale"] - 1920)
+        yy = cy + (np.arange(h) + .5) / DATA["artScale"]
+        inner = np.interp(yy, [408, 665, 835, 1070, 1300, 1550, 1700, 1790],
+                         [305, 298, 307, 319, 314, 336, 381, 499])
+        alpha *= np.clip((xx[None,:] - inner[:,None]) / 13, 0, 1)
+
+    # A thin painted edge and a rounded centre make the lock taper in depth
+    # as well as in silhouette. Inset rings approximate distance to alpha
+    # without any package beyond Blender's numpy.
+    solid_mask = alpha > .45
+    distance = np.zeros_like(alpha)
+    for _ in range(14):
+        distance += solid_mask
+        padded = np.pad(solid_mask, 1)
+        solid_mask = (solid_mask & padded[1:-1,:-2] & padded[1:-1,2:]
+                      & padded[:-2,1:-1] & padded[2:,1:-1])
+    stride = 6 if part=="hairBack" else 5
     cols = list(range(0,w-1,stride))+[w-1]
     rows = list(range(0,h-1,stride))+[h-1]
-    coords = [(px,py,float(rgba[py,px,3])) for py in rows for px in cols]
+    coords = [(px,py,float(alpha[py,px])) for py in rows for px in cols]
     s = Surface(part)
     surf_indices = {}
     borders = {}
-    tris = []
+    reverse_uv = {}
     thickness = {"hairBack":45,"fringe":28}.get(part,25)
-    cx,cy = PART[part]["crop"][:2]
 
     def index(px,py):
         key = round(px*128),round(py*128)
@@ -349,7 +404,8 @@ def cut_shell(part, rig, mats, pixels):
             d = float(np.interp(abs(x-1920),[280,375,500,630],[0,-60,-172,-320]))
         else:
             base=float(np.interp(y,[775,960,1140,1334],[48,55,96,137]))
-            d=base+.64*(300-abs(x-1920))
+            root_inset=54*(1-ease_between(y,791,900))
+            d=base+.64*(300-abs(x-1920))-root_inset
         # Give each side strip its own opaque pigment from the nearest
         # interior pixels. Edge UVs would alternate between alpha and paint.
         ix,iy=round(px),round(py)
@@ -363,7 +419,19 @@ def cut_shell(part, rig, mats, pixels):
         front = s.vertex(x,y,d,tuple(np.clip(tint*.94,0,1)))
         center_x=(PART[part]["crop"][0]+PART[part]["crop"][2])*.5
         taper=.65+.35*math.sin(math.pi*min(1,max(0,py/max(1,h-1))))
-        s.vertex(x+.026*(center_x-x),y,d-thickness*taper,tuple(np.clip(tint*.85,0,1)))
+        edge = ease_between(float(distance[iy,ix]), 0, 14)
+        wall = (2.5 + (thickness-2.5)*edge) * taper
+        painted_x = crown_fit_x(x,y) if part == "hairBack" or part.startswith("ear.") else x
+        s.points[front] = xyz(painted_x,y,d)
+        inner_x = painted_x + .018*edge*(center_x-x)
+        back = s.vertex(x,y,d-wall,tuple(np.clip(tint*.85,0,1)))
+        s.points[back] = xyz(inner_x,y,d-wall)
+        if part == "hairBack":
+            # Use the rear painting over the returning surfaces. Depth at
+            # the roots remains continuous with the existing scalp shell.
+            longitudinal = .5 - math.asin(np.clip((x-1920)/720,-1,1))/TAU
+            paint_row = float(np.interp(y,[408,850,1130,1490,1790],[430,805,1040,1300,1510]))
+            reverse_uv[back] = turn_uv("scalp",longitudinal,paint_row)
         surf_indices[key] = front
         return front
 
@@ -382,7 +450,11 @@ def cut_shell(part, rig, mats, pixels):
         if len(set(poly))<3:
             return
         s.face(tuple(poly))
-        s.face(tuple(v+1 for v in reversed(poly)))
+        back = tuple(v+1 for v in reversed(poly))
+        if part == "hairBack":
+            s.face(back,2,[reverse_uv[v] for v in back])
+        else:
+            s.face(back)
         for a,b in zip(poly,poly[1:]+poly[:1]):
             edge=tuple(sorted((a,b)))
             if edge in borders:
@@ -443,30 +515,31 @@ def study_cranium(rig,mats):
     ob.name="Crâne et nuque | étude multivue"
 
 def ear_roots(rig,mats):
-    # The outer ear moves; the underpaint stays on the skull. Tucked into
-    # both the side of the scalp and the native ear, it covers the opening
-    # at the range of the original Curious and Surprise ear gestures.
+    # A continuous temporal lock overlaps the fringe in front and the nape
+    # behind. Its front rim recedes under the mobile ear towards the tip.
+    guide=np.array([(448,249,2,-93,6),(523,269,29,-67,81),
+                    (608,287,54,-58,144),(702,301,59,-45,162),
+                    (799,313,57,-42,155),(898,291,44,-59,116),
+                    (982,269,14,-85,56),(1015,259,2,-88,7)])
     for sign,side in [(1,"L"),(-1,"R")]:
         surf=Surface("hairBack")
-        rows,n=20,32
-        for i in range(rows):
-            t=i/(rows-1)
-            y=530+323*t
-            rx=3+71*math.sin(math.pi*t)**.65
-            rd=3+22*math.sin(math.pi*t)**.65
-            center=325+30*t
+        rows,n=36,36
+        heights=np.linspace(448,1015,rows)
+        paint={}
+        for i,y in enumerate(heights):
+            center,rx,depth,rd=(float(np.interp(y,guide[:,0],guide[:,k])) for k in (1,2,3,4))
             for j in range(n):
                 a=TAU*j/n
-                x=1920+sign*center+rx*math.sin(a)
-                d=-111+rd*math.cos(a)
-                v=(.5+.5*math.cos(7*a+.7*t))**2
-                tint=(np.array([55,94,66])+v*np.array([31,40,17]))/255
-                surf.vertex(x,y,d,tuple(tint))
+                x=crown_fit_x(1920+sign*(center-12)+rx*math.sin(a),y)
+                d=depth+rd*math.cos(a)-1.2*max(0,abs(x-1920)-297)
+                vi=surf.vertex(x,y,d,(.29,.43,.27))
+                paint[vi]=nape_uv(sign,x,y,d)
         for i in range(rows-1):
             for j in range(n):
                 a=i*n+j
                 b=i*n+(j+1)%n
-                surf.face((a,a+n,b+n,b),1)
+                ids=(a,a+n,b+n,b)
+                surf.face(ids,2,[paint[v] for v in ids])
         surf.face(tuple(range(n)),1)
         surf.face(tuple(reversed(range((rows-1)*n,rows*n))),1)
         ob=surf.mesh(rig,mats)
@@ -482,6 +555,7 @@ def nape_locks(rig,mats):
     for sign,side in [(1,"L"),(-1,"R")]:
         for strand in range(2):
             surf=Surface("hairBack")
+            paint={}
             count,levels=36,46
             for i,y in enumerate(np.linspace(785,1520,levels)):
                 mid,rx,depth,rd=(float(np.interp(y,guide[:,0],guide[:,k])) for k in (1,2,3,4))
@@ -499,15 +573,14 @@ def nape_locks(rig,mats):
                     tint=(np.array([49,86,63])+np.array([48,54,24])*ridge+
                           np.array([14,18,8])*glint)/255
                     x=1920+sign*mid+rx*math.sin(a)
-                    surf.vertex(x,ydraw,depth+rd*math.cos(a),tuple(tint))
+                    d=depth+rd*math.cos(a)
+                    vi=surf.vertex(x,ydraw,d,tuple(tint))
+                    paint[vi]=nape_uv(sign,x,ydraw,d)
             for i in range(levels-1):
                 for j in range(count):
                     k=(j+1)%count
-                    a,b=785+735*i/(levels-1),785+735*(i+1)/(levels-1)
-                    u,v=j/count,(j+1)/count
-                    surf.face((i*count+j,(i+1)*count+j,(i+1)*count+k,i*count+k),2,
-                              [turn_uv("nape",u,a),turn_uv("nape",u,b),
-                               turn_uv("nape",v,b),turn_uv("nape",v,a)])
+                    ids=(i*count+j,(i+1)*count+j,(i+1)*count+k,i*count+k)
+                    surf.face(ids,2,[paint[v] for v in ids])
             surf.face(tuple(range(count)),1)
             surf.face(tuple(reversed(range((levels-1)*count,levels*count))),1)
             ob=surf.mesh(rig,mats)
@@ -542,6 +615,7 @@ def face_detail(part, rig, mats):
         key = ob.shape_key_add(name=target)
         for v,co in zip(key.data,deployed):
             v.co=co
+    return ob
 
 
 def camera(scene, angle, full=False):
@@ -574,11 +648,19 @@ def main():
     for part in PART:
         print('Building', part, flush=True)
         if part.startswith(("lid.","brow.")) or part == "mouth":
-            face_detail(part,rig,mats)
+            detail = face_detail(part,rig,mats)
+            if part == "mouth":
+                fit_open_lips(detail, cranium, xyz, UNIT, FLOOR)
         elif part.startswith(('ear.','hair.')) or part in ('fringe','hairBack'):
             cut_shell(part,rig,mats,pixels)
         else:
             body_surface(part,rig,mats)
+    register_face(rig, mats, Surface, cranium, xyz)
+    for hair, controls in (
+        ("fringe", ("hairCenterLeft", "hairCenterRight", "hairAhoge")),
+        ("hairBack", ("hairBackTips",)),
+    ):
+        register_hair(bpy.data.objects[hair + " | paint"], UNIT, FLOOR, controls)
     study_cranium(rig,mats)
     ear_roots(rig,mats)
     nape_locks(rig,mats)

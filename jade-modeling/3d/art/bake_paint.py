@@ -5,6 +5,7 @@ Only the resulting atlas and contours are needed for the Blender build.
 """
 
 import argparse
+from dataclasses import replace
 import hashlib
 import json
 from pathlib import Path
@@ -23,6 +24,7 @@ ATLAS_SIZE = 2048
 # Bounds in the original Cubism drawing canvas. Closed eye overlays include
 # the underlying cheek/skin at the top and bottom of the eyelid travel.
 HEAD = ["RESTORED_FACE", "MOUTH_SOCKET", "MOUTH_NEUTRAL", "EYE_L_", "EYE_R_"]
+IRIS_IDS = ["EYE_L_SOCKET_SKIN", "EYE_R_SOCKET_SKIN"]
 PARTS = [
     ("hairBack", ["RESTORED_HAIR_BACK"], None),
     ("ear.L", ["RESTORED_EAR_L"], None),
@@ -42,8 +44,85 @@ PARTS = [
     ("brow.R", ["BROW_R_MASTER"], None),
     ("lid.L", HEAD, (1976, 689, 2155, 832)),
     ("lid.R", HEAD, (1689, 689, 1862, 832)),
-    ("mouth", ["RESTORED_FACE", "MOUTH_"], (1849, 888, 1989, 977)),
+    ("mouth", ["MOUTH_OPEN_"], (1849, 888, 1989, 977)),
 ]
+
+
+def bake_motion_art(model, default, textures, render):
+    """Keep the original eye and mouth paint available as independent surfaces."""
+    images = Image.new("RGBA", (512, 512))
+    data = {"images": {}, "hair": {}}
+    for row, (side, x, y, right, bottom) in enumerate(
+        (("R", 1686, 683, 1867, 834), ("L", 1972, 683, 2158, 834))
+    ):
+        crop = (x, y, right, bottom)
+        mask_id = f"EYE_{side}_APERTURE_MASK"
+        iris_id = f"EYE_{side}_SOCKET_SKIN"
+        mask_drawables = [replace(draw, opacity=1) if draw.name.endswith(mask_id) else draw for draw in default]
+        mask, _ = render(mask_drawables, textures, np.array(crop), 1.0, isolate=[mask_id])
+        iris, _ = render(default, textures, np.array(crop), 1.0, isolate=[iris_id], clipping=False)
+        offset = (4, 4 + row * 164)
+        images.paste(iris, offset)
+        # Horizontal and vertical clips use the same painted aperture.
+        open_pixels = np.asarray(mask)[:, :, 3] >= 128
+        yy = np.nonzero(open_pixels)[0]
+        data["images"][f"iris.{side}"] = {
+            "crop": crop, "atlas": offset,
+            "aperture": [[int(y + j), int(x + np.flatnonzero(line)[0]), int(x + np.flatnonzero(line)[-1])]
+                         for j, line in enumerate(open_pixels) if line.any()],
+            "apertureY": [int(y + yy.min()), int(y + yy.max())],
+        }
+        lash_id = f"EYE_{side}_LID_FRAME"
+        # This second plate covers the unaltered eye with native skin when the
+        # refusal lid descends. Its lower limit follows the lowered lash.
+        lower = model.drawables({f"ParamJadeRefusalLid{side}": 1})[0]
+        frame, _ = render(lower, textures, np.array(crop), 1.0, isolate=[lash_id])
+        skin, _ = render(default, textures, np.array(crop), 1.0, isolate=["RESTORED_FACE"])
+        frame_alpha = np.array(frame.getchannel("A"))
+        for column in range(frame_alpha.shape[1]):
+            indices = np.flatnonzero(frame_alpha[:, column] > 170)
+            if not len(indices):
+                frame_alpha[:, column] = 0
+                continue
+            first = indices[0]
+            frame_alpha[max(0, first - 49):first, column] = 255
+        skin.putalpha(Image.fromarray(frame_alpha))
+        skin.alpha_composite(frame)
+        offset = (208, 4 + row * 164)
+        images.paste(skin, offset)
+        data["images"][f"refusal.{side}"] = {"crop": crop, "atlas": offset}
+
+    neutral_mouth = (1849, 888, 1989, 977)
+    mouth, _ = render(default, textures, np.array(neutral_mouth), 1.0, isolate=["MOUTH_NEUTRAL_CLEAN"])
+    images.paste(mouth, (4, 332))
+    data["images"]["lips"] = {"crop": neutral_mouth, "atlas": (4, 332)}
+    draw_index = next(i for i, draw in enumerate(default) if draw.name.endswith("MOUTH_OPEN_INTERIOR"))
+    opened = model.drawables({"ParamMouthOpenY": 1})[0][draw_index]
+    data["mouth"] = {
+        "positions": np.around(opened.positions, 3).tolist(),
+        "triangles": opened.triangles.reshape(-1, 3).tolist(),
+        **{name: np.around(model.drawables({"ParamMouthOpenY": 1, "ParamMouthForm": form})[0][draw_index].positions
+                          - opened.positions, 3).tolist()
+           for name, form in (("Positive", 1), ("Negative", -1))}
+    }
+    for control, drawable_id in (
+        ("hairCenterLeft", "RESTORED_HAIR_CAP"), ("hairCenterRight", "RESTORED_HAIR_CAP"),
+        ("hairAhoge", "RESTORED_HAIR_CAP"), ("hairBackTips", "RESTORED_HAIR_BACK")
+    ):
+        channel = "ParamJadeHair" + {
+            "hairCenterLeft": "BangCenterL", "hairCenterRight": "BangCenterR",
+            "hairAhoge": "Ahoge", "hairBackTips": "BackTips",
+        }[control]
+        index = next(i for i, draw in enumerate(default) if draw.name.endswith(drawable_id))
+        source = default[index]
+        data["hair"][control] = {
+            "positions": np.around(source.positions, 3).tolist(), "triangles": source.triangles.reshape(-1, 3).tolist(),
+            **{name: np.around(model.drawables({channel: value})[0][index].positions - source.positions, 3).tolist()
+               for name, value in (("Positive", 1), ("Negative", -1))}
+        }
+    images.save(HERE / "motion-paint.png", optimize=True)
+    (HERE / "motion-art.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n",
+                                         encoding="utf-8")
 
 
 def make_atlas():
@@ -59,7 +138,7 @@ def make_atlas():
     model = CoreModel(PACKAGE / refs["Moc"], opt.core)
     default = model.drawables({})[0]
     blink = model.drawables({"ParamEyeLOpen": 0, "ParamEyeROpen": 0})[0]
-    talk = model.drawables({"ParamMouthOpenY": .85})[0]
+    talk = model.drawables({"ParamMouthOpenY": 1})[0]
     records = {}
     pictures = {}
     for name, ids, bounds in PARTS:
@@ -68,8 +147,12 @@ def make_atlas():
             pos = np.concatenate([d.positions for d in draws if d.opacity > 0 and any(q in d.name for q in ids)])
             bounds = [*np.floor(pos.min(axis=0) - 2), *np.ceil(pos.max(axis=0) + 2)]
         crop = np.array(bounds, dtype=float)
-        im, _ = render(draws, textures, crop, ART_SCALE, isolate=ids)
-        if name.startswith("lid.") or name == "mouth":
+        isolate = ids
+        if name == "head":
+            isolate = [d.name for d in default if any(term in d.name for term in HEAD)
+                       and not any(term in d.name for term in (*IRIS_IDS, "MOUTH_NEUTRAL_CLEAN"))]
+        im, _ = render(draws, textures, crop, ART_SCALE, isolate=isolate)
+        if name.startswith("lid."):
             # Keep only the skin/ink needed to replace the native neutral
             # drawing, including a small matching skin margin. A rectangular
             # cheek decal leaves a seam at half blink and half aperture.
@@ -124,6 +207,7 @@ def make_atlas():
             "atlasSHA256": sha(dest), "artScale": ART_SCALE, "atlasSize": ATLAS_SIZE, "parts": records}
     (HERE / "profiles.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n",
                                         encoding="utf-8")
+    bake_motion_art(model, default, textures, render)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 # Index des conversations Jade
 
-La [mission modèle 3D du 11 décembre](../../operations/handoffs/2026-12-11-codex-modele-jade-3d.md#échanges-accessibles) consigne la demande du propriétaire et la réponse de démarrage sur la branche AR, sous forme de synthèses avec rôles distincts.
+La [mission modèle 3D du 11 décembre](../../operations/handoffs/2026-12-11-codex-modele-jade-3d.md#échanges-accessibles) et sa [deuxième passe](../../operations/handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md#échanges-accessibles) consignent les demandes du propriétaire et les réponses sur la branche AR, sous forme de synthèses avec rôles distincts.
 
 Cet index est créé le 2 novembre 2026, avant les modifications documentaires de l’audit de migration. La couverture est **partielle** : aucune exhaustivité historique n’est revendiquée.
 

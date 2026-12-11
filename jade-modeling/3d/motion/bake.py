@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 from retarget import bind
+from face_accents import apply_face_accent
 
 
 MODEL_DIR = Path(__file__).resolve().parents[2]
@@ -118,7 +119,7 @@ class Glb:
             temporary.unlink(missing_ok=True)
 
 
-def bake_clip(model, tracks, name, reference, content):
+def bake_clip(model, tracks, name, reference, content, face_accents=True):
     motion = json.loads(content)
     if motion["Version"] != 3:
         raise ValueError(f"{name}: expected motion3")
@@ -134,24 +135,30 @@ def bake_clip(model, tracks, name, reference, content):
     # Keep the exact end time even for authored clips ending between two frames.
     times = [i/fps for i in range(math.ceil(duration*fps)) if i/fps < duration-1e-7] + [duration]
     samples = [{key: curve.sample(t) for key, curve in curves.items()} for t in times]
+    active = set(curves)
+    if face_accents:
+        for time, sample in zip(times, samples):
+            apply_face_accent(name, time, sample)
+            active.update(sample)
     samplers, channels, supported = [], [], set()
     time_accessor = None
     for track in tracks:
-        inputs = track.parameters.intersection(curves)
+        inputs = track.parameters.intersection(active)
         if not inputs:
             continue
         supported.update(inputs)
         rows = [track.sample(sample) for sample in samples]
         if time_accessor is None:
             time_accessor = model.accessor("SCALAR", [(t,) for t in times], bounds=True)
-        kind = {"weights": "SCALAR", "translation": "VEC3", "rotation": "VEC4"}[track.path]
+        kind = {"weights": "SCALAR", "translation": "VEC3", "rotation": "VEC4", "scale": "VEC3"}[track.path]
         output = model.accessor(kind, rows)
         channels.append({"sampler": len(samplers), "target": {"node": track.node, "path": track.path}})
         samplers.append({"input": time_accessor, "output": output, "interpolation": "LINEAR"})
     if not channels:
         raise ValueError(f"{name}: no bound rig controls for {sorted(curves)}")
     extras = {"motion3": reference, "sha256": hashlib.sha256(content).hexdigest(),
-              "duration": duration, "fps": fps, "loop": meta["Loop"], "mapped": sorted(supported),
+              "duration": duration, "fps": fps, "loop": meta["Loop"], "mapped": sorted(supported.intersection(curves)),
+              "faceAccents": sorted(supported - curves.keys()),
               "unmapped": sorted(curves.keys()-supported)}
     return {"name": name, "samplers": samplers, "channels": channels, "extras": extras}
 
@@ -161,6 +168,7 @@ def main():
     parser.add_argument("neutral", type=Path, help="neutral GLB exported from Jade's Blender source")
     parser.add_argument("output", type=Path, help="animated GLB in an existing output directory")
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
+    parser.add_argument("--native-only", action="store_true", help="omit mobile-only face details")
     args = parser.parse_args()
     if args.neutral.resolve() == args.output.resolve():
         parser.error("Choose a separate output path to preserve the neutral export.")
@@ -177,7 +185,8 @@ def main():
             if any(clip.get("name") == name for clip in clips):
                 raise ValueError(f"Clip {name} already exists. Start with the neutral export.")
             reference = file["File"]
-            clip = bake_clip(model, tracks, name, reference, (args.manifest.parent / reference).read_bytes())
+            clip = bake_clip(model, tracks, name, reference, (args.manifest.parent / reference).read_bytes(),
+                             face_accents=not args.native_only)
             clips.append(clip)
             print(f"{name:15} {len(clip['channels']):2} tracks; pending: {', '.join(clip['extras']['unmapped'])}")
     model.save(args.output)

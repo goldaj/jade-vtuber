@@ -35,18 +35,26 @@ def main():
         for i, motion in enumerate(motions):
             name = group if group == "Idle" else group + "_" + "AB"[i]
             source = manifest_path.parent / motion["File"]
-            duration = json.loads(source.read_bytes())["Meta"]["Duration"]
-            expected_clips[name] = (file_hash(source), duration)
+            motion = json.loads(source.read_bytes())
+            duration = motion["Meta"]["Duration"]
+            parameters = {curve["Id"] for curve in motion["Curves"] if curve["Target"] == "Parameter"}
+            expected_clips[name] = (file_hash(source), duration, parameters)
 
     with GLB.open("rb") as stream:
         magic, version, _, size, kind = struct.unpack("<4sIII4s", stream.read(20))
         if (magic, version, kind) != (b"glTF", 2, b"JSON"):
             raise ValueError("Fetch the released GLB with Git LFS.")
         clips = json.loads(stream.read(size))["animations"]
-    actual = {c["name"]: (c["extras"]["sha256"], c["extras"]["duration"]) for c in clips}
+    actual = {}
+    for clip in clips:
+        extra = clip["extras"]
+        if extra["unmapped"]:
+            raise ValueError(f"{clip['name']} has unmapped r21 parameters: {', '.join(extra['unmapped'])}")
+        actual[clip["name"]] = (extra["sha256"], extra["duration"], set(extra["mapped"]))
     if len(clips) != len(expected_clips) or actual != expected_clips:
         raise ValueError("The animations in jade.glb differ from the r21 manifest.")
-    print(f"{len(paths)} source hashes and {len(clips)} glTF clips agree with r21.")
+    channels = set.union(*(row[2] for row in expected_clips.values()))
+    print(f"{len(paths)} source hashes, {len(clips)} glTF clips and {len(channels)} animated parameters agree with r21.")
 
 
 if __name__ == "__main__":

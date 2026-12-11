@@ -1,6 +1,10 @@
 # Revue indépendante du modèle AR · 11 décembre 2026
 
-## Résultat sur le modèle habillé et peint de tous côtés
+## Deuxième passe · modèle du dépôt
+
+Le [rapport de la deuxième passe](PASSE_2.md) donne les résultats sur le GLB animé `a1fd0b33`, dont les 21 clips, les mesures du visage et les écarts de silhouette. Les planches de ce dossier montrent cet export. Les sections suivantes retracent les jalons antérieurs.
+
+## Premier jalon sur le modèle habillé et peint de tous côtés
 
 **Jalon de modélisation accepté pour la poursuite en atelier.** La peinture suit la géométrie des deux flancs et du dos. Le tissu fleuri, le pli de taille et les chaussures restent lisibles lorsqu’on tourne autour du modèle. Le profil de la tête laisse voir la joue, le petit nez et un seul iris. Le front conserve les deux yeux du portrait. En tournant la caméra, le contrôle du bleu et la revue visuelle trouvent deux iris à 0°, ±35° et ±60°, un à ±90° et aucun à ±120°. Le clin et le relais d’oreilles restent lisibles au même instant que sur le MOC3. [Quatre mouvements comparés](controle-glb.jpg) · [Huit angles, tête immobile](angles.jpg)
 

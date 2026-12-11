@@ -87,7 +87,7 @@ def bake():
     for name,height in zip(RINGS,RING_HEIGHTS):
         kind=band(name)
         if name=="nape":
-            y0,y1=785,1520
+            y0,y1=445,1520
         elif name=="scalp":
             y0,y1=265,1607
         else:
@@ -96,12 +96,17 @@ def bake():
         ring=np.zeros((height,WIDTH,3),dtype=np.uint8)
         for i,row in enumerate(np.linspace(y0,y1,height)):
             if name=="nape":
-                # Brushwork drawn behind the ear, unoccluded by the white
-                # tuft. Wrap this painted lock around each new nape section.
-                sy=float(np.interp(i/(height-1),[0,.25,.68,1],[210,235,301,346]))
-                sx0,sx1,_,_=section("scalp",sy)
-                f=.44+.38*np.sin(angles+.6*i/height)
-                strand=sample_strip(filled_scanline("side",sy,sx0,sx1,"scalp"),f)
+                # The same uninterrupted sheet crosses the ear roots and
+                # nape. Follow the longitudinal brushwork in the back study
+                # inside the ears and stop above the garment.
+                anchors = np.array([[445,119,870,946],[560,139,865,949],
+                                    [720,170,856,955],[925,205,850,963],
+                                    [1150,247,844,976],[1320,280,847,987],
+                                    [1520,331,844,978]])
+                sy,sx0,sx1=(float(np.interp(row,anchors[:,0],anchors[:,k]))
+                            for k in (1,2,3))
+                f=np.linspace(0,1,WIDTH)
+                strand=sample_strip(filled_scanline("back",sy,sx0,sx1,"scalp"),f)
                 ring[i]=np.rint(np.clip(strand,0,255)).astype(np.uint8)
                 continue
             sy=float(np.interp(row,*np.transpose(ROWS)))

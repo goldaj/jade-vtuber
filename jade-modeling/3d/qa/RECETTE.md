@@ -48,3 +48,32 @@ Le masque garde les pixels d’alpha ≥ 128. Sur le dessin, un filtre médian 3
 Le second profil utilise le miroir du seul profil disponible sur le dessin. Les longueurs sont exprimées en pourcentage de la hauteur totale de chaque vue. Comparer les écarts en points de pourcentage puis observer la peinture sur les vues intermédiaires. Le tracé rouge sur le rendu restitue l’enveloppe du dessin au même sol et à la même hauteur.
 
 Pour surveiller l’occultation de l’œil sur les profils stricts, le JSON indique aussi la largeur de la zone bleu saturé dans une fenêtre située sur l’avant du visage (`iris_blue_width`). Le seuil et la fenêtre sont identiques pour le GLB et le dessin. La mesure sert à retrouver une perte d’iris entre deux exports. Le fichier `iris.json` consigne les groupes de colonnes bleues de chaque portrait. Un contrôle visuel recherche les iris surnuméraires, puis vérifie la fermeture de l’œil dans les clips. L’inspection en gros plan vérifie que le bleu appartient bien à un seul œil en place et que ses contours, le nez et la joue restent lisibles.
+
+## Comparer la commande 2D, le pont et les pixels du GLB
+
+Utiliser le modèle mobile r21 du dépôt, un Core Cubism local et l’outil de rendu des ArtMeshes présent dans l’atelier 2D. Le dossier de sortie peut être placé sous `D:\Codex\tmp`. En plus de Pillow et NumPy, reprendre les dépendances de l’outil de rendu natif de l’atelier. L’option `--motion` choisit le pont de mouvement associé à la révision testée. Laisser le pont actuel piloter le premier modèle empêcherait de séparer les changements du rig et du transfert.
+
+Pour reconstituer la référence sur Windows, extraire le code de l’ancien pont du commit `ef7f623` dans un dossier temporaire et faire matérialiser son objet Git LFS. Le SHA-256 du GLB à retenir est `3b231aab84801c4cd5d53f70ac2708f9b8b9f2d0aa4e72a8b2b5acb7e843725b`.
+
+```powershell
+$work = 'D:\Codex\tmp\jade-ar-comparaison'
+$avant = Join-Path $work 'avant'
+$apres = Join-Path $work 'apres'
+New-Item -ItemType Directory -Force $avant | Out-Null
+git archive --format=zip --output="$avant\pont.zip" ef7f623 jade-modeling/3d/motion
+Expand-Archive -LiteralPath "$avant\pont.zip" -DestinationPath $avant -Force
+python -c "import pathlib,subprocess,sys; p=subprocess.check_output(['git','show','ef7f623:jade-modeling/3d/model/jade.glb']); b=subprocess.check_output(['git','lfs','smudge'],input=p) if p.startswith(b'version https://git-lfs') else p; pathlib.Path(sys.argv[1]).write_bytes(b)" "$avant\jade.glb"
+Get-FileHash -LiteralPath "$avant\jade.glb"
+$atelier = 'D:\Codex\projects\Jade AI Streamer Project\tools'
+$core = 'D:\SteamLibrary\steamapps\common\VTube Studio\VTube Studio_Data\Plugins\x86_64\Live2DCubismCore.dll'
+$qa = 'jade-modeling/3d/qa'
+python "$qa/jeu-parametres.py" "$avant\jade.glb" $avant --motion "$avant\jade-modeling\3d\motion" --native-tools $atelier --core $core
+node "$qa/controle-glb.cjs" "$avant\epreuve.glb" "$avant\glb" $chromium "$avant\epreuve.json"
+python "$qa/jeu-parametres.py" jade-modeling/3d/model/jade.glb $apres
+node "$qa/controle-glb.cjs" "$apres\epreuve.glb" "$apres\glb" $chromium "$apres\epreuve.json"
+python "$qa/mesure-parametres.py" $avant $apres "$apres\comparaison"
+```
+
+Le jeu comprend 26 états frontaux, dont un repos, les quatre directions extrêmes du regard, neuf couples d’ouverture et forme de bouche, les refus indépendants ou conjoints, la frange gauche et droite, la mèche du sommet, les pointes arrière et la pose de parole combinée. Les portraits du MOC3 sont rasterisés depuis ses ArtMeshes avec leurs textures et leur clipping. Une copie du GLB reçoit ces mêmes commandes dans un clip temporaire. Le test supplémentaire de parole tourne aussi la caméra de ±35°. Les six détails sous la conduite des clips sont capturés sur le GLB complet au même instant avec le détail actif puis désactivé. L’import du fichier livré se contrôle séparément avec la première commande de ce document, sans le clip de diagnostic.
+
+Le fichier `mesures-parametres.json` rapporte un écart visible lorsqu’au moins un canal RGB diffère de plus de huit valeurs sur 255. Pour le regard, il calcule le déplacement du centre du bleu saturé et le rapporte à la distance entre les iris de l’image au repos. Pour la bouche, comparer chaque forme à une ouverture strictement identique. Pour l’identité visuelle, le script recale les deux centres des iris et mesure l’écart absolu moyen sur une fenêtre du visage et une fenêtre de frange. Les deux valeurs sont sensibles au cadrage, au rééchantillonnage et à la texture. La mesure de couture recherche, à cadrage constant, les lignes de la tempe et de la nuque où au moins douze pixels voisins ont un même saut vertical de luminance supérieur à 20. Les reflets peints peuvent aussi répondre au critère.

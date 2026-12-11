@@ -26,7 +26,7 @@ function compareSourceClips(clips) {
 }
 
 async function main() {
-  const [assetPath, outputPath, executablePath] = process.argv.slice(2);
+  const [assetPath, outputPath, executablePath, diagnosticPlan] = process.argv.slice(2);
   if (!assetPath || !outputPath || !executablePath) {
     throw new Error("Usage: node controle-glb.cjs <asset.glb> <output-dir> <chromium-exe>");
   }
@@ -110,6 +110,18 @@ async function main() {
         window.drawJade(degrees, false);
         scene.background = backdrop;
       };
+      window.drawShapeProbe = (weights, yaw) => {
+        const found = new Set();
+        for (const mesh of meshes) {
+          for (const [name, index] of Object.entries(mesh.morphTargetDictionary || {})) {
+            mesh.morphTargetInfluences[index] = weights[name] || 0;
+            if (name in weights) found.add(name);
+          }
+        }
+        const missing = Object.keys(weights).filter(name => !found.has(name));
+        if (missing.length) throw new Error("Missing shape targets: " + missing.join(", "));
+        window.drawJade(yaw, true);
+      };
       // Sample actual deformed vertices in world space, including joints and morphs.
       function points() {
         gltf.scene.updateMatrixWorld(true);
@@ -172,13 +184,23 @@ async function main() {
         jointFrames.push({ name, joint, rest: joint.quaternion.clone(),
           basis: joint.parent.getWorldQuaternion(new T.Quaternion()) });
       }
-      window.drawClip = (name, time) => {
+      window.drawClip = (name, time, yaw = 0, suppressed = []) => {
         const clip = T.AnimationClip.findByName(gltf.animations, name);
         if (!clip) throw new Error("Missing clip for reference pose: " + name);
         const mixer = new T.AnimationMixer(gltf.scene);
-        mixer.clipAction(clip).setLoop(T.LoopOnce, 1).play();
+        const action = mixer.clipAction(clip);
+        action.clampWhenFinished = true;
+        action.setLoop(T.LoopOnce, 1).play();
         mixer.setTime(time);
-        window.drawJade(0, true);
+        const sampled = {};
+        for (const mesh of meshes) {
+          for (const [target, index] of Object.entries(mesh.morphTargetDictionary || {})) {
+            const weight = mesh.morphTargetInfluences[index];
+            if (weight > 0) sampled[target] = Math.max(sampled[target] || 0, weight);
+            if (suppressed.includes(target)) mesh.morphTargetInfluences[index] = 0;
+          }
+        }
+        window.drawJade(yaw, true);
         const frontalRoll = {};
         for (const { name, joint, basis, rest } of jointFrames) {
           // Project local joint rotation into the world frontal plane, neutralizing ancestor motion.
@@ -189,7 +211,7 @@ async function main() {
         }
         mixer.stopAllAction();
         mixer.uncacheRoot(gltf.scene);
-        return frontalRoll;
+        return { frontalRollDegrees: frontalRoll, weights: sampled };
       };
       const json = gltf.parser.json;
       window.drawJade(0, true);
@@ -220,21 +242,55 @@ async function main() {
       await page.evaluate(([angle, head]) => window.drawJade(angle, head), [degrees, portrait]);
       await page.screenshot({ path: path.join(outputPath, file + ".png") });
     }
-    for (const degrees of [90, -90, 180]) {
+    for (const degrees of [0, 90, -90, 180]) {
       await page.evaluate(angle => window.drawProfile(angle), degrees);
       await page.screenshot({ path: path.join(outputPath, "silhouette-" + degrees + ".png"), omitBackground: true });
     }
+    const plan = diagnosticPlan ? JSON.parse(fs.readFileSync(diagnosticPlan, "utf8")) : undefined;
+    if (plan?.mode === "shapes") {
+      const probes = path.join(outputPath, "probes");
+      fs.mkdirSync(probes, { recursive: true });
+      for (const frame of plan.frames) {
+        if (!/^[\w-]+$/.test(frame.name)) throw new Error("Invalid shape probe name");
+        await page.evaluate(weights => window.drawShapeProbe(weights, 0), frame.weights);
+        await page.screenshot({path: path.join(probes, frame.name + ".png")});
+      }
+      await page.evaluate(() => window.drawShapeProbe({}, 0));
+    }
     if (report.clips.length) {
-      compareSourceClips(report.clips);
+      compareSourceClips(report.clips.filter(clip => !plan || clip.name !== plan.clip));
+      if (plan && plan.mode !== "shapes") {
+        const probes = path.join(outputPath, "probes");
+        fs.mkdirSync(probes, { recursive: true });
+        for (const frame of plan.frames) {
+          if (!/^[\w-]+$/.test(frame.name)) throw new Error("Invalid pose name in diagnostic plan");
+          const angles = frame.name === "parole-clin" ? [0, -35, 35] : [0];
+          for (const yaw of angles) {
+            await page.evaluate(([name, time, yaw]) => window.drawClip(name, time, yaw), [plan.clip, frame.time, yaw]);
+            const filename = frame.name + (yaw ? "_" + yaw : "") + ".png";
+            await page.screenshot({ path: path.join(probes, filename) });
+          }
+        }
+      }
       const keyPoses = {};
-      for (const [clip, time, label] of [
-        ["Playful_A", 0.4, "clin"], ["Curious_A", 0.48, "oreille-R"],
+      for (const [clip, time, label, suppressed] of [
+        ["Playful_A", 0.4, "clin", ["blinkRight"]], ["Curious_A", 0.48, "oreille-R"],
         ["Curious_A", 1.28, "oreille-L"], ["Surprised_A", 0.4, "surprise-A"],
         ["Surprised_B", 0.47, "surprise-B"],
+        ["Sad_B", 1.07, "larme", ["tearGlint"]],
+        ["Surprised_A", 0.30, "sursaut", ["irisSmall", "mouthRound"]],
+        ["Surprised_B", 0.30, "retenue", ["irisSmall", "mouthQuietLine"]],
+        ["Serious_A", 0.43, "point", ["hairCenterLeftPositive", "hairCenterLeftNegative",
+                                        "hairCenterRightPositive", "hairCenterRightNegative"]],
+        ["Angry_A", 0.43, "refus", ["refusalLeft", "refusalRight"]],
       ]) {
-        const angles = await page.evaluate(([name, t]) => window.drawClip(name, t), [clip, time]);
-        keyPoses[label] = { clip, time, frontalRollDegrees: angles };
+        const pose = await page.evaluate(([name, t]) => window.drawClip(name, t), [clip, time]);
+        keyPoses[label] = { clip, time, ...pose };
         await page.screenshot({ path: path.join(outputPath, label + ".png") });
+        if (suppressed) {
+          await page.evaluate(([name, t, targets]) => window.drawClip(name, t, 0, targets), [clip, time, suppressed]);
+          await page.screenshot({ path: path.join(outputPath, label + "-sans.png") });
+        }
       }
       fs.writeFileSync(path.join(outputPath, "key-poses.json"), JSON.stringify(keyPoses, null, 2));
     }

@@ -126,12 +126,21 @@ def compare(render_dir, output):
     back = silhouette(ref.crop((half, 0, ref.width, ref.height)), drawing=True)
     views = [(90, profile, "Profil +90°"), (-90, ImageOps.mirror(profile), "Profil −90° · cible miroir"),
              (180, back, "Dos 180°")]
-    sheet = Image.new("RGB", (1080, 502), "#f8f6f1")
+    front_file = render_dir / "silhouette-0.png"
+    margin = 180 if front_file.is_file() else 0
+    sheet = Image.new("RGB", (1080 + margin, 502), "#f8f6f1")
     draw = ImageDraw.Draw(sheet)
     draw.text((12, 4), "Silhouettes à hauteur égale · ligne de sol et appui alignés", font=font(20), fill="#27382e")
+    if margin:
+        front, _ = normalized(silhouette(Image.open(front_file)))
+        front = front.crop((30, 0, 210, 420))
+        sheet.paste(front, (0, 59), front)
+        draw.text((10,34), "Face 0°", font=font(16), fill="#263d33")
+        draw.text((45,481), "GLB livré", font=font(14), fill="#365545")
+        draw.line((5,479,176,479), fill="#a3a99b", width=1)
     result = {}
     for i, (angle, source, label) in enumerate(views):
-        x = i * 360
+        x = margin + i * 360
         target = silhouette(Image.open(render_dir / f"silhouette-{angle}.png"))
         art, art_stats = normalized(source)
         glb, glb_stats = normalized(target)
