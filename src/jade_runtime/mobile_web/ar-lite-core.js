@@ -192,6 +192,14 @@
     if(Math.abs(scale-1)<.0015)scale=1;
     return {translation,scale,inliers:ins.length,matches:pairs.length,residual};
   }
+  function spreadOnGround(points){
+    let x=0,z=0;
+    for(const {p} of points){x+=p.x;z+=p.z;}
+    x/=points.length;z/=points.length;
+    let xx=0,zz=0,xz=0;
+    for(const {p} of points){const dx=p.x-x,dz=p.z-z;xx+=dx*dx;zz+=dz*dz;xz+=dx*dz;}
+    return (xx+zz-Math.hypot(xx-zz,2*xz))/(2*points.length)>=.010;
+  }
   // Patches are projected through the calibrated axes of EACH frame. A screen
   // rotation or new camera dimensions do not by themselves move the origin.
   function estimate(key,frame,prior=key.prior,scale=key.scale) {
@@ -201,15 +209,20 @@
     const pairs=[];
     for(const f of key.features){
       const m=patchMatch(old,f,frame,prior,scale);
-      if(!m)continue;const p=ground(frame,m.x,m.y);if(p)pairs.push({old:f.p,next:p});
+      if(!m)continue;const p=ground(frame,m.x,m.y);if(p)pairs.push({old:f.p,next:p,x:m.x,y:m.y});
     }
-    return fit(pairs);
+    const result=fit(pairs);
+    if(result){
+      result.features=pairs.filter(p=>norm(sub(p.old,add(result.translation,mul(p.next,result.scale))))<=.043)
+        .map(p=>({x:p.x,y:p.y,p:p.next}));
+    }
+    return result;
   }
   function makeTracker() {
     // A small local map lets the owner revisit the side or back after a dropout
     // on a walk around Jade. Keep the placement reference until an explicit tap.
     const maxKeys=24;
-    let keys=[],root=null,active=null,lastRootAttempt=-Infinity,recent=[],placement=null;
+    let keys=[],root=null,active=null,lastRootAttempt=-Infinity,recent=[],placement=null,verified=null;
     function separation(a,b) {
       return Math.hypot(a.pose.x-b.pose.x,a.pose.z-b.pose.z,a.pose.height-b.pose.height)
         + 2*(1-dot3(a.frame.basis.back,b.frame.basis.back));
@@ -249,6 +262,19 @@
         const pose={x:0,z:0,height:frame.heightMetres},key=makeKey(frame,pose);
         if(!key)return null;addKey(key,true);return remember(frame,pose,0);
       }
+      // When the camera is put down, continually refitting against different
+      // keyframes can move the drawn soles by a few millimetres. Check the
+      // observed inliers of the last independent fit at their actual pixels.
+      // The reference never advances on this path, so slow motion cannot be
+      // swallowed frame after frame. A blank image or changed view must refit.
+      if(verified&&frame.w===verified.frame.w&&frame.h===verified.frame.h&&
+         dot3(verified.frame.basis.right,frame.basis.right)>.999999&&
+         dot3(verified.frame.basis.back,frame.basis.back)>.999999){
+        const aligned=verified.samples.filter(p=>cost(p.template,frame,p.x,p.y,IDENTITY)<.002);
+        if(aligned.length>=Math.max(8,verified.samples.length*.90)&&spreadOnGround(aligned)){
+          return remember(frame,verified.pose,aligned.length);
+        }
+      }
       const ordered=[];
       if(root!==active&&frame.time-lastRootAttempt>700){ordered.push(root);lastRootAttempt=frame.time;}
       if(!ordered.includes(active))ordered.push(active);
@@ -278,9 +304,10 @@
         if(!k){
           // A lost frame can leave every long-lived patch too far away. The
           // last accepted image is registered in the same world coordinates.
-          if(!last||ordered.some(item=>item.frame.id===last.frame.id))break;
-          if(last.key===undefined)last.key=makeKey(last.frame,last.pose);
-          k=last.key;if(!k)break;
+          if(!last)break;
+          if(verified?.pose===last.pose)last.key=verified;
+          else if(last.key===undefined)last.key=makeKey(last.frame,last.pose);
+          k=last.key;if(!k||ordered.includes(k))break;
         }
         let f;
         if(expected&&norm(sub(expected,k.pose))<.70){
@@ -301,6 +328,9 @@
         if(height<.4||height>2.4)continue;
         k.prior=f.translation;k.scale=f.scale;active=k;
         const pose={...p,height};
+        const samples=f.features.map(point=>({...point,template:template(frame,point.x,point.y)}))
+          .filter(point=>point.template);
+        verified={frame,pose,features:f.features,samples,prior:ZERO(),scale:1};
         if(norm(f.translation)>.23||Math.abs(f.scale-1)>.11||
            dot3(k.frame.basis.right,frame.basis.right)<.97||dot3(k.frame.basis.back,frame.basis.back)<.97){
           const next=makeKey(frame,pose);if(next)addKey(next);

@@ -126,3 +126,15 @@ assert.equal(observeAt(156,159),null);assert.equal(observeAt(156,159),null);
 const realigned=observeAt(162),truePose=scene.frame(162);
 assert(realigned&&realigned.inliers>=8,"first aligned frame after the missed orbit step must resolve visually");
 assert(Math.hypot(realigned.pose.x-(truePose.x-origin.x),realigned.pose.z-(truePose.z-origin.z))<.02);
+for(let degrees=164;degrees<180;degrees+=2)assert(observeAt(degrees));
+const standing=observeAt(180);assert(standing);
+for(let i=0;i<12;i++){
+  const observed=observeAt(180);
+  assert(observed&&observed.inliers>=8,"continued visual confirmation while the phone is still");
+  assert.deepEqual(observed.pose,standing.pose,"a stationary camera must not alternate between fits");
+}
+const creep=c.makeTracker(),towardsBack=c.basis(180,60,0);
+assert(creep.observe(image(400,p,towardsBack)));assert(creep.observe(image(401,p,towardsBack)));
+let moving;
+for(let i=1;i<=30;i++)moving=creep.observe(image(401+i,{x:i*.001,z:0,height:p.height},towardsBack));
+assert(moving&&Math.abs(moving.pose.x-.030)<.008,"successive 1 mm moves add up against a fixed visual reference");
