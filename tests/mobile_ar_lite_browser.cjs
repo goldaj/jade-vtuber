@@ -144,17 +144,32 @@ function installCamera({width, height, initial}) {
 
 function colouredPixels(buffer) {
   const {width, height, data} = PNG.sync.read(buffer);
-  let pixels = 0, left = width, right = 0, top = height, bottom = 0;
+  // The phone layout can leave a coloured border above the grey camera image.
+  // Use the occupied run of scanlines with the most coloured pixels so a
+  // detached border cannot move the head measurement above the actual face.
+  let band = null;
+  let silhouette = { pixels: 0, left: width, right: 0, top: height, bottom: 0 };
   for (let y = 3; y < height - 3; y++) {
+    let rowPixels = 0, rowLeft = width, rowRight = 0;
     for (let x = 20; x < width - 20; x++) {
       const i = 4 * (y * width + x);
       const r = data[i], g = data[i + 1], b = data[i + 2];
       if (Math.max(r, g, b) - Math.min(r, g, b) <= 24) continue;
-      pixels++;
-      left = Math.min(left, x); right = Math.max(right, x);
-      top = Math.min(top, y); bottom = Math.max(bottom, y);
+      rowPixels++;
+      rowLeft = Math.min(rowLeft, x); rowRight = x;
     }
+    if (!rowPixels) {
+      band = null;
+      continue;
+    }
+    if (!band) band = { pixels: 0, left: rowLeft, right: rowRight, top: y, bottom: y };
+    band.pixels += rowPixels;
+    band.left = Math.min(band.left, rowLeft);
+    band.right = Math.max(band.right, rowRight);
+    band.bottom = y;
+    if (band.pixels > silhouette.pixels) silhouette = band;
   }
+  const {pixels, left, right, top, bottom} = silhouette;
   // Jade's painted face is visible from the front and obscured by her hair
   // from behind. Ignore the room's rounded corners and the pale grey floor.
   let skin = 0, head = 0;

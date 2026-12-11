@@ -35,6 +35,8 @@ Sur le GLB livré, les 31 sections de joue contrôlées dans huit directions fra
 
 ## Reprise
 
+Lors du premier parcours automatisé sur sol synthétique, une bordure de l'interface, séparée de Jade par 44 lignes vides, déplaçait la fenêtre de mesure du visage. Les photos du circuit montrent la face au départ et au retour, et les cheveux à 180°. Le banc repère désormais la bande de lignes contiguës qui contient le plus de pixels colorés avant d'y mesurer le visage. Sur les photos de ce parcours, la part de peau mesurée dans la tête vaut 18,1 % au départ, 0,36 % au dos et 17,9 % au retour. Les seuils de distinction face/dos sont conservés. [Parcours du salon](../../../tests/mobile_ar_lite_browser.cjs)
+
 Pour refaire les planches, passer successivement chaque GLB hydraté via Git LFS, son dossier de sortie et un Chromium de recette au banc `controle-visage-ar.cjs`, une fois avec `contour` et une fois avec `dessin`. Le script `revue-contour-ar.py AVANT APRES SORTIE --dessin DESSIN_AVANT DESSIN_APRES` vérifie les caméras et les empreintes des modèles, puis assemble les images. Pour contrôler le volume seul, lancer `python jade-modeling/3d/qa/mesure-machoire.py --check-cheeks jade-modeling/3d/model/jade.glb`. Ce test de l'atelier inspecte les triangles de peau autour de la bouche et l'orientation de l'encre sous la lèvre. [Banc du salon](../../../jade-modeling/3d/qa/controle-visage-ar.cjs) · [Planches](../../../jade-modeling/3d/qa/revue-contour-ar.py) · [Test géométrique](../../../jade-modeling/3d/qa/mesure-machoire.py)
 
 ## Échanges accessibles
