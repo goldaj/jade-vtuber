@@ -1,3 +1,7 @@
+## 2026-12-11 · Bas du visage de Jade en perspective
+
+Les bas-joues et le dessous du menton ont été repris sur la branche AR après une capture du téléphone. La revue compare le GLB animé dans le moteur du salon à caméra fixe, de face, en plongée et en rotation. Le résultat est proposé à la validation du propriétaire. [Captures et passation](handoffs/2026-12-11-codex-jade-mandibule-ar.md)
+
 ## 2026-12-11 · Placement tactile et tour de Jade 3D dans le salon AR
 
 La branche AR remplace le gabarit du salon par le GLB animé. Le suivi local conserve la position et l'orientation choisies au toucher, compose la vue avec la caméra et garde Jade affichée lors d'une perte de texture tant que son emplacement reste dans le champ. La voix et les intentions du salon pilotent le visage et les gestes. [Passation et essais](handoffs/2026-12-11-codex-salon-ar-jade.md)

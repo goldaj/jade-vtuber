@@ -111,6 +111,43 @@ def skin_material(materials):
     return material
 
 
+def smooth_ramp(start, end, value):
+    t = min(1., max(0., (value - start) / (end - start)))
+    return t * t * (3 - 2 * t)
+
+
+@lru_cache(maxsize=256)
+def jaw_guides(row):
+    """Front edge of the cheek pad and rear of its slice, in drawing units."""
+    middle, radius, *_ = cross_section(row)
+    # Protect the patch supporting the animated mouth. Below the lip, the
+    # two guides meet naturally as the rings narrow under the chin.
+    half_mouth = min(76., .76 * radius)
+    front = min(depth(middle + half_mouth, row), depth(middle - half_mouth, row))
+    return front, depth(middle, row, False)
+
+
+def mandibular_point(x, row, skin_depth):
+    """Round the lower jaw in depth, retaining its registered frontal width."""
+    if row <= 846:
+        return x, row, skin_depth
+    front, rear = jaw_guides(float(row))
+    span = front - rear
+    if span > 0:
+        # A monotone warp between the guides brings the sides forwards. It
+        # preserves depth ordering across a whole slice, including the far cheek.
+        t = min(1., max(0., (front - skin_depth) / span))
+        fullness = .77 * smooth_ramp(846, 942, row)
+        skin_depth += fullness * span * t*t * (1 - t) / (t + .14)
+
+    # Ease the underside back below the lip; every point of the ring follows
+    # the same arc. A rounded terminal replaces the final straight taper.
+    skin_depth -= 15 * smooth_ramp(972, BOTTOM, row)
+    tip = max(0., (row - 990) / (BOTTOM - 990))
+    row -= 9 * tip**3
+    return x, row, skin_depth
+
+
 def build_head(rig, materials, surface_class):
     material = skin_material(materials)
     surface = surface_class("head")
@@ -121,7 +158,8 @@ def build_head(rig, materials, surface_class):
         for j in range(count):
             angle = math.tau*j/count
             x = mid+radius*math.sin(angle)
-            surface.vertex(x, row, depth(x, row, math.cos(angle)>=0))
+            skin_depth = depth(x, row, math.cos(angle)>=0)
+            surface.vertex(*mandibular_point(x, row, skin_depth))
     for i, (row, next_row) in enumerate(zip(rows, rows[1:])):
         for j in range(count):
             k = (j+1)%count

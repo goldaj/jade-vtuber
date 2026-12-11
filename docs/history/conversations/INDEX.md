@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+La [revue du bas du visage dans le salon AR](../../operations/handoffs/2026-12-11-codex-jade-mandibule-ar.md#échanges-accessibles) retrace le choix du premier point à corriger et la demande de validation artistique à chaque étape.
+
 La [passation du salon AR](../../operations/handoffs/2026-12-11-codex-salon-ar-jade.md#échanges-accessibles) consigne les demandes de raccordement, de placement tactile et de tour complet sur le téléphone actuel.
 
 La [reprise artistique du profil](../../operations/handoffs/2026-12-11-codex-jade-3d-profil.md#échanges-accessibles) consigne le retour sur la tête aplatie en vue latérale et les corrections du modèle de travail.

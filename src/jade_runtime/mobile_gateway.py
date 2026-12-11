@@ -61,7 +61,7 @@ R21_PUBLIC_PREFIX = "public-v1/"
 R21_PUBLIC_ROUTE = re.compile(r"public-v1/([0-9a-f]{64})/[A-Za-z0-9_.-]+\.(?:png|moc3)\Z")
 R21_PART_BYTES = 1_048_576
 AR_MODEL_FILE = ROOT / "jade-modeling/3d/model/jade.glb"
-AR_MODEL_SHA256 = "fcb589a16b50fb5a2c55ecbb9f729fe26089fbfa451bbec91404e3115bdc0639"
+AR_MODEL_SHA256 = "13601e877b5a04c037663c54c649852013dc3bc4ce9068a2caca941b53393fe6"
 AR_MODEL_ROUTE = f"/assets/ar/public-v1/{AR_MODEL_SHA256}/jade.glb"
 
 

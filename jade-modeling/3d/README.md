@@ -4,6 +4,8 @@ Cet atelier conserve la version éditable de Jade 3D sur la branche `feat/jade-3
 
 ## Voir Jade
 
+La [revue du visage en perspective](../../docs/operations/handoffs/2026-12-11-codex-jade-mandibule-ar.md) présente la correction de la mâchoire et du menton sur le modèle de travail. [Avant et après en plongée](qa/visage-plongee.jpg) · [Dessin de référence et vues complémentaires](qa/visage-angles.jpg)
+
 Les [quatre captures du tour dans le salon AR](qa/salon-ar-tour.png) montrent le modèle de face, des deux profils et de dos. La [vue de l'accueil mobile](qa/salon-ar-accueil.png) situe le placement tactile et le microphone. Le sol est celui de la recette synthétique du téléphone.
 
 Le [tour complet en six secondes](review/rotation.webp) montre le modèle au repos dans le lecteur. La [recette de sculpture du profil](qa/PASSE_3.md) compare la version actuelle aux dessins et à la passe précédente, en profil strict, tête tournée sur un buste fixe et en pied. Les [captures des mouvements du visage à la deuxième passe](qa/details-mouvements.jpg) documentent le transfert initial du MOC3 au GLB. [Passation à Sol](../../docs/operations/handoffs/2026-12-11-codex-jade-3d-profil.md)
