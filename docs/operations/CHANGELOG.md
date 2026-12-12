@@ -1,3 +1,7 @@
+## 2026-12-12 · Diagnostic de la passerelle mobile
+
+La passerelle ferme proprement les connexions de vérification qui n’envoient aucune requête HTTP. La console et le fichier de session montrent la cause des erreurs HTTP, de traitement et de lecture audio, y compris en mode classique et duplex. [Suivi](handoffs/2026-12-12-codex-ouverture-live.md#passerelle-mobile)
+
 ## 2026-12-12 · Suivi d’usage Live sous Windows
 
 Quand le fuseau Paris est absent, Jade mémorise ce constat pour la durée du processus. Le calcul du relevé Live ne relance plus une recherche sur disque par horodatage. Le calendrier de repli et les données de consommation restent inchangés. [Mesures](handoffs/2026-12-12-codex-ouverture-live.md#suivi-dusage-sur-windows)

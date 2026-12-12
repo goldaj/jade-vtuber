@@ -107,6 +107,15 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         return {"Authorization": "Bearer " + "x" * 40,
                 "Content-Type": content_type}
 
+    async def test_runner_probe_closes_without_an_http_response(self):
+        reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
+        try:
+            writer.write_eof()
+            self.assertEqual(await asyncio.wait_for(reader.read(), timeout=3), b"")
+        finally:
+            writer.close()
+            await writer.wait_closed()
+
     async def test_hyperliquid_answer_reaches_mobile_text_and_requested_voice(self):
         trading = {"assets": {"BTC": {"position": {"unrealized_pnl_usd": "47193.20"}}}}
         report = SimpleNamespace(observation_age="12 min", for_asset=lambda *args, **kwargs: trading)

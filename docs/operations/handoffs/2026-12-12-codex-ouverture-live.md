@@ -41,3 +41,7 @@ La suite ciblée après le changement de journalisation `7d084dc` a passé 154 t
 ## Suivi d’usage sur Windows
 
 La nouvelle trace a montré un délai dépassé dans `_observe_usage`. Le relevé du Live dépassait une seconde lorsque la recherche du fuseau Paris échouait pour chaque date. Ce défaut indépendant laissait la voix disponible. Le même calcul sur la base locale en lecture seule est passé de 1,21 s à 11 ms lors des mesures, sans changer le délai ni le calendrier. `paris_clock.py` conserve le résultat de la recherche pour le processus, même en cas d’absence du fuseau. Les deux relevés sont identiques à date égale. Les 33 tests ciblés passent, dont celui du calendrier Windows qui vérifie le passage aux heures d’été et d’hiver avec une seule recherche.
+
+## Passerelle mobile
+
+Après le redémarrage sur `1707e45`, la passerelle a confirmé la disponibilité du suivi et du Live. Un autre avertissement générique était apparu au démarrage. PyCharm vérifie le port en ouvrant une connexion TCP puis la ferme sans envoyer de requête. Le test de la passerelle reproduit cette fermeture avant la première ligne et vérifie que Jade ne tente aucune réponse. Les requêtes non vides continuent de suivre les contrôles HTTP habituels. Les erreurs des parcours HTTP, voix et duplex utilisent la même trace locale que le Live.

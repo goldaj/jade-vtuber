@@ -21,6 +21,7 @@ import wave
 
 from .messages import Incoming
 from .mobile_audio_stream import speech_events
+from .session_logging import exception_detail
 from .turn_logging import observe_correlated_delivery
 from .pcm_timing import PCMProgressTiming, log_mobile_progress
 
@@ -193,8 +194,8 @@ async def duplex_session(gateway, reader, writer, headers):
         raise
     except (asyncio.IncompleteReadError, ConnectionError, OSError):
         pass
-    except Exception:
-        LOG.warning("Mobile duplex session rejected; no contents logged")
+    except Exception as error:
+        LOG.warning("Mobile duplex session rejected\n%s", exception_detail(error))
         try:
             await peer.send({"type": "error", "error": "invalid audio session"})
         except Exception:
@@ -274,8 +275,8 @@ async def _answer(gateway, peer, pcm, session, speak):
         raise
     except asyncio.TimeoutError:
         await peer.send({"type": "error", "error": "response timeout"})
-    except Exception:
-        LOG.warning("Mobile duplex answer unavailable; no contents logged")
+    except Exception as error:
+        LOG.warning("Mobile duplex answer unavailable\n%s", exception_detail(error))
         try:
             await peer.send({"type": "error", "error": "Jade unavailable"})
         except Exception:

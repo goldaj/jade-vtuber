@@ -28,6 +28,7 @@ from . import perception
 from .perception import MAX_IMAGE_BODY, private_image
 from .turn_logging import observe_correlated_delivery
 from .incidents import incident_for_client
+from .session_logging import exception_detail
 from .intent_visuals import public_visual_contract
 from .world_weather import BEDROOM_EXTERIORS, WorldWeather
 from .mobile_live import LIVE_GET_ROUTES, LIVE_POST_ROUTES, LIVE_SDP_BODY_LIMIT
@@ -321,7 +322,7 @@ class MobileGateway:
             except (ConnectionError, OSError):
                 raise
             except Exception as exc:
-                LOG.warning("Mobile streaming voice unavailable; text answer preserved")
+                LOG.warning("Mobile streaming voice unavailable, text answer preserved\n%s", exception_detail(exc))
                 await self._stream_event(writer, {"type": "audio_error",
                                                   **incident_for_client(exc)})
             finally:
@@ -768,8 +769,8 @@ class MobileGateway:
             await self._json(writer, 504, {"error": "vision timeout"})
         except asyncio.CancelledError:
             raise
-        except Exception:
-            LOG.warning("Private vision operation failed; no image or question logged")
+        except Exception as exc:
+            LOG.warning("Mobile vision operation failed\n%s", exception_detail(exc))
             await self._json(writer, 503, {"error": "vision unavailable"})
         finally:
             if not completed and work is not None and not work.finished.done():
@@ -1122,7 +1123,7 @@ class MobileGateway:
                             except asyncio.CancelledError:
                                 raise
                             except Exception as exc:
-                                LOG.warning("Mobile voice unavailable; text answer preserved")
+                                LOG.warning("Mobile voice unavailable, text answer preserved\n%s", exception_detail(exc))
                                 payload["audio_unavailable"] = True
                                 payload["audio_unavailable_reason"] = incident_for_client(exc)
                         await self._json(writer, 200, payload)
@@ -1139,7 +1140,7 @@ class MobileGateway:
                         await self._json(writer, 429, {"error": "Jade est occupée",
                                                       **incident_for_client(exc)})
                 except Exception as exc:
-                    LOG.warning("Mobile turn failed; no transcript/secret logged")
+                    LOG.warning("Mobile turn failed\n%s", exception_detail(exc))
                     if not stream_started:
                         await self._json(writer, 503, {"error": "Jade indisponible",
                                                       **incident_for_client(exc)})
@@ -1149,6 +1150,9 @@ class MobileGateway:
     async def _handle(self, reader, writer):
         try:
             first = await asyncio.wait_for(reader.readline(), timeout=5)
+            if not first:
+                # The launcher's TCP readiness probe closes without sending HTTP.
+                return
             if len(first) > 1024 or not first.endswith(b" HTTP/1.1\r\n"):
                 await self._json(writer, 400, {"error": "invalid request"})
                 return
@@ -1295,8 +1299,8 @@ class MobileGateway:
                 pass
         except asyncio.CancelledError:
             raise
-        except Exception:
-            LOG.warning("Mobile HTTP handler failed; no personal data logged")
+        except Exception as exc:
+            LOG.warning("Mobile HTTP handler failed\n%s", exception_detail(exc))
             try:
                 await self._json(writer, 503, {"error": "service unavailable"})
             except Exception:
@@ -1319,8 +1323,8 @@ class MobileGateway:
         def finished(completed):
             self.connections.discard(completed)
             self.active_connections -= 1
-            if not completed.cancelled() and completed.exception() is not None:
-                LOG.warning("Mobile connection failed")
+            if not completed.cancelled() and (error := completed.exception()) is not None:
+                LOG.warning("Mobile connection failed\n%s", exception_detail(error))
         task.add_done_callback(finished)
 
     async def serve_forever(self):
