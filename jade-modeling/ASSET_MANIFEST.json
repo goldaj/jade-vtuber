@@ -2774,5 +2774,197 @@
     "sha256": "9805d38fc851657e7a5535729bd47eb0427b408adc224661cb724ba0c2ab1271",
     "storage": "lfs",
     "selection_reason": "Stormy spring night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/clear/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2827787,
+    "sha256": "9aa2b054c5d26e4524810b1c0286c70bf8bb0a89e90501ec5734b9f45684d2f8",
+    "storage": "lfs",
+    "selection_reason": "Clear summer dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/cloud/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2796789,
+    "sha256": "3645adae3af9a04e788093481cf18c958f4d41eceedcad4192d1233f8486aa81",
+    "storage": "lfs",
+    "selection_reason": "Cloudy summer dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/fog/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2641185,
+    "sha256": "582eaf015c745c0420ec4dc0d6dca3eec8c3634481270cec68cd2bf1e620a56f",
+    "storage": "lfs",
+    "selection_reason": "Foggy summer dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/rain/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2626549,
+    "sha256": "e9fe3b2b2e2c5ce474570035aa67684afe2a833292c2b02742e4645a2ad66f3c",
+    "storage": "lfs",
+    "selection_reason": "Rainy summer dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/snow/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3086842,
+    "sha256": "aa0b8c0f457212308dbfb5c8b6afd7a246b6c3f5e9dc2fbcceed4f4a60daebad",
+    "storage": "lfs",
+    "selection_reason": "Snowy summer dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/storm/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2984959,
+    "sha256": "d00e36881e08dd10d59fd5ba7b936f101f080075c778f0eb1c23d71c4d0c65c7",
+    "storage": "lfs",
+    "selection_reason": "Stormy summer dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/clear/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2974176,
+    "sha256": "8076e1bb07c7a60b4629fc0dd3bc314202542284aa861b9762be46f45d65d104",
+    "storage": "lfs",
+    "selection_reason": "Clear summer day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/cloud/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2993188,
+    "sha256": "2df608263504d4de6f32689ddf67d57a8117a1bc72614061f3a67ffa56137c68",
+    "storage": "lfs",
+    "selection_reason": "Cloudy summer day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/fog/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2678737,
+    "sha256": "6eeecf985818ac75ea036896917c2f64a3fcff3feaabb277a834b73cfabea4be",
+    "storage": "lfs",
+    "selection_reason": "Foggy summer day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/rain/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2992660,
+    "sha256": "0ac9d930317f57bd0425c4a5b49cd15f29bfc2e5391d4ac1adae192cfe7e695b",
+    "storage": "lfs",
+    "selection_reason": "Rainy summer day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/snow/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3076497,
+    "sha256": "5c184c627ac36c13bfb6b932753435853d61d291619b7cb500afc63092e9ec8b",
+    "storage": "lfs",
+    "selection_reason": "Snowy summer day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/storm/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3147906,
+    "sha256": "6d5ea187f384171ded34edb77cc8ec8d6c1c99fb88254dae740f35202d299a3b",
+    "storage": "lfs",
+    "selection_reason": "Stormy summer day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/clear/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2848250,
+    "sha256": "931ebe8b41062a3195315ca3de6cade60de25fbda8233107ca407ef953d27388",
+    "storage": "lfs",
+    "selection_reason": "Clear summer dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/cloud/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2768890,
+    "sha256": "c28694ee8e26340fba6ec2eea2ee1c7b589bfcb76d33c75184de799b9b43401d",
+    "storage": "lfs",
+    "selection_reason": "Cloudy summer dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/fog/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2621771,
+    "sha256": "b62a4aa4e5a4323b6743d82d53ca75b7e1319afc46ce82c178d23eaf328b9c72",
+    "storage": "lfs",
+    "selection_reason": "Foggy summer dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/rain/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3010791,
+    "sha256": "2508be42755db08c07213ddc55ca2642ce6bcb5db3315c133ae1759192829068",
+    "storage": "lfs",
+    "selection_reason": "Rainy summer dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/snow/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3119110,
+    "sha256": "f1d7e906d5ecae42e01d2985131d82be09097816087741d7cc257b976ddec6a6",
+    "storage": "lfs",
+    "selection_reason": "Snowy summer dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/storm/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2874337,
+    "sha256": "4f3332517d71b0cba4a85e426742d5c311e4e1eaa073f9de1cf84b0f7455a909",
+    "storage": "lfs",
+    "selection_reason": "Stormy summer dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/clear/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2613704,
+    "sha256": "cdf81942bda55404a28ed1959f48a58e1c9c75b8485b47fd61e9ba5f570181e6",
+    "storage": "lfs",
+    "selection_reason": "Clear summer night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/cloud/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2554962,
+    "sha256": "868bb927ae2d584e60fd1255ed7c12ef8cb3512a8a0ff396b4f97b0f6bfbb117",
+    "storage": "lfs",
+    "selection_reason": "Cloudy summer night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/fog/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2441542,
+    "sha256": "7874ed87cc95add297007c3c8f69ed16b2db9256d205b5ae1703cd365abda9dc",
+    "storage": "lfs",
+    "selection_reason": "Foggy summer night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/rain/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2832844,
+    "sha256": "55986386800d9cdba48fc3012de6819cbd5f37f6fc0ecb5cad5440764352b33e",
+    "storage": "lfs",
+    "selection_reason": "Rainy summer night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/snow/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3224494,
+    "sha256": "fe3de7ad1e4c12df792a94fb823a9435cb8fceb1317faf9e5bbb739f995fbbef",
+    "storage": "lfs",
+    "selection_reason": "Snowy summer night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/summer/storm/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2723068,
+    "sha256": "cbbed7e058f4e7e6d2b39aae2b1d99dfad2d009a32fc8a1dd35c404003479cdb",
+    "storage": "lfs",
+    "selection_reason": "Stormy summer night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
   }
 ]

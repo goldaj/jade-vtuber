@@ -1,3 +1,7 @@
+## 2026-12-12 · Extérieurs approuvés de la chambre en été
+
+Après l’accord du propriétaire sur les six météos aux quatre moments, les 24 PNG d’été rejoignent les références du printemps sur `develop` dans `jade-modeling/assets/scenes/bedroom/exterior/summer/`. Le manifeste, la provenance et la passation recensent les originaux. Les tailles et empreintes SHA-256 concordent avec la galerie, le ZIP et les pointeurs Git LFS. Le contrôle des ressources passe sur 371 entrées. L’application reste inchangée. Au montage, isoler les filets de pluie peints pour éviter les gouttes immobiles. [Approbation et sources](handoffs/2026-12-12-codex-exterieurs-chambre.md#cinquième-lot--été-aux-quatre-moments)
+
 ## 2026-12-12 · Extérieurs approuvés de la chambre au printemps de nuit
 
 Les six PNG de nuit complètent les 24 références approuvées du printemps dans `jade-modeling/assets/scenes/bedroom/exterior/spring/`. Leurs empreintes et leurs tailles correspondent aux fichiers ImageGen et au manifeste. Le montage et les animations restent à réaliser. Le propriétaire examinera les 24 vues d’été ensemble. [Approbation et sources](handoffs/2026-12-12-codex-exterieurs-chambre.md#quatrième-lot--printemps-de-nuit)

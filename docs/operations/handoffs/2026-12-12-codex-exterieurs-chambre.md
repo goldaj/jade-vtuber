@@ -1,6 +1,6 @@
 # Extérieurs saisonniers de la chambre de Jade
 
-Travail de conception du 12 décembre 2026 à partir de `develop@c19e521`. Le propriétaire a validé les **24 dessins du printemps** sur les 96 prévus. Les 24 vues d’été feront l’objet d’une seule revue, une fois les six météos déclinées aux quatre moments. Les fenêtres des autres pièces suivront après la revue du montage de la chambre. [Ambiances existantes](2026-12-05-codex-monde-synchronise.md)
+Travail de conception du 12 décembre 2026 à partir de `develop@c19e521`. Le propriétaire a approuvé **48 dessins sur 96**, soit les 24 vues du printemps et les 24 vues de l’été. Il souhaite examiner ensemble les 48 vues de l’automne et de l’hiver. Les fenêtres des autres pièces suivront après la revue du montage de la chambre. [Ambiances existantes](2026-12-05-codex-monde-synchronise.md)
 
 ## Matrice graphique
 
@@ -12,7 +12,7 @@ Chaque saison présente six lignes météo et quatre colonnes horaires. Les **24
 | Météo | Beau temps `clear`, nuages `cloud`, brouillard `fog`, pluie `rain`, neige `snow`, orage `storm` |
 | Moment | Aube ou matin `dawn`, journée `day`, soir `dusk`, nuit `night` |
 
-Les tirets désignent les dessins à réaliser. « Approuvé » consigne l’accord du propriétaire sur l’illustration. Le beau temps de nuit correspond à un ciel dégagé.
+Les tirets désignent les dessins à réaliser. « À valider » désigne les propositions disponibles dans la galerie locale. « Approuvé » consigne l’accord du propriétaire sur l’illustration. Le beau temps de nuit correspond à un ciel dégagé.
 
 | Saison | Météo | Matin | Journée | Soir | Nuit |
 | --- | --- | --- | --- | --- | --- |
@@ -22,12 +22,12 @@ Les tirets désignent les dessins à réaliser. « Approuvé » consigne l’acc
 | Printemps | Pluie | Approuvé | Approuvé | Approuvé | Approuvé |
 | Printemps | Neige | Approuvé | Approuvé | Approuvé | Approuvé |
 | Printemps | Orage | Approuvé | Approuvé | Approuvé | Approuvé |
-| Été | Beau temps | — | — | — | — |
-| Été | Nuages | — | — | — | — |
-| Été | Brouillard | — | — | — | — |
-| Été | Pluie | — | — | — | — |
-| Été | Neige | — | — | — | — |
-| Été | Orage | — | — | — | — |
+| Été | Beau temps | Approuvé | Approuvé | Approuvé | Approuvé |
+| Été | Nuages | Approuvé | Approuvé | Approuvé | Approuvé |
+| Été | Brouillard | Approuvé | Approuvé | Approuvé | Approuvé |
+| Été | Pluie | Approuvé | Approuvé | Approuvé | Approuvé |
+| Été | Neige | Approuvé | Approuvé | Approuvé | Approuvé |
+| Été | Orage | Approuvé | Approuvé | Approuvé | Approuvé |
 | Automne | Beau temps | — | — | — | — |
 | Automne | Nuages | — | — | — | — |
 | Automne | Brouillard | — | — | — | — |
@@ -112,6 +112,25 @@ La revue croisée des 24 vues a porté sur deux lectures. Sur une ligne, suivre 
 - **Heure.** La première lueur rosée à gauche et le dernier soleil ambré à droite différencient bien le matin du soir. La nuit de printemps, la lune se décale légèrement entre ciel clair et brouillard. Les deux fenêtres au premier plan s’allument selon les vues. Pour les transitions, caler l’astre et définir l’état des lumières par heure afin d’éviter leur déplacement ou leur clignotement.
 - **Météo.** Le brouillard efface les plans lointains tout en conservant les branches nettes. Les tuiles mouillées, la neige déposée et la masse nuageuse de l’orage restent lisibles à petite échelle. Les gouttes, pétales et flocons déjà peints sur certaines références devront être isolés des fonds avant animation pour éviter de juxtaposer des particules fixes et mobiles.
 
+## Cinquième lot · Été aux quatre moments
+
+Le propriétaire a **approuvé les 24 vues d’été ensemble le 12 décembre 2026**. La journée de beau temps reprend le cadrage du printemps. Les autres dessins ImageGen s’appuient sur cette nouvelle référence d’été. La branche porte de grandes feuilles, les champs dorés alternent avec les collines vertes et les fleurs jaunes se mêlent aux graminées. Ces trois repères distinguent les saisons jusque dans les vues enneigées. Chaque lien du tableau ouvre l’original PNG archivé en Git LFS. [Provenance](../../../jade-modeling/PROVENANCE.md) · [Manifeste et empreintes](../../../jade-modeling/ASSET_MANIFEST.json)
+
+| Météo | Matin | Journée | Soir | Nuit |
+| --- | --- | --- | --- | --- |
+| Beau temps | [Première lueur pêche à gauche](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/clear/dawn.png) | [Ciel bleu et parcelles dorées](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/clear/day.png) | [Reflets cuivrés sur le toit](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/clear/dusk.png) | [Lune à gauche, fenêtres ambrées](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/clear/night.png) |
+| Nuages | [Horizon rose sous le plafond gris](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/cloud/dawn.png) | [Lumière diffuse, vallée nette](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/cloud/day.png) | [Nuages mauves bordés d’or](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/cloud/dusk.png) | [Ciel ardoise et toit sec](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/cloud/night.png) |
+| Brouillard | [Brume rosée entre les crêtes](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/fog/dawn.png) | [Nappes blanches sur le village](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/fog/day.png) | [Brume éclairée à droite](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/fog/dusk.png) | [Nappes bleues sous la lune](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/fog/night.png) |
+| Pluie | [Liseré rose sous la pluie à gauche](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/rain/dawn.png) | [Tuiles mouillées, collines voilées](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/rain/day.png) | [Reflets orangés sur les tuiles](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/rain/dusk.png) | [Pluie bleue et lumières du village](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/rain/night.png) |
+| Neige | [Crêtes rosées au-dessus des feuilles](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/snow/dawn.png) | [Neige sur les feuillages verts](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/snow/day.png) | [Neige teintée par le couchant](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/snow/dusk.png) | [Dépôts argentés sous un ciel bleu nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/snow/night.png) |
+| Orage | [Éclaircie basse à gauche sous le front](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/storm/dawn.png) | [Averse oblique sur les collines](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/storm/day.png) | [Front indigo et horizon orange à droite](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/storm/dusk.png) | [Lueur violette au cœur des nuages](../../../jade-modeling/assets/scenes/bedroom/exterior/summer/storm/night.png) |
+
+La revue comparative a conduit à redessiner deux cases. L’aube pluvieuse avait perdu la pluie et la nuit enneigée paraissait diurne. Sur la planche corrigée, la lune garde sa place entre ciel clair et brouillard, et les deux fenêtres de la maison voisine s’éclairent la nuit dans les six météos. Avant animation, vérifier le raccord des petites maisons pendant les fondus et isoler les filets de pluie peints.
+
+Dans le dossier local `D:/Codex/tmp/jade-fenetre-chambre-20261212/combinatoires/`, ouvrir `index.html` pour comparer chaque vue au printemps. La planche `planche-ete-24.png` présente les six météos en lignes. L’archive `Jade-chambre-ete-24.zip` regroupe cette planche et les 24 originaux de `sources/summer/<météo>/<moment>.png`. Les tailles et empreintes SHA-256 des 24 PNG concordent entre la galerie, l’archive, le dépôt, le manifeste et les pointeurs Git LFS.
+
+Contrôle du 12 décembre 2026. Les 48 originaux des deux saisons mesurent 1024 × 1536 et leurs empreintes SHA-256 sont distinctes. Les 24 PNG du printemps correspondent aux références du dépôt. Les 25 fichiers extraits en mémoire du ZIP concordent avec leurs sources. Dans Chromium, la galerie affiche les 24 vues d’été et les 24 paires de comparaison pointent vers les bonnes images. Aucun débordement horizontal constaté aux largeurs de 320, 390 et 1140 pixels. Le montage dans la chambre et l’animation restent à réaliser après la revue graphique.
+
 ## Montage à préparer après la revue graphique
 
 1. Utiliser le plan portrait de la chambre en 864 × 1536 comme repère commun. Peindre l’extérieur avec une marge autour de toute l’ouverture pour garder une image continue sous les bords, y compris lors des animations.
@@ -137,5 +156,11 @@ La revue croisée des 24 vues a porté sur deux lectures. Sur une ligne, suivre 
 **Propriétaire, confirmation du 12 décembre 2026 sur les vues de nuit** — « ok c'est validé. Tu peux documenter et enregistrer tout ça. Maintenant prends un peu de recul pour analyser tout ce qu'on vient de faire sur printemps. Tu me refais la même chose sur été, mais d'un seul coup. Je validerai tout en un one shot quand t'as fini toutes les variantes d'été. »
 
 **Assistant, synthèse du 12 décembre 2026** — Les six PNG de nuit complètent l’archive des 24 références approuvées du printemps. La revue de l’été regroupera les quatre moments et les six météos.
+
+**Assistant, synthèse du 12 décembre 2026** — Le bilan du printemps et les 24 propositions d’été sont documentés. La planche, la galerie comparative et l’archive des originaux sont prêtes pour une validation unique.
+
+**Propriétaire, confirmation du 12 décembre 2026 sur les 24 vues d’été** — « ok t'as bien compris le concept, c'est nickel. Je valide. Documente, enregistre, prends du recul et l'existant en référence, puis fait directement les dessins pour l'automne et l'hiver. Les deux en one shot, je validerai à la tout fin »
+
+**Assistant, synthèse du 12 décembre 2026** — Les 24 vues d’été approuvées sont archivées. Le printemps et l’été servent de références pour la prochaine revue commune de l’automne et de l’hiver.
 
 Les heures individuelles et les illustrations échangées en dehors de la planche locale ne sont pas consignées dans ce journal.
