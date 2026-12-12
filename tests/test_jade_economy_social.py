@@ -8,7 +8,7 @@ import unittest
 from datetime import timedelta, timezone
 from unittest.mock import patch
 from zoneinfo import ZoneInfoNotFoundError
-from src.jade_runtime.paris_clock import paris_date
+from src.jade_runtime.paris_clock import _paris_zone, paris_date
 
 from src.jade_runtime.cost_guard import CostGuard
 from src.jade_runtime.personality_evolution import personality_cues
@@ -41,8 +41,10 @@ class DollarGuard(unittest.TestCase):
 
 
     def test_eu_dst_fallback_when_windows_lacks_tzdata(self):
+        _paris_zone.cache_clear()
+        self.addCleanup(_paris_zone.cache_clear)
         with patch("src.jade_runtime.paris_clock.ZoneInfo",
-                   side_effect=ZoneInfoNotFoundError):
+                   side_effect=ZoneInfoNotFoundError) as lookup:
             utc = timezone.utc
             self.assertEqual(paris_date(
                 datetime(2026, 3, 29, 0, 30, tzinfo=utc)).isoformat(), "2026-03-29")
@@ -52,6 +54,7 @@ class DollarGuard(unittest.TestCase):
                 datetime(2026, 10, 25, 0, 30, tzinfo=utc)).isoformat(), "2026-10-25")
             self.assertEqual(paris_date(
                 datetime(2026, 10, 25, 23, 30, tzinfo=utc)).isoformat(), "2026-10-26")
+            lookup.assert_called_once_with("Europe/Paris")
 
     def test_social_llm_disabled_by_default_and_separate(self):
         self.assertFalse(self.guard.reserve("social_review", "one", quote_usd=".03",

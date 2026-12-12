@@ -35,3 +35,9 @@ Le correctif d’ouverture `593fc26` a passé 287 tests hors réseau. Après red
 Le second changement remplace l’avertissement fixe par la tâche, la trace Python et la cause d’origine, y compris si le code destiné à l’application masque cette cause. En cas de refus du fournisseur, chercher aussi `live_provider_error` dans la console PyCharm ou le fichier local `logs/sessions/`. Il indique le transport, le statut HTTP lorsqu’il existe et le détail de l’erreur structurée. Les réponses aux clients et les métriques conservent leurs formats habituels.
 
 La reproduction d’un échec local vérifie que la cause apparaît une seule fois dans chaque sortie et que les secrets fictifs restent masqués. Des refus simulés sur WebRTC et Discord vérifient le détail fourni dans le journal. Le texte exact d’une exception déjà omise par l’ancienne version ne peut pas être récupéré après coup.
+
+La suite ciblée après le changement de journalisation `7d084dc` a passé 154 tests, dont les transports, les sessions, la passerelle mobile et les traces locales. Cette suite recoupe la précédente.
+
+## Suivi d’usage sur Windows
+
+La nouvelle trace a montré un délai dépassé dans `_observe_usage`. Le relevé du Live dépassait une seconde lorsque la recherche du fuseau Paris échouait pour chaque date. Ce défaut indépendant laissait la voix disponible. Le même calcul sur la base locale en lecture seule est passé de 1,21 s à 11 ms lors des mesures, sans changer le délai ni le calendrier. `paris_clock.py` conserve le résultat de la recherche pour le processus, même en cas d’absence du fuseau. Les deux relevés sont identiques à date égale. Les 33 tests ciblés passent, dont celui du calendrier Windows qui vérifie le passage aux heures d’été et d’hiver avec une seule recherche.

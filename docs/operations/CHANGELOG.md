@@ -1,3 +1,7 @@
+## 2026-12-12 · Suivi d’usage Live sous Windows
+
+Quand le fuseau Paris est absent, Jade mémorise ce constat pour la durée du processus. Le calcul du relevé Live ne relance plus une recherche sur disque par horodatage. Le calendrier de repli et les données de consommation restent inchangés. [Mesures](handoffs/2026-12-12-codex-ouverture-live.md#suivi-dusage-sur-windows)
+
 ## 2026-12-12 · Diagnostic des erreurs GPT-Live
 
 La console et le journal de session donnent maintenant la tâche mobile en échec, la trace et les causes Python, ainsi que le détail des erreurs de transport et des refus du fournisseur sur Discord et mobile. Les clés et mots de passe restent masqués. [Vérifications locales](handoffs/2026-12-12-codex-ouverture-live.md#résultats-et-diagnostics-locaux)
