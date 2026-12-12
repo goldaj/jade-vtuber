@@ -729,6 +729,29 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         validate_wav(wav16(1600))
 
 
+class MobileExteriorTests(unittest.IsolatedAsyncioTestCase):
+    async def test_only_the_96_mobile_exteriors_are_served(self):
+        mobile = MobileGateway(None, None, token="x" * 40)
+        paths = {
+            f"/assets/exterior/{season}/{weather}/{phase}.webp"
+            for season in ("spring", "summer", "autumn", "winter")
+            for weather in ("clear", "cloud", "fog", "rain", "snow", "storm")
+            for phase in ("dawn", "day", "dusk", "night")
+        }
+        self.assertEqual(paths, {p for p in WEB_FILES if p.startswith("/assets/exterior/")})
+        with patch.object(mobile, "_send", new_callable=AsyncMock) as send:
+            for path in sorted(paths):
+                with self.subTest(path=path):
+                    await mobile._static(None, path)
+                    _, status, data, mime = send.await_args.args
+                    self.assertEqual((status, mime), (200, "image/webp"))
+                    self.assertEqual((data[:4], data[8:12]), (b"RIFF", b"WEBP"))
+                    self.assertLess(len(data), 500_000)
+            for name in ("spring/clear/day.png", "winter/unknown/night.webp", "../icon.svg"):
+                await mobile._static(None, "/assets/exterior/" + name)
+                self.assertEqual(send.await_args.args[1], 404)
+
+
 class MobileAppAssetsTests(unittest.TestCase):
     def test_pwa_assets_exist_and_do_not_store_bearer(self):
         for route, (filename, _) in WEB_FILES.items():

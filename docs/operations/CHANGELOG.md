@@ -1,3 +1,7 @@
+## 2026-12-12 · Fenêtre et éclairage de la chambre
+
+Les 96 illustrations approuvées remplacent le voile météo de la chambre. Dans `mobile_web/`, `bedroom-exterior.js` recompose les 19 vitres et `bedroom-light.js` éclaire la pièce. Le HTML, les styles, le chargement après connexion et la boucle de mouvement utilisent les mêmes repères. La passerelle et l’export incluent les WebP dérivés par `scripts/build-bedroom-exteriors.ps1`. Le téléphone demande une vue à la fois. `room-world.js` distingue désormais observation et dessin chargé. Les contrôles portent sur les 96 rendus, les bords, les transitions, le repli, les trois pièces, l’export et les réponses tardives. Les performances Android avec le r21 restent à observer. [Détails et animations](handoffs/2026-12-12-codex-exterieurs-chambre.md#intégration-dans-la-chambre)
+
 ## 2026-12-12 · Extérieurs approuvés de la chambre en automne et en hiver
 
 Sur `develop`, les 48 PNG approuvés d’automne et d’hiver complètent les 96 originaux de `jade-modeling/assets/scenes/bedroom/exterior/`. Le manifeste, la provenance et la passation recensent les sources. Les tailles et empreintes SHA-256 concordent avec la galerie, le ZIP et les pointeurs Git LFS. Les 419 entrées du manifeste passent le contrôle des ressources. L’archivage conserve les originaux pour le montage. Surveiller le léger décalage de la lune entre deux nuits d’hiver et les précipitations fixes au passage à l’animation. [Accord et références](handoffs/2026-12-12-codex-exterieurs-chambre.md#sixième-lot--automne-et-hiver)

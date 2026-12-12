@@ -11,6 +11,10 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 const city = {label:"Strasbourg", latitude:48.58, longitude:7.75, time_zone:"Europe/Paris"};
 
 function openSalon(storage = new Map(), savedPlace) {
+  let offset = 0;
+  class Clock extends Date {
+    static now() { return Date.now() + offset; }
+  }
   const elements = new Map();
   for (const [tag, id] of read("salon.html").matchAll(/<[^>]+\bid="(room-world-[^"]+)"[^>]*>/g)) {
     const element = Object.assign(new EventTarget(), {
@@ -21,6 +25,8 @@ function openSalon(storage = new Map(), savedPlace) {
   }
   const find = id => elements.get("room-world-" + id);
   const room = Object.assign(new EventTarget(), {dataset:{room:"bedroom"}});
+  const exterior = {dataset:{}};
+  elements.set("bedroom-exterior", exterior);
   const document = Object.assign(new EventTarget(), {
     hidden:false, querySelector:selector => selector === ".room" ? room : null,
     getElementById:id => elements.get(id)
@@ -35,7 +41,7 @@ function openSalon(storage = new Map(), savedPlace) {
   class Option {
     constructor(label, value) { this.label = label; this.value = value; }
   }
-  const context = vm.createContext({window, document, navigator, AbortController, Option});
+  const context = vm.createContext({window, document, navigator, AbortController, Option, Date:Clock});
   vm.runInContext(read("preferences.js"), context);
   if (savedPlace) window.JadePreferences.set("worldPlace", savedPlace);
   vm.runInContext(read("room-world.js"), context);
@@ -52,13 +58,61 @@ function openSalon(storage = new Map(), savedPlace) {
     find("enabled").checked = enabled;
     find("enabled").dispatchEvent(new Event("change"));
   }
-  return {world, toggle, find, room, document, timers, positions, reports, requests};
+  function advance(ms) {
+    offset += ms;
+    Array.from(timers).forEach(callback => callback());
+  }
+  return {world, toggle, find, room, document, timers, positions, reports, requests, exterior, advance};
 }
 
 function observed(condition) {
   const now = Math.floor(Date.now() / 1000);
   return {status:"ready", condition, observed_at:now, expires_at:now + 900};
 }
+
+test("Jade only reports the new weather when the matching bedroom is on screen", async () => {
+  const salon = openSalon(new Map(), city);
+  const last = () => salon.reports.at(-1);
+  salon.world.start();
+  salon.requests[0].resolve(observed("storm"));
+  await settle();
+  assert.equal(last().condition, null, "image not yet decoded");
+  const {worldSeason, worldPhase} = salon.room.dataset;
+  for (const w of ["rain", "storm"]) {
+    salon.exterior.dataset.scene = [worldSeason, w, worldPhase].join("/");
+    salon.room.dispatchEvent(new Event("jade-exterior-changed"));
+    assert.equal(last().condition, w === "storm" ? "storm" : null);
+  }
+  salon.room.dataset.arActive = "true";
+  salon.room.dispatchEvent(new Event("jade-ar-changed"));
+  assert.equal(last().visible, false);
+  delete salon.room.dataset.arActive;
+  salon.room.dispatchEvent(new Event("jade-ar-changed"));
+  assert.equal(last().visible, true);
+  assert.equal(last().condition, "storm");
+  salon.toggle(false);
+  salon.room.dispatchEvent(new Event("jade-exterior-changed"));
+  assert.equal(last().condition, null);
+  assert.equal(salon.requests.length, 1, "painting a window does not query the weather provider");
+});
+
+test("weather refresh avoids a sunny flash but expires the reported observation immediately", async () => {
+  const salon = openSalon(new Map(), city);
+  salon.world.start();
+  salon.requests[0].resolve(observed("snow"));
+  await settle();
+  const d = salon.room.dataset;
+  salon.exterior.dataset.scene = [d.worldSeason, "snow", d.worldPhase].join("/");
+  salon.room.dispatchEvent(new Event("jade-exterior-changed"));
+  assert.equal(salon.reports.at(-1).condition, "snow");
+  salon.advance(900000);
+  assert.equal(salon.requests.length, 2);
+  assert.equal(d.worldWeather, "snow");
+  assert.equal(salon.reports.at(-1).condition, null);
+  salon.advance(2100);
+  assert.equal(d.worldWeather, undefined, "a slow provider cannot freeze the old weather");
+  salon.world.stop();
+});
 
 test("turn off the rendered effects, remember the switch and restore the selected city", async () => {
   const storage = new Map();

@@ -42,6 +42,14 @@ _CONDITIONS = {
     }.items()
     for code in codes
 }
+# Only complete observations have an illustration. The no-weather state uses
+# the original bedroom. The gateway and release exporter share this allowlist.
+BEDROOM_EXTERIORS = tuple(
+    f"exterior/{season}/{condition}/{phase}.webp"
+    for season in _SEASONS if season
+    for condition in sorted(set(_CONDITIONS.values()))
+    for phase in _PHASES if phase
+)
 
 
 class _NoRedirect(HTTPRedirectHandler):

@@ -24,11 +24,11 @@
     });
   }
 
-  function loadScript(url, timeoutMs = 0) {
+  function loadScript(url, timeoutMs = 0, independent = false) {
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
       script.src = url;
-      script.async = false;
+      script.async = independent;
       let timer = null, settled = false;
       function finish(error) {
         if (settled) return;
@@ -99,6 +99,11 @@
     void loadLive();
     if (optionalStarted) return;
     optionalStarted = true;
+    // Independent of the renderer, the weather provider and the Live client.
+    void loadScript("/assets/bedroom-light.js", 8000, true)
+      .catch(() => {}) // A window can still be painted over the original room.
+      .then(() => loadScript("/assets/bedroom-exterior.js", 8000, true))
+      .catch(() => {}); // The original bedroom stays usable.
     void loadScript("/assets/room-world.js", 8000)
       .then(() => window.JadeMobileApp?.worldModuleReady?.())
       .catch(() => {}); // The scene retains its original appearance.

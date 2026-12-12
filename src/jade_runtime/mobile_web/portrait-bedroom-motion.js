@@ -1,5 +1,5 @@
-/* Portrait bedroom only. Five independent, masked effects sourced from the
- * actual painted AVIF. Never move or warp the room image or the avatar.
+/* Bedroom clock, interior motion and original AVIF fallback.
+ * The seasonal window joins this loop, independent of the avatar.
  * Calibration: 864x1536 portrait art; reference fullscreen capture 691x1525
  * (center-cropped). Shapes are deliberately inset from fixed architectural edges.
  * If the artwork changes aspect or cannot be sampled, leave it static. */
@@ -91,8 +91,7 @@
   const canvas=document.getElementById("portrait-bedroom-motion");
   if(!room||!backdrop||!canvas)return;
   const preference=matchMedia("(prefers-reduced-motion: reduce)");
-  // Owner explicitly enables this decorative scene. OS reduced motion uses
-  // a gentler preset instead of silently disabling all five effects.
+  // Reduced motion still allows gentle room movement. Weather stays still.
   const toggle=document.getElementById("portrait-motion-enabled");
   const status=document.getElementById("portrait-motion-status");
   if(toggle)toggle.checked=window.JadePreferences?.get("portraitMotionEnabled",true)??true;
@@ -193,22 +192,25 @@
     if(prepared||!backdrop.complete||!backdrop.naturalWidth)return;
     // Particles and birds do not depend on image segmentation. Even if
     // pixel sampling fails, keep the other effects visibly running.
-    prepared={curtains:[],lights:[],branches:[],pixelFallback:false};
+    const scene=window.JadeBedroomExterior?.scene;
+    prepared={curtains:[],lights:[],branches:[],scene,pixelFallback:false};
     if(Math.abs(backdrop.naturalWidth/backdrop.naturalHeight-W/H)>.004){
       prepared.pixelFallback=true;return;
     }
     try{
       const source=surface(W,H);
-      source.getContext("2d",{willReadFrequently:true}).drawImage(backdrop,0,0,W,H);
+      source.getContext("2d",{willReadFrequently:true}).drawImage(scene?.interior || backdrop,0,0,W,H);
       const collect=(list,name,fn)=>list.map((p,i)=>{
         try{return fn(p);}catch(error){console.warn("Portrait mask unavailable:",name,i,error);return null;}
       }).filter(Boolean);
-      prepared.curtains=collect(curtainRegions,"rideau",p=>region(source,p,9,fabricAlpha));
+      prepared.curtains=collect(curtainRegions,"rideau",p=>region(source,p,9,scene?null:fabricAlpha));
       // Never discard a whole animation when extraction finds too little sky
       // or wall. A material-only mask supports a safe luminous fallback.
-      prepared.lights=collect(lightRegions,"lumière",p=>separate(source,p,lightAlpha,10)||
-        region(source,p,10,lightAlpha));
-      prepared.branches=collect(blossomRegions,"branches",p=>separate(source,p,branchAlpha,6)||
+      if(!scene || (scene.weather==="clear" && scene.phase!=="night")) {
+        prepared.lights=collect(lightRegions,"lumière",p=>separate(source,p,lightAlpha,10)||
+          region(source,p,10,lightAlpha));
+      }
+      if(!scene) prepared.branches=collect(blossomRegions,"branches",p=>separate(source,p,branchAlpha,6)||
         region(source,p,6,branchAlpha));
     }catch(error){
       prepared.pixelFallback=true;console.warn("Portrait pixel extraction unavailable:",error);
@@ -232,7 +234,7 @@
         c.drawImage(q.texture,0,j,q.w,dy,dx,j,q.w,dy);
       }
       c.globalCompositeOperation="source-atop";
-      const shade=.07+.11*(.5+.5*Math.sin(t*.9+q.y*.01));
+      const shade=(prepared.scene?.phase==="night" ? .28:1)*(.07+.11*(.5+.5*Math.sin(t*.9+q.y*.01)));
       c.fillStyle="rgba(255,229,205,"+shade+")";
       c.fillRect(0,0,q.w,q.h);
       c.globalCompositeOperation="source-over";
@@ -311,17 +313,28 @@
   }
   function render(t) {
     output.clearRect(0,0,W,H);
-    const wind=windAt(t)*(preference.matches?.76:1);
+    const {scene}=prepared;
+    const breeze=windAt(t)*(preference.matches ? .5:1);
+    const wind=clamp(breeze*(scene?.weather==="storm"?1.5:scene?.weather==="fog" ? .52:1),-1,1);
+    if(scene) safeEffect("fenêtre",()=>{
+      const reduced=preference.matches;
+      const flash=window.JadeBedroomExterior.paint(t,wind,reduced);
+      window.JadeBedroomLight?.animate(output,scene,reduced?t*.44:t,wind,flash);
+    });
     safeEffect("rideau",()=>prepared.curtains.forEach(q=>paintCurtain(q,t,wind)));
     safeEffect("projections",()=>prepared.lights.forEach((q,i)=>paintFeature(q,
       AMPLITUDE.lightX*wind+5*Math.sin(t*.49+i),
       AMPLITUDE.lightY*wind+3*Math.sin(t*.38+i),.74+.25*Math.sin(t*.62+i),0)));
-    safeEffect("lumière",()=>paintAmbientLight(t,wind));
-    safeEffect("branches",()=>prepared.branches.forEach((q,i)=>paintFeature(q,
-      AMPLITUDE.branchX*wind+2.5*Math.sin(t*.94+i*.23),
-      AMPLITUDE.branchY*wind+1.8*Math.sin(t*.73+i*.29),1,0)));
-    safeEffect("oiseaux",()=>paintBirds(t));
+    if(prepared.lights.length || !scene) safeEffect("lumière",()=>paintAmbientLight(t,wind));
+    if(!scene) {
+      safeEffect("branches",()=>prepared.branches.forEach((q,i)=>paintFeature(q,
+        AMPLITUDE.branchX*wind+2.5*Math.sin(t*.94+i*.23),
+        AMPLITUDE.branchY*wind+1.8*Math.sin(t*.73+i*.29),1,0)));
+      safeEffect("oiseaux",()=>paintBirds(t));
+    }
+    output.globalAlpha=scene?.phase==="night" ? .2:1;
     safeEffect("poussières",()=>paintDust(t,wind));
+    output.globalAlpha=1;
   }
   function tick(now) {
     frame=null;
@@ -347,16 +360,25 @@
       return;
     }
     const running=shouldRun(Boolean(backdrop.naturalWidth),inBedroom,visible,document.hidden,enabled);
-    if(!running){stop();report("paused");return;}
+    if(!running){
+      stop();
+      if(!enabled)window.JadeBedroomExterior?.paint();
+      report("paused");return;
+    }
     prepare();
     if(!prepared){stop();report("loading");return;}
     canvas.hidden=false;
-    const counts=prepared.curtains.length+prepared.lights.length+prepared.branches.length;
-    const partial=prepared.pixelFallback||disabledEffects.size>0||counts<3;
+    const partial=prepared.pixelFallback||disabledEffects.size>0||!prepared.curtains.length;
     report(partial?"partial":"active",partial?"Animations actives, certains calques indisponibles.":"");
     if(frame===null)frame=requestAnimationFrame(tick);
   }
   room.addEventListener("jade-room-changed",sync);
+  room.addEventListener("jade-exterior-changed",()=>{
+    prepared=null;
+    disabledEffects.clear();
+    output.clearRect(0,0,W,H);
+    sync();
+  });
   room.addEventListener("jade-ar-changed",sync);
   backdrop.addEventListener("load",sync);
   backdrop.addEventListener("error",sync);

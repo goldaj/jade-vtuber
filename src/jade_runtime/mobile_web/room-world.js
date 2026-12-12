@@ -53,10 +53,17 @@
     let place = manual, choices = [], weather = null;
     let active = false, lookupStarted = false, lookupGeneration = 0, locationPending = false;
     let weatherRequest = null, searchRequest = null, nextRequest = 0, timer = null;
+    let holdUntil = 0;
     let reportSequence = 0, reportedAt = 0, lastReport = null;
+    const exterior = document.getElementById("bedroom-exterior");
 
     function reportDisplay(visible) {
-      const shown = visible && weather;
+      visible = visible && room.dataset.arActive !== "true";
+      // The weather can arrive before the first illustration, or fail to
+      // decode. Only claim an ambience that has actually reached the window.
+      const {worldSeason, worldWeather, worldPhase} = room.dataset;
+      const shown = visible && weather && (room.dataset.room !== "bedroom" ||
+        exterior?.dataset.scene === [worldSeason, worldWeather, worldPhase].join("/"));
       const snapshot = {
         action:"report", instance, visible, room:room.dataset.room,
         phase:shown ? room.dataset.worldPhase : null,
@@ -82,9 +89,11 @@
     }
 
     function clearWorld() {
+      holdUntil = 0;
       delete room.dataset.worldPhase;
       delete room.dataset.worldSeason;
       delete room.dataset.worldWeather;
+      window.JadeBedroomExterior?.sync();
     }
 
     function tick() {
@@ -92,14 +101,23 @@
       timer = null;
       if (!active || document.hidden) return;
       const now = Date.now();
-      if (weather && weather.expires <= now) weather = null;
+      if (weather && weather.expires <= now) {
+        // Avoid flashing the sunny AVIF on every routine refresh. During
+        // this short visual hold the expired observation is no longer reported.
+        holdUntil = weather.expires + 2000;
+        weather = null;
+      }
       if (weather && place) {
         const state = calendar(new Date(now), place);
         room.dataset.worldPhase = state.phase;
         room.dataset.worldSeason = state.season;
         room.dataset.worldWeather = weather.condition;
+        window.JadeBedroomExterior?.sync();
         const message = place.label + " · " + conditions[weather.condition];
         if (source.textContent !== message) source.textContent = message;
+      } else if (now < holdUntil && exterior?.dataset.scene &&
+                 room.dataset.room === "bedroom" && room.dataset.arActive !== "true") {
+        source.textContent = "Actualisation de la météo…";
       } else {
         clearWorld();
         const message = !enabled ? "Le décor d’origine est affiché."
@@ -112,8 +130,10 @@
       if (enabled && place && !weatherRequest && nextRequest <= now) void refreshWeather();
       const minute = weather ? 60000 - now % 60000 : Infinity;
       const refresh = !enabled || !place || weatherRequest ? Infinity : nextRequest - now;
-      const heartbeat = Math.max(50, reportIntervalMs - (now - reportedAt));
-      timer = window.setTimeout(tick, Math.min(minute, weather ? weather.expires - now : Infinity, refresh, heartbeat));
+      const heartbeat = room.dataset.arActive === "true" ? reportIntervalMs :
+        Math.max(50, reportIntervalMs - (now - reportedAt));
+      const expiry = weather?.expires || holdUntil || Infinity;
+      timer = window.setTimeout(tick, Math.min(minute, expiry - now, refresh, heartbeat));
     }
 
     function cancelWeather() {
@@ -135,6 +155,7 @@
       weatherRequest = null;
       const now = Date.now();
       weather = observation(result, now);
+      holdUntil = 0;
       nextRequest = weather?.expires || now + retryMs;
       tick();
     }
@@ -264,6 +285,10 @@
     });
     document.addEventListener("visibilitychange", onVisibility);
     room.addEventListener("jade-room-changed", tick);
+    room.addEventListener("jade-ar-changed", tick);
+    room.addEventListener("jade-exterior-changed", () => {
+      if (active && !document.hidden) reportDisplay(true);
+    });
     panel.hidden = false;
     return {
       start() {

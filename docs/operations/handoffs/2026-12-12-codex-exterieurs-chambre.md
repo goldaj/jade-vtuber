@@ -1,6 +1,6 @@
 # Extérieurs saisonniers de la chambre de Jade
 
-Travail de conception du 12 décembre 2026 à partir de `develop@c19e521`. Le propriétaire a approuvé les **96 dessins** des quatre saisons. Les originaux sont archivés dans Git LFS. Le propriétaire demande maintenant le découpage de la fenêtre de la chambre, l’intégration des décors et leurs animations. Les fenêtres des autres pièces suivront après la revue du montage de la chambre. [Ambiances existantes](2026-12-05-codex-monde-synchronise.md)
+Travail du 12 décembre 2026 à partir de `develop@c19e521`. Le propriétaire a approuvé les **96 dessins** des quatre saisons. Les originaux sont archivés dans Git LFS. Le [montage de la chambre](#intégration-dans-la-chambre) inclut les paysages, les mouvements et l’éclairage intérieur sur `develop` en local. Les fenêtres des autres pièces suivront après la revue de la chambre. [Ambiances existantes](2026-12-05-codex-monde-synchronise.md)
 
 ## Matrice graphique
 
@@ -188,11 +188,40 @@ Contrôle du 12 décembre 2026. La galerie contient 96 PNG distincts de 1024 × 
 
 Contrôle d’archivage du 12 décembre 2026. Les 96 originaux de la chambre ont chacun un lien dans la passation et une empreinte distincte. La vérification de `jade-modeling/verify_assets.py` couvre 419 entrées, 3 modèles et 100 références sans erreur.
 
-## Montage demandé après la revue graphique
+## Intégration dans la chambre
 
-1. Utiliser le plan portrait de la chambre en 864 × 1536 comme repère commun. Peindre l’extérieur avec une marge autour de toute l’ouverture pour garder une image continue sous les bords, y compris lors des animations.
-2. Composer côté extérieur l’éclairage, les plans de végétation et les effets animés de la météo. Prévoir des mouvements propres aux scènes, par exemple une branche au vent, des nuages, des nappes de brouillard, des flocons ou de la pluie. Garder la lumière nocturne et les éclairs du côté extérieur.
-3. Replacer l’intérieur détouré par-dessus, avec les montants, traverses, appuis et rideau. Conserver le contour et les transparences du rideau. L’avatar reste devant le décor. Contrôler le raccord sur les bords et les recadrages des différentes vues. Les animations du paysage de printemps échantillonnées dans l’AVIF d’origine devront céder la place aux éléments du dessin actif.
+Le support reste l’AVIF de 864 × 1536. Le nouveau canevas utilise la même caméra que le fond et le calque de mouvement. Dans [bedroom-exterior.js](../../../src/jade_runtime/mobile_web/bedroom-exterior.js), les 19 tracés ont été relevés à trois fois la taille d’origine sur la zone de 270 × 570 qui commence au point (590, 230). Les six vitres de l’arche, les quatre de gauche, la vitre centrale et les huit de droite découpent les parties transparentes du premier plan. La branche, les toits et la pluie se prolongent derrière le bois. Le cadre, la poignée et le rideau éclairés sont recomposés par-dessus. L’avatar et les commandes gardent leurs propres calques. La cuisine et le salon conservent leurs effets existants.
+
+[bedroom-light.js](../../../src/jade_runtime/mobile_web/bedroom-light.js) prépare l’éclairage de l’intérieur une fois par combinaison. Il module la lumière venant de la fenêtre et la lampe séparément, atténue les projections peintes par temps couvert et la nuit, puis ajoute des reflets mobiles. La fenêtre reçoit uniquement son paysage et les effets extérieurs. Le rendu atténue les petits traits clairs isolés du ciel dans les illustrations de précipitations. Les branches, la neige déposée et les feuilles posées restent peintes. Les particules en mouvement sont dessinées séparément. La lune visible dans l’arche garde un centre commun aux nuits dégagées et brumeuses.
+
+### Animations et scénarios
+
+| Effet | Quand et comment |
+| --- | --- |
+| Transition | Fondu de 900 ms entre deux paysages décodés, avec leur éclairage. |
+| Rideau, poussières | Dans toute la chambre. Les plis suivent le vent, plus fort sous l’orage et plus calme dans la brume. La poussière est discrète la nuit. |
+| Taches de soleil | Par temps clair du matin au soir. Feuillage projeté au plafond, lumière mobile sur les champs. |
+| Lampe et lumière indirecte | Reflets mouvants sur le mur, le tapis et le parquet. Halo qui varie doucement à l’aube, au couchant et la nuit. La lampe ressort aussi les jours sombres. |
+| Ciel et ombres | Bancs nuageux lorsque le ciel est couvert ou orageux. Ombres mobiles à l’intérieur sous les nuages, la pluie ou l’orage. |
+| Brouillard | Nappes à des vitesses différentes sur les collines et lumière diffuse dans la pièce. |
+| Pluie | Trajectoires selon la profondeur et gouttes qui glissent sur les vitres. Sous l’orage, averse plus dense et inclinée. |
+| Orage | Lueur dans les nuages avec rebond coordonné sur le plafond, le mur et le sol. Deux pulsations douces sur 26 secondes. |
+| Neige | Flocons à vitesses et tailles variées déportés par le vent, lumière réfléchie par la neige. Les quatre saisons ont un paysage enneigé spécifique. |
+| Branches et saisons | Petites pousses mobiles sur le feuillage du printemps à l’automne. Pétales au printemps et feuilles cuivrées en automne, sauf sous la neige. En hiver clair, voile froid au-dessus du relief. |
+| Oiseaux | Passage d’un groupe dans le ciel dégagé ou nuageux du matin au soir. |
+| Nuits et lucioles | Étoiles scintillantes par ciel dégagé ou brumeux. Halo de la maison voisine de l’été à l’hiver. Lucioles l’été au couchant et de nuit par beau temps ou brouillard. |
+
+### Chargement, réglages et repli
+
+- La [passerelle mobile](../../../src/jade_runtime/mobile_gateway.py) et l’export utilisent les 96 chemins permis de `mobile_web/exterior/<saison>/<météo>/<moment>.webp`. Chaque fichier fait 448 × 672. Sur les 9 907 748 octets du lot, une seule image de 68 580 à 139 700 octets est demandée pour la combinaison active. Pour les régénérer depuis les PNG Git LFS présents sur disque, exécuter [scripts/build-bedroom-exteriors.ps1](../../../scripts/build-bedroom-exteriors.ps1) sous PowerShell avec FFmpeg et son encodeur libwebp. Le paramètre `-FFmpeg` accepte le chemin de l’exécutable.
+- [room-world.js](../../../src/jade_runtime/mobile_web/room-world.js) conserve la géolocalisation et le choix de ville. Lors du renouvellement, le dernier paysage reste affiché deux secondes au maximum pour éviter un retour transitoire au soleil. Dès l’expiration, Jade cesse de le signaler comme une observation actuelle. Seule une illustration décodée correspondant à la combinaison demandée est signalée comme affichée. Les réponses tardives ne remplacent pas une nouvelle scène.
+- Sans lieu, en cas d’échec ou si **Config → Ambiance du décor** est désactivée, l’AVIF et ses animations originales reprennent. Décocher **Animations de la chambre** conserve la météo et l’éclairage fixes. Le réglage système de mouvement réduit fige l’extérieur et adoucit l’intérieur. La [boucle commune](../../../src/jade_runtime/mobile_web/portrait-bedroom-motion.js) est plafonnée à 24 images par seconde et suspendue si la chambre est hors champ, masquée ou remplacée par une autre pièce ou par la réalité augmentée.
+
+### Vérifications du montage
+
+Le 12 décembre 2026, Codex a contrôlé les 96 rendus distincts sous Chromium avec les WebP de l’application. Les images bougent dans l’ouverture et sur le rideau. Sur chaque vue, les 14 points de référence du bois, du mur et du rideau correspondent à l’intérieur éclairé. Les essais couvrent un décodage échoué, une réponse tardive, la reprise, la désactivation du mouvement et le retour au décor original. Avec le HTML et les styles du salon et une météo simulée, les trois plans restent alignés sur l’accueil, le plein écran, le chat, en paysage et sur ordinateur. La navigation entre pièces ne charge pas les 96 illustrations.
+
+Les 26 tests JavaScript et les 59 tests Python ciblés passent, dont la passerelle, les contrats mobiles, la météo et l’export autonome. La démonstration locale `Jade-quatre-saisons.html` embarque exceptionnellement toutes les vues pour fonctionner hors ligne. La vidéo `Jade-chambre-quatre-saisons.mp4` montre huit ambiances pendant 40 secondes, avec le détail de la fenêtre à droite. Ces deux fichiers se trouvent dans `D:/Codex/tmp/jade-fenetre-chambre-20261212/qa/`. Ils isolent le décor sans avatar. L’essai réel sur téléphone avec le modèle animé reste dans [REC-056](../../backlog/02-RECETTE.md#rec-056--ambiances-synchronisées-des-trois-pièces).
 
 ## Échanges accessibles
 
@@ -227,5 +256,9 @@ Contrôle d’archivage du 12 décembre 2026. Les 96 originaux de la chambre ont
 **Propriétaire, suite de la même demande, extrait** — « Pour les animations, tu as carte blanche pour que ça rende bien et pour que ça s'intègre proprement sans faire tâche dans l'ambiance de l'application actuelle de Jade. » Le propriétaire demande de poursuivre jusqu’à la réalisation et de fournir un tableau des animations et des scénarios qui les utilisent.
 
 **Assistant, synthèse du 12 décembre 2026** — Les 48 nouveaux originaux sont archivés. L’ensemble des 96 dessins approuvés sert de référence pour le découpage et l’animation de la fenêtre.
+
+**Propriétaire, complément du 12 décembre 2026** — « Ah et aussi, tu peux impacter l'intérieur de la chambre suite à la météo. Notamment sur l'éclairage et les jeux de lumière. N'hésite pas à mettre les animations là où il y en a besoin »
+
+**Assistant, synthèse du 12 décembre 2026** — Les 96 dessins sont intégrés aux 19 ouvertures de la chambre. L’éclairage de la pièce réagit au paysage et au temps, y compris lors des orages. La démonstration autonome et le tableau des effets accompagnent la revue. L’accord précédent couvrait les dessins fixes.
 
 Les heures individuelles et les illustrations échangées en dehors de la planche locale ne sont pas consignées dans ce journal.

@@ -29,7 +29,7 @@ from .perception import MAX_IMAGE_BODY, private_image
 from .turn_logging import observe_correlated_delivery
 from .incidents import incident_for_client
 from .intent_visuals import public_visual_contract
-from .world_weather import WorldWeather
+from .world_weather import BEDROOM_EXTERIORS, WorldWeather
 from .mobile_live import LIVE_GET_ROUTES, LIVE_POST_ROUTES, LIVE_SDP_BODY_LIMIT
 
 LOG = logging.getLogger("jade.mobile")
@@ -111,6 +111,9 @@ WEB_FILES = {
     "/assets/avatar-model-loader.js": ("avatar-model-loader.js", "text/javascript; charset=utf-8"),
     "/assets/room-motion.js": ("room-motion.js", "text/javascript; charset=utf-8"),
     "/assets/room-world.js": ("room-world.js", "text/javascript; charset=utf-8"),
+    "/assets/bedroom-exterior.js": ("bedroom-exterior.js", "text/javascript; charset=utf-8"),
+    "/assets/bedroom-light.js": ("bedroom-light.js", "text/javascript; charset=utf-8"),
+    **{f"/assets/{name}": (name, "image/webp") for name in BEDROOM_EXTERIORS},
     "/assets/seated-scene.js": ("seated-scene.js", "text/javascript; charset=utf-8"),
     "/assets/portrait-bedroom-motion.js": ("portrait-bedroom-motion.js", "text/javascript; charset=utf-8"),
     "/assets/head-isolation.js": ("head-isolation.js", "text/javascript; charset=utf-8"),

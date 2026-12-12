@@ -7,6 +7,15 @@ const path=require("node:path");
 const script=path.join(__dirname,"../src/jade_runtime/mobile_web/portrait-bedroom-motion.js");
 const preferences=fs.readFileSync(path.join(__dirname,"../src/jade_runtime/mobile_web/preferences.js"),"utf8");
 const m=require(script);
+const exterior=require("../src/jade_runtime/mobile_web/bedroom-exterior.js");
+const winter={room:"bedroom",worldSeason:"winter",worldWeather:"clear",worldPhase:"day"};
+assert.equal(exterior.windowKey(winter),"winter/clear/day");
+assert.equal(exterior.windowKey({...winter,worldWeather:"snow"}),"winter/snow/day");
+assert.equal(exterior.windowKey({...winter,worldPhase:undefined}),"");
+assert.equal(exterior.windowKey({...winter,room:"kitchen"}),"");
+assert.equal(exterior.windowKey({...winter,arActive:"true"}),"");
+assert.equal(exterior.panes.length,19);
+assert.ok(exterior.stormPulse(5.3)>.98 && exterior.stormPulse(8)<.001);
 assert.equal(m.W,864);assert.equal(m.H,1536);
 for(const p of [...m.curtainRegions,...m.blossomRegions,...m.lightRegions,m.birdRegion]){
   for(const [x,y] of p){assert.ok(x>=0&&x<=m.W&&y>=0&&y<=m.H);assert.ok(m.maskAlpha(p,x,y)<1e-9);}

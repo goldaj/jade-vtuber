@@ -10,12 +10,16 @@ from __future__ import annotations
 import argparse
 import hashlib
 import shutil
+import sys
 from pathlib import Path
 
 if __package__:
     from .jade_publication_audit import ROOT, audit_worktree, scan_text, tracked_paths
 else:
     from jade_publication_audit import ROOT, audit_worktree, scan_text, tracked_paths
+    sys.path.insert(0, str(ROOT))
+
+from src.jade_runtime.world_weather import BEDROOM_EXTERIORS
 
 PUBLIC_FILES = frozenset({
     "main.py", "pyproject.toml", "poetry.lock", ".env.example", ".gitignore",
@@ -54,6 +58,9 @@ MOBILE_WEB_PUBLIC = frozenset({
     "src/jade_runtime/mobile_web/avatar-model-loader.js",
     "src/jade_runtime/mobile_web/room-motion.js",
     "src/jade_runtime/mobile_web/room-world.js",
+    "src/jade_runtime/mobile_web/bedroom-exterior.js",
+    "src/jade_runtime/mobile_web/bedroom-light.js",
+    *(f"src/jade_runtime/mobile_web/{name}" for name in BEDROOM_EXTERIORS),
     "src/jade_runtime/mobile_web/seated-scene.js",
     "src/jade_runtime/mobile_web/portrait-bedroom-motion.js",
     "src/jade_runtime/mobile_web/head-isolation.js",
@@ -173,6 +180,11 @@ def create_preview(root: Path, dest: Path, paths: list[str], *, include_portrait
             if (not image.startswith(b"\x89PNG\r\n\x1a\n")
                     or hashlib.sha256(image).hexdigest() != ICON_SOURCE_SHA256):
                 raise ValueError("Mobile icon does not match owner's approved source")
+        elif source in MOBILE_WEB_PUBLIC and source.endswith(".webp"):
+            image = sourcefile.read_bytes()
+            if (len(image) < 30 or len(image) > 500_000 or image[:4] != b"RIFF"
+                    or image[8:12] != b"WEBP" or int.from_bytes(image[4:8], "little") + 8 != len(image)):
+                raise ValueError("Invalid bedroom WebP illustration")
         elif source in MOBILE_WEB_PUBLIC and source.endswith(".avif"):
             # Keep visual artwork binary; never decode compressed bytes as text.
             image = sourcefile.read_bytes()
