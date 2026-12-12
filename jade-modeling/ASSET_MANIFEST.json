@@ -2726,5 +2726,53 @@
     "sha256": "09835939ba676b81076eddfbba3f5d165c97d424c860b8c0837205b3b0cf68c2",
     "storage": "lfs",
     "selection_reason": "Stormy spring dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/clear/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2668519,
+    "sha256": "441167b038397a9a13329f306b68750e649200ecc5a66308efdeb251c5890b87",
+    "storage": "lfs",
+    "selection_reason": "Clear spring night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/cloud/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2388134,
+    "sha256": "a99e1f6af968910af3b5c0901482fda125d25118364a5c5ce1194aa2c12c2b70",
+    "storage": "lfs",
+    "selection_reason": "Cloudy spring night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/fog/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2558064,
+    "sha256": "a902922c9e40a5eeab284922021ca1aab448c02969cad6d6f2632f86b8d69e3b",
+    "storage": "lfs",
+    "selection_reason": "Foggy spring night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/rain/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2742992,
+    "sha256": "f3cfd77dd80d25b9d3aebef281c840e6be8f5e16c6d2032a94491a1f5fb5499f",
+    "storage": "lfs",
+    "selection_reason": "Rainy spring night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/snow/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3259496,
+    "sha256": "c4094a185691cebd089de0176189c52b79468c236b1c04c4524cbcfac2596f04",
+    "storage": "lfs",
+    "selection_reason": "Snowy spring night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/storm/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3014808,
+    "sha256": "9805d38fc851657e7a5535729bd47eb0427b408adc224661cb724ba0c2ab1271",
+    "storage": "lfs",
+    "selection_reason": "Stormy spring night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
   }
 ]

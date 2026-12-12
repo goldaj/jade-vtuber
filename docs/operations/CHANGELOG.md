@@ -1,3 +1,7 @@
+## 2026-12-12 · Extérieurs approuvés de la chambre au printemps de nuit
+
+Les six PNG de nuit complètent les 24 références approuvées du printemps dans `jade-modeling/assets/scenes/bedroom/exterior/spring/`. Leurs empreintes et leurs tailles correspondent aux fichiers ImageGen et au manifeste. Le montage et les animations restent à réaliser. Le propriétaire examinera les 24 vues d’été ensemble. [Approbation et sources](handoffs/2026-12-12-codex-exterieurs-chambre.md#quatrième-lot--printemps-de-nuit)
+
 ## 2026-12-12 · Extérieurs approuvés de la chambre au printemps le soir
 
 Les six vues du soir approuvées sont archivées en PNG Git LFS. Leurs tailles et leurs empreintes correspondent aux originaux ImageGen. La série se poursuit avec les six météos de nuit. [Approbation et sources](handoffs/2026-12-12-codex-exterieurs-chambre.md#troisième-lot--printemps-le-soir)
