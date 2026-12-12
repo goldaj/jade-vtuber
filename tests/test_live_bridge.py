@@ -1070,7 +1070,8 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
     async def test_full_voice_and_tools_fit_after_supervised_preference_on_both_channels(self):
         config = LiveConfig(voice_id="voice_fixture", voice_style="friponne")
         self.bridge.config = config
-        prompt = (Path(__file__).resolve().parents[1] / "prompt_chat.txt").read_text(encoding="utf-8")
+        # The isolated preview replaces prompt_chat.txt with a much shorter template.
+        prompt = "Tu es Jade. " + "Voici une consigne de test. " * 100
         rules = ((1, "debit", "global", "rapide"),) + tuple(
             (i, f"libre:essai{i}", "global", "Écoute bien. " * 77) for i in range(2, 5))
         snapshot = replace(volatile_identity(prompt), rules=rules)

@@ -1,5 +1,7 @@
 ## 2026-12-12 · Diagnostic de la passerelle mobile
 
+Le test des longues consignes utilise la même personnalité fictive dans le dépôt et dans l’export de démonstration.
+
 La passerelle ferme proprement les connexions de vérification qui n’envoient aucune requête HTTP. La console et le fichier de session montrent la cause des erreurs HTTP, de traitement et de lecture audio, y compris en mode classique et duplex. [Suivi](handoffs/2026-12-12-codex-ouverture-live.md#passerelle-mobile)
 
 ## 2026-12-12 · Suivi d’usage Live sous Windows

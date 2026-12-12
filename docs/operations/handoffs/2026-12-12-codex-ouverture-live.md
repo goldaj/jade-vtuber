@@ -23,7 +23,7 @@ Les journaux indiquaient un rejet générique. La reproduction hors réseau a is
 
 - `live_runtime.py` et `discord_live.py` passent au pont la configuration effective. La consigne du salon est ajoutée une seule fois à partir du transport vérifié.
 - `live_bridge.py` et `live_config.py` mesurent la même composition. Les blocs techniques déplacés restent disponibles dans le même appel. Aucun changement de modèle, d’audio, d’autorisation ou de mémoire durable.
-- `tests/test_live_bridge.py` reproduit le cas avec un profil fictif, le texte de base public, une voix personnalisée, un débit supervisé, des règles accentuées, les outils et de l’historique. Les deux configurations sont contrôlées jusqu’aux validateurs de transport. Un second cas couvre une accumulation de préférences, la resynchronisation possible et le refus d’une personnalité intrinsèquement trop longue.
+- `tests/test_live_bridge.py` reproduit le cas avec une personnalité fictive de taille fixe, une voix personnalisée, un débit supervisé, des règles accentuées, les outils et de l’historique. Les deux configurations sont contrôlées jusqu’aux validateurs de transport. Un second cas couvre une accumulation de préférences, la resynchronisation possible et le refus d’une personnalité intrinsèquement trop longue.
 - La contre-revue a relevé qu’un envoi partiel ne doit pas marquer toutes les règles comme transmises. Le pont laisse la révision en attente dans ce cas. Le profil de l’incident tient en entier après déplacement d’un seul bloc technique.
 
 Lors d’une nouvelle anomalie, comparer `Live context packed` ou `Live context rejected` aux étapes d’ouverture et de lecture. Un test hors réseau ne confirme pas le son entendu sur le téléphone ou dans le salon.
@@ -45,3 +45,5 @@ La nouvelle trace a montré un délai dépassé dans `_observe_usage`. Le relev�
 ## Passerelle mobile
 
 Après le redémarrage sur `1707e45`, la passerelle a confirmé la disponibilité du suivi et du Live. Un autre avertissement générique était apparu au démarrage. PyCharm vérifie le port en ouvrant une connexion TCP puis la ferme sans envoyer de requête. Le test de la passerelle reproduit cette fermeture avant la première ligne et vérifie que Jade ne tente aucune réponse. Les requêtes non vides continuent de suivre les contrôles HTTP habituels. Les erreurs des parcours HTTP, voix et duplex utilisent la même trace locale que le Live.
+
+Les 58 tests ciblés de la passerelle passent. Sur `238f0a9`, le démarrage local a rejoint le vocal Discord et le mode Live mobile est disponible, sans avertissement au démarrage. La vérification de l’export a révélé que le gabarit court de la démonstration ne provoquait plus le dépassement dans le nouveau test. La personnalité fictive permet de reproduire le même cas dans les deux distributions, sans changer l’application.
