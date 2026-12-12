@@ -2630,5 +2630,53 @@
     "sha256": "f4650b824184f57f631be29d1ffb1a65bebad888101fdd09ee3bf1c957522c3d",
     "storage": "lfs",
     "selection_reason": "Stormy spring day, original ImageGen PNG based on the bedroom at develop@c19e521 and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/clear/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2730868,
+    "sha256": "33d4919f11fedbb59a9c5002bf3b4f44af88ce63a6b6fb782ecbb0f33d690161",
+    "storage": "lfs",
+    "selection_reason": "Clear spring dawn, original ImageGen PNG based on the matching approved daytime reference and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/cloud/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2770327,
+    "sha256": "f3abaca1319bb69668952c6769987f691195e2fc5b2804b24b0636c53e932bae",
+    "storage": "lfs",
+    "selection_reason": "Cloudy spring dawn, original ImageGen PNG based on the matching approved daytime reference and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/fog/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2649177,
+    "sha256": "5119cac6ace90d218a3c02b49b954658118687f772fecd755f38345979a8ef9b",
+    "storage": "lfs",
+    "selection_reason": "Foggy spring dawn, original ImageGen PNG based on the matching approved daytime reference and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/rain/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2761557,
+    "sha256": "010bf66b4e6fcea3601263b53a9dc859f0885fa9daf26a52870594d17b561fe4",
+    "storage": "lfs",
+    "selection_reason": "Rainy spring dawn, original ImageGen PNG based on the matching approved daytime reference and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/snow/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3079161,
+    "sha256": "c14d35d74680da1840eb17b0b5acd039f5fef45779206be0d7be64bf7db4602c",
+    "storage": "lfs",
+    "selection_reason": "Snowy spring dawn, original ImageGen PNG based on the matching approved daytime reference and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/storm/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3000394,
+    "sha256": "ab72fbdb2a1e8900d14ab44d56512706bb64bc2c12b2ec52c9bb369570def2a6",
+    "storage": "lfs",
+    "selection_reason": "Stormy spring dawn, original ImageGen PNG based on the matching approved daytime reference and approved by the owner on 2026-12-12"
   }
 ]

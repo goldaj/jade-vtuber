@@ -1,6 +1,6 @@
 # Extérieurs saisonniers de la chambre de Jade
 
-Travail de conception du 12 décembre 2026 à partir de `develop@c19e521`. Le propriétaire a validé le périmètre des 96 illustrations puis les six dessins **Printemps · Journée**. Le lot suivant poursuit le printemps au matin. La chambre ouvre le chantier. Les fenêtres des autres pièces suivront après la revue du montage de la chambre. [Ambiances existantes](2026-12-05-codex-monde-synchronise.md)
+Travail de conception du 12 décembre 2026 à partir de `develop@c19e521`. Le propriétaire a validé les douze dessins **Printemps · Journée** et **Printemps · Matin** sur les 96 prévus. La série se poursuit avec le soir. La chambre ouvre le chantier. Les fenêtres des autres pièces suivront après la revue du montage de la chambre. [Ambiances existantes](2026-12-05-codex-monde-synchronise.md)
 
 ## Matrice graphique
 
@@ -16,12 +16,12 @@ Les tirets désignent les dessins à réaliser. « Approuvé » consigne l’acc
 
 | Saison | Météo | Matin | Journée | Soir | Nuit |
 | --- | --- | --- | --- | --- | --- |
-| Printemps | Beau temps | À valider | Approuvé | — | — |
-| Printemps | Nuages | À valider | Approuvé | — | — |
-| Printemps | Brouillard | À valider | Approuvé | — | — |
-| Printemps | Pluie | À valider | Approuvé | — | — |
-| Printemps | Neige | À valider | Approuvé | — | — |
-| Printemps | Orage | À valider | Approuvé | — | — |
+| Printemps | Beau temps | Approuvé | Approuvé | À valider | — |
+| Printemps | Nuages | Approuvé | Approuvé | À valider | — |
+| Printemps | Brouillard | Approuvé | Approuvé | À valider | — |
+| Printemps | Pluie | Approuvé | Approuvé | À valider | — |
+| Printemps | Neige | Approuvé | Approuvé | À valider | — |
+| Printemps | Orage | Approuvé | Approuvé | À valider | — |
 | Été | Beau temps | — | — | — | — |
 | Été | Nuages | — | — | — | — |
 | Été | Brouillard | — | — | — | — |
@@ -56,22 +56,37 @@ Le propriétaire a approuvé les six dessins et demandé leur archivage comme r�
 
 Inspection du 12 décembre 2026 par Codex. Les six JPG se décodent et le toit, la branche et les grandes lignes des collines concordent visuellement. Les PNG archivés ont les mêmes tailles et empreintes SHA-256 que les originaux. Les deux concepts de pluie et d’orage contiennent des traits de pluie peints. Au montage animé, peindre des fonds sans traînées fixes puis replacer la précipitation sur son propre calque. L’essai du montage derrière la fenêtre et la revue des animations restent à faire.
 
-Pour chaque concept, soumettre d’abord l’extérieur seul et noter la décision du propriétaire. À l’intégration, vérifier le rendu derrière la fenêtre, la lisibilité de la météo et la continuité des repères lors des transitions.
+Pour chaque lot, soumettre d’abord les extérieurs seuls. À chaque accord du propriétaire, archiver les originaux PNG en Git LFS, contrôler leurs empreintes, actualiser la matrice, le manifeste et les liens de passation, puis passer au lot suivant. À l’intégration, vérifier le rendu derrière la fenêtre, la lisibilité de la météo et la continuité des repères lors des transitions.
 
 ## Deuxième lot · Printemps le matin
 
-Les six dessins ImageGen 1024 × 1536 reprennent chacun la référence de journée de leur météo. La galerie locale `combinatoires/index.html` ouvre sur le matin et propose une comparaison aube–journée. Les copies de revue se trouvent dans `assets/spring/<météo>/dawn.jpg`, les originaux dans `sources/spring/<météo>/dawn.png` et la planche dans `planche-printemps-matin.png`. Les fichiers sont prêts pour la revue graphique du propriétaire.
+Le propriétaire a approuvé les six dessins le **12 décembre 2026**. Chaque illustration ImageGen 1024 × 1536 reprend la référence de journée de sa météo. Les originaux PNG sont archivés et inscrits au manifeste des ressources. La galerie locale contient une comparaison aube–journée et la planche `planche-printemps-matin.png`. [Provenance](../../../jade-modeling/PROVENANCE.md) · [Manifeste et empreintes](../../../jade-modeling/ASSET_MANIFEST.json)
+
+| Concept | Choix graphique approuvé | Original PNG |
+| --- | --- | --- |
+| Beau temps | Lumière basse dorée à gauche, haut du ciel bleu, tuiles dans une ombre froide. | [Beau temps](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/clear/dawn.png) |
+| Nuages | Nuages continus gris clair, liseré de lumière rose sur l’horizon, vallée dégagée. | [Nuages](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/cloud/dawn.png) |
+| Brouillard | Nappes mauves et nacrées dans la vallée, branches et toit nets au premier plan. | [Brouillard](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/fog/dawn.png) |
+| Pluie | Pluie fine, faible bande rose sous les nuages et reflets du ciel sur les tuiles mouillées. | [Pluie](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/rain/dawn.png) |
+| Neige | Manteau clair, lumière rosée sur les crêtes et fleurs printanières encore visibles. | [Neige](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/snow/dawn.png) |
+| Orage | Nuages violets et pluie oblique. L’aube reste visible par une ouverture basse. | [Orage](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/storm/dawn.png) |
+
+Inspection du 12 décembre 2026 par Codex. Les six JPG se décodent en 1024 × 1536 et leurs empreintes sont distinctes entre elles et de celles de la journée. La planche confirme la continuité visuelle des toits, collines et végétation. L’ambiance du matin est plus diffuse sous la pluie et dans l’orage. Les originaux archivés concordent en taille et en SHA-256 avec les fichiers ImageGen. Les six vues **Printemps · Soir** forment le lot suivant.
+
+## Troisième lot · Printemps le soir
+
+Les six dessins ImageGen reprennent chaque météo de journée et utilisent le matin approuvé comme référence de comparaison. Le coucher s’ouvre à droite, avec des reflets ambrés, des ombres bleues et quelques lumières au village. La galerie locale ouvre sur ce lot et permet de comparer le matin et le soir. Les copies de revue se trouvent dans `assets/spring/<météo>/dusk.jpg`, les originaux dans `sources/spring/<météo>/dusk.png` et la planche dans `planche-printemps-soir.png`.
 
 | Concept | Choix graphique soumis à la revue |
 | --- | --- |
-| Beau temps | Lumière basse dorée à gauche, haut du ciel bleu, tuiles dans une ombre froide. |
-| Nuages | Nuages continus gris clair, liseré de lumière rose sur l’horizon, vallée dégagée. |
-| Brouillard | Nappes mauves et nacrées dans la vallée, branches et toit nets au premier plan. |
-| Pluie | Pluie fine, faible bande rose sous les nuages et reflets du ciel sur les tuiles mouillées. |
-| Neige | Manteau clair, lumière rosée sur les crêtes et fleurs printanières encore visibles. |
-| Orage | Nuages violets et pluie oblique. L’aube reste visible par une ouverture basse. |
+| Beau temps | Horizon doré à droite, ciel encore ouvert et reflets cuivrés sur le toit sec. |
+| Nuages | Couches mauves, fin liseré chaud sous les nuages et reliefs lisibles au loin. |
+| Brouillard | Nappes violettes et ambrées entre les collines et lumières du village à travers la brume. |
+| Pluie | Filets verticaux, tuiles mouillées et reflets du couchant sur leurs arêtes. |
+| Neige | Neige bleue dans l’ombre, lumière rose et or sur les crêtes, fleurs de printemps visibles. |
+| Orage | Front nuageux indigo, pluie oblique et éclaircie orange près de l’horizon à droite. |
 
-Inspection du 12 décembre 2026 par Codex. Les six JPG se décodent en 1024 × 1536 et leurs empreintes sont distinctes entre elles et de celles de la journée. La planche confirme la continuité visuelle des toits, collines et végétation. L’ambiance du matin est plus diffuse sous la pluie et dans l’orage. La revue des dessins précède les vues du soir.
+Inspection du 12 décembre 2026 par Codex. Les six JPG se décodent en 1024 × 1536 et leurs empreintes sont distinctes entre elles et de celles de la journée et du matin. Le toit, la branche et les grandes lignes des collines concordent visuellement. La pluie et la neige des planches sont des repères graphiques pour les futurs calques animés. La validation du soir précède le lot de nuit.
 
 ## Montage à préparer après la revue graphique
 
@@ -85,6 +100,10 @@ Inspection du 12 décembre 2026 par Codex. Les six JPG se décodent en 1024 × 1
 
 **Propriétaire, confirmation du 12 décembre 2026** — « ok je valide, tu peux les enregistrer et les documenter en références. Passons à la suite ».
 
-**Assistant, synthèse du 12 décembre 2026** — La recherche graphique s’appuie sur le paysage peint dans la chambre, la continuité d’un même point de vue et la séparation des plans extérieurs et intérieurs pour le futur montage. Les six PNG approuvés sont archivés comme références pour les vues du matin.
+**Assistant, synthèse du 12 décembre 2026** — Les six références de journée sont archivées. Les vues du matin gardent le point de vue et adaptent l’éclairage à chaque météo.
+
+**Propriétaire, confirmation du 12 décembre 2026 sur les vues du matin** — « ok c'est validé. Comme d'hab, systématiquement tu l'enregistres, le documente. Puis passe à la suite ».
+
+**Assistant, synthèse du 12 décembre 2026** — Les six originaux du matin sont archivés et documentés. Les vues du soir ouvrent la prochaine revue graphique.
 
 Les heures individuelles et les illustrations échangées en dehors de la planche locale ne sont pas consignées dans ce journal.

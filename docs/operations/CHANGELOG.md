@@ -1,3 +1,7 @@
+## 2026-12-12 · Extérieurs approuvés de la chambre au printemps le matin
+
+Les six vues de l’aube approuvées sont archivées en PNG Git LFS aux côtés des références de journée. Les empreintes et tailles correspondent aux originaux ImageGen. Le prochain lot couvre les six météos du soir. [Approbation et sources](handoffs/2026-12-12-codex-exterieurs-chambre.md#deuxième-lot--printemps-le-matin)
+
 ## 2026-12-12 · Extérieurs approuvés de la chambre au printemps en journée
 
 Les six dessins approuvés sont conservés en PNG Git LFS dans `jade-modeling/assets/scenes/bedroom/exterior/spring/`. Le manifeste donne leur taille et leur SHA-256, vérifiés contre les originaux ImageGen. Ces références guident les vues du matin. Le montage et les animations de fenêtre feront l’objet d’une étape distincte. [Approbation et sources](handoffs/2026-12-12-codex-exterieurs-chambre.md)

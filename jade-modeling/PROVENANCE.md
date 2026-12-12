@@ -12,7 +12,7 @@ redistribution. Les archives et versions intermédiaires restent locales.
 | `current-runtime` | Package r20 installé dans VTube Studio | Textures, physique, expressions, mouvements et réglages du dernier runtime pertinent |
 | `current-documentation` | Plans et derniers rapports liés à la reprise | État courant et preuves immédiatement utiles |
 | `current-tools` | Sources locales de `tools/` | Outils de la reprise courante et fermeture de leurs dépendances locales |
-| `bedroom-exterior-reference` | ImageGen d’après le décor de la chambre PWA à `develop@c19e521` | Six originaux Printemps · Journée approuvés le 12 décembre 2026 comme références. Licence de redistribution spécifique non documentée. [Passation](../docs/operations/handoffs/2026-12-12-codex-exterieurs-chambre.md) |
+| `bedroom-exterior-reference` | ImageGen d’après le décor de la chambre PWA à `develop@c19e521`. Les vues du matin reprennent les références de journée de la même météo | Douze originaux Printemps · Journée et Matin approuvés le 12 décembre 2026 comme références. Licence de redistribution spécifique non documentée. [Passation](../docs/operations/handoffs/2026-12-12-codex-exterieurs-chambre.md) |
 
 Les modèles Pixiv et autres exemples tiers situés dans `pixiv_free_models` ne sont
 pas importés comme sources Jade. Les captures et références artistiques déjà
