@@ -1,3 +1,7 @@
+## 2026-12-12 · Diagnostic des erreurs GPT-Live
+
+La console et le journal de session donnent maintenant la tâche mobile en échec, la trace et les causes Python, ainsi que le détail des erreurs de transport et des refus du fournisseur sur Discord et mobile. Les clés et mots de passe restent masqués. [Vérifications locales](handoffs/2026-12-12-codex-ouverture-live.md#résultats-et-diagnostics-locaux)
+
 ## 2026-12-12 · Ouverture de GPT-Live sur Discord et mobile
 
 Le calcul des consignes inclut désormais le profil vocal, les intentions, le débit supervisé et les consignes Discord avant de répartir le contexte. Lorsque les consignes dépassent la limite locale, Jade transfère des descriptions d’outils entières dans le contexte technique de la même session. Les deux canaux gardent la personnalité, le profil vocal et les préférences du cas reproduit. [Diagnostic et tests](handoffs/2026-12-12-codex-ouverture-live.md)

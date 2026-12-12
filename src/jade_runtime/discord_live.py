@@ -26,6 +26,7 @@ from .discord_live_provider import (
 from .live_bridge import LiveConversationBridge
 from .live_provider import LiveProviderError
 from .messages import Incoming, Reply
+from .session_logging import exception_detail
 
 
 LOG = logging.getLogger("jade.discord.live")
@@ -654,7 +655,8 @@ class DiscordLiveAdapter:
                     "usage": {}, "reason": "opening_failed"}
                 await self._finish_attempt(state, result)
             self.last_reason = self._block_reason or "live_open_unavailable"
-            LOG.warning("Discord Live opening failed; no utterance replayed")
+            LOG.warning("Discord Live opening failed, provider_called=%s\n%s",
+                        state.opening_called, exception_detail(error))
         finally:
             if state.active and state.sender is None:
                 if state.fallback_classic:
@@ -707,7 +709,8 @@ class DiscordLiveAdapter:
                 state.sent_audio = True
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as error:
+            LOG.warning("Discord Live audio input failed\n%s", exception_detail(error))
             self._task(self._close_session(state, "input_failed"), "jade-discord-live-input-close")
 
     def _interrupt_output(self, state):
@@ -759,8 +762,8 @@ class DiscordLiveAdapter:
                     worker.cancel()
         except asyncio.CancelledError:
             raise
-        except Exception:
-            LOG.warning("Discord Live stream interrupted; no utterance replayed")
+        except Exception as error:
+            LOG.warning("Discord Live stream interrupted\n%s", exception_detail(error))
         finally:
             if state.active:
                 self._task(self._close_session(state, "provider_stream_ended"), "jade-discord-live-ended")
@@ -847,7 +850,8 @@ class DiscordLiveAdapter:
                 await self.conversation.observe_playback(state.context, {"state": "drained"})
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as error:
+            LOG.warning("Discord Live playback failed\n%s", exception_detail(error))
             if self._valid(state):
                 self._task(self._close_session(state, "playback_failed"), "jade-discord-live-playback-close")
         finally:

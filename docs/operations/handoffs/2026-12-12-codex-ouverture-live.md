@@ -10,6 +10,8 @@ Extraits du fil de travail dans leur ordre d’apparition, sans horodatage indiv
 - **Utilisateur** — « check les logs. Sur l'appli mobile non plus elle ne répond plus »
 - **Utilisateur** — « je crois que c'est depuis qu'on a merge la version 3D »
 - **Assistant** — « Je vais comparer l’heure du lancement, celle de la fusion 3D et les premières erreurs. Ça permettra de vérifier si cette version était chargée au moment de la panne. »
+- **Utilisateur**, à propos de l’avertissement générique — « Normalement les logs affichent tous les contenus. On a supprimé la notion de contenu privé depuis longtemps »
+- **Assistant** — « Je vais retrouver où l’exception est remplacée par ce texte et rétablir le détail utile dans le journal local, en gardant les clés et mots de passe masqués. »
 
 ## Diagnostic
 
@@ -25,3 +27,11 @@ Les journaux indiquaient un rejet générique. La reproduction hors réseau a is
 - La contre-revue a relevé qu’un envoi partiel ne doit pas marquer toutes les règles comme transmises. Le pont laisse la révision en attente dans ce cas. Le profil de l’incident tient en entier après déplacement d’un seul bloc technique.
 
 Lors d’une nouvelle anomalie, comparer `Live context packed` ou `Live context rejected` aux étapes d’ouverture et de lecture. Un test hors réseau ne confirme pas le son entendu sur le téléphone ou dans le salon.
+
+## Résultats et diagnostics locaux
+
+Le correctif d’ouverture `593fc26` a passé 287 tests hors réseau. Après redémarrage par le superviseur PyCharm, la passerelle mobile a répondu avec le mode Live sélectionné et disponible. Le transport vocal Discord a confirmé sa reconnexion. L’audition d’une nouvelle réponse sur chaque appareil reste à vérifier.
+
+Le second changement remplace l’avertissement fixe par la tâche, la trace Python et la cause d’origine, y compris si le code destiné à l’application masque cette cause. En cas de refus du fournisseur, chercher aussi `live_provider_error` dans la console PyCharm ou le fichier local `logs/sessions/`. Il indique le transport, le statut HTTP lorsqu’il existe et le détail de l’erreur structurée. Les réponses aux clients et les métriques conservent leurs formats habituels.
+
+La reproduction d’un échec local vérifie que la cause apparaît une seule fois dans chaque sortie et que les secrets fictifs restent masqués. Des refus simulés sur WebRTC et Discord vérifient le détail fourni dans le journal. Le texte exact d’une exception déjà omise par l’ancienne version ne peut pas être récupéré après coup.

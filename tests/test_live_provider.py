@@ -182,6 +182,20 @@ class LiveProviderTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(raised.exception.code, expected)
             http.post.assert_awaited_once()
 
+    async def test_http_refusal_logs_provider_message_locally_without_credentials(self):
+        http = AsyncMock()
+        http.post.return_value = httpx2.Response(422, json={"error": {
+            "code": "invalid_value", "param": "session.instructions",
+            "message": "Trop de consignes", "api_key": "synthetic-secret"}})
+        provider = OpenAILiveProvider("unit-test-key", http_client=http)
+        with self.assertLogs("jade.audit", "INFO") as logs, self.assertRaises(LiveProviderError) as raised:
+            await provider.create_session(SDP, LiveConfig().session_config())
+        record = json.loads(logs.records[0].getMessage())
+        self.assertEqual(record["status"], 422)
+        self.assertEqual(record["error"]["message"], "Trop de consignes")
+        self.assertNotIn("synthetic-secret", str(logs.output))
+        self.assertNotIn("consignes", str(raised.exception))
+
     async def test_status_errors_do_not_retry_or_expose_provider_error_bodies(self):
         for status, ambiguous in ((401, False), (422, False), (429, False), (408, True), (500, True), (307, True)):
             count = []

@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import traceback
 
 _CONTEXT = ContextVar("jade_log_context", default={})
 _SESSION_FILE: Path | None = None
@@ -25,7 +26,7 @@ _SUMMARY = logging.getLogger("jade.summary")
 _CONSOLE_AUDIT_EVENTS = frozenset({
     "input_selected", "reply_planned", "llm_raw", "openai_raw_response",
     "live_transcript_raw", "live_transcript_delta", "live_intent_selected", "live_intent_unavailable",
-    "live_diagnostics_started", "discord_transport_input",
+    "live_diagnostics_started", "live_provider_error", "discord_transport_input",
 })
 _PRIVATE_PAYLOAD_KEYS = frozenset({
     "authorization", "password", "passwd", "passphrase", "api_key",
@@ -57,6 +58,21 @@ def redact(value: str) -> str:
         else:
             value = pattern.sub(lambda match: match.group(1) + "[SECRET MASQUÉ]", value)
     return redact_text(value)
+
+
+def exception_detail(error: BaseException) -> str:
+    """Local traceback including causes hidden from clients by 'raise ... from None'."""
+    seen = set()
+    traces = []
+    while error is not None and id(error) not in seen:
+        seen.add(id(error))
+        trace = "".join(traceback.format_exception(error, chain=False)).rstrip()
+        status = getattr(error, "status_code", None)
+        if isinstance(status, int):
+            trace += f" (HTTP {status})"
+        traces.append(trace)
+        error = error.__cause__ or error.__context__
+    return redact("\nCaused by:\n".join(traces))
 
 
 def _safe(value):

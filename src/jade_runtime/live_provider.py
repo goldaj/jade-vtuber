@@ -21,6 +21,7 @@ from urllib.parse import quote
 
 from .live_config import mobile_expression_triggers
 from .live_voice import LiveVoice
+from .session_logging import event as audit_event
 
 
 LOG = logging.getLogger(__name__)
@@ -285,32 +286,31 @@ class OpenAILiveProvider:
                 # Server errors and redirects provide no trustworthy creation outcome.
                 refused = status in (400, 401, 403, 404, 405, 413, 415, 422, 429)
                 code = "session_creation_rejected"
-                if status in (400, 401, 403, 429):
-                    # Retain only a known error category, never the provider's
-                    # message, response body, request or account identifiers.
-                    try:
-                        payload = response.json()
-                        error = payload.get("error") if isinstance(payload, dict) else None
-                        category = error.get("code") if isinstance(error, dict) else None
-                        if status == 429 and isinstance(category, str) and category in (
-                                "insufficient_quota", "billing_hard_limit_reached",
-                                "quota_exceeded"):
-                            code = "live_quota_exceeded"
-                        if (status == 400 and config.get("triggers")
-                                and category in ("unknown_parameter", "unsupported_parameter")
-                                and error.get("param") in ("session.triggers", "triggers")):
-                            code = "live_decisions_unsupported"
-                        if (status in (401, 403) and config.get("triggers") and isinstance(error, dict)
-                                and category in (None, "insufficient_permissions", "insufficient_scope",
-                                                 "missing_scope", "permission_denied")):
-                            message = error.get("message")
-                            if (isinstance(message, str) and len(message) <= 4096
-                                    and set(re.findall(r"\bapi\.[\w.-]+\b", message)) == {"api.decisions.write"}
-                                    and re.search(r"\b(?:missing|insufficient|required|requires|denied)\b",
-                                                  message, re.IGNORECASE)):
-                                code = "live_decisions_permission_denied"
-                    except (ValueError, TypeError):
-                        pass
+                try:
+                    payload = response.json()
+                except (ValueError, TypeError):
+                    payload = None
+                error = payload.get("error") if isinstance(payload, dict) else None
+                audit_event("live_provider_error", transport="mobile_webrtc", status=status, error=error)
+                # Only a stable category leaves the local diagnostic boundary.
+                if isinstance(error, dict):
+                    category = error.get("code")
+                    if status == 429 and isinstance(category, str) and category in (
+                            "insufficient_quota", "billing_hard_limit_reached", "quota_exceeded"):
+                        code = "live_quota_exceeded"
+                    if (status == 400 and config.get("triggers")
+                            and category in ("unknown_parameter", "unsupported_parameter")
+                            and error.get("param") in ("session.triggers", "triggers")):
+                        code = "live_decisions_unsupported"
+                    if (status in (401, 403) and config.get("triggers")
+                            and category in (None, "insufficient_permissions", "insufficient_scope",
+                                             "missing_scope", "permission_denied")):
+                        message = error.get("message")
+                        if (isinstance(message, str) and len(message) <= 4096
+                                and set(re.findall(r"\bapi\.[\w.-]+\b", message)) == {"api.decisions.write"}
+                                and re.search(r"\b(?:missing|insufficient|required|requires|denied)\b",
+                                              message, re.IGNORECASE)):
+                            code = "live_decisions_permission_denied"
                 raise LiveProviderError(code,
                                         ambiguous=not refused, status_code=status)
             session_id = None

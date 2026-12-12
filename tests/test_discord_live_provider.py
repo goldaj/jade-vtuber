@@ -390,10 +390,14 @@ class DiscordLiveProviderTests(unittest.IsolatedAsyncioTestCase):
         provider, socket, _ = self.provider()
         session = await provider.open(build_discord_live_config(LiveConfig()))
         await anext(session)
-        socket.emit({"type": "error", "error": {"message": "secret-key private-account"}})
-        with self.assertRaises(LiveProviderError) as raised:
-            await anext(session)
-        self.assertNotIn("secret", str(raised.exception))
+        with self.assertLogs("jade.audit", "INFO") as logs:
+            socket.emit({"type": "error", "error": {
+                "message": "Voix introuvable", "token": "synthetic-secret"}})
+            with self.assertRaises(LiveProviderError) as raised:
+                await anext(session)
+        self.assertIn("Voix introuvable", str(logs.output))
+        self.assertNotIn("synthetic-secret", str(logs.output))
+        self.assertNotIn("Voix introuvable", str(raised.exception))
         result = await session.close()
         self.assertTrue(result["confirmed"])
 

@@ -1,8 +1,8 @@
 """Primary OpenAI Live WebSocket for Discord, with bounded confirmed shutdown.
 
 The transport carries raw mono PCM16LE at 24 kHz in both directions. Discord
-capture is converted separately; playback can reuse DiscordPCMBuffer. No audio,
-transcript, credential or provider error body is written to disk or logs.
+capture is converted separately; playback can reuse DiscordPCMBuffer.
+Provider errors go to local diagnostics, not the public exception.
 
 Protocol: https://developers.openai.com/api/docs/guides/voice-websockets
 This is a primary WebSocket: session.start is required here, unlike WebRTC.
@@ -25,6 +25,7 @@ from .live_provider import (
     LiveProviderError, MAX_EVENT_BYTES, MAX_SESSION_CONFIG_BYTES, report_live_voice_confirmation,
 )
 from .live_voice import LiveVoice
+from .session_logging import event as audit_event, exception_detail
 
 
 PCM_RATE = 24000
@@ -267,7 +268,7 @@ class DiscordLiveSession:
                     self.close_reason = event.get("reason", "provider_closed")
                     self._closing = True
                 elif kind == "error":
-                    # Never expose provider messages, request bodies or account IDs.
+                    audit_event("live_provider_error", transport="discord", error=event.get("error"))
                     self._fail("discord_live_provider_error")
                     continue
                 if kind in ("session.usage.updated", "session.closed"):
@@ -281,9 +282,11 @@ class DiscordLiveSession:
                     break
         except asyncio.CancelledError:
             raise
-        except (ValueError, TypeError, AttributeError, UnicodeError, binascii.Error):
+        except (ValueError, TypeError, AttributeError, UnicodeError, binascii.Error) as error:
+            audit_event("live_provider_error", transport="discord_decode", error=exception_detail(error))
             self._fail("discord_live_invalid_event")
-        except Exception:
+        except Exception as error:
+            audit_event("live_provider_error", transport="discord_receive", error=exception_detail(error))
             self._fail("discord_live_receive_failed")
         finally:
             if not self.close_confirmed and self._failure is None:

@@ -901,6 +901,24 @@ class LiveSessionManagerTests(unittest.IsolatedAsyncioTestCase):
         for name in ("reserve", "estimate_usage", "update_usage", "record_backend_usage"):
             self.assertTrue(getattr(unavailable, name).called, name)
 
+    async def test_open_failure_logs_task_and_original_cause_locally(self):
+        await self.arm()
+        self.manager.bridge = Mock()
+        self.manager.bridge.prepare_context.side_effect = ValueError(
+            "consignes trop longues pour cette voix, password=synthetic-secret")
+        with self.assertLogs("jade.live.sessions", "WARNING") as logs:
+            with self.assertRaises(LiveSessionError) as raised:
+                await self.create()
+        self.assertEqual(raised.exception.code, "live_open_failed")
+        self.assertEqual(self.provider.creations, [])
+        self.assertEqual(len(logs.records), 1)
+        message = logs.records[0].getMessage()
+        self.assertIn("task=live-open", message)
+        self.assertIn("ValueError: consignes trop longues pour cette voix", message)
+        self.assertIn("live_sessions.py", message)
+        self.assertNotIn("synthetic-secret", message)
+        self.assertNotIn("private content omitted", message)
+
     async def test_provider_refusals_have_public_codes_without_response_contents(self):
         self.manager.config = replace(self.config, max_starts_per_minute=10)
         cases = ((401, "session_creation_rejected", "live_auth_failed"),

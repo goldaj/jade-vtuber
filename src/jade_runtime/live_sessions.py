@@ -22,7 +22,7 @@ import time
 
 from .live_config import LiveConfig
 from .live_provider import LiveProviderError, validate_sdp, validate_live_session_result, _session_id
-from .session_logging import event as audit_event
+from .session_logging import event as audit_event, exception_detail
 from .turn_metrics import TurnMetrics, bind_metrics, reset_metrics
 
 LOG = logging.getLogger("jade.live.sessions")
@@ -214,8 +214,9 @@ class LiveSessionManager:
 
         def done(completed):
             self._tasks.discard(completed)
-            if not completed.cancelled() and completed.exception() is not None:
-                LOG.warning("Live background operation failed; private content omitted")
+            if not completed.cancelled() and (error := completed.exception()) is not None:
+                LOG.warning("Live background operation failed task=%s\n%s",
+                            completed.get_name(), exception_detail(error))
         task.add_done_callback(done)
         return task
 
@@ -251,9 +252,9 @@ class LiveSessionManager:
         try:
             await asyncio.to_thread(self.registry.save, session)
             return True
-        except Exception:
+        except Exception as error:
             self._storage_failed = True
-            LOG.error("Live state persistence failed; new admission disabled")
+            LOG.error("Live state persistence failed, new admission disabled\n%s", exception_detail(error))
             return False
 
     async def set_mode(self, owner, mode, revision):
@@ -296,8 +297,8 @@ class LiveSessionManager:
             try:
                 await asyncio.wait_for(_call(self.bridge.close_session, self._context(session), reason),
                                        self.config.close_timeout_seconds)
-            except Exception:
-                LOG.warning("Live history finalization incomplete; private journal retained")
+            except Exception as error:
+                LOG.warning("Live history finalization incomplete, journal retained\n%s", exception_detail(error))
 
     async def recover(self, owner):
         """Retire a lost transport explicitly, keeping unsettled usage unknown."""
@@ -352,9 +353,10 @@ class LiveSessionManager:
             job.add_done_callback(finished)
             async with asyncio.timeout(1):
                 return await asyncio.shield(job)
-        except Exception:
+        except Exception as error:
             if not self._usage_warning:
-                LOG.warning("Live usage tracking unavailable; mobile Live remains available")
+                LOG.warning("Live usage tracking unavailable, mobile Live remains available\n%s",
+                            exception_detail(error))
                 self._usage_warning = True
             return None
 
@@ -693,8 +695,9 @@ class LiveSessionManager:
                         break
         except asyncio.CancelledError:
             raise
-        except Exception:
-            LOG.warning("Live sideband unavailable; finalization requires reconciliation")
+        except Exception as error:
+            LOG.warning("Live sideband unavailable, finalization requires reconciliation\n%s",
+                        exception_detail(error))
         finally:
             session.channel = None
             if not session.closed.is_set() and session.phase not in INACTIVE_PHASES:
@@ -759,9 +762,9 @@ class LiveSessionManager:
                                   and provider_reason in TECHNICAL_REASONS else "provider_closed")
             try:
                 await asyncio.to_thread(self.registry.save, session)
-            except Exception:
+            except Exception as error:
                 self._storage_failed = True
-                LOG.error("Live terminal persistence failed; new admission disabled")
+                LOG.error("Live terminal persistence failed, new admission disabled\n%s", exception_detail(error))
             lease = self._leases.get(session.owner)
             if lease and lease.session == session.handle:
                 lease.session = None
@@ -772,7 +775,7 @@ class LiveSessionManager:
             self._trace(session, "live_terminal", usage_seconds=session.usage_seconds)
             self.metrics.end("live:" + session.handle)
         elif kind == "error" and not session.abandoned and session.phase not in INACTIVE_PHASES:
-            # Provider bodies may contain prompt fragments: expose a stable code only.
+            audit_event("live_provider_error", transport="mobile_sideband", error=event.get("error"))
             self._broadcast(session.owner, {"type": "incident", "code": "live_provider_error",
                                            "session_id": session.handle})
             await self.stop_owner(session.owner, "live_provider_error", wait=False)
@@ -1070,13 +1073,13 @@ class LiveSessionManager:
                 await self.tick()
         except asyncio.CancelledError:
             raise
-        except Exception:
+        except Exception as error:
             # Losing the supervisor is an admission and capture failure.
             for owner in tuple(self._leases):
                 self._invalidate(owner, "live_supervisor_failed")
                 self._spawn(self.stop_owner(owner, "live_supervisor_failed"), "live-supervisor-stop")
             self._stopped = True
-            LOG.error("Live supervisor stopped; Live admission disabled")
+            LOG.error("Live supervisor stopped, Live admission disabled\n%s", exception_detail(error))
 
     async def stop(self):
         if self._stopped and not self._running and not self._usage_jobs:
