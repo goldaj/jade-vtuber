@@ -2582,5 +2582,53 @@
     "sha256": "90358d4bd6e0299cfe41d1dd72260f6273c997dccaf115a175503e6a8ccaf8ab",
     "storage": "lfs",
     "selection_reason": "Fourth mobile atlas with baked floral bob color adjustment for the Web renderer"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/clear/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2654502,
+    "sha256": "20659c0a4568d1e47df5837f3022ab662647d6c016426d464d8dfdf68260fda3",
+    "storage": "lfs",
+    "selection_reason": "Clear spring day, original ImageGen PNG based on the bedroom at develop@c19e521 and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/cloud/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2769610,
+    "sha256": "b437f3cc78fe8a68548f440de86f67fec770d57fde4a81bcc901c028ae777066",
+    "storage": "lfs",
+    "selection_reason": "Cloudy spring day, original ImageGen PNG based on the bedroom at develop@c19e521 and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/fog/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2674095,
+    "sha256": "7dab6df86cb31ef1f96f1b9a082b0c0c90ecaa7d58c79d2bfc5732f2f5a6ad59",
+    "storage": "lfs",
+    "selection_reason": "Foggy spring day, original ImageGen PNG based on the bedroom at develop@c19e521 and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/rain/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2910539,
+    "sha256": "9bc75f423482290b36b316789a11f06ed7751098edb50f0d297e121c52653956",
+    "storage": "lfs",
+    "selection_reason": "Rainy spring day, original ImageGen PNG based on the bedroom at develop@c19e521 and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/snow/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2929009,
+    "sha256": "903edc59a3fd73faab4c957b6a8caba55da1dbb1995246f55c32edceadca01b5",
+    "storage": "lfs",
+    "selection_reason": "Snowy spring day, original ImageGen PNG based on the bedroom at develop@c19e521 and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/spring/storm/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3315433,
+    "sha256": "f4650b824184f57f631be29d1ffb1a65bebad888101fdd09ee3bf1c957522c3d",
+    "storage": "lfs",
+    "selection_reason": "Stormy spring day, original ImageGen PNG based on the bedroom at develop@c19e521 and approved by the owner on 2026-12-12"
   }
 ]

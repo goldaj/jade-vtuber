@@ -1,3 +1,7 @@
+## 2026-12-12 · Extérieurs approuvés de la chambre au printemps en journée
+
+Les six dessins approuvés sont conservés en PNG Git LFS dans `jade-modeling/assets/scenes/bedroom/exterior/spring/`. Le manifeste donne leur taille et leur SHA-256, vérifiés contre les originaux ImageGen. Ces références guident les vues du matin. Le montage et les animations de fenêtre feront l’objet d’une étape distincte. [Approbation et sources](handoffs/2026-12-12-codex-exterieurs-chambre.md)
+
 ## 2026-12-11 · Pointes de la frange de Jade en AR
 
 Le bas de la frange reprend la peinture du portrait sur huit mèches effilées. Leur longueur règle la flexion pendant les rotations de tête. [Comparaison au dessin, vues tournées et mouvement](handoffs/2026-12-11-codex-jade-frange-ar.md)
