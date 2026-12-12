@@ -60,6 +60,20 @@ R21_PUBLIC_ASSETS = {
 R21_PUBLIC_PREFIX = "public-v1/"
 R21_PUBLIC_ROUTE = re.compile(r"public-v1/([0-9a-f]{64})/[A-Za-z0-9_.-]+\.(?:png|moc3)\Z")
 R21_PART_BYTES = 1_048_576
+AR_MODEL_FILE = ROOT / "jade-modeling/3d/model/jade.glb"
+AR_MODEL_SHA256 = "d91952046904a0a8cb54df86a768010353ef14ed86dc886b630916d90e4d6357"
+AR_MODEL_ROUTE = f"/assets/ar/public-v1/{AR_MODEL_SHA256}/jade.glb"
+
+
+@lru_cache(maxsize=1)
+def _published_ar_model(path: Path, size: int, modified: int, changed: int) -> bytes:
+    """Keep the one verified public GLB in memory across cellular range requests."""
+    if path.is_symlink() or not 12 <= size <= 40_000_000:
+        raise ValueError("unavailable AR model")
+    data = path.read_bytes()
+    if data[:4] != b"glTF" or hashlib.sha256(data).hexdigest() != AR_MODEL_SHA256:
+        raise ValueError("unavailable AR model")
+    return data
 
 
 @lru_cache(maxsize=32)
@@ -87,6 +101,10 @@ WEB_FILES = {
     "/assets/splash-jade.png": ("splash-jade.png", "image/png"),
     "/assets/r21-face-details.js": ("r21-face-details.js", "text/javascript; charset=utf-8"),
     "/assets/avatar.js": ("avatar.js", "text/javascript; charset=utf-8"),
+    "/assets/ar-lite-core.js": ("ar-lite-core.js", "text/javascript; charset=utf-8"),
+    "/assets/ar-lite-worker.js": ("ar-lite-worker.js", "text/javascript; charset=utf-8"),
+    "/assets/ar-lite.js": ("ar-lite.js", "text/javascript; charset=utf-8"),
+    "/assets/ar-lite-renderer.js": ("ar-lite-renderer.js", "text/javascript; charset=utf-8"),
     "/assets/avatar-gestures.js": ("avatar-gestures.js", "text/javascript; charset=utf-8"),
     "/assets/avatar-shake.js": ("avatar-shake.js", "text/javascript; charset=utf-8"),
     "/assets/avatar-models.js": ("avatar-models.js", "text/javascript; charset=utf-8"),
@@ -112,7 +130,7 @@ WEB_FILES = {
 # Cubism Web Core may compile WebAssembly at runtime. 'wasm-unsafe-eval' is
 # narrower than 'unsafe-eval': permit WASM only, never dynamic JavaScript eval.
 CSP = ("default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; "
-       "connect-src 'self'; img-src 'self' data: blob:; "
+       "connect-src 'self' blob:; img-src 'self' data: blob:; "
        "media-src 'self' blob:; worker-src 'self'; "
        "manifest-src 'self'; base-uri 'none'; form-action 'none'; "
        "frame-ancestors 'none'")
@@ -499,6 +517,16 @@ class MobileGateway:
 
     async def _static(self, writer, route: str, *, range_header: str | None = None):
         public_match = None
+        if route == AR_MODEL_ROUTE:
+            try:
+                stat = AR_MODEL_FILE.stat()
+                data = await asyncio.to_thread(_published_ar_model, AR_MODEL_FILE, stat.st_size,
+                                               stat.st_mtime_ns, stat.st_ctime_ns)
+            except (OSError, ValueError):
+                await self._json(writer, 503, {"error": "published Jade GLB unavailable; check Git LFS"})
+                return
+            await self._public_binary(writer, data, "model/gltf-binary", range_header)
+            return
         if route == "/assets/avatar-models.json":
             await self._json(writer, 200, await asyncio.to_thread(self._avatar_models))
             return
@@ -585,27 +613,25 @@ class MobileGateway:
             if await asyncio.to_thread(lambda: hashlib.sha256(data).hexdigest()) != public_match.group(1):
                 await self._json(writer, 503, {"error": "r21 public asset changed"})
                 return
-            total = len(data)
-            if range_header is not None:
-                # One bounded range only, with an explicit end, no multipart.
-                part = re.fullmatch(r"bytes=([0-9]{1,8})-([0-9]{1,8})", range_header)
-                start, end = (map(int, part.groups()) if part else (-1, -1))
-                if not 0 <= start <= end or start >= total or end - start + 1 > R21_PART_BYTES:
-                    await self._send(writer, 416, b"", mime,
-                                     extra_headers=f"Content-Range: bytes */{total}\r\n".encode("ascii"))
-                    return
-                end = min(end, total - 1)
-                await self._send(
-                    writer, 206, data[start:end + 1], mime, drain_timeout=30,
-                    extra_headers=(f"Accept-Ranges: bytes\r\nContent-Range: bytes {start}-{end}/{total}\r\n"
-                                   ).encode("ascii"))
-                return
-            # A browser without an active worker can still load the entire
-            # asset; only public artwork receives a longer write deadline.
+            await self._public_binary(writer, data, mime, range_header)
+            return
+        await self._send(writer, 200, data, mime)
+
+    async def _public_binary(self, writer, data: bytes, mime: str, range_header: str | None):
+        if range_header is None:
             await self._send(writer, 200, data, mime, drain_timeout=30,
                              extra_headers=b"Accept-Ranges: bytes\r\n")
             return
-        await self._send(writer, 200, data, mime)
+        total = len(data)
+        part = re.fullmatch(r"bytes=([0-9]{1,8})-([0-9]{1,8})", range_header)
+        start, end = (map(int, part.groups()) if part else (-1, -1))
+        if not 0 <= start <= end or start >= total or end - start + 1 > R21_PART_BYTES:
+            await self._send(writer, 416, b"", mime,
+                             extra_headers=f"Content-Range: bytes */{total}\r\n".encode("ascii"))
+            return
+        end = min(end, total - 1)
+        await self._send(writer, 206, data[start:end + 1], mime, drain_timeout=30,
+                         extra_headers=f"Accept-Ranges: bytes\r\nContent-Range: bytes {start}-{end}/{total}\r\n".encode("ascii"))
 
     def classic_busy(self, session):
         check = getattr(type(self.runtime), "classic_busy", None)

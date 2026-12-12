@@ -6,6 +6,14 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Jade 3D · placement au doigt et vue à 360° dans le salon AR](2026-12-11-codex-salon-ar-jade.md) · Intégration du GLB, voix, suivi du sol et recette mobile.
+
+- [Jade 3D · sculpture du profil et peinture des volumes](2026-12-11-codex-jade-3d-profil.md) · Face, profils stricts, rotation de tête et vérification en argile.
+
+- [Jade 3D · reprise des volumes et du transfert](2026-12-11-codex-jade-3d-deuxieme-passe.md) · Profil, dos, raccords et animation du modèle de la branche AR.
+- [Premier modèle artistique Jade 3D et relais à 6.2 Sol (11/12)](2026-12-11-codex-modele-jade-3d.md) · Source Blender, GLB, transfert des gestes et recette indépendante.
+- [Jade AR Lite fixe — POC statique 1,30 m (10/12)](2026-12-10-chatgpt-jade-3d-ar-lite-poc.md) · Branche dédiée, extension PWA, V5 AR Pet en référence ; tests physiques et modèle final distincts.
+
 - [Réglage de l’amplification et sorties natives mobile (8/12)](2026-12-08-chatgpt-reglage-volume-voix.md) · DEV-092, recette d’écoute restante.
 
 - [Amplification de la voix et routage mobile (7/12)](2026-12-07-chatgpt-volume-voix.md) · DEV-092, recette d’écoute Android restante.

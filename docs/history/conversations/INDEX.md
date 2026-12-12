@@ -1,5 +1,19 @@
 # Index des conversations Jade
 
+La [revue de la frange en AR](../../operations/handoffs/2026-12-11-codex-jade-frange-ar.md#échanges-accessibles) retrace la demande de cheveux moins compacts, le choix du bas de la frange et la validation attendue à chaque étape.
+
+La [revue du contour de la joue en trois-quarts](../../operations/handoffs/2026-12-11-codex-jade-joue-ar.md#échanges-accessibles) retrace l'accord provisoire sur les yeux et la reprise de la forme du visage d'après la capture du propriétaire.
+
+La [revue du regard en AR](../../operations/handoffs/2026-12-11-codex-jade-yeux-ar.md#échanges-accessibles) retrace l'accord provisoire sur la mâchoire et le choix des yeux comme point de travail suivant.
+
+La [revue du bas du visage dans le salon AR](../../operations/handoffs/2026-12-11-codex-jade-mandibule-ar.md#échanges-accessibles) retrace le choix du premier point à corriger et la demande de validation artistique à chaque étape.
+
+La [passation du salon AR](../../operations/handoffs/2026-12-11-codex-salon-ar-jade.md#échanges-accessibles) consigne les demandes de raccordement, de placement tactile et de tour complet sur le téléphone actuel.
+
+La [reprise artistique du profil](../../operations/handoffs/2026-12-11-codex-jade-3d-profil.md#échanges-accessibles) consigne le retour sur la tête aplatie en vue latérale et les corrections du modèle de travail.
+
+La [mission modèle 3D du 11 décembre](../../operations/handoffs/2026-12-11-codex-modele-jade-3d.md#échanges-accessibles) et sa [deuxième passe](../../operations/handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md#échanges-accessibles) consignent les demandes du propriétaire et les réponses sur la branche AR, sous forme de synthèses avec rôles distincts.
+
 Cet index est créé le 2 novembre 2026, avant les modifications documentaires de l’audit de migration. La couverture est **partielle** : aucune exhaustivité historique n’est revendiquée.
 
 | Source | Couverture et fidélité | Limites |

@@ -131,7 +131,7 @@ async function client({enabled=true,nativeFace=false} = {}) {
     clearTimeout:id=>timers.delete(id)};
   vm.runInNewContext(source,context,{filename:"avatar.js"});await flush();
   assert.equal(window.JadeAvatar.state.status,"ready",JSON.stringify(warnings));
-  return {avatar:window.JadeAvatar,model:models[0],models,room,shell,target,mood,
+  return {window,avatar:window.JadeAvatar,model:models[0],models,room,shell,target,mood,
     advance(ms){now+=ms;},variant(value){variant=value;},get draws(){return draws;},
     run(delay){for(const [id,timer] of [...timers])if(timer.delay===delay){timers.delete(id);timer.callback();}},
     hide(value){document.hidden=value;document.emit("visibilitychange");}};
@@ -401,5 +401,45 @@ async function client({enabled=true,nativeFace=false} = {}) {
   disabled.avatar.setMouth(.55);
   assert.equal(disabled.model.frame().ParamMouthOpenY,.55,"visuals OFF still articulates played audio");
   assert.equal(disabled.draws,0);
+  session.window.JadeARLite = {active:true, visible:true};
+  session.room.dataset.arActive = "true";
+  session.room.emit("jade-ar-changed");
+  assert.equal(avatar.bodyState.model, "jade-3d");
+  assert.equal(avatar.bodyState.visible, true);
+  const beforeAR = model.accents.length;
+  for (const group of groups) {
+    for (const variant of ["A","B"]) {
+      let receipts = 0;
+      avatar.setIntent(group.toLowerCase(), {variant, deferMotion:true, onPrepared:() => receipts++});
+      assert.equal(avatar.arMotionState.clip, "Idle");
+      avatar.startReplyMotion();
+      const state = avatar.arMotionState;
+      assert.equal(state.clip, group + "_" + variant);
+      assert.equal(state.phase, "playing");
+      assert.ok(state.heldFace.eyes);
+      session.advance(300);
+      avatar.arFrameRendered(state.sequence - 1);
+      assert.equal(receipts, 0);
+      avatar.arFrameRendered(state.sequence);
+      avatar.arFrameRendered(state.sequence);
+      assert.equal(receipts, 1);
+      assert.equal(avatar.bodyState.phase, "started");
+    }
+  }
+  avatar.setSpeaking(true); avatar.setMouth(.72);
+  assert.equal(avatar.arMotionState.mouthOpen, .72);
+  avatar.setSpeaking(false); avatar.setMouth(0); avatar.finishReply(true);
+  session.advance(600); session.run(600);
+  assert.equal(avatar.arMotionState.phase, "return");
+  session.advance(220); session.run(220);
+  assert.equal(avatar.arMotionState.clip, "Idle");
+  assert.equal(model.accents.length, beforeAR);
+  session.window.JadeARLite.visible = false;
+  session.room.emit("jade-ar-visibility");
+  assert.equal(avatar.bodyState.visible, false);
+  session.window.JadeARLite.active = false;
+  delete session.room.dataset.arActive;
+  session.room.emit("jade-ar-changed");
+  assert.equal(avatar.bodyState.model, "r21");
   console.log("r21 intentions: 10 intentions / 20 variants; held poses, blink, lip-sync, PCM gaps, layouts, cancellation, missing clips and OFF passed");
 })().catch(error=>{console.error(error);process.exitCode=1;});

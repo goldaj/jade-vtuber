@@ -34,7 +34,7 @@
   }
 
   function inScene() {
-    return !document.hidden && (shell.dataset.view === "home" || shell.classList.contains("is-room-only")) &&
+    return !document.hidden && room.dataset?.arActive !== "true" && (shell.dataset.view === "home" || shell.classList.contains("is-room-only")) &&
       window.JadeAvatar?.state?.modelId === "next" && window.JadeAvatar.state.status === "ready";
   }
 
@@ -182,5 +182,6 @@
   room.addEventListener("jade-avatar-state", sync);
   room.addEventListener("jade-avatar-framing", sync);
   room.addEventListener("jade-room-changed", resetMovement);
+  room.addEventListener("jade-ar-changed", sync);
   sync();
 })();

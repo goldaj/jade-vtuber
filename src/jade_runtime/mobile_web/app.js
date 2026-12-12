@@ -89,6 +89,7 @@
     }
     shell.dataset.view = view;
     syncMicPlacement();
+    if (view !== "home" && !shell.classList.contains("is-room-only")) window.JadeARLite?.stop?.();
     window.JadeAvatar?.resize?.();
     navItems.forEach(button => {
       const active = button.dataset.viewTarget === view;
@@ -137,6 +138,7 @@
   function resetLiveAuthentication(reason) {
     // Stop the previous media owner before discarding its reference. Each
     // authentication gets a fresh preference read and its own pending reads.
+    window.JadeARLite?.stop?.();
     cancelConversation(reason);
     liveAuthentication++;
     liveClient = liveState = null;
@@ -466,7 +468,7 @@
       onIntent:prepareLiveCue,
       onIntentCancelled:turnId => cancelLiveFace(turnId || ""),
       onPlayback:(level, speaking) => {
-        const target = avatar(), standing = target.bodyState?.model === "r21";
+        const target = avatar(), standing = hasAnimatedBody(target);
         const voicePresent = speaking || level > LIVE_QUIET_LEVEL;
         target.setMouth(level);
         target.setSpeaking(standing ? voicePresent : speaking);
@@ -674,25 +676,36 @@
     });
   }
 
+  function hasAnimatedBody(target) {
+    return target?.bodyState?.model === "r21" || target?.bodyState?.model === "jade-3d";
+  }
+
   function dispatchLiveCue() {
     const cue = liveCue;
     if (!cue || cue.sent) return;
     const target = window.JadeAvatar;
-    if (performance.now() >= cue.expires || target?.state?.status === "error") return settleLiveCue(false);
+    const ar = window.JadeARLite?.active;
+    if (performance.now() >= cue.expires || (!ar && target?.state?.status === "error")) return settleLiveCue(false);
     // Voice and the SDK load independently. Keep only the current turn
     // until the standing model can actually accept an intent.
-    if (!target || ["loading","idle"].includes(target.state?.status)) {
+    if (!target || (ar ? target.bodyState?.model !== "jade-3d" : ["loading","idle"].includes(target.state?.status))) {
       cue.waitingForR21 = true;
       return;
     }
-    if (target.state?.modelId === "next" && target.bodyState?.model !== "r21") return;
+    if (!ar && target.state?.modelId === "next" && target.bodyState?.model !== "r21") return;
     cue.sent = true; // accepted/started can synchronously publish a body-state event.
-    if (target.bodyState?.model !== "r21" || !target.applyBodyCommand) {
+    if (!hasAnimatedBody(target) || !target.applyBodyCommand) {
       // The legacy model does not expose a frame receipt.
       if (!cue.waitingForR21) {
         applyAvatarIntent(cue.intent, false);
         if (!liveSpeaking) target.finishReply?.(false);
       }
+      settleLiveCue(false);
+      return;
+    }
+    if (ar && !window.JadeARLite.visible) {
+      // Keep time with speech before placement or while the camera faces away.
+      if (applyAvatarIntent(cue.intent, false)) displayedLiveTurn = cue.turnId;
       settleLiveCue(false);
       return;
     }
@@ -711,7 +724,7 @@
     if (onPrepared) options.onPrepared = onPrepared;
     // r21 owns motion arbitration, lip-sync and the existing animation path.
     // The archived renderer retains its old compatibility path, unmaintained.
-    if (target.bodyState?.model === "r21" && typeof target.applyBodyCommand === "function")
+    if (hasAnimatedBody(target) && typeof target.applyBodyCommand === "function")
       return target.applyBodyCommand({version:1, kind:"intent", value:intent || "neutral"}, options).status === "accepted";
     return target.setIntent(intent || "neutral", options);
   }
@@ -2211,11 +2224,16 @@
     renderHairstyleSelector();
     scheduleHairstyleSync();
   });
+  scene?.addEventListener("jade-ar-changed", () => {
+    renderHairstyleSelector();
+    scheduleHairstyleSync();
+    queueBodyReport();
+  });
   let nativeRoomFullscreen = false;
   let fullscreenPending = false;
   let scenePointer = null, previousSceneTap = null;
   let lastTouchTime = -Infinity;
-  const sceneControls = "button,a,input,select,textarea,label,summary,[role='button'],[contenteditable],.room-picker";
+  const sceneControls = "button,a,input,select,textarea,label,summary,[role='button'],[contenteditable],.room-picker,#ar-lite-stage";
   const isSceneControl = target => Boolean(target?.closest?.(sceneControls));
   function resetSceneGesture() {
     scenePointer = null;
@@ -2225,6 +2243,7 @@
     resetSceneGesture();
     shell.classList.toggle("is-room-only", active);
     syncMicPlacement();
+    if (!active && shell.dataset.view !== "home") window.JadeARLite?.stop?.();
     const description = active ? "Quitter le plein écran" : "Afficher uniquement Jade en plein écran";
     fullscreenButton.setAttribute("aria-label", description);
     fullscreenButton.setAttribute("title", description);

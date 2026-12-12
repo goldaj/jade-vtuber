@@ -301,6 +301,19 @@ function expectLiveColor(phase) {
   assert.equal(visible,false,"acceptance alone cannot open the audio gate");
   bodyCommands.at(-1).options.onPrepared();
   assert.equal(await coldCue,true);
+  window.JadeARLite = {active:true,visible:true};
+  renderer.bodyState = {model:"jade-3d"};
+  renderer.state = {status:"error",modelId:"classic"};
+  const arCue = liveOptions.onIntent("surprised", {turnId:"ar-visible"});
+  const arCommand = bodyCommands.at(-1);
+  assert.equal(arCommand.command.value, "surprised", "AR plays independently of Cubism readiness");
+  arCommand.options.onPrepared();
+  assert.equal(await arCue,true);
+  window.JadeARLite.visible = false;
+  assert.equal(await liveOptions.onIntent("curious", {turnId:"ar-offscreen"}), false);
+  assert.equal(bodyCommands.at(-1).command.value,"curious","an offscreen body keeps up with the current reply");
+  delete window.JadeARLite;
+  renderer.bodyState = {model:"r21"};
   renderer.state = {status:"loading",requestedId:"next"};
   const lateCue = liveOptions.onIntent("angry");
   emitState({speech_active:true});
@@ -318,7 +331,7 @@ function expectLiveColor(phase) {
   assert.equal(await changed,false);
   renderer.state = {status:"ready",modelId:"next"};
   documents["jade-body-state"]();
-  assert.equal(bodyCommands.length,total+1,"a timeout or interruption cannot replay on remount");
+  assert.equal(bodyCommands.length,total+3,"a timeout or interruption cannot replay on remount");
   const interruptedFrame = liveOptions.onIntent("playful", {turnId:"turn-3"});
   const preparingFrame = bodyCommands.at(-1).options.onPrepared;
   const beforeCancel = avatarEvents.length;

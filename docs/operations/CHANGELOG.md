@@ -1,3 +1,47 @@
+## 2026-12-11 · Pointes de la frange de Jade en AR
+
+Le bas de la frange reprend la peinture du portrait sur huit mèches effilées. Leur longueur règle la flexion pendant les rotations de tête. [Comparaison au dessin, vues tournées et mouvement](handoffs/2026-12-11-codex-jade-frange-ar.md)
+
+## 2026-12-11 · Joue et commissure de Jade en trois-quarts
+
+La sculpture réunit la joue et le côté de la bouche sur une courbe continue. Les captures du salon comparent le résultat dans les deux sens, au repos et en parole. [Comparaison et passation](handoffs/2026-12-11-codex-jade-joue-ar.md)
+
+## 2026-12-11 · Regard de Jade au trois-quarts dans le salon AR
+
+L'orbite et le coin externe de l’œil ont été repris sur la branche AR. Les gros plans du modèle animé comparent l'œil proche et l'œil éloigné au dessin, sous les deux angles du trois-quarts et en profil. [Passation et contrôle du regard](handoffs/2026-12-11-codex-jade-yeux-ar.md)
+
+## 2026-12-11 · Bas du visage de Jade en perspective
+
+Les bas-joues et le dessous du menton ont été repris sur la branche AR après une capture du téléphone. La revue compare le GLB animé dans le moteur du salon à caméra fixe, de face, en plongée et en rotation. Le résultat est proposé à la validation du propriétaire. [Captures et passation](handoffs/2026-12-11-codex-jade-mandibule-ar.md)
+
+## 2026-12-11 · Placement tactile et tour de Jade 3D dans le salon AR
+
+La branche AR remplace le gabarit du salon par le GLB animé. Le suivi local conserve la position et l'orientation choisies au toucher, compose la vue avec la caméra et garde Jade affichée lors d'une perte de texture tant que son emplacement reste dans le champ. La voix et les intentions du salon pilotent le visage et les gestes. [Passation et essais](handoffs/2026-12-11-codex-salon-ar-jade.md)
+
+## 2026-12-11 · Profil et sculpture de Jade sur la branche AR
+
+Le modèle de travail reçoit un crâne, des orbites et une mâchoire sculptés d’après les vues de Jade. Les mèches et les pavillons ont des sections en profondeur ; leur texture reste attachée au maillage pendant la rotation de tête. Les planches de comparaison et le contrôle en argile rendent visibles les écarts artistiques restants. [Passation](handoffs/2026-12-11-codex-jade-3d-profil.md) · [Recette indépendante](../../jade-modeling/3d/qa/PASSE_3.md)
+
+## 2026-12-11 · Deuxième passe Jade 3D sur la branche AR
+
+L'atelier rapproche l'épaisseur de la jupe et la largeur arrière de la coiffure et des oreilles de la planche de travail. Les raccords de mèches et leur peinture latérale suivent les volumes. Les iris, la ligne des lèvres et les paupières de refus sont articulés indépendamment. Les formes de frange et de pointes suivent les relevés du Core 2D.
+
+Le GLB couvre les 30 paramètres utilisés par les 20 accents et l'idle. Les effets de visage de la PWA sont échantillonnés pour la présentation silencieuse. La CI vérifie la provenance et la cuisson sur la branche AR. Les essais sur téléphone et la parole en direct relèvent de l'intégration du personnage dans le salon. [Passation](handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md) · [Recette](../../jade-modeling/3d/qa/RESULTATS.md)
+
+## 2026-12-11 · Premier modèle artistique Jade 3D sur la branche AR
+
+L'atelier `jade-modeling/3d/` introduit le personnage éditable, le GLB à l'échelle provisoire de 1,30 m, les outils de reconstruction et de transfert r21, le lecteur de revue et l'adaptateur de projection AR Lite. Le natif a fourni les bornes de 52 paramètres et 99 maillages de dessin. Les compromis artistiques sur les angles latéraux, les canaux restant à transférer et les essais sur téléphone sont suivis dans le [rapport de recette](../../jade-modeling/3d/qa/RECETTE.md). [Atelier](../../jade-modeling/3d/README.md) · [Passation à Sol](handoffs/2026-12-11-codex-modele-jade-3d.md)
+
+La planche de travail redessine le profil et le dos. Les atlas de peinture, les volumes et les repères UV restent éditables et reproductibles dans l'atelier. Une contre-épreuve mesure les silhouettes en hauteur normalisée. Un essai TripoSR indépendant documente la reconstruction depuis une seule vue. Le workflow `jade-model-3d.yml` télécharge le GLB livré via LFS, contrôle le transfert de mouvement, ses sources et la projection. Le contrôle documentaire a aussi retrouvé un défaut hérité de la PR : les liens de passation de DEV-092 se trouvaient dans la colonne des dépendances. Leur déplacement dans la colonne des vérifications rétablit le contrôle de cette table.
+
+## 2026-12-10 — Correctifs de recette du POC AR Lite fixe
+
+Après CI du premier commit : export privé des trois scripts, non-régression de la structure salon/micro et des secousses ; le toucher utilise l'image effectivement affichée. Drag/multitouch ignorés, nettoyage des surfaces caméra à OFF, diagnostics limités. Tests de sol synthétique avec 11 cm de variation verticale et de cycle de vie simulé (permission, annulation, arrêt, placement) ajoutés aux deux CI. [Passation](handoffs/2026-12-10-chatgpt-jade-3d-ar-lite-poc.md).
+
+## 2026-12-10 — POC Jade AR Lite fixe, gabarit statique 1,30 m (branche dédiée)
+
+Sur `feat/jade-3d-ar-lite` uniquement : bouton AR OFF/ON dans le salon PWA après authentification, caméra arrière, géométrie 3D rigide provisoire, centre/toucher sur sol supposé, repère fixe inspiré du portage V5 d'AR Pet (d0b4504). Calcul local dans un worker, perspective/translation/hauteur, références retenues, image appariée, masquage en perte de suivi ; aucune locomotion, ARCore, caméra serveur ni seconde application. Retour au décor, arrêt des ressources au changement de vue/auth/arrière-plan ; voix et dialogue conservés, aucune confirmation de motion 3D statique. Optique approximative et orientation web, pas de validation physique. Tests numériques et scénarios CI à constater. [Passation](handoffs/2026-12-10-chatgpt-jade-3d-ar-lite-poc.md).
+
 ## 2026-12-08 — Réglage de l’amplification mobile (DEV-092)
 
 Dans Config, curseur local de 0 à 100 % : zéro conserve exactement le signal non amplifié, 100 % (défaut) conserve la courbe du 07/12 (Live ×3, classique ×2), les valeurs intermédiaires interpolent les deux signaux. Mise à jour du graphe en cours sans réouverture Live, ni variation du micro, de la bouche, de l’ambiance ou des voix PC/Discord. Volume du lecteur natif fixé à 1 ; routage Android opportuniste sur le graphe classique/Live et le repli natif Live, indépendant du curseur, avec réévaluation lors d’un changement de périphérique. Pas de modification du volume système ni de promesse de routage non exposé. Tests de préférence, interface et graphe étendus ; vérification physique et CI à constater. [Passation](handoffs/2026-12-08-chatgpt-reglage-volume-voix.md)

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jade · Atelier 3D</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, "Segoe UI", sans-serif; color: #23332d; background: #e7e8e1; }
+    * { box-sizing: border-box; }
+    body { margin: 0; height: 100dvh; display: grid; grid-template-rows: 1fr auto; }
+    main { position: relative; min-height: 0; }
+    canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    h1 { position: absolute; top: 1.2rem; left: 1.5rem; pointer-events: none; margin: 0; font-size: 1.1rem; font-weight: 600; }
+    #status { position: absolute; top: 3rem; left: 1.5rem; max-width: 80vw; }
+    footer { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: 1rem 1.5rem; background: #fafbf7; border-top: 1px solid #bac8c0; }
+    label { display: inline-flex; gap: .5rem; align-items: center; }
+    select, button { font: inherit; background: white; color: inherit; border: 1px solid #88978c; border-radius: .4rem; padding: .5rem; }
+  </style>
+  <script type="importmap">
+    {"imports": {"three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <main>
+    <h1>Jade · Étude 3D provisoire</h1>
+    <output id="status" role="status">Chargement du modèle…</output>
+    <canvas aria-label="Modèle 3D de Jade. Glisser pour tourner, pincer ou utiliser la molette pour zoomer."></canvas>
+  </main>
+  <footer>
+    <label>Vue
+      <select id="view">
+        <option value="0">Face</option><option value="-35">Trois-quarts −35°</option>
+        <option value="35">Trois-quarts +35°</option><option value="-90">Profil −90°</option>
+        <option value="90">Profil +90°</option><option value="180">Dos</option>
+      </select>
+    </label>
+    <label>Cadrage
+      <select id="frame"><option value="body">En pied</option><option value="head">Visage</option></select>
+    </label>
+    <label>Mouvement <select id="clip" disabled><option value="">Repos</option></select></label>
+    <button id="pause" disabled type="button">Pause</button>
+  </footer>
+  <script type="module" src="./viewer.js"></script>
+</body>
+</html>

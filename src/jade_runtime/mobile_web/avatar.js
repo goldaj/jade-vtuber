@@ -35,6 +35,7 @@
   let palette = null;
   let pendingIntent = "neutral";
   let r21Reply = null;
+  let replySequence = 0;
   let bodyState = Object.freeze({version:1, model:"unavailable", phase:"unavailable", intent:"neutral", visible:false,
     capabilities:Object.freeze([])});
   let releaseMotionBindings = null;
@@ -270,11 +271,13 @@
   }
 
   function publishBody(phase = bodyState.phase, intent = bodyState.intent) {
-    const ready = Boolean(model && activeProfile?.id === "next" && rendererState.status === "ready");
-    const next = Object.freeze({version:1, model:ready ? "r21" : "unavailable",
+    const arActive = document.querySelector?.(".room")?.dataset?.arActive === "true";
+    const ready = arActive ? Boolean(window.JadeARLite?.active)
+      : Boolean(model && activeProfile?.id === "next" && rendererState.status === "ready");
+    const next = Object.freeze({version:1, model:ready ? (arActive ? "jade-3d" : "r21") : "unavailable",
       phase:ready ? (phase === "unavailable" ? "idle" : phase) : "unavailable",
       intent:ready && Object.hasOwn(R21_MOTIONS, intent) ? intent : "neutral",
-      visible:Boolean(ready && renderRunning && !document.hidden && onScreen && isMounted()),
+      visible:Boolean(ready && !document.hidden && (arActive ? window.JadeARLite.visible : renderRunning && onScreen && isMounted())),
       capabilities:Object.freeze(ready ? (palette?.enabled ? ["intent","reset"] : ["reset"]) : [])});
     if (JSON.stringify(next) === JSON.stringify(bodyState)) return;
     bodyState = next;
@@ -771,6 +774,8 @@
       motionTimer = null;
       if (r21Reply !== reply) return;
       reply.motionStarted = true;
+      reply.startedAt = performance.now();
+      if (window.JadeARLite?.active) return;
       if (reply.motionReady) {
         // Reserving a motion in the SDK before its download ends can leave
         // a delayed gesture queued behind an Idle that is already playing.
@@ -830,7 +835,7 @@
     if (!pixi || !pixi.ticker) return;
     // Hard stops must be immediate. Backgrounded tabs can throttle timers;
     // detached/hidden surfaces should never spend GPU time during the grace period.
-    const hardHidden = document.hidden || !isMounted();
+    const hardHidden = document.hidden || !isMounted() || document.querySelector?.(".room")?.dataset?.arActive === "true";
     const visible = Boolean(model && !hardHidden && onScreen);
     publishBody();
     if (visible) {
@@ -864,6 +869,18 @@
 
   document.addEventListener("visibilitychange", syncRenderVisibility);
   document.querySelector?.(".room")?.addEventListener?.("jade-room-changed", () => resize());
+  room?.addEventListener?.("jade-ar-changed", () => {
+    if (!window.JadeARLite?.active && r21Reply?.motionStarted && r21Reply.accentAt === null) {
+      // Rejoin a gesture started in AR at its current age when Cubism resumes.
+      r21Reply.accentAt = r21Reply.startedAt;
+      r21Reply.holdFrom = 0;
+      r21Reply.holdAt = FACE_FADE_IN_MS / 1000;
+    }
+    resize();
+    syncRenderVisibility();
+    publishBody(r21Reply ? (window.JadeARLite?.active || !r21Reply.motionStarted ? "accepted" : "started") : "idle", pendingIntent);
+  });
+  room?.addEventListener?.("jade-ar-visibility", () => publishBody());
   if (typeof IntersectionObserver === "function") {
     visibilityObserver = new IntersectionObserver(([entry]) => {
       onScreen = Boolean(entry?.isIntersecting);
@@ -878,7 +895,7 @@
     getTouchFrame, isModelAt, moveView, zoomView, resetView,
     nudgeFromShake, stopShake,
     get state() { return rendererState; },
-    get hairstyles() { return rendererState.status === "ready" && r21Hair ? R21_HAIRSTYLES : NO_HAIRSTYLES; },
+    get hairstyles() { return !window.JadeARLite?.active && rendererState.status === "ready" && r21Hair ? R21_HAIRSTYLES : NO_HAIRSTYLES; },
     get hairstyle() { return this.hairstyles.length ? r21Hair.id : null; },
     setHairstyle(id) {
       const style = this.hairstyles.find(candidate => candidate.id === id);
@@ -888,6 +905,27 @@
       return true;
     },
     get bodyState() { return bodyState; },
+    get arMotionState() {
+      const reply = r21Reply?.motionStarted ? r21Reply : null;
+      return {
+        clip:reply ? reply.group + (reply.index ? "_B" : "_A") : "Idle",
+        sequence:reply?.sequence ?? 0, startedAt:reply?.startedAt, returnAt:reply?.fadeAt,
+        phase:reply ? (reply.fadeAt === null ? "playing" : "return") : "idle",
+        heldFace:reply && R21_HELD_FACE[reply.intent][reply.index], speaking, mouthOpen:mouth,
+      };
+    },
+    arFrameRendered(sequence) {
+      const reply = r21Reply;
+      if (!reply || !window.JadeARLite?.active || reply.sequence !== sequence ||
+          !reply.motionStarted || reply.fadeAt !== null || reply.arShown) return;
+      const age = performance.now() - reply.startedAt;
+      if (age < (reply.upperFace ? 230 : 60)) return;
+      reply.arShown = true;
+      const prepared = reply.onPrepared;
+      reply.onPrepared = null;
+      publishBody("started", reply.intent);
+      prepared?.();
+    },
     get bodyCapabilities() { return [...bodyState.capabilities]; },
     get ready() { return Boolean(model); },
     get usesSeatedBody() { return Boolean(model && activeProfile?.presentation === "seated"); },
@@ -982,7 +1020,7 @@
     setSpeaking(value) {
       speaking = Boolean(value);
       if (speaking && r21Reply) r21Reply.heardVoice = true;
-      if (activeProfile?.id !== "next" && !speaking && pendingIntent !== "neutral") returnToIdle();
+      if (!window.JadeARLite?.active && activeProfile?.id !== "next" && !speaking && pendingIntent !== "neutral") returnToIdle();
       if (speaking && r21Reply?.fadeAt === null && resetTimer !== null) {
         clearTimeout(resetTimer);
         resetTimer = null;
@@ -1017,7 +1055,7 @@
       const key = Object.hasOwn(palette.intents, label) ? label : "neutral";
       const reactions = palette.intents[key];
       if (!Array.isArray(reactions) || !reactions.length) return;
-      const r21 = activeProfile?.id === "next";
+      const r21 = activeProfile?.id === "next" || window.JadeARLite?.active;
       let index = counts[key] || 0;
       if (r21) {
         const requested = ["A", "B"].indexOf(variant);
@@ -1033,14 +1071,14 @@
         const previousFace = r21Reply?.shownFace ?? r21Reply?.previousFace;
         const previousDetails = r21Reply?.shownDetails;
         releaseAccent();
-        r21Reply = {group, index, intent:key, previousDetails, heldFace:heldFace(key,index),
+        r21Reply = {group, index, sequence:++replySequence, intent:key, previousDetails, heldFace:heldFace(key,index),
           permanentAxes:new Set(R21_PERMANENT_AXES[key]?.[index]),
           timing:key === "surprised" ? surpriseEars[index] : R21_ACCENT_TIMING[key]?.[index],
           exitGestureMs:key === "curious" && index === 0 ? CURIOUS_EAR_SWAP_MS : 0,
           upperFace, previousFace, shownFace:null, accentAt:null, accent:null, onPrepared,
           syncPeak:Boolean(upperFace && onPrepared), peakAt:null, accentDelay:0,
           preparedAt:performance.now(), fadeAt:null, motionStarted:false, heardVoice:speaking,
-          motionReady:loadMotion(group, index)};
+          motionReady:window.JadeARLite?.active ? null : loadMotion(group, index)};
         mood.textContent = R21_CAPTIONS[key];
         publishBody("accepted", key);
         if (!deferMotion) startReplyMotion();
@@ -1352,9 +1390,13 @@
   function releaseCurrentModel() {
     const errors = [];
     const attempt = fn => { try { fn(); } catch (error) { errors.push(error); } };
-    attempt(returnToIdle);
-    mouth = 0;
-    speaking = false;
+    if (!window.JadeARLite?.active) {
+      attempt(returnToIdle);
+      mouth = 0;
+      speaking = false;
+    } else {
+      attempt(releaseAccent);
+    }
     attempt(() => releaseMotionBindings?.());
     releaseMotionBindings = null;
     r21Hair = null;
@@ -1530,7 +1572,10 @@
       });
       if (response.ok) {
         const data = await response.json();
-        if (data.version === 1 && data.intents && typeof data.enabled === "boolean") palette = data;
+        if (data.version === 1 && data.intents && typeof data.enabled === "boolean") {
+          palette = data;
+          publishBody();
+        }
       }
     } catch (_) { /* Optional palette never prevents loading the default model. */ }
     await window.JadeModelCatalog?.ready;

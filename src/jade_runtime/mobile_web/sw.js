@@ -7,12 +7,14 @@ self.addEventListener("install", () => { self.skipWaiting(); });
 self.addEventListener("activate", event => {
   event.waitUntil(self.clients.claim());
 });
-// Only content-addressed, published r21 binaries can enter this cache.
+// Only content-addressed, published avatar binaries can enter these caches.
 // The server reserves this namespace and verifies the exact public SHA-256.
 // Everything else, including the catalogue, manifest, salon and API, remains
 // network-only. No private model override or credentials are persisted.
 const R21_CACHE = "jade-r21-public-assets-v1";
 const PUBLIC_R21 = /^\/models\/next\/public-v1\/([0-9a-f]{64})\/[A-Za-z0-9_.-]+\.(png|moc3)$/;
+const PUBLIC_AR = /^\/assets\/ar\/public-v1\/([0-9a-f]{64})\/jade\.glb$/;
+const AR_CACHE = "jade-ar-public-model-v1";
 const PART_BYTES = 1048576;
 const MAX_ASSET_BYTES = 40000000;
 const MAX_CACHE_ENTRIES = 4;
@@ -83,15 +85,15 @@ async function readPart(url, start, total, mime) {
   throw unavailable();
 }
 
-async function publicAsset(url, match) {
+async function publicAsset(url, match, isAR) {
   let cache;
   try {
-    cache = await caches.open(R21_CACHE);
+    cache = await caches.open(isAR ? AR_CACHE : R21_CACHE);
     const cached = await cache.match(url);
     if (cached) return cached;
   } catch (_) { /* Quota/storage failure must not block network loading. */ }
   try {
-    const mime = match[2] === "png" ? "image/png" : "application/octet-stream";
+    const mime = isAR ? "model/gltf-binary" : match[2] === "png" ? "image/png" : "application/octet-stream";
     const first = await readPart(url, 0, null, mime);
     const bytes = new Uint8Array(first.total);
     bytes.set(first.data);
@@ -111,7 +113,8 @@ async function publicAsset(url, match) {
       try {
         await cache.put(url, response.clone());
         const keys = await cache.keys();
-        for (const key of keys.slice(0, Math.max(0, keys.length - MAX_CACHE_ENTRIES))) {
+        const limit = isAR ? 1 : MAX_CACHE_ENTRIES;
+        for (const key of keys.slice(0, Math.max(0, keys.length - limit))) {
           await cache.delete(key);
         }
       } catch (_) { /* Return the verified asset even when storage is full. */ }
@@ -128,10 +131,11 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
-  const match = PUBLIC_R21.exec(url.pathname);
+  const ar = PUBLIC_AR.exec(url.pathname);
+  const match = ar || PUBLIC_R21.exec(url.pathname);
   if (match && !url.search && !url.hash && !event.request.headers.has("Authorization") &&
       !event.request.headers.has("Range") && typeof crypto !== "undefined" && crypto.subtle) {
-    event.respondWith(publicAsset(url.href, match));
+    event.respondWith(publicAsset(url.href, match, Boolean(ar)));
   } else {
     event.respondWith(fetch(event.request, {cache:"no-store"}));
   }

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from src.jade_runtime.config import Settings
-from src.jade_runtime.mobile_gateway import MobileGateway
+from src.jade_runtime.mobile_gateway import AR_MODEL_ROUTE, MobileGateway
 
 
 def bundle(path: Path, tag: bytes = b"next") -> dict:
@@ -153,6 +153,24 @@ class MobileModelSlotTests(unittest.IsolatedAsyncioTestCase):
         status, _, _ = await self.request("/models/next/Jade.moc3")
         self.assertEqual(status, 404)
         self.assertEqual(json.loads((self.r21 / "Jade_r21_v45.model3.json").read_text()), native)
+
+    async def test_ar_model_serves_only_the_published_glb_and_supports_cellular_ranges(self):
+        source = self.root / "jade.glb"
+        data = b"glTF" + bytes(range(250))
+        source.write_bytes(data)
+        digest = hashlib.sha256(data).hexdigest()
+        with patch("src.jade_runtime.mobile_gateway.AR_MODEL_FILE", source), \
+                patch("src.jade_runtime.mobile_gateway.AR_MODEL_SHA256", digest):
+            status, _, _ = await self.request(AR_MODEL_ROUTE, owner=None)
+            self.assertEqual(status, 403)
+            status, body, head = await self.request(AR_MODEL_ROUTE, byte_range="bytes=24-54")
+            self.assertEqual((status, body), (206, data[24:55]))
+            self.assertIn(b"model/gltf-binary", head)
+            self.assertIn(b"bytes 24-54/254", head)
+            self.assertEqual((await self.request(AR_MODEL_ROUTE))[1], data)
+            self.assertEqual((await self.request(AR_MODEL_ROUTE, byte_range="bytes=500-550"))[0], 416)
+            source.write_bytes(b"version https://git-lfs.github.com/spec/v1")
+            self.assertEqual((await self.request(AR_MODEL_ROUTE))[0], 503)
 
     async def test_public_r21_ranges_require_exact_published_bytes_and_owner(self):
         native = bundle(self.r21)

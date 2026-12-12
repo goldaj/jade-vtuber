@@ -3,6 +3,7 @@
       <div class="mark"><img class="mark-icon" src="/icon.svg" width="40" height="40" alt="Icône de Jade"><span><b>Jade</b></span></div>
       <div class="top-actions">
         <span id="connection-status" class="connection visually-hidden" role="status" aria-live="polite">Hors connexion</span>
+        <button type="button" id="ar-lite-toggle" aria-pressed="false" title="Activer la réalité augmentée Lite" disabled>AR OFF</button>
         <button type="button" class="icon-button" id="fullscreen" aria-label="Plein écran" title="Plein écran" aria-pressed="false">
           <svg class="fullscreen-enter" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
@@ -25,6 +26,18 @@
         </div>
         <button type="button" id="avatar-recenter" aria-label="Recentrer Jade" hidden>Recentrer</button>
       </div>
+      <div class="ar-lite-tools">
+        <details>
+          <summary>Placement</summary>
+          <div class="ar-lite-calibration">
+            <label for="ar-lite-height">Hauteur du téléphone <output id="ar-lite-height-value">1.25 m</output></label>
+            <input id="ar-lite-height" type="range" min="0.65" max="1.85" step="0.05" value="1.25">
+            <button id="ar-lite-replace" type="button">Replacer au centre</button>
+            <small>Touche le sol pour placer Jade. Déplace-toi autour d’elle pour voir son profil et son dos.</small>
+          </div>
+        </details>
+        <p id="ar-lite-status" role="status" aria-live="polite">Initialisation…</p>
+      </div>
     <section class="room" data-room="bedroom" aria-label="Jade et son décor">
       <div class="room-art" aria-hidden="true">
         <div class="room-plane">
@@ -45,6 +58,11 @@
         </div>
       </div>
       <div id="avatar-touch-zone" aria-hidden="true" hidden></div>
+      <div id="ar-lite-stage" role="region" aria-label="Réalité augmentée Lite fixe" hidden>
+        <video id="ar-lite-video" playsinline muted aria-hidden="true"></video>
+        <canvas id="ar-lite-canvas" aria-label="Placer Jade 3D sur le sol" data-model-url="/assets/ar/public-v1/d91952046904a0a8cb54df86a768010353ef14ed86dc886b630916d90e4d6357/jade.glb"></canvas>
+      </div>
+      <p id="ar-lite-error" role="status" hidden></p>
       <span id="live-indicator" role="status" aria-label="Live inactif" hidden>
         <span class="live-indicator-dot" aria-hidden="true"></span><span class="live-indicator-label" aria-hidden="true">Live</span>
       </span>

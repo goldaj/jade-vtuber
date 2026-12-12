@@ -1,0 +1,76 @@
+name: Jade 3D workshop
+on:
+  pull_request:
+    paths:
+      - jade-modeling/3d/**
+      - jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/**
+      - src/jade_runtime/mobile_web/ar-lite*
+      - src/jade_runtime/mobile_web/app.js
+      - src/jade_runtime/mobile_web/salon.html
+      - src/jade_runtime/mobile_web/jade-theme.css
+      - src/jade_runtime/mobile_web/login-guard.js
+      - src/jade_runtime/mobile_web/sw.js
+      - src/jade_runtime/mobile_web/avatar.js
+      - src/jade_runtime/mobile_web/avatar-shake.js
+      - src/jade_runtime/mobile_web/r21-face-details.js
+      - src/jade_runtime/mobile_gateway.py
+      - src/jade_runtime/body_contract.py
+      - src/jade_runtime/runtime_actions.py
+      - tests/mobile_ar_lite*
+      - tests/fixtures/ar-lite-camera.js
+      - .github/workflows/jade-model-3d.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Fetch the animated character
+        run: git lfs pull --include="jade-modeling/3d/model/jade.glb" --exclude=""
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - name: Check the published rig and its source motions
+        run: |
+          python3 jade-modeling/3d/motion/check_bake.py jade-modeling/3d/model/jade.glb --complete
+          python3 jade-modeling/3d/reference/check_source.py
+      - name: Verify the painted iris clears the socket during the partial blink
+        run: |
+          python3 -m pip install --only-binary=:all: numpy==2.4.6 Pillow==13.0.0
+          python3 jade-modeling/3d/qa/controle-contact-iris.py jade-modeling/3d/model/jade.glb
+      - name: Check anchored fringe roots, independent tips and their baked loop
+        run: python3 jade-modeling/3d/qa/controle-flexion-frange.py jade-modeling/3d/model/jade.glb
+      - name: Check far-cheek folds and chin outline winding
+        run: python3 jade-modeling/3d/qa/mesure-machoire.py --check-cheeks jade-modeling/3d/model/jade.glb
+      - name: Test the camera and animations and reproduce the shipped renderer
+        working-directory: jade-modeling/3d/viewer
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm test
+          npm run build:ar
+          git diff --exit-code -- ../../../src/jade_runtime/mobile_web/ar-lite-renderer.js
+      - name: Install a matched Chromium headless shell for the AR test
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ar-test" --ignore-scripts --no-audit --no-fund playwright-core@1.66.0
+          node "$RUNNER_TEMP/ar-test/node_modules/playwright-core/cli.js" install --with-deps --only-shell chromium
+      - name: Drive the private mobile salon around a synthetic floor
+        timeout-minutes: 10
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/ar-test/node_modules"
+          node tests/mobile_ar_lite_browser.cjs "$RUNNER_TEMP/ar-salon"
+      - name: Keep the rendered views and camera measurements
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: jade-ar-salon
+          path: ${{ runner.temp }}/ar-salon
+          retention-days: 7
+          if-no-files-found: ignore
