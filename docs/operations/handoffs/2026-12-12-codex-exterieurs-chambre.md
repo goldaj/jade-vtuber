@@ -1,6 +1,6 @@
 # Extérieurs saisonniers de la chambre de Jade
 
-Travail de conception du 12 décembre 2026 à partir de `develop@c19e521`. Le propriétaire a validé les douze dessins **Printemps · Journée** et **Printemps · Matin** sur les 96 prévus. La série se poursuit avec le soir. La chambre ouvre le chantier. Les fenêtres des autres pièces suivront après la revue du montage de la chambre. [Ambiances existantes](2026-12-05-codex-monde-synchronise.md)
+Travail de conception du 12 décembre 2026 à partir de `develop@c19e521`. Le propriétaire a validé les 18 dessins **Printemps · Journée, Matin et Soir** sur les 96 prévus. La série se poursuit avec la nuit. La chambre ouvre le chantier. Les fenêtres des autres pièces suivront après la revue du montage de la chambre. [Ambiances existantes](2026-12-05-codex-monde-synchronise.md)
 
 ## Matrice graphique
 
@@ -16,12 +16,12 @@ Les tirets désignent les dessins à réaliser. « Approuvé » consigne l’acc
 
 | Saison | Météo | Matin | Journée | Soir | Nuit |
 | --- | --- | --- | --- | --- | --- |
-| Printemps | Beau temps | Approuvé | Approuvé | À valider | — |
-| Printemps | Nuages | Approuvé | Approuvé | À valider | — |
-| Printemps | Brouillard | Approuvé | Approuvé | À valider | — |
-| Printemps | Pluie | Approuvé | Approuvé | À valider | — |
-| Printemps | Neige | Approuvé | Approuvé | À valider | — |
-| Printemps | Orage | Approuvé | Approuvé | À valider | — |
+| Printemps | Beau temps | Approuvé | Approuvé | Approuvé | À valider |
+| Printemps | Nuages | Approuvé | Approuvé | Approuvé | À valider |
+| Printemps | Brouillard | Approuvé | Approuvé | Approuvé | À valider |
+| Printemps | Pluie | Approuvé | Approuvé | Approuvé | À valider |
+| Printemps | Neige | Approuvé | Approuvé | Approuvé | À valider |
+| Printemps | Orage | Approuvé | Approuvé | Approuvé | À valider |
 | Été | Beau temps | — | — | — | — |
 | Été | Nuages | — | — | — | — |
 | Été | Brouillard | — | — | — | — |
@@ -75,18 +75,33 @@ Inspection du 12 décembre 2026 par Codex. Les six JPG se décodent en 1024 × 1
 
 ## Troisième lot · Printemps le soir
 
-Les six dessins ImageGen reprennent chaque météo de journée et utilisent le matin approuvé comme référence de comparaison. Le coucher s’ouvre à droite, avec des reflets ambrés, des ombres bleues et quelques lumières au village. La galerie locale ouvre sur ce lot et permet de comparer le matin et le soir. Les copies de revue se trouvent dans `assets/spring/<météo>/dusk.jpg`, les originaux dans `sources/spring/<météo>/dusk.png` et la planche dans `planche-printemps-soir.png`.
+Le propriétaire a approuvé les six dessins le **12 décembre 2026**. Les dessins ImageGen reprennent chaque météo de journée et utilisent le matin comme référence de comparaison. Le coucher s’ouvre à droite, avec des reflets ambrés, des ombres bleues et quelques lumières au village. Les originaux PNG sont archivés et inscrits au manifeste des ressources. La galerie locale contient la comparaison matin–soir et la planche `planche-printemps-soir.png`. [Provenance](../../../jade-modeling/PROVENANCE.md) · [Manifeste et empreintes](../../../jade-modeling/ASSET_MANIFEST.json)
+
+| Concept | Choix graphique approuvé | Original PNG |
+| --- | --- | --- |
+| Beau temps | Horizon doré à droite, ciel encore ouvert et reflets cuivrés sur le toit sec. | [Beau temps](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/clear/dusk.png) |
+| Nuages | Couches mauves, fin liseré chaud sous les nuages et reliefs lisibles au loin. | [Nuages](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/cloud/dusk.png) |
+| Brouillard | Nappes violettes et ambrées entre les collines et lumières du village à travers la brume. | [Brouillard](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/fog/dusk.png) |
+| Pluie | Filets verticaux, tuiles mouillées et reflets du couchant sur leurs arêtes. | [Pluie](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/rain/dusk.png) |
+| Neige | Neige bleue dans l’ombre, lumière rose et or sur les crêtes, fleurs de printemps visibles. | [Neige](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/snow/dusk.png) |
+| Orage | Front nuageux indigo, pluie oblique et éclaircie orange près de l’horizon à droite. | [Orage](../../../jade-modeling/assets/scenes/bedroom/exterior/spring/storm/dusk.png) |
+
+Inspection du 12 décembre 2026 par Codex. Les six JPG se décodent en 1024 × 1536 et leurs empreintes sont distinctes entre elles et de celles de la journée et du matin. Le toit, la branche et les grandes lignes des collines concordent visuellement. Les originaux archivés concordent en taille et en SHA-256 avec les fichiers ImageGen. La pluie et la neige des planches guident les futurs calques animés. Les six vues **Printemps · Nuit** forment le lot suivant.
+
+## Quatrième lot · Printemps de nuit
+
+Les six dessins ImageGen prennent pour références les versions approuvées de la journée et du soir. Les valeurs de lumière viennent du ciel nocturne et des fenêtres du village. La galerie locale ouvre sur ce lot et permet de comparer le soir à la nuit pour chaque météo. Les copies de revue se trouvent dans `assets/spring/<météo>/night.jpg`, les originaux dans `sources/spring/<météo>/night.png` et la planche dans `planche-printemps-nuit.png`.
 
 | Concept | Choix graphique soumis à la revue |
 | --- | --- |
-| Beau temps | Horizon doré à droite, ciel encore ouvert et reflets cuivrés sur le toit sec. |
-| Nuages | Couches mauves, fin liseré chaud sous les nuages et reliefs lisibles au loin. |
-| Brouillard | Nappes violettes et ambrées entre les collines et lumières du village à travers la brume. |
-| Pluie | Filets verticaux, tuiles mouillées et reflets du couchant sur leurs arêtes. |
-| Neige | Neige bleue dans l’ombre, lumière rose et or sur les crêtes, fleurs de printemps visibles. |
-| Orage | Front nuageux indigo, pluie oblique et éclaircie orange près de l’horizon à droite. |
+| Beau temps | Étoiles et lune, reliefs lisibles et reflets froids sur les tuiles. |
+| Nuages | Ciel couvert aux couches bleu ardoise et quelques fenêtres qui éclairent les façades. |
+| Brouillard | Nappes bleutées dans la vallée, halos des maisons et premier plan dégagé sous la lune. |
+| Pluie | Pluie fine, bord des tuiles luisant et lumières ambrées du village. |
+| Neige | Sols et toit enneigés, flocons dans le ciel nocturne et fleurs qui restent visibles. |
+| Orage | Masse nuageuse indigo, pluie oblique et lueur électrique diffuse dans les nuages. |
 
-Inspection du 12 décembre 2026 par Codex. Les six JPG se décodent en 1024 × 1536 et leurs empreintes sont distinctes entre elles et de celles de la journée et du matin. Le toit, la branche et les grandes lignes des collines concordent visuellement. La pluie et la neige des planches sont des repères graphiques pour les futurs calques animés. La validation du soir précède le lot de nuit.
+Inspection du 12 décembre 2026 par Codex. Les six JPG se décodent en 1024 × 1536 et leurs empreintes sont distinctes entre elles et de celles des trois autres moments. Le toit et la branche restent des repères communs. Les lumières au loin distinguent les nappes de brouillard, tandis que le ciel et l’orientation de la pluie différencient pluie et orage. La précipitation et la lueur visibles sur la planche servent de références aux futurs calques animés. La validation de ce lot clôturera les concepts du printemps.
 
 ## Montage à préparer après la revue graphique
 
@@ -105,5 +120,9 @@ Inspection du 12 décembre 2026 par Codex. Les six JPG se décodent en 1024 × 1
 **Propriétaire, confirmation du 12 décembre 2026 sur les vues du matin** — « ok c'est validé. Comme d'hab, systématiquement tu l'enregistres, le documente. Puis passe à la suite ».
 
 **Assistant, synthèse du 12 décembre 2026** — Les six originaux du matin sont archivés et documentés. Les vues du soir ouvrent la prochaine revue graphique.
+
+**Propriétaire, confirmation du 12 décembre 2026 sur les vues du soir** — « ok c'est validé. Fait comme d'hab et passe à la suite ».
+
+**Assistant, synthèse du 12 décembre 2026** — Les six originaux du soir sont archivés et documentés avant le prochain lot de nuit.
 
 Les heures individuelles et les illustrations échangées en dehors de la planche locale ne sont pas consignées dans ce journal.

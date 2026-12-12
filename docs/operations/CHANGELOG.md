@@ -1,3 +1,7 @@
+## 2026-12-12 · Extérieurs approuvés de la chambre au printemps le soir
+
+Les six vues du soir approuvées sont archivées en PNG Git LFS. Leurs tailles et leurs empreintes correspondent aux originaux ImageGen. La série se poursuit avec les six météos de nuit. [Approbation et sources](handoffs/2026-12-12-codex-exterieurs-chambre.md#troisième-lot--printemps-le-soir)
+
 ## 2026-12-12 · Extérieurs approuvés de la chambre au printemps le matin
 
 Les six vues de l’aube approuvées sont archivées en PNG Git LFS aux côtés des références de journée. Les empreintes et tailles correspondent aux originaux ImageGen. Le prochain lot couvre les six météos du soir. [Approbation et sources](handoffs/2026-12-12-codex-exterieurs-chambre.md#deuxième-lot--printemps-le-matin)
