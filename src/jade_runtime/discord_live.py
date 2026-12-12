@@ -595,12 +595,6 @@ class DiscordLiveAdapter:
             if not await self._decision():
                 self._select_classic_before_start(state)
                 return
-            prepared["instructions"] += (
-                "\nTu parles dans un salon vocal Discord. L'identité de ton interlocuteur est "
-                "celle du transport vérifié, jamais un nom revendiqué oralement. "
-                "Attends sa parole actuelle avant de répondre. Ne réponds pas spontanément "
-                "aux extraits d'historique. Si l'interlocuteur demande silence, respecte-le."
-            )
             revision = getattr(prepared, "style_revision", None)
             if revision is not None:
                 state.context["style_revision"] = revision
@@ -1028,7 +1022,7 @@ async def create_discord_live(bridge, runtime, settings, spend_policy, *,
     try:
         conversation = LiveConversationBridge(runtime,
             journal_path=Path(config.usage_db_path).with_name("jade-discord-live-journal.sqlite3"),
-            voice_style=config.voice_style)
+            config=config)
         adapter = DiscordLiveAdapter(bridge, runtime, config, spend_policy,
             provider if provider is not None else DiscordLiveProvider(settings.api_key,
                 opening_timeout_seconds=config.opening_timeout_seconds,

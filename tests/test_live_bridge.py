@@ -4,19 +4,23 @@ No OpenAI connection, audio device, Discord account or paid call is used.
 """
 import asyncio
 from contextlib import closing
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import sqlite3
 import tempfile
+from types import SimpleNamespace
 import unittest
 
+from src.jade_runtime.cognitive_identity import volatile_identity
 from src.jade_runtime.dialogue import Dialogue
+from src.jade_runtime.discord_live_provider import build_discord_live_config
 from src.jade_runtime.documents import DocumentService
 from src.jade_runtime.intent_engine import INTENTS, voice_direction
 from src.jade_runtime.live_bridge import LiveConversationBridge, LiveJournalConflict
-from src.jade_runtime.live_config import DECISION_QUESTION
-from src.jade_runtime.live_provider import LiveProviderError
+from src.jade_runtime.live_config import DECISION_QUESTION, LiveConfig
+from src.jade_runtime.live_provider import LiveProviderError, _session_config
 from src.jade_runtime.live_voice import FRIPONNE_PACE_PROMPT
 from src.jade_runtime.memory_service import MemoryService
 from src.jade_runtime.memory_store import MemoryStore
@@ -24,7 +28,7 @@ from src.jade_runtime.messages import Incoming
 from src.jade_runtime.orchestrator import Runtime
 from src.jade_runtime.reminders import ReminderService
 from src.jade_runtime.responses_chat import ResponsesChat
-from src.jade_runtime.runtime_actions import RuntimeActions
+from src.jade_runtime.runtime_actions import Capability, RuntimeActions
 from src.jade_runtime.trading_status import TradingReport
 from src.jade_runtime.turn_metrics import record_model_usage
 from src.jade_runtime.web_search import SearchHit, SearchJournal, SearchResponse, WebSearchService
@@ -1057,10 +1061,73 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         upper_bound = sum(len(item["content"][0]["text"].encode("utf-8")) + 24
                           for item in seeded["input"])
         self.assertLessEqual(upper_bound, 8192)
-        self.assertLessEqual(len(seeded["instructions"].encode("utf-8")) + 128, 16384)
+        config = self.bridge.config.session_config(**seeded)
+        self.assertLessEqual(len(config["instructions"].encode("utf-8")), 16384)
         self.assertEqual(len(self.store.recent_conversation_turns(OWNER, "person")), 50)
         self.assertTrue(all(item["role"] in ("user", "assistant", "developer") for item in seeded["input"]))
         self.assertEqual(self.model.requests, [])
+
+    async def test_full_voice_and_tools_fit_after_supervised_preference_on_both_channels(self):
+        config = LiveConfig(voice_id="voice_fixture", voice_style="friponne")
+        self.bridge.config = config
+        prompt = (Path(__file__).resolve().parents[1] / "prompt_chat.txt").read_text(encoding="utf-8")
+        rules = ((1, "debit", "global", "rapide"),) + tuple(
+            (i, f"libre:essai{i}", "global", "Écoute bien. " * 77) for i in range(2, 5))
+        snapshot = replace(volatile_identity(prompt), rules=rules)
+        identity = SimpleNamespace(snapshot=lambda: snapshot)
+        self.runtime.dialogue.identity = identity
+        actions = RuntimeActions(self.store, identity=identity, trading_reader=lambda: None)
+        actions.register_world_weather_reader(lambda: None)
+        for i in range(23):
+            actions.register_capability(Capability(f"service.test{i}", "Test", lambda: "raccordé"))
+        self.runtime.runtime_actions = actions
+        for i in range(15):
+            self.store.append_conversation_turn(OWNER, "person", source_platform="mobile",
+                message_id=f"previous-{i}", user_content="Question " + "répétée " * 90,
+                assistant_content="Réponse " + "détaillée " * 90)
+        discord = Incoming("discord_voice", "Test", "Ouverture", channel="700", speaker_id=123,
+            account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        for source in (None, discord):
+            with self.subTest(discord=bool(source)):
+                seed = await self.bridge.prepare_context(
+                    "discord:123" if source else "Goldaj",
+                    source.conversation_id if source else self.ctx["thread_id"], source=source)
+                payload = (build_discord_live_config(config, **seed) if source else
+                           _session_config(config.session_config(**seed, expression_decisions=True)))
+                text = payload["instructions"]
+                self.assertLessEqual(len(text.encode()), 16384)
+                self.assertIn(prompt, text)
+                self.assertIn(snapshot.style_prompt, text)
+                self.assertIn(FRIPONNE_PACE_PROMPT, text)
+                self.assertIn("correction de débit vocal supervisée active prévaut", text)
+                self.assertEqual(text.count("Tu parles dans un salon vocal Discord"), int(bool(source)))
+                messages = payload["input"]
+                self.assertLessEqual(sum(len(m["content"][0]["text"].encode()) + 24
+                                         for m in messages), 8192)
+                self.assertEqual(messages[0]["role"], "developer")
+                tools = messages[0]["content"][0]["text"]
+                self.assertNotIn("Question ", tools)
+                for tool in ("weather_status", "trading_status"):
+                    self.assertEqual((text + tools).count(tool), 1)
+        self.assertEqual(self.model.requests, [])
+
+    async def test_unbounded_preferences_keep_pace_and_latest_whole_rule(self):
+        rules = ((1, "debit", "global", "rapide"),) + tuple(
+            (i, f"libre:essai{i}", "global", "Très bien. " * 90) for i in range(2, 23))
+        snapshot = replace(volatile_identity("Jade."), rules=rules)
+        self.runtime.dialogue.identity = SimpleNamespace(snapshot=lambda: snapshot)
+        seed = await self.bridge.prepare_context("Goldaj", self.ctx["thread_id"])
+        text = self.bridge.config.session_config(**seed)["instructions"]
+        self.assertIn("Débit vocal supervisé prioritaire", text)
+        self.assertIn('"libre:essai22","preference":"' + "Très bien. " * 90 + '"', text)
+        self.assertNotIn('"libre:essai2"', text)
+        self.assertEqual(snapshot.rules, rules)
+        self.assertIsNone(seed.style_revision)
+        self.runtime.dialogue.prompt = "Jade. " * 3000
+        self.runtime.dialogue.identity = None
+        with self.assertRaisesRegex(ValueError, "personality"):
+            await self.bridge.prepare_context("Goldaj", self.ctx["thread_id"])
 
     async def test_discord_native_identity_history_and_delegation_never_become_mobile_owner(self):
         source = Incoming("discord_voice", "Goldaj", "Ouverture Live", channel="700",

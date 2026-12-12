@@ -1,3 +1,7 @@
+## GPT-Live sur Discord et mobile · 12 décembre 2026
+
+Jade prépare les consignes avec la voix et le canal sélectionnés. Elle peut répartir les descriptions d’outils entre consignes et contexte technique pour ouvrir la session après un apprentissage supervisé. [Limites et reprise des préférences](../architecture/LIVE_MOBILE.md#jade-outils-histoire-et-mémoire)
+
 ## Branche dédiée · Jade 3D dans le salon AR (11 décembre 2026)
 
 Sur `feat/jade-3d-ar-lite`, le bouton AR du salon affiche Jade à 1,30 m avec son modèle artistique de travail, son idle, ses vingt gestes et l'articulation de la voix. Le toucher place les pieds sur le sol. La caméra peut tourner autour d'elle. Le repère du personnage est conservé pendant les pertes de suivi. La dérive, la chauffe et la fluidité en pièce réelle restent à mesurer sur le Redmi Note 13. [Passation et mode d'emploi](../operations/handoffs/2026-12-11-codex-salon-ar-jade.md)

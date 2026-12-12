@@ -1,3 +1,7 @@
+## 2026-12-12 · Ouverture de GPT-Live sur Discord et mobile
+
+Le calcul des consignes inclut désormais le profil vocal, les intentions, le débit supervisé et les consignes Discord avant de répartir le contexte. Lorsque les consignes dépassent la limite locale, Jade transfère des descriptions d’outils entières dans le contexte technique de la même session. Les deux canaux gardent la personnalité, le profil vocal et les préférences du cas reproduit. [Diagnostic et tests](handoffs/2026-12-12-codex-ouverture-live.md)
+
 ## 2026-12-12 · Fenêtre et éclairage de la chambre
 
 Les 96 illustrations approuvées remplacent le voile météo de la chambre. Dans `mobile_web/`, `bedroom-exterior.js` recompose les 19 vitres et `bedroom-light.js` éclaire la pièce. Le HTML, les styles, le chargement après connexion et la boucle de mouvement utilisent les mêmes repères. La passerelle et l’export incluent les WebP dérivés par `scripts/build-bedroom-exteriors.ps1`. Le téléphone demande une vue à la fois. `room-world.js` distingue désormais observation et dessin chargé. Les contrôles portent sur les 96 rendus, les bords, les transitions, le repli, les trois pièces, l’export et les réponses tardives. Les performances Android avec le r21 restent à observer. [Détails et animations](handoffs/2026-12-12-codex-exterieurs-chambre.md#intégration-dans-la-chambre)

@@ -14,6 +14,7 @@ from .discord_config import is_discord_enabled
 
 
 DECISION_QUESTION = "jade_intent"
+MAX_INSTRUCTION_BYTES = 16_384
 
 
 def mobile_expression_triggers() -> list[dict]:
@@ -175,6 +176,17 @@ class LiveConfig:
                             "available": discord_reason == "ready", "reason": discord_reason,
                             "monthly_policy_required": True}}
 
+    def render_instructions(self, instructions: str) -> str:
+        """Use the same voice, intent and pace overhead for planning and sending."""
+        mapping = live_voice(self.voice, self.voice_id, self.voice_style)
+        sections = [instructions] if instructions else []
+        sections.append(INTENT_CATALOG_PROMPT)
+        sections.extend(mapping.instruction_sections())
+        if "Débit vocal supervisé prioritaire" in instructions:
+            sections.append("La correction de débit vocal supervisée active prévaut sur le débit "
+                            "de base du profil vocal et les indications de rythme liées aux émotions.")
+        return "\n\n".join(sections)
+
     def session_config(self, *, instructions: str = "", input: list | None = None,
                        expression_decisions: bool = False) -> dict:
         """Trusted server configuration; the mobile never chooses these settings."""
@@ -198,13 +210,7 @@ class LiveConfig:
         }
         if expression_decisions:
             session["triggers"] = mobile_expression_triggers()
-        sections = [instructions] if instructions else []
-        sections.append(INTENT_CATALOG_PROMPT)
-        sections.extend(mapping.instruction_sections())
-        if "Débit vocal supervisé prioritaire" in instructions:
-            sections.append("La correction de débit vocal supervisée active prévaut sur le débit "
-                            "de base du profil vocal et les indications de rythme liées aux émotions.")
-        session["instructions"] = "\n\n".join(sections)
-        if len(session["instructions"].encode("utf-8")) > 16384:
+        session["instructions"] = self.render_instructions(instructions)
+        if len(session["instructions"].encode("utf-8")) > MAX_INSTRUCTION_BYTES:
             raise ValueError("Live instructions and vocal delivery exceed the conservative instruction budget")
         return session

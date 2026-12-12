@@ -61,6 +61,10 @@ Les valeurs sont des garde-fous applicatifs, pas une garantie d'arrêt instantan
 
 ## Jade, outils, histoire et mémoire
 
+À chaque ouverture, `live_bridge._opening_instructions` compte les octets UTF-8 du texte final avec le même `LiveConfig.render_instructions` que l’envoi. La borne locale de 16 384 octets inclut le canal, la voix, les intentions et la priorité du débit supervisé. Elle est volontairement conservatrice. Si nécessaire, des paragraphes entiers de la note technique de Jade rejoignent un message `developer` dans `input`. Son coût est déduit avant les souvenirs, les traits et l’historique. Aucun message d’utilisateur ni souvenir ne change de rôle.
+
+Si les préférences libres seules saturent encore la place disponible, Jade garde les contrôles typés et les préférences complètes les plus récentes. La prochaine délégation peut alors resynchroniser la révision complète. La base locale reste intacte. Une personnalité de base trop longue provoque toujours un refus avant l’appel. Les traces `Live context packed` et `Live context rejected` exposent uniquement le canal, les tailles et, pour le premier événement, le nombre de règles différées. [Diagnostic du 12 décembre](../operations/handoffs/2026-12-12-codex-ouverture-live.md)
+
 Le dialogue oral simple est natif Live. Les délégations utilisent `Runtime.submit_operation`, le même worker et le même `TurnArbiter` que le classique. Aucune session Live ne monopolise ce worker pendant toute sa durée. Cette évolution ne promet donc plus une sérialité absolue de toutes les paroles entre canaux ; les opérations métier communes restent arbitrées.
 
 Le pont prépare la persona existante et le contexte du même fil `mobile/Goldaj`. Il reconstruit les demandes à partir des segments et de l'offset de délégation, attend brièvement un fragment manquant et demande une précision si nécessaire. La délégation ne lance pas un second STT/TTS et ne passe pas par `on_reply`, évitant une deuxième sortie publique ou privée.
