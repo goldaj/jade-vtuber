@@ -2966,5 +2966,389 @@
     "sha256": "cbbed7e058f4e7e6d2b39aae2b1d99dfad2d009a32fc8a1dd35c404003479cdb",
     "storage": "lfs",
     "selection_reason": "Stormy summer night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/clear/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3082098,
+    "sha256": "b956078147d3101ef392bb98096f5fd3996d5968628fad9e4db4847269bd8c99",
+    "storage": "lfs",
+    "selection_reason": "Clear autumn dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/cloud/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3060099,
+    "sha256": "2a09c9c980780be7e5c2b5e6c48ae2ed5338bfee539733375d4609e1c546d5ed",
+    "storage": "lfs",
+    "selection_reason": "Cloudy autumn dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/fog/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2701666,
+    "sha256": "94903528d71a992c67eb6276d134adc3f26212d2d12280725333a5edcfecb64c",
+    "storage": "lfs",
+    "selection_reason": "Foggy autumn dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/rain/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3096769,
+    "sha256": "7791d80365ab99e11b727d955170a561a8cff02835cfe6b95edbc28d0a0cf7ee",
+    "storage": "lfs",
+    "selection_reason": "Rainy autumn dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/snow/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3306833,
+    "sha256": "04c3efa9bf4c06162b4ae740c1cccdf8758af674143c822e76b5d74e05a21bc8",
+    "storage": "lfs",
+    "selection_reason": "Snowy autumn dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/storm/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3233599,
+    "sha256": "0f96acfb4a94f4a10aa85c0181e1d3b67134df622c6e4203dc5b9d00a0ece23a",
+    "storage": "lfs",
+    "selection_reason": "Stormy autumn dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/clear/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3222874,
+    "sha256": "75990e99f0553c5d4c03e8f61ee52f384b88213ba5850d465c88442b9155f2c4",
+    "storage": "lfs",
+    "selection_reason": "Clear autumn day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/cloud/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3162702,
+    "sha256": "37b00919765837d8e045d1e8aa70e14a9948c2665d248090bf8ed204323fcc97",
+    "storage": "lfs",
+    "selection_reason": "Cloudy autumn day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/fog/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2845688,
+    "sha256": "7b8d16ba0f05405488c6ab252141c475708bdd10366edc72a8def0f495d0f1e3",
+    "storage": "lfs",
+    "selection_reason": "Foggy autumn day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/rain/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3382092,
+    "sha256": "42651bd8ea857c2e4b75a4259c1e4095bbc723ee4046b25017b4481997f5d051",
+    "storage": "lfs",
+    "selection_reason": "Rainy autumn day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/snow/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3461260,
+    "sha256": "2c689b27def8b236e404b8047179e521ac42afb20c5b57a8fc42b1ff3b0722f6",
+    "storage": "lfs",
+    "selection_reason": "Snowy autumn day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/storm/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3520447,
+    "sha256": "2bade829a4c4ede8e5ab5991bbfb462c48223b91017da337b1446f54c736f649",
+    "storage": "lfs",
+    "selection_reason": "Stormy autumn day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/clear/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2986245,
+    "sha256": "544297bb3d0848c2af1fb50262333dcbbf2491ce685315810b20bef32fac8498",
+    "storage": "lfs",
+    "selection_reason": "Clear autumn dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/cloud/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2969443,
+    "sha256": "6ec157345dad45211f5263ff9fcec26369961127fa39cc24e8b06f8b1644bc1b",
+    "storage": "lfs",
+    "selection_reason": "Cloudy autumn dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/fog/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2715809,
+    "sha256": "85b7c3e88d34ad7dcfe529ae0b954311d1db408e9bbf615616012a228d945eae",
+    "storage": "lfs",
+    "selection_reason": "Foggy autumn dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/rain/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2996632,
+    "sha256": "5546ac445a27b071ce2aefd92ebd783aa3e3b94815f1e7d6d0ba2b5fdc253e34",
+    "storage": "lfs",
+    "selection_reason": "Rainy autumn dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/snow/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3464707,
+    "sha256": "91061a502a33823351c4cf8df7832e5c018f75777fc86c9be495f6a9ef7d0518",
+    "storage": "lfs",
+    "selection_reason": "Snowy autumn dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/storm/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3234919,
+    "sha256": "6de896c3244886c2a6159eb552bd34bd90d66eee36abe5bf06570900d06acae2",
+    "storage": "lfs",
+    "selection_reason": "Stormy autumn dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/clear/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2876645,
+    "sha256": "89b79b3ef9c7cb5282db6526009b49c726086445a54191c12945174e28bad30a",
+    "storage": "lfs",
+    "selection_reason": "Clear autumn night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/cloud/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2843118,
+    "sha256": "3042d09717a1118d047ee49be3be483d50090c98abafb9e3c1845aaeff8ae266",
+    "storage": "lfs",
+    "selection_reason": "Cloudy autumn night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/fog/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2612580,
+    "sha256": "56e121610883ebfc169701393b4634773d97ba5660a2f6c1a1fd43a32c9f4177",
+    "storage": "lfs",
+    "selection_reason": "Foggy autumn night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/rain/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2983348,
+    "sha256": "d50503aa2fd4a8f098682a763a1cc0c27b8f82eaa4601fdfa7304d555d0639c0",
+    "storage": "lfs",
+    "selection_reason": "Rainy autumn night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/snow/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3436551,
+    "sha256": "97869d2ead59a283fed84c655af97f971d1323d46f012a14e994d7ae513faf22",
+    "storage": "lfs",
+    "selection_reason": "Snowy autumn night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/autumn/storm/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3091142,
+    "sha256": "182d4828445a7209e82f8bbb51d229da7dd115296c310fd642c8b6caf4536eb6",
+    "storage": "lfs",
+    "selection_reason": "Stormy autumn night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/clear/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3086837,
+    "sha256": "8788ce2348b7fc6499da5e2ff90c5354db67eec38628306811174dc6c4464cff",
+    "storage": "lfs",
+    "selection_reason": "Clear winter dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/cloud/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2988163,
+    "sha256": "2d3e8d55eeca6ab1ae757d21b4d4ce223b12ea6376657c91e07b74bab431555a",
+    "storage": "lfs",
+    "selection_reason": "Cloudy winter dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/fog/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2581763,
+    "sha256": "76443fde5770b465152e97c7a946170f663d44c770dafbab9531e11038031d84",
+    "storage": "lfs",
+    "selection_reason": "Foggy winter dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/rain/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2906217,
+    "sha256": "95aade8ed1508bfbb4bc389f78fa9cb519dd5c01f817237e1c1001d946f374a5",
+    "storage": "lfs",
+    "selection_reason": "Rainy winter dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/snow/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3495512,
+    "sha256": "134cb726d7ed6a30856ed8228296234ec4ccaf560c73edcb8e3b099e62a213fb",
+    "storage": "lfs",
+    "selection_reason": "Snowy winter dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/storm/dawn.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3159772,
+    "sha256": "868e57ab8e2e71e3a9fafd8ab7bc3df19ce23abd299d29ee469bf4c92e0d80de",
+    "storage": "lfs",
+    "selection_reason": "Stormy winter dawn, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/clear/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3168830,
+    "sha256": "7cdd12903525226c049ab12920a9c03ab3b3c2ca286300d167bf1ca0427c6faa",
+    "storage": "lfs",
+    "selection_reason": "Clear winter day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/cloud/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3197440,
+    "sha256": "f0d43906fb905135edaab4373cf735048453954c6eae3d1c59b417510dd0b566",
+    "storage": "lfs",
+    "selection_reason": "Cloudy winter day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/fog/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2772654,
+    "sha256": "890a23d80a7ece8c5864f651d0baa08f27369b3b545e4b803294787111b60bfb",
+    "storage": "lfs",
+    "selection_reason": "Foggy winter day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/rain/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3205548,
+    "sha256": "7efd240d2b86ff7ebe8642f261aa7131a65daffdea761d849c2ae3d02a7afe97",
+    "storage": "lfs",
+    "selection_reason": "Rainy winter day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/snow/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3620092,
+    "sha256": "a4cf73867986d30f5e70ca5f053c811b4061c7ede8045a9f89169c2b95df0e60",
+    "storage": "lfs",
+    "selection_reason": "Snowy winter day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/storm/day.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3427471,
+    "sha256": "d180bfba380564a96b79f4ce2c7f81df4cacaea8f489733e1e401055ddb501a7",
+    "storage": "lfs",
+    "selection_reason": "Stormy winter day, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/clear/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3011024,
+    "sha256": "73d5f065267866fccaf987f08209a1579a802b09a8ae674eebb43cc4498e5259",
+    "storage": "lfs",
+    "selection_reason": "Clear winter dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/cloud/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2913392,
+    "sha256": "34e92e4007ff3b2d28b780c8f2727df8a745c29d927b220473cd32f41dfe10fe",
+    "storage": "lfs",
+    "selection_reason": "Cloudy winter dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/fog/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2644334,
+    "sha256": "8b504724a72da5e71bcb269f7554ddb920473ea7c2945db2d20e56bd8151926c",
+    "storage": "lfs",
+    "selection_reason": "Foggy winter dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/rain/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2933276,
+    "sha256": "7393e998321b032ffc3f255f9021c968dd53850f39ea89a58f3936034d0109d6",
+    "storage": "lfs",
+    "selection_reason": "Rainy winter dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/snow/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3572299,
+    "sha256": "c218cb73f39c4d0f32078be5556fc77a14bbc38e60d7ffa02a213fd090527d71",
+    "storage": "lfs",
+    "selection_reason": "Snowy winter dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/storm/dusk.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3203516,
+    "sha256": "f885f7d05f30596200074209311420f9e910ba6cbd35d5100c1eb7fb0653e9ca",
+    "storage": "lfs",
+    "selection_reason": "Stormy winter dusk, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/clear/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2922593,
+    "sha256": "e66a6d32730586f0d8ed0b42e567ae2106a15e4e4f2b757b7f1384ea651ca044",
+    "storage": "lfs",
+    "selection_reason": "Clear winter night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/cloud/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2707932,
+    "sha256": "722e0654527808f634e01341e75246dc90e4b06bf64ef8b718f110e794970dcc",
+    "storage": "lfs",
+    "selection_reason": "Cloudy winter night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/fog/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2562291,
+    "sha256": "b46e55c2c82fa6fc09d0e82ae6b2e03bc8f172d6c4cb827d51994d8ddf61c81e",
+    "storage": "lfs",
+    "selection_reason": "Foggy winter night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/rain/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 2680946,
+    "sha256": "0690ca4d540c6641f72f8107a1120cd36c475c5e4584d178f6f37db2bc3bbe92",
+    "storage": "lfs",
+    "selection_reason": "Rainy winter night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/snow/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3485324,
+    "sha256": "6d827dd4f8fa4536cd4041d001cacdc5f2031857fd329aa1c5eae0bc673626ca",
+    "storage": "lfs",
+    "selection_reason": "Snowy winter night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
+  },
+  {
+    "path": "jade-modeling/assets/scenes/bedroom/exterior/winter/storm/night.png",
+    "source_group": "bedroom-exterior-reference",
+    "bytes": 3128769,
+    "sha256": "4f7871bfddc497ea41baa2a80db3bfa2d42ac02e382e730c2131c5557ac39875",
+    "storage": "lfs",
+    "selection_reason": "Stormy winter night, original ImageGen PNG drawn from the approved bedroom geometry and approved by the owner on 2026-12-12"
   }
 ]

@@ -1,3 +1,7 @@
+## 2026-12-12 · Extérieurs approuvés de la chambre en automne et en hiver
+
+Sur `develop`, les 48 PNG approuvés d’automne et d’hiver complètent les 96 originaux de `jade-modeling/assets/scenes/bedroom/exterior/`. Le manifeste, la provenance et la passation recensent les sources. Les tailles et empreintes SHA-256 concordent avec la galerie, le ZIP et les pointeurs Git LFS. Les 419 entrées du manifeste passent le contrôle des ressources. L’archivage conserve les originaux pour le montage. Surveiller le léger décalage de la lune entre deux nuits d’hiver et les précipitations fixes au passage à l’animation. [Accord et références](handoffs/2026-12-12-codex-exterieurs-chambre.md#sixième-lot--automne-et-hiver)
+
 ## 2026-12-12 · Extérieurs approuvés de la chambre en été
 
 Après l’accord du propriétaire sur les six météos aux quatre moments, les 24 PNG d’été rejoignent les références du printemps sur `develop` dans `jade-modeling/assets/scenes/bedroom/exterior/summer/`. Le manifeste, la provenance et la passation recensent les originaux. Les tailles et empreintes SHA-256 concordent avec la galerie, le ZIP et les pointeurs Git LFS. Le contrôle des ressources passe sur 371 entrées. L’application reste inchangée. Au montage, isoler les filets de pluie peints pour éviter les gouttes immobiles. [Approbation et sources](handoffs/2026-12-12-codex-exterieurs-chambre.md#cinquième-lot--été-aux-quatre-moments)

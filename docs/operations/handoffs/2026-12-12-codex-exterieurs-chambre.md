@@ -1,6 +1,6 @@
 # Extérieurs saisonniers de la chambre de Jade
 
-Travail de conception du 12 décembre 2026 à partir de `develop@c19e521`. Le propriétaire a approuvé **48 dessins sur 96**, soit les 24 vues du printemps et les 24 vues de l’été. Il souhaite examiner ensemble les 48 vues de l’automne et de l’hiver. Les fenêtres des autres pièces suivront après la revue du montage de la chambre. [Ambiances existantes](2026-12-05-codex-monde-synchronise.md)
+Travail de conception du 12 décembre 2026 à partir de `develop@c19e521`. Le propriétaire a approuvé les **96 dessins** des quatre saisons. Les originaux sont archivés dans Git LFS. Le propriétaire demande maintenant le découpage de la fenêtre de la chambre, l’intégration des décors et leurs animations. Les fenêtres des autres pièces suivront après la revue du montage de la chambre. [Ambiances existantes](2026-12-05-codex-monde-synchronise.md)
 
 ## Matrice graphique
 
@@ -12,7 +12,7 @@ Chaque saison présente six lignes météo et quatre colonnes horaires. Les **24
 | Météo | Beau temps `clear`, nuages `cloud`, brouillard `fog`, pluie `rain`, neige `snow`, orage `storm` |
 | Moment | Aube ou matin `dawn`, journée `day`, soir `dusk`, nuit `night` |
 
-Les tirets désignent les dessins à réaliser. « À valider » désigne les propositions disponibles dans la galerie locale. « Approuvé » consigne l’accord du propriétaire sur l’illustration. Le beau temps de nuit correspond à un ciel dégagé.
+« Approuvé » consigne l’accord du propriétaire sur l’illustration fixe. Le montage et les animations font l’objet d’une étape distincte. Le beau temps de nuit correspond à un ciel dégagé.
 
 | Saison | Météo | Matin | Journée | Soir | Nuit |
 | --- | --- | --- | --- | --- | --- |
@@ -28,18 +28,18 @@ Les tirets désignent les dessins à réaliser. « À valider » désigne les pr
 | Été | Pluie | Approuvé | Approuvé | Approuvé | Approuvé |
 | Été | Neige | Approuvé | Approuvé | Approuvé | Approuvé |
 | Été | Orage | Approuvé | Approuvé | Approuvé | Approuvé |
-| Automne | Beau temps | — | — | — | — |
-| Automne | Nuages | — | — | — | — |
-| Automne | Brouillard | — | — | — | — |
-| Automne | Pluie | — | — | — | — |
-| Automne | Neige | — | — | — | — |
-| Automne | Orage | — | — | — | — |
-| Hiver | Beau temps | — | — | — | — |
-| Hiver | Nuages | — | — | — | — |
-| Hiver | Brouillard | — | — | — | — |
-| Hiver | Pluie | — | — | — | — |
-| Hiver | Neige | — | — | — | — |
-| Hiver | Orage | — | — | — | — |
+| Automne | Beau temps | Approuvé | Approuvé | Approuvé | Approuvé |
+| Automne | Nuages | Approuvé | Approuvé | Approuvé | Approuvé |
+| Automne | Brouillard | Approuvé | Approuvé | Approuvé | Approuvé |
+| Automne | Pluie | Approuvé | Approuvé | Approuvé | Approuvé |
+| Automne | Neige | Approuvé | Approuvé | Approuvé | Approuvé |
+| Automne | Orage | Approuvé | Approuvé | Approuvé | Approuvé |
+| Hiver | Beau temps | Approuvé | Approuvé | Approuvé | Approuvé |
+| Hiver | Nuages | Approuvé | Approuvé | Approuvé | Approuvé |
+| Hiver | Brouillard | Approuvé | Approuvé | Approuvé | Approuvé |
+| Hiver | Pluie | Approuvé | Approuvé | Approuvé | Approuvé |
+| Hiver | Neige | Approuvé | Approuvé | Approuvé | Approuvé |
+| Hiver | Orage | Approuvé | Approuvé | Approuvé | Approuvé |
 
 ## Premier lot · Printemps en journée
 
@@ -131,7 +131,64 @@ Dans le dossier local `D:/Codex/tmp/jade-fenetre-chambre-20261212/combinatoires/
 
 Contrôle du 12 décembre 2026. Les 48 originaux des deux saisons mesurent 1024 × 1536 et leurs empreintes SHA-256 sont distinctes. Les 24 PNG du printemps correspondent aux références du dépôt. Les 25 fichiers extraits en mémoire du ZIP concordent avec leurs sources. Dans Chromium, la galerie affiche les 24 vues d’été et les 24 paires de comparaison pointent vers les bonnes images. Aucun débordement horizontal constaté aux largeurs de 320, 390 et 1140 pixels. Le montage dans la chambre et l’animation restent à réaliser après la revue graphique.
 
-## Montage à préparer après la revue graphique
+## Bilan artistique de l’été
+
+Les 24 vues approuvées montrent qu’une saison doit se reconnaître à plusieurs profondeurs, surtout quand le brouillard cache les collines ou que le toit disparaît au recadrage. Le feuillage de la branche, les cultures et les fleurs donnent trois repères indépendants. La comparaison du printemps et de l’été sous la neige confirme l’intérêt de laisser apparaître une partie des végétaux sous les dépôts. Les deux reprises de l’été ont aussi guidé la méthode de travail. Pour chaque saison, partir de la journée de beau temps, dessiner les cinq autres météos, puis reprendre chaque météo de journée pour ses trois autres heures. Vérifier la lumière sur le toit, dans les fenêtres et aux deux extrémités de l’horizon.
+
+## Sixième lot · Automne et hiver
+
+Le propriétaire a **approuvé ensemble les 48 vues d’automne et d’hiver le 12 décembre 2026**. Les dessins de beau temps en journée reprennent le point de vue de l’été. Pour les comparer aux autres saisons, ouvrir `index.html` dans le dossier local de la galerie. « Comparer les saisons » permet de choisir une météo et une heure, puis d’afficher les quatre saisons côte à côte.
+
+| Repère | Automne | Hiver |
+| --- | --- | --- |
+| Branche au-dessus de la vallée | Bouquets de feuilles cuivre et vermillon, ciel visible entre les bouquets | Fourche découverte et ramilles fines |
+| Collines | Forêts rousses et dorées, parcelles récoltées, quelques persistants | Bois gris et mauves, prés de paille et conifères vert sombre |
+| Toit et jardin | Feuilles tombées sur les tuiles, grandes herbes et ronces rouges | Tuiles dégagées, herbes sèches et baies rouges |
+| Neige | Feuilles colorées visibles sous la neige jusque sur le toit | Les dépôts blancs soulignent les branches nues et recouvrent les prés |
+
+### Lecture des deux planches
+
+Chaque ligne suit la lumière de gauche à droite. Les matins laissent apparaître une lueur rose à gauche, même derrière l’averse. En journée, les détails des champs distinguent les deux saisons. Au couchant, les arêtes des tuiles reflètent la lumière ambrée de droite. Dans les douze nuits, les deux fenêtres proches éclairent les herbes. Le brouillard masque les maisons à mi-distance et laisse ressortir leurs lumières.
+
+| Météo | Automne | Hiver |
+| --- | --- | --- |
+| Beau temps | Feuillage à contre-jour et reflets cuivrés sur le toit | Ombres bleues et soleil rasant sur les prés sans neige |
+| Nuages | Couleurs rousses sous un ciel gris, toit mat | Bois dénudés au loin sous des nuages étagés |
+| Brouillard | Îlots de canopée dorée qui dépassent des nappes | Pointes de conifères dans la brume, herbes sèches nettes |
+| Pluie | Feuilles collées aux tuiles mouillées, forêt voilée | Gouttes au bout des rameaux et reflets sur les tuiles |
+| Neige | Rouges encore visibles sur la branche et dans la vallée | Neige sur les ramilles, les toits et les prés, baies au premier plan |
+| Orage | Front violet derrière le feuillage, reflets sur le toit | Silhouette des branches sur la lueur électrique, rideau de pluie incliné |
+
+La neige au sol est réservée aux quatre vues de neige de chaque saison. À la préparation des calques, conserver la neige déposée et les feuilles posées sur les tuiles. Isoler les précipitations peintes et la lueur de l’orage pour les animer. La lune se décale légèrement entre les nuits d’hiver claire et brumeuse. Pour éviter un saut pendant la transition, utiliser un repère commun pour l’astre et faire passer les nuages devant lui. Vérifier également l’alignement des petites maisons et des ramilles sur les fondus derrière la fenêtre.
+
+### Originaux approuvés
+
+Chaque lien donne accès au PNG de référence en Git LFS. [Provenance](../../../jade-modeling/PROVENANCE.md) · [Manifeste et empreintes](../../../jade-modeling/ASSET_MANIFEST.json)
+
+| Saison | Météo | Matin | Journée | Soir | Nuit |
+| --- | --- | --- | --- | --- | --- |
+| Automne | Beau temps | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/clear/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/clear/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/clear/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/clear/night.png) |
+| Automne | Nuages | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/cloud/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/cloud/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/cloud/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/cloud/night.png) |
+| Automne | Brouillard | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/fog/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/fog/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/fog/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/fog/night.png) |
+| Automne | Pluie | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/rain/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/rain/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/rain/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/rain/night.png) |
+| Automne | Neige | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/snow/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/snow/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/snow/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/snow/night.png) |
+| Automne | Orage | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/storm/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/storm/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/storm/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/autumn/storm/night.png) |
+| Hiver | Beau temps | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/clear/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/clear/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/clear/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/clear/night.png) |
+| Hiver | Nuages | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/cloud/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/cloud/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/cloud/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/cloud/night.png) |
+| Hiver | Brouillard | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/fog/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/fog/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/fog/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/fog/night.png) |
+| Hiver | Pluie | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/rain/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/rain/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/rain/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/rain/night.png) |
+| Hiver | Neige | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/snow/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/snow/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/snow/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/snow/night.png) |
+| Hiver | Orage | [Matin](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/storm/dawn.png) | [Journée](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/storm/day.png) | [Soir](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/storm/dusk.png) | [Nuit](../../../jade-modeling/assets/scenes/bedroom/exterior/winter/storm/night.png) |
+
+### Fichiers de revue et vérifications
+
+Dans `D:/Codex/tmp/jade-fenetre-chambre-20261212/combinatoires/`, la galerie présente les 48 vues sur une même page. Les deux planches `planche-automne-24.png` et `planche-hiver-24.png` accompagnent les originaux de `sources/autumn/` et `sources/winter/` dans `Jade-chambre-automne-hiver-48.zip`. Les 48 originaux archivés concordent en taille et en SHA-256 avec la galerie, le ZIP, le manifeste et les pointeurs Git LFS.
+
+Contrôle du 12 décembre 2026. La galerie contient 96 PNG distincts de 1024 × 1536 et 96 aperçus distincts. Les 48 originaux du printemps et de l’été concordent avec le dépôt. Les 48 nouveaux dessins concordent avec les fichiers ImageGen et les 50 fichiers du ZIP avec leurs sources en SHA-256. Chromium a affiché les 48 nouvelles images. Les liens vers les PNG et les 24 paires du comparateur sont corrects. La page tient en largeur à 320, 390 et 1140 pixels. La revue porte sur les dessins fixes seuls.
+
+Contrôle d’archivage du 12 décembre 2026. Les 96 originaux de la chambre ont chacun un lien dans la passation et une empreinte distincte. La vérification de `jade-modeling/verify_assets.py` couvre 419 entrées, 3 modèles et 100 références sans erreur.
+
+## Montage demandé après la revue graphique
 
 1. Utiliser le plan portrait de la chambre en 864 × 1536 comme repère commun. Peindre l’extérieur avec une marge autour de toute l’ouverture pour garder une image continue sous les bords, y compris lors des animations.
 2. Composer côté extérieur l’éclairage, les plans de végétation et les effets animés de la météo. Prévoir des mouvements propres aux scènes, par exemple une branche au vent, des nuages, des nappes de brouillard, des flocons ou de la pluie. Garder la lumière nocturne et les éclairs du côté extérieur.
@@ -162,5 +219,13 @@ Contrôle du 12 décembre 2026. Les 48 originaux des deux saisons mesurent 1024 
 **Propriétaire, confirmation du 12 décembre 2026 sur les 24 vues d’été** — « ok t'as bien compris le concept, c'est nickel. Je valide. Documente, enregistre, prends du recul et l'existant en référence, puis fait directement les dessins pour l'automne et l'hiver. Les deux en one shot, je validerai à la tout fin »
 
 **Assistant, synthèse du 12 décembre 2026** — Les 24 vues d’été approuvées sont archivées. Le printemps et l’été servent de références pour la prochaine revue commune de l’automne et de l’hiver.
+
+**Assistant, synthèse du 12 décembre 2026** — Le bilan de l’été et les 48 propositions d’automne et d’hiver sont documentés. Les deux planches et les originaux sont prêts pour une décision commune. L’application reste inchangée.
+
+**Propriétaire, confirmation du 12 décembre 2026 sur les 48 vues d’automne et d’hiver** — « Ok je valide tout. Comme d'hab, enregistre et documente tout ça. Maintenant on passe à la suite, le découpage de la fenêtre de la chambre, l'intégration des nouveaux décors et les animations. »
+
+**Propriétaire, suite de la même demande, extrait** — « Pour les animations, tu as carte blanche pour que ça rende bien et pour que ça s'intègre proprement sans faire tâche dans l'ambiance de l'application actuelle de Jade. » Le propriétaire demande de poursuivre jusqu’à la réalisation et de fournir un tableau des animations et des scénarios qui les utilisent.
+
+**Assistant, synthèse du 12 décembre 2026** — Les 48 nouveaux originaux sont archivés. L’ensemble des 96 dessins approuvés sert de référence pour le découpage et l’animation de la fenêtre.
 
 Les heures individuelles et les illustrations échangées en dehors de la planche locale ne sont pas consignées dans ce journal.
