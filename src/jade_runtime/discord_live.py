@@ -597,6 +597,8 @@ class DiscordLiveAdapter:
                 self._select_classic_before_start(state)
                 return
             revision = getattr(prepared, "style_revision", None)
+            if getattr(prepared, "context_key", None):
+                state.context["context_key"] = prepared.context_key
             if revision is not None:
                 state.context["style_revision"] = revision
             provider_config = build_discord_live_config(self.config, **prepared)
@@ -743,6 +745,8 @@ class DiscordLiveAdapter:
             try:
                 if kind in ("session.usage.updated", "session.closed"):
                     await self._account(state, event)
+                    if state.context.get("context_key") and callable(getattr(self.conversation, "context_usage", None)):
+                        self.conversation.context_usage(state.context["context_key"], event.get("usage"))
                 else:
                     await self.conversation.handle_event(event, state.context, state.remote.send)
             finally:

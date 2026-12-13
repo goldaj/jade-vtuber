@@ -266,6 +266,9 @@ class MemoryStore:
             create_traits_schema(db)
             create_preference_schema(db)
             create_claim_schema(db)
+            from .recall_signals import RecallLedger, create_signal_schema
+            create_signal_schema(db)
+            self.recall_ledger = RecallLedger(self, CONVERSATION_RETENTION_DAYS)
             # Match the existing canonical string ordering, including ties.
             # No change to global access, term matching, TTL or pagination.
             db.execute("""CREATE INDEX IF NOT EXISTS idx_conversation_global_recent
@@ -315,6 +318,9 @@ class MemoryStore:
                 if mutations:
                     event("sqlite_commit", database="jade_memory",
                           statements=mutations, changed_rows=db.total_changes)
+                    if db.total_changes and any(m["table"] in (
+                            "memories", "jade_self_core", "conversation_turns") for m in mutations):
+                        self.recall_ledger.changed()
         finally:
             db.close()
 
@@ -656,7 +662,7 @@ class MemoryStore:
     def search_global(self, *, query: str = "", level: str = "all",
                       kind: str = "all", cursor: int = 0, limit: int = 10,
                       include_source_message_id: bool = False,
-                      include_preference_history: bool = False) -> dict:
+                      include_preference_history: bool = False, _context_ids=None) -> dict:
         """Search ALL retained memories, without identity, room or audience gates.
 
         Every stored level is accessible from every platform. Page size controls
@@ -761,8 +767,13 @@ class MemoryStore:
         if not queries:
             return {"status": "ok", "items": [], "next_cursor": None}
 
-        sql = (" UNION ALL ".join(queries) +
-               " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?")
+        sql = " UNION ALL ".join(queries)
+        if _context_ids is not None:
+            if not 1 <= len(_context_ids) <= 15:
+                raise ValueError("invalid context lookup")
+            sql = "SELECT * FROM (" + sql + ") WHERE id IN (" + ",".join("?" for _ in _context_ids) + ")"
+            params.extend(_context_ids)
+        sql += " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
         with self._db() as db:
             if include_preference_history:
                 db.execute("BEGIN")

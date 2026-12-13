@@ -138,6 +138,9 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             if live:
                 scopes.push_async_callback(chat.close if callable(getattr(chat, 'close', None))
                                            else chat.client.close)
+        if live:
+            from src.jade_runtime.context_budget import load_counter
+            await asyncio.to_thread(load_counter)
         dialogue = Dialogue(chat, prompt, bot_name=config.bot_name,
                             max_messages=config.max_history_messages,
                             random_reply_rate=config.reply_probability,
@@ -164,6 +167,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                                    curator_enabled=bool(config.memory_curator_enabled and live),
                                    curation_mode=("batch" if config.memory_batch_enabled else "single"))
             scopes.push_async_callback(memory.close)
+            if str(environ("JADE_SEMANTIC_RECALL", "1")).lower() not in ("0", "false", "off"):
+                memory.start_index()
             if mic or mobile:
                 # No LLM request: authorized owner L1/L2 warm before first turn.
                 await memory.prefetch_owner()

@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 import main
 from src.jade_runtime.config import Settings
+from tests.connector_fixture import connector_paths
 from src.jade_runtime.messages import Incoming, Reply
 from src.jade_runtime.output import SpeechOutput
 
@@ -228,7 +229,8 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
     async def test_main_routes_voice_reply_through_session_aware_bridge(self):
         with tempfile.TemporaryDirectory() as directory:
             received = asyncio.Event()
-            config = Settings(api_key="test", discord_enabled=True, discord_token="test",
+            config = Settings(**connector_paths(directory),
+                              api_key="test", discord_enabled=True, discord_token="test",
                               discord_voice_enabled=True, discord_voice_channel=123,
                               discord_voice_consent=True, discord_voice_allowed_users=(1,),
                               subtitle_path=Path(directory) / "subtitle.txt")
@@ -284,7 +286,8 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as directory:
             submitted, hotkey_started = asyncio.Event(), asyncio.Event()
             speech_calls, runtimes = [], []
-            config = Settings(api_key="test", discord_token="test", discord_voice_channel=123,
+            config = Settings(**connector_paths(directory),
+                              api_key="test", discord_token="test", discord_voice_channel=123,
                               vts_enabled=True, vts_token="test", vts_speak_hotkey="speak",
                               early_voice=True,
                               subtitle_path=Path(directory) / "subtitle.txt")
@@ -393,7 +396,8 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as directory:
             hotkey_started, voice_started, sent = (asyncio.Event() for _ in range(3))
             runtimes = []
-            config = Settings(api_key="test", discord_token="test",
+            config = Settings(**connector_paths(directory),
+                              api_key="test", discord_token="test",
                               discord_voice_channel=123, vts_enabled=True,
                               vts_token="test", vts_speak_hotkey="speak",
                               subtitle_path=Path(directory) / "subtitle.txt")

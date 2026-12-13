@@ -187,7 +187,7 @@ def expand_associations(store: RecallBackend, seeds, plan, *, limit=4):
             key=lambda item: (item[1][0], item[0]), reverse=True)[:limit]]
 
 
-def retrieve(store: RecallBackend, question, key, scope):
+def retrieve(store: RecallBackend, question, key, scope, *, selection=None):
     """All database work in one bounded worker; no cached links can resurrect data."""
     plan = plan_recall(question)
     if plan.allusive and key is not None:
@@ -197,6 +197,8 @@ def retrieve(store: RecallBackend, question, key, scope):
                                 include_source_message_id=True)["items"]
              if plan.query or plan.overview else [])
     direct = direct_candidates(items, plan)
+    if selection:
+        direct = selection.enrich(direct, plan, question)
     related = expand_associations(store, direct, plan, limit=min(4, 8-len(direct)))
     autobiography = store.search_global(query="", level="3", kind="core_self", limit=6)["items"]
     # Preserve the accepted relationship anchor on a greeting. Only the
@@ -205,9 +207,13 @@ def retrieve(store: RecallBackend, question, key, scope):
     relationships = (store.relationship_anchors(key) if key is not None
                      and not plan.query and not plan.overview else [])
     anchors = [*relationships, *autobiography]
+    if selection:
+        related = selection.order(related, plan.query)
+        # Preserve the first relationship anchor at the start of a conversation.
+        anchors = [*selection.order(relationships, plan.query),
+                   *selection.order(autobiography, plan.query)]
     live_ids = store.retained_memory_ids([item["id"] for item in [*direct, *related, *anchors]])
-    # Recheck retention/erasure before producing model context. No persisted
-    # association edges, embeddings or duplicate transcripts.
+    # Recheck retention/erasure even for matches found by the optional local index.
     return ([x for x in direct if x["id"] in live_ids],
             [x for x in related if x["id"] in live_ids and x["association"]["seed_id"] in live_ids],
             [x for x in anchors if x["id"] in live_ids])

@@ -123,6 +123,7 @@ WEB_FILES = {
     "/assets/room-kitchen-portrait.avif": ("room-kitchen-portrait.avif", "image/avif"),
     "/assets/room-living-portrait.avif": ("room-living-portrait.avif", "image/avif"),
     "/assets/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/assets/context-panel.js": ("context-panel.js", "text/javascript; charset=utf-8"),
     "/assets/preferences.js": ("preferences.js", "text/javascript; charset=utf-8"),
     "/assets/duplex-client.js": ("duplex-client.js", "text/javascript; charset=utf-8"),
     "/assets/live-client.js": ("live-client.js", "text/javascript; charset=utf-8"),
@@ -959,6 +960,20 @@ class MobileGateway:
                 return
             await self._json(writer, 200, {"status": "accepted" if accepted else "ignored"})
             return
+        if route == "/api/context":
+            from .context_dashboard import dashboard
+            try:
+                if headers.get("content-type", "").split(";")[0].strip() != "application/json":
+                    raise ValueError("expected JSON")
+                result = await dashboard(self.runtime, json.loads(body))
+            except (ValueError, RecursionError):
+                await self._json(writer, 400, {"error": "invalid context request"})
+                return
+            except LookupError:
+                await self._json(writer, 404, {"error": "Ce tour n’est plus disponible."})
+                return
+            await self._json(writer, 200, result)
+            return
         if route == "/api/metrics":
             if (headers.get("content-type", "").split(";")[0].strip() != "application/json"
                     or body.strip() != b"{}"):
@@ -1239,7 +1254,7 @@ class MobileGateway:
                     return
                 await self._static(writer, route, range_header=headers.get("range"))
                 return
-            if route not in ("/api/chat", "/api/voice", "/api/link", "/api/billing", "/api/metrics",
+            if route not in ("/api/chat", "/api/voice", "/api/link", "/api/billing", "/api/metrics", "/api/context",
                               "/api/push", "/api/reminders", "/api/auth", "/api/body-state", "/api/perception/image",
                               DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE, WORLD_WEATHER_ROUTE
                               ) and route not in LIVE_POST_ROUTES:

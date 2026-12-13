@@ -23,6 +23,8 @@ from .cognitive_feedback import RUNTIME_ARGUMENT_LIMIT
 from .disclosure import redact_data, contains_secret_payload
 from .session_logging import event, summary
 from .turn_metrics import record_model_usage
+from .context_budget import CURRENT, ContextJournal
+from .context_requests import PAGE, guard_request, observe_usage, read_result
 
 LOG = logging.getLogger("jade.responses")
 
@@ -152,6 +154,8 @@ def _tool_calls(response) -> list[dict[str, str]]:
 
 
 def _needs_stream_read_followup(call) -> bool:
+    if call["name"] == PAGE:
+        return True
     if call["name"] != "jade_runtime_action":
         return False
     try:
@@ -167,6 +171,7 @@ def _require_completed(response) -> None:
         # A failed or output-limited response can still be billable. Capture
         # provider-reported usage once, without retrying or estimating it.
         usage_on_error = _field(response, "usage")
+        observe_usage(usage_on_error)
         record_model_usage(_field(usage_on_error, "input_tokens"),
                            _field(usage_on_error, "output_tokens"))
         details = _field(response, "incomplete_details") or _field(response, "error")
@@ -288,8 +293,14 @@ class ResponsesChat:
         event("memory_write_scheduled", call_id=call_id)
         return True
 
+    def _tool_plan(self):
+        # A caller outside Dialogue still needs the same private page cache
+        # on each lookup round. Do not retain it on a shared adapter.
+        return CURRENT.get() or ContextJournal().begin(
+            "backend", model=self.settings.model, output_tokens=self.settings.max_completion_tokens)
+
     def _arguments(self, messages, *, with_tools=False, stream=False,
-                   memory_action=None):
+                   memory_action=None, plan=None):
         params = {
             "model": self.settings.model,
             "input": list(messages),
@@ -324,7 +335,7 @@ class ResponsesChat:
             )
         if stream:
             params["stream"] = True
-        return params
+        return guard_request(params, plan)
 
     def _request_log(self, operation, *, with_tools, stream):
         event("openai_request", operation=operation, endpoint="/v1/responses",
@@ -336,6 +347,7 @@ class ResponsesChat:
         output = _output_items(response)
         calls = _tool_calls(response)
         usage = _field(response, "usage")
+        observe_usage(usage)
         event("openai_response", operation=operation,
               response_id=_field(response, "id"), status=_field(response, "status"),
               output_types=[_field(item, "type") for item in output],
@@ -348,11 +360,11 @@ class ResponsesChat:
                            _field(usage, "output_tokens"))
 
     async def _create(self, messages, *, operation, with_tools=False,
-                      memory_action=None):
+                      memory_action=None, plan=None):
         self._request_log(operation, with_tools=with_tools, stream=False)
         response = await self.client.responses.create(
             **self._arguments(messages, with_tools=with_tools,
-                              memory_action=memory_action))
+                              memory_action=memory_action, plan=plan))
         _log_raw_response(operation, response)
         # Raise on incomplete outputs, even when some visible text is present.
         _require_completed(response)
@@ -407,16 +419,21 @@ class ResponsesChat:
             raise ValueError("invalid Live expression values")
         return {"intent": intent, "variant": None}
 
-    async def _prepare_tool_outputs(self, response, action):
+    async def _prepare_tool_outputs(self, response, action, plan=None):
+        plan = plan or CURRENT.get()
         """Resolve reads now; queue writes optimistically without SQLite waits."""
         outputs = []
         write_used = False
         for index, call in enumerate(_tool_calls(response)):
             name = call["name"]
+            if plan is not None:
+                plan.actions.add(name if name in plan.tools or name == PAGE else "inconnu")
             if contains_secret_payload(call["arguments"]):
                 # Do not schedule a write or external effect, even when the
                 # requested text came from the owner.
                 outcome = {"status": "refusé", "reason": "secret_detected"}
+            elif name == PAGE and len(call["arguments"]) <= 1024:
+                outcome = read_result(call["arguments"], plan)
             elif (name == "jade_save_memory" and not write_used
                     and len(call["arguments"]) <= 2400
                     and self._queue_memory_write(
@@ -458,6 +475,14 @@ class ResponsesChat:
                   and len(call["arguments"]) <= RUNTIME_ARGUMENT_LIMIT
                   and callable(getattr(action, "runtime_action", None))):
                 try:
+                    if plan is not None:
+                        try:
+                            operation = json.loads(call["arguments"]).get("operation")
+                        except (ValueError, AttributeError):
+                            operation = None
+                        allowed = RESPONSES_RUNTIME_TOOL["parameters"]["properties"]["operation"]["enum"]
+                        if operation in allowed:
+                            plan.operations.add(operation)
                     outcome = await action.runtime_action(call["arguments"], call_id=call["call_id"])
                 except asyncio.CancelledError:
                     raise
@@ -494,17 +519,18 @@ class ResponsesChat:
             })
         return outputs
 
-    async def _after_tool(self, messages, response, action):
-        outputs = await self._prepare_tool_outputs(response, action)
+    async def _after_tool(self, messages, response, action, plan=None):
+        outputs = await self._prepare_tool_outputs(response, action, plan)
         return [*messages, *_output_items(response), *outputs]
 
     async def complete_with_tools(self, messages, memory_action) -> str:
         conversation = list(messages)
+        plan = self._tool_plan()
         for round_index in range(MAX_MEMORY_TOOL_ROUNDS):
             try:
                 response = await self._create(
                     conversation, operation="responses.complete_with_tools",
-                    with_tools=True, memory_action=memory_action)
+                    with_tools=True, memory_action=memory_action, plan=plan)
             except OutputTokenLimitError:
                 return OUTPUT_TOO_LONG_FALLBACK
             calls = _tool_calls(response)
@@ -516,8 +542,8 @@ class ResponsesChat:
             # Tool calls may be read-only (and need the fetched memories in
             # the next model turn), or fire-and-forget writes. Neither turns
             # a queued write into a synchronous SQLite confirmation.
-            conversation = await self._after_tool(conversation, response, memory_action)
-            if value and not any(call["name"] in ("jade_search_memory", "jade_web_search",
+            conversation = await self._after_tool(conversation, response, memory_action, plan)
+            if value and not any(call["name"] in (PAGE, "jade_search_memory", "jade_web_search",
                                                      "jade_create_document",
                                                      "jade_manage_reminders", "jade_runtime_action") for call in calls):
                 return value
@@ -584,13 +610,14 @@ class ResponsesChat:
         never wait for a commit and never trigger verification reads.
         """
         conversation = list(messages)
+        plan = self._tool_plan()
         for round_index in range(MAX_MEMORY_TOOL_ROUNDS):
             operation = ("responses.stream_with_tools" if round_index == 0
                          else "responses.stream_with_tools.followup")
             self._request_log(operation, with_tools=True, stream=True)
             stream = await self.client.responses.create(
                 **self._arguments(conversation, with_tools=True, stream=True,
-                                  memory_action=memory_action))
+                                  memory_action=memory_action, plan=plan))
             completed = None
             fragments = []
             try:
@@ -625,7 +652,7 @@ class ResponsesChat:
                     if not fragments:
                         yield value
                     return
-                conversation = await self._after_tool(conversation, completed, memory_action)
+                conversation = await self._after_tool(conversation, completed, memory_action, plan)
                 if value:
                     if any(_needs_stream_read_followup(call) for call in calls):
                         # The spoken acknowledgement precedes the requested

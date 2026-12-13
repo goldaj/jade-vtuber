@@ -147,6 +147,7 @@
     clearLiveCloseChecks();
     if (liveModeToggle) liveModeToggle.disabled = true;
     resetDiscordLivePanel();
+    resetContextPanel();
     resetStreamMode();
     resetHairstyleSync();
   }
@@ -1820,6 +1821,48 @@
   });
   discordLiveToggle?.addEventListener("change", () => refreshDiscordLive(discordLiveToggle.checked));
 
+  const contextPanel = $("context-panel"), contextTurn = $("ctx-turn");
+  const contextView = $("ctx-view"), contextStatus = $("ctx-status");
+  let contextRequest = null;
+  function resetContextPanel() {
+    contextRequest?.abort();
+    contextRequest = null;
+    if (!contextPanel) return;
+    contextView.textContent = "";
+    contextTurn.textContent = "";
+    contextTurn.disabled = true;
+    contextStatus.textContent = "";
+  }
+  async function loadContext(request = {}) {
+    if (!token || !contextPanel?.open) return;
+    contextRequest?.abort();
+    const controller = new AbortController();
+    contextRequest = controller;
+    contextStatus.textContent = "Chargement…";
+    try {
+      await import("/assets/context-panel.js");
+      if (controller.signal.aborted) return;
+      const data = await makeRequest("/api/context", JSON.stringify(request),
+        {"Content-Type":"application/json"}, controller.signal);
+      if (controller.signal.aborted) return;
+      window.JadeContextPanel.render(data, contextView, contextTurn, loadContext);
+      contextStatus.textContent = data.turn
+        ? ("feedback" in request ? "Ton avis est enregistré." : "")
+        : "Le premier échange apparaîtra ici après une discussion avec Jade.";
+    } catch (_) {
+      if (controller.signal.aborted) return;
+      contextView.replaceChildren();
+      contextStatus.textContent = "Ce suivi est indisponible. Actualise pour revoir les derniers échanges.";
+    } finally {
+      if (contextRequest === controller) contextRequest = null;
+    }
+  }
+  contextPanel?.addEventListener("toggle", () => {
+    if (contextPanel.open) loadContext();
+    else resetContextPanel();
+  });
+  contextTurn?.addEventListener("change", () => loadContext({key:contextTurn.value}));
+  $("ctx-refresh")?.addEventListener("click", () => loadContext());
   const billingPanel = $("billing-panel");
   const billingStatus = $("billing-status"), billingToday = $("billing-today"), billingMonth = $("billing-month");
   let billingPending = false;
@@ -2382,6 +2425,7 @@
       if (shell.dataset.view === "profile") {
         refreshNotificationChoice();
         if (discordLivePanel?.open) refreshDiscordLive();
+        if (contextPanel?.open) loadContext();
         refreshStreamMode();
       }
     }

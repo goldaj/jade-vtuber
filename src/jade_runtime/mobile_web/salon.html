@@ -154,6 +154,16 @@
         <label class="setting-choice"><input type="checkbox" id="discord-live-enabled" checked disabled> Activer GPT-Live sur Discord</label>
         <p id="discord-live-status" role="status" hidden></p>
       </details>
+      <details class="billing-panel" id="context-panel">
+        <summary>Suivi du contexte</summary>
+        <div class="ctx-toolbar">
+          <label for="ctx-turn">Échange</label>
+          <select id="ctx-turn" disabled><option>Dernier échange</option></select>
+          <button type="button" id="ctx-refresh">Actualiser</button>
+        </div>
+        <p id="ctx-status" role="status"></p>
+        <div id="ctx-view"></div>
+      </details>
       <details class="billing-panel" id="billing-panel">
         <summary>Suivi OpenAI</summary>
         <p>Dépenses aujourd’hui (UTC) : <strong id="billing-today">—</strong><br>Dépenses du mois (UTC) : <strong id="billing-month">—</strong></p>

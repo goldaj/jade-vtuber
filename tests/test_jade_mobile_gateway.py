@@ -107,6 +107,24 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         return {"Authorization": "Bearer " + "x" * 40,
                 "Content-Type": content_type}
 
+    async def test_context_dashboard_is_authenticated_and_follows_real_dialogue(self):
+        route = "/api/context"
+        headers = self.headers("application/json")
+        status, _, _ = await self.request("POST", route, body=b"{}")
+        self.assertEqual(status, 401)
+        status, payload, _ = await self.request("POST", route, body=b"{}", headers=headers)
+        self.assertEqual(status, 200)
+        self.assertIsNone(json.loads(payload)["turn"])
+        await self.runtime.dialogue.respond(Incoming("mobile", "Goldaj", "Jade, phrase témoin"))
+        status, payload, _ = await self.request("POST", route, body=b"{}", headers=headers)
+        turn = json.loads(payload)["turn"]
+        self.assertEqual((status, turn["source"], turn["mode"]), (200, "mobile", "text"))
+        self.assertGreater(turn["parts"]["user"]["kept"], 0)
+        self.assertNotIn("phrase témoin", str(turn))
+        invalid = json.dumps({"key": turn["key"], "ref": "1234567890", "feedback": True}).encode()
+        status, _, _ = await self.request("POST", route, body=invalid, headers=headers)
+        self.assertEqual(status, 400)
+
     async def test_runner_probe_closes_without_an_http_response(self):
         reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
         try:

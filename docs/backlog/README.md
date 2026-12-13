@@ -120,8 +120,8 @@ Décision du propriétaire : enchaîner les chantiers conscience/contrôle (DEV-
 
 | Type | Vue | Objet | Nombre actuel |
 | --- | --- | --- | ---: |
-| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 65 |
-| `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 55 |
+| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 64 |
+| `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 56 |
 | `OPS` | [Installation/Ops](03-INSTALLATION-OPS.md) | Préparer PC/Android, dépendances, comptes, sécurité, maintenance Git et passations | 16 |
 | `ART` | [Production 2D](04-PRODUCTION-2D.md) | Finir le dessin/rig/physique/animations/export r21 | 16 |
 | **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **152** |
@@ -278,7 +278,7 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 113 | DEV-072 | Transverse | Tâches longues en arrière-plan parallèles aux conversations (NEW-21) | [DEV](01-DEVELOPPEMENT.md) |
 
 | 114 | REC-054 | Transverse | Valider le lancement PyCharm et le pilotage mobile multibranches | [REC](02-RECETTE.md) |
-| 115 | DEV-091 | Transverse | Pondérer les souvenirs selon leur usage et leur utilité | [DEV](01-DEVELOPPEMENT.md) |
+| 115 | REC-057 | Transverse | Valider le contexte et le rappel pondéré (ancienne DEV-091) | [REC](02-RECETTE.md#rec-057--contexte-et-rappel-pondéré) |
 | 116 | DEV-093 | A | Donner à Jade accès à la position géographique exacte du téléphone | [DEV](01-DEVELOPPEMENT.md) |
 
 ### P2 · 38 tâches

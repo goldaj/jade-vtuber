@@ -1,3 +1,7 @@
+## Gestion du contexte et rappel pondéré · 13 décembre 2026
+
+Sur `develop` à partir de `35d5573`, DEV-091 passe en [REC-057](../backlog/02-RECETTE.md#rec-057--contexte-et-rappel-pondéré). La sélection du contexte, les repères de travail, les guides d’outils, le rappel pondéré, le moteur multilingue facultatif et le suivi mobile concernent les canaux classiques et GPT-Live. Le panneau se trouve dans **Config → Suivi du contexte**. La validation en vraie conversation et le jugement sur la pertinence restent ouverts. [Passation](../operations/handoffs/2026-12-13-codex-contexte.md) · [Architecture](../architecture/GESTION_CONTEXTE.md)
+
 ## GPT-Live sur Discord et mobile · 12 décembre 2026
 
 Jade prépare les consignes avec la voix et le canal sélectionnés. Elle peut répartir les descriptions d’outils entre consignes et contexte technique pour ouvrir la session après un apprentissage supervisé. [Limites et reprise des préférences](../architecture/LIVE_MOBILE.md#jade-outils-histoire-et-mémoire)

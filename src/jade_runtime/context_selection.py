@@ -31,6 +31,11 @@ def select_context(history, question: str, *, max_chars: int = 12000,
     """
     if max_chars < 1000 or recent_pairs < 1 or older_pairs < 0:
         raise ValueError("invalid dialogue context budget")
+    pairs = exchanges(history)
+    return _select(pairs, question, max_chars, recent_pairs, older_pairs)
+
+
+def exchanges(history):
     entries = [dict(m) for m in history if isinstance(m, dict)
                and m.get("role") in ("user", "assistant")
                and isinstance(m.get("content"), str)]
@@ -52,6 +57,10 @@ def select_context(history, question: str, *, max_chars: int = 12000,
             pairs.append([entry])
     if current:
         pairs.append(current)
+    return pairs
+
+
+def _select(pairs, question, max_chars, recent_pairs, older_pairs):
     if not pairs:
         return []
     recent_indices = list(range(max(0, len(pairs) - recent_pairs), len(pairs)))

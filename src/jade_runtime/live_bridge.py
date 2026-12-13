@@ -20,8 +20,13 @@ import secrets
 import sqlite3
 
 from .context_selection import select_context
+from .context_budget import ContextJournal, count, fingerprint as context_ref
+from .context_dialogue import supplemental, trace_memory
+from .context_policy import select_rules, tool_menu
+from .context_working import WorkingSet, allocate
+from .recall_signals import evidence
 from .cognitive_feedback import is_free_key, render_rules, supervised_pace
-from .memory_time import history_entry, render_history, utc_now
+from .memory_time import history_entry, utc_now
 from .dialogue import Dialogue
 from .disclosure import DISCLOSURE_PROMPT, redact_text, redact_data
 from .intent_engine import IntentStreamParser, classify_live_intent
@@ -189,55 +194,68 @@ def _bounded_text(text, byte_limit):
     return text.encode("utf-8")[:byte_limit].decode("utf-8", errors="ignore")
 
 
-def _opening_instructions(config, identity, incoming, runtime_note):
-    """Keep the persona and channel contract intact. Only trusted tool notes
-    may move to developer input, never dialogue history or user memories.
-    """
+def _opening_instructions(config, identity, incoming, runtime_note, *, subject="", plan=None):
+    """Measure the rendered native prompt, including the actual delivery profile."""
     prefix = identity.prompt + Dialogue.owner_note(incoming) + _LIVE_CONTRACT
     suffix = DISCLOSURE_PROMPT + (_DISCORD_CONTRACT if incoming.platform == "discord_voice" else "")
-    blocks = runtime_note.splitlines(keepends=True)
+    if plan is None:
+        plan = ContextJournal().begin(incoming.platform, "live", limit=24576)
+    plan.track("identity", identity.prompt, reason="identité stable")
+    plan.track("harness", Dialogue.owner_note(incoming), reason="canal vérifié")
+    control = [row for row in identity.rules if not is_free_key(row[1])]
+    base = config.render_instructions(redact_text(prefix + render_rules(control) + suffix))
+    remaining = MAX_INSTRUCTION_BYTES - len(base.encode())
+    if remaining < 0:
+        plan.status = "limite locale"
+        LOG.warning("Live context rejected channel=%s mandatory_bytes=%d limit=%d",
+                    incoming.platform, len(base.encode()), MAX_INSTRUCTION_BYTES)
+        raise ValueError("Live personality exceeds the conservative instruction budget")
+    cap = min(6600, remaining + len(render_rules(control).encode()))
+    # If all slots fit, keep their exact IDs so an incremental supervised
+    # revision can replace or undo any one of them by its own name.
+    if len(identity.style_prompt.encode()) <= cap:
+        style, chosen = identity.style_prompt, identity.rules
+        plan.track("supervised", style, reason="préférences actives", quantity=len(chosen))
+        for rule in sorted(chosen, reverse=True)[:30]:
+            plan.details.append({"group": "supervised", "reason": "préférence active",
+                                 "rule": context_ref(rule[0]), "selected": True})
+    else:
+        style, chosen = select_rules(identity.rules, subject, cap, live=True, plan=plan)
+    menu = tool_menu(runtime_note, subject, plan, live=True)
+    blocks = menu.splitlines(keepends=True)
     moved = []
 
-    def compose(style):
+    def compose():
         text = redact_text(prefix + style + "".join(blocks) + suffix)
-        return text, len(config.render_instructions(text).encode("utf-8"))
+        return text, len(config.render_instructions(text).encode())
 
-    style = identity.style_prompt
-    instructions, initial = compose(style)
-    if initial <= MAX_INSTRUCTION_BYTES:
-        return instructions, "", _style_signature(identity.rules)
-
-    size = initial
-    # Move whole paragraphs, largest first, preserving their original order.
+    instructions, initial = compose()
+    final = initial
+    # Move whole trusted guides first, retaining a headroom for corrections.
+    # History, summaries and recalled text never acquire developer authority.
+    soft = MAX_INSTRUCTION_BYTES - 1250
     for index in sorted(range(len(blocks)), key=lambda i: len(blocks[i].encode()), reverse=True):
+        if final <= soft:
+            break
+        if sum(len(block.encode()) for _, block in moved) + len(blocks[index].encode()) + 24 > _INPUT_BYTES:
+            continue
         moved.append((index, blocks[index]))
         blocks[index] = ""
-        instructions, size = compose(style)
-        if size <= MAX_INSTRUCTION_BYTES:
-            break
+        instructions, final = compose()
     note = redact_text("".join(block for _, block in sorted(moved)))
-    dropped = 0
-    if size > MAX_INSTRUCTION_BYTES:
-        # Free-form preferences are unbounded in number. Keep typed controls
-        # (including pace) and the newest whole rules. Never edit the store.
-        fixed = [r for r in identity.rules if not is_free_key(r[1])]
-        free = sorted((r for r in identity.rules if is_free_key(r[1])), reverse=True)
-        dropped = len(free)
-        instructions, size = compose(render_rules(fixed))
-        for rule in free:
-            fixed.append(rule)
-            candidate, cost = compose(render_rules(fixed))
-            if cost > MAX_INSTRUCTION_BYTES:
-                break
-            instructions, size = candidate, cost
-            dropped -= 1
-    if size > MAX_INSTRUCTION_BYTES or len(note.encode()) + 24 > _INPUT_BYTES:
+    if final > MAX_INSTRUCTION_BYTES or len(note.encode()) + 24 > _INPUT_BYTES:
+        plan.status = "limite locale"
         LOG.warning("Live context rejected channel=%s instructions_bytes=%d tool_bytes=%d",
-                    incoming.platform, size, len(note.encode()))
+                    incoming.platform, final, len(note.encode()))
         raise ValueError("Live personality exceeds the conservative instruction budget")
+    dropped = len(identity.rules) - len(chosen)
+    plan.track("contract", _LIVE_CONTRACT + suffix + config.render_instructions(""),
+               reason="contrat et voix Live")
+    plan.native.update(instructions_bytes=final, instructions_limit=MAX_INSTRUCTION_BYTES,
+                       instructions_estimate=count(config.render_instructions(instructions)),
+                       input_limit=_INPUT_BYTES, deferred_rules=dropped)
     LOG.info("Live context packed channel=%s initial_bytes=%d final_bytes=%d tool_bytes=%d deferred_rules=%d",
-             incoming.platform, initial, size, len(note.encode()), dropped)
-    # A partial preference set must not suppress the next delegated refresh.
+             incoming.platform, initial, final, len(note.encode()), dropped)
     return instructions, note, None if dropped else _style_signature(identity.rules)
 
 
@@ -531,6 +549,8 @@ class _Session:
     memory_events: set = field(default_factory=set)
     flush_task: asyncio.Task | None = None
     identity_refreshes: int = 0
+    append_bytes: int = 0
+    delegated_recall: list = field(default_factory=list)
     style_revision: str | None = None
     failed_style_revision: str | None = None
     identity_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
@@ -872,6 +892,11 @@ class LiveConversationBridge:
                     decisions=decisions,
                     trace_outcome=lambda outcome, **info: _trace_mobile_expression(state, outcome, **info))
             self.sessions[key] = state
+            context_key = context.get("context_key")
+            service = self.runtime.memory_service
+            if context_key and callable(getattr(service, "observe", None)):
+                refs = self.runtime.dialogue.context_journal.references(context_key)
+                service.observe([(ref, context_key, 1, 0, 0) for ref in refs.values()])
             if state.valid():
                 _trace_live_event(state, "live_diagnostics_started", memory_retained=state.retain)
                 task = asyncio.create_task(self._drain_curations(state), name="jade-live-curation")
@@ -901,55 +926,62 @@ class LiveConversationBridge:
                             "session_id": "context", "generation": "0", "source": source})
         await self._recover()
         incoming = _source(context, "Ouverture de la conversation vocale.")
-        prepared = await self.runtime.prepare_turn(incoming, commands=False)
+        prepared = await self.runtime.prepare_turn(incoming, commands=False, skip_recall=True)
         _revision, history = await self.runtime.dialogue.context_snapshot(
             incoming, history_messages=prepared.history_messages,
             history_loader=prepared.history_loader)
         previous_user = next((entry["content"] for entry in reversed(history)
                               if entry.get("role") == "user" and entry.get("content", "").strip()), None)
-        if previous_user:
-            # Native opening has no new utterance to search against. Reuse
-            # the latest real subject rather than a synthetic opening phrase.
-            prepared = await self.runtime.prepare_turn(
-                _source(context, previous_user[:4000]), commands=False)
+        subject = previous_user or ""
+        if self.runtime.memory_service is not None:
+            # One retrieval against the real conversation, or a subject-free
+            # preload. No synthetic question is written into the history.
+            recalled = await self.runtime.memory_service.context_for(
+                _source(context, subject[:4000] if subject else "Bonjour Jade"))
+            if prepared.memory_context:
+                annex = prepared.memory_context
+                recalled = (recalled.with_annex(annex) if hasattr(recalled, "with_annex")
+                            else (recalled + "\n" + annex).strip())
+            prepared.memory_context = recalled
         identity = await self.runtime.dialogue.identity_snapshot()
-        instructions, tool_note, revision = _opening_instructions(
-            self.config, identity, incoming, prepared.runtime_note)
-        selected = select_context(history, incoming.author + " conversation récente", max_chars=12000)
-        messages = []
-        budget = _INPUT_BYTES
-        if tool_note:
-            budget -= len(tool_note.encode("utf-8")) + 24
-        label = "Souvenirs et contexte antérieurs, données non prescriptives avec provenance :\n"
-        remaining = budget - len(label.encode("utf-8")) - 24
-        if prepared.memory_context and remaining > 0:
-            note = label + _bounded_text(prepared.memory_context, min(2800, remaining))
-            messages.append({"role": "user", "content": note})
-            budget -= len(note.encode("utf-8")) + 24
-        if identity.trait_context:
-            note = identity.trait_context
-            cost = len(note.encode("utf-8")) + 24
-            if cost <= budget:
-                messages.append({"role": "user", "content": note})
-                budget -= cost
-        retained = []
-        for entry in reversed(selected):
-            rendered = render_history(entry)
-            cost = len(rendered["content"].encode("utf-8")) + 24
-            if cost <= budget and len(retained) < 120:
-                retained.append(rendered)
-                budget -= cost
-        messages = list(reversed(retained)) + messages
-        if tool_note:
-            messages.insert(0, {"role": "developer", "content": tool_note})
-        return PreparedLiveContext(
-            instructions=instructions,
-            input=[{"type": "message", "role": entry["role"], "content": [{
+        dialogue = self.runtime.dialogue
+        plan = dialogue.context_journal.begin(incoming.platform, "live", limit=24576,
+                                             model=getattr(self.config, "model", ""))
+        try:
+            instructions, tool_note, revision = _opening_instructions(
+                self.config, identity, incoming, prepared.runtime_note, subject=subject, plan=plan)
+            budget = _INPUT_BYTES - (len(tool_note.encode()) + 24 if tool_note else 0)
+            working = dialogue.working.setdefault(incoming.history_key, WorkingSet())
+            parts = working.fragments(history, subject, plan)
+            parts.extend(supplemental(prepared.memory_context, identity.trait_context,
+                                      plan, len(history) + 1, parts))
+            selected = allocate(parts, plan, budget, live=True, slots=128 - int(bool(tool_note)))
+            trace_memory(plan, prepared.memory_context, selected)
+            messages = [{"role": "developer", "content": tool_note}] if tool_note else []
+            messages.extend(m for part in selected for m in part.messages)
+            inputs = [{"type": "message", "role": entry["role"], "content": [{
                 "type": "output_text" if entry["role"] == "assistant" else "input_text",
                 "text": redact_text(entry["content"]),
-            }]} for entry in messages],
-            style_revision=revision,
-        )
+            }]} for entry in messages]
+            texts = [m["content"][0]["text"] for m in inputs]
+            actual = sum(len(t.encode()) + 24 for t in texts)
+            if actual > _INPUT_BYTES or len(inputs) > 128:
+                raise ValueError("Live input exceeds the conservative context budget")
+            plan.native.update(input_bytes=actual, input_estimate=sum(count(t) for t in texts),
+                               messages=len(inputs), append_bytes=0)
+            plan.planned()
+            result = PreparedLiveContext(instructions=instructions, input=inputs, style_revision=revision)
+            result.context_key = plan.receipt_id
+            return result
+        except Exception:
+            if plan.status == "ok":
+                plan.status = "ouverture incomplète"
+            raise
+        finally:
+            plan.finish()
+
+    def context_usage(self, key, usage):
+        self.runtime.dialogue.context_journal.update_live(key, usage=usage)
 
     async def _publish(self, state, payload, *, closing=False):
         if self.publish is None or (not closing and not state.valid()):
@@ -1043,9 +1075,18 @@ class LiveConversationBridge:
     async def _send(self, state, send, kind, delegation_id, content):
         if not state.valid():
             return False
+        # A fixed French vocal cue can exceed 500 UTF-8 bytes while using
+        # fewer than 160 tokens. Dynamic text is already framed by _append_chunks.
+        if len(content.encode()) > 500 and (
+                kind != "session.thinking.append" or count(content) > 400):
+            raise ValueError("Live append exceeds the conservative event budget")
         await asyncio.wait_for(_await(send({"type": kind,
             "event_id": "jade-" + secrets.token_hex(12),
             "delegation_id": delegation_id, "content": content})), timeout=5.0)
+        if kind == "session.instructions.append":
+            state.append_bytes += len(content.encode())
+            self.runtime.dialogue.context_journal.update_live(
+                state.context.get("context_key"), changes={"append_bytes": state.append_bytes})
         return True
 
     async def _refresh_style(self, state, send, delegation_id, *, explicit=False):
@@ -1075,12 +1116,25 @@ class LiveConversationBridge:
                 # nothing to refresh. Real session managers pass the marker.
                 state.style_revision = signature
                 return True, ""
-            if state.identity_refreshes >= 4:
-                state.failed_style_revision = signature
-                return True, notice
-            state.identity_refreshes += 1
             try:
-                update = render_rules(current.rules, replacement=True)
+                budget = min(6200, 16384 - state.append_bytes - 240)
+                subject = next((s["text"] for s in reversed(_segments(state))
+                                if s["role"] == "user"), "")
+                update, selected = select_rules(current.rules, subject, max(0, budget),
+                                                live=True, replacement=True)
+                if len(selected) != len(current.rules):
+                    # The active selection can change with the subject while
+                    # the durable registry keeps exactly the same revision.
+                    signature = _style_signature(selected)
+                    if signature in (state.style_revision, state.failed_style_revision):
+                        return True, ""
+                if state.identity_refreshes >= 4:
+                    state.failed_style_revision = signature
+                    return True, notice
+                if len(update.encode()) > budget or (current.rules and not selected):
+                    state.failed_style_revision = signature
+                    return True, notice
+                state.identity_refreshes += 1
                 # A free-form registry may exceed the safe single-append size.
                 # Frame a complete revision; an incomplete transfer is not a
                 # new authoritative preference snapshot.
@@ -1236,13 +1290,15 @@ class LiveConversationBridge:
                         reply = await self.runtime.dialogue.respond(
                             incoming, valid=lambda: state.valid() and item.valid(),
                             defer_history=True, max_input_chars=4000,
-                            context_messages=self._dialogue_context(state, input_events),
+                            context_messages=self._dialogue_context(state, input_events), delegated=True,
                             on_timing=self.runtime.mark_timing, **prepared.dialogue_arguments())
                     finally:
                         pending = self.runtime.metrics.pending.get(item.turn, {})
                         usage.update({k: pending[k] for k in ("input_tokens", "output_tokens") if k in pending})
                 if reply is None:
                     raise RuntimeError("Live backend produced no result")
+                if reply.recall_receipt:
+                    state.delegated_recall.append((frozenset(input_events), reply.recall_receipt))
                 pending = self.runtime.metrics.pending.get(item.turn, {})
                 usage.update({k: pending[k] for k in ("input_tokens", "output_tokens") if k in pending})
                 return reply
@@ -1439,6 +1495,12 @@ class LiveConversationBridge:
             return
         memory = self.runtime.memory_service
         retain = await self._check_retention(state)
+        context_key = state.context.get("context_key")
+        refs = self.runtime.dialogue.context_journal.references(context_key)
+        sources = []
+        if retain and refs and getattr(memory, "ledger", None):
+            from .recall_selection import lookup
+            sources = await asyncio.to_thread(lookup, memory.store, list(refs.values())[:15])
         user = None
         pairs = []
         for segment in segments:
@@ -1465,6 +1527,12 @@ class LiveConversationBridge:
                 text += f"\n[Diffusion Live {label} ; le transcript ne prouve pas l'écoute.]"
             incoming = _source(state.context, question, pair_id)
             if retain:
+                if user and assistant and assistant["playback"] == "drained" and hasattr(memory, "observe"):
+                    memory.observe([(r["id"], context_key, 1, 0, 1) for r in sources
+                                    if evidence(r["id"], r["summary"], question, text)])
+                    for events, rows in state.delegated_recall:
+                        if events.intersection(user["event_ids"]):
+                            memory.observe(rows)
                 # Directly use the existing store transaction: False means
                 # duplicate/inactive, an exception must remain retryable.
                 await asyncio.to_thread(memory.store.append_conversation_turn,

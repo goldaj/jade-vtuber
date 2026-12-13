@@ -12,6 +12,11 @@ openai = {version = "3.42.1", extras = ["realtime"]}
 python-decouple = ">=3.8,<4"
 python-dotenv = ">=1,<2"
 requests = ">=2.32,<3"
+# Local estimation and multilingual recall. Weights are provisioned separately.
+tiktoken = {version = ">=0.11,<1", optional = true}
+onnxruntime = {version = ">=1.22,<2", optional = true}
+tokenizers = {version = ">=0.21,<1", optional = true}
+numpy = {version = ">=2,<3", optional = true}
 # Only transport / capture integrations, NOT alternative STT or TTS:
 discord-py = {version = ">=2.7.1,<2.8", optional = true}
 websockets = {version = ">=13,<17", optional = true}
@@ -30,7 +35,8 @@ vts = ["websockets"]
 mic = ["sounddevice"]
 discord-voice = ["discord-py", "discord-ext-voice-recv", "pynacl", "davey"]
 avatar = ["live2d-py", "pygame", "PyOpenGL"]
-all = ["discord-py", "websockets", "sounddevice", "discord-ext-voice-recv", "pynacl", "davey", "live2d-py", "pygame", "PyOpenGL"]
+context = ["tiktoken", "onnxruntime", "tokenizers", "numpy"]
+all = ["discord-py", "websockets", "sounddevice", "discord-ext-voice-recv", "pynacl", "davey", "live2d-py", "pygame", "PyOpenGL", "tiktoken", "onnxruntime", "tokenizers", "numpy"]
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8,<10"

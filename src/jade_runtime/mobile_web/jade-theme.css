@@ -79,6 +79,39 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 .identity-panel>p,.billing-panel p{color:#4a6755}.identity-panel>p strong{color:#244d36}
 .identity-steps>li>strong{color:#244d36}
 .identity-result{color:#345c42}.billing-panel a{color:#2f5d45}
+#context-panel{min-width:0;overflow-wrap:anywhere}
+#context-panel[open]>summary{margin-bottom:12px}
+.ctx-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.ctx-toolbar label{grid-column:1/-1;color:var(--forest);font-weight:600}
+.ctx-toolbar select{width:100%;min-width:0;color:#244d36;background:white;border:1px solid #acc6b3;
+ border-radius:12px;font:inherit;min-height:44px;padding:8px}
+#context-panel button{min-height:44px;font:inherit;font-weight:600}
+#ctx-status:empty{display:none}
+#ctx-view{margin:12px 0 6px;font-size:.86rem;line-height:1.45}
+#ctx-view details{padding:6px 0;border-top:1px solid #dce8d9}
+#ctx-view summary{cursor:pointer;line-height:1.45;padding:11px 0}
+.ctx-overview{background:#edf4e9;border:1px solid #dce9d5;border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.ctx-line{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 6px;margin:6px 0}
+.ctx-line strong{margin-left:auto;color:#204835;font-variant-numeric:tabular-nums}
+#ctx-view progress{display:block;width:100%;height:8px;border:0;border-radius:10px;overflow:hidden;
+ background:#d3e2cf;color:#36785a;accent-color:currentColor;appearance:none}
+#ctx-view progress::-webkit-progress-bar{background:transparent}
+#ctx-view progress::-webkit-progress-value{background:currentColor;border-radius:10px}
+#ctx-view progress::-moz-progress-bar{background:currentColor;border-radius:10px}
+#ctx-view .ctx-part{height:5px;margin-bottom:11px;background:#edf2eb;color:#70a683}
+#ctx-view .ctx-close{color:#a9601b}
+.ctx-gauge{margin:0 0 12px}
+.ctx-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.ctx-stats div{padding:8px 10px;background:#fffcf5;border-radius:10px}
+.ctx-stats strong{display:block;color:#264f37;font-size:1.08rem;font-variant-numeric:tabular-nums}
+.ctx-stats span,.ctx-caption{font-size:.8rem}
+#ctx-view h4{margin:14px 0 4px;color:#234b36}
+.ctx-pick,.ctx-skip{border-radius:12px;background:#eff6ed;padding:8px 12px;margin:9px 0}
+.ctx-skip{background:#f8f2e7}
+.ctx-skip .ctx-line strong{color:#83501c}
+#ctx-view .ctx-excerpt{color:#234b36;border-left:3px solid #8abe9c;padding-left:9px}
+.ctx-feedback{display:flex;gap:8px;margin:6px 0;flex-wrap:wrap}
+#ctx-view button[aria-pressed=false]{background:white;border:1px solid #a7c7ad;color:#2f5d45}
 .attachment-button{background:#e1efde;color:#244d36;border:1px solid #bed7ba;border-radius:12px}
 .attachment-button:focus-visible{outline-color:#e9b943}
 /* The authenticated app stays behind this full, sharp splash image until unlock. */
@@ -170,7 +203,7 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 .shell[data-view="home"] .conversation>:not(.composer):not(.footer-status),
 .shell[data-view="chat"] .conversation>:not(.chat-heading):not(.messages):not(.composer):not(.footer-status),
 .shell[data-view="reminders"] .conversation>:not(#reminders-panel):not(.footer-status),
-.shell[data-view="profile"] .conversation>:not(.profile-intro):not(#discord-live-panel):not(#billing-panel):not(#deployment-panel):not(#identity-panel):not(.footer-status){display:none}
+.shell[data-view="profile"] .conversation>:not(.profile-intro):not(#discord-live-panel):not(#context-panel):not(#billing-panel):not(#deployment-panel):not(#identity-panel):not(.footer-status){display:none}
 .shell[data-view="home"] .conversation{overflow:hidden;justify-content:flex-end}
 .shell[data-view="home"] .composer{order:1}
 .shell[data-view="home"] .footer-status{order:2}
@@ -178,7 +211,7 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 .shell[data-view="reminders"] .conversation,.shell[data-view="profile"] .conversation{overflow-y:auto}
 .shell[data-view="reminders"] #reminders-panel{display:block}
 .shell[data-view="profile"] .profile-intro{display:block}
-.shell[data-view="profile"] #discord-live-panel,.shell[data-view="profile"] #billing-panel,.shell[data-view="profile"] #deployment-panel,
+.shell[data-view="profile"] #context-panel,.shell[data-view="profile"] #discord-live-panel,.shell[data-view="profile"] #billing-panel,.shell[data-view="profile"] #deployment-panel,
 .shell[data-view="profile"] #identity-panel{display:block;max-height:none;overflow:visible}
 @media(max-width:819px){
   .shell{height:100dvh;grid-template-columns:minmax(0,1fr);

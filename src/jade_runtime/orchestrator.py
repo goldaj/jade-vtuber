@@ -203,7 +203,7 @@ class Runtime:
                                  operation=operation, media=media)
 
     async def prepare_turn(self, incoming, *, turn_id=0, commands=True,
-                           on_timing=None, valid=lambda: True):
+                           on_timing=None, valid=lambda: True, skip_recall=False):
         """Resolve the current verified identity, policies and capabilities once.
 
         Native Live session seeding uses commands=False: an opening event is
@@ -259,7 +259,8 @@ class Runtime:
                 if prepared.command_reply is None:
                     prepared.command_reply = await self.memory_service.command(incoming)
             if prepared.command_reply is None:
-                prepared.memory_context = await self.memory_service.context_for(incoming)
+                if not skip_recall:
+                    prepared.memory_context = await self.memory_service.context_for(incoming)
                 prepare = getattr(self.memory_service, "prepare_memory_action", None)
                 if callable(prepare):
                     prepared.memory_action = await prepare(incoming)
@@ -275,7 +276,9 @@ class Runtime:
                 and not incoming.stream_session_id):
             resumed = await self.cross_channel.context_for(incoming)
             if resumed:
-                prepared.memory_context = (prepared.memory_context + "\n" + resumed).strip()
+                extend = getattr(prepared.memory_context, "with_annex", None)
+                prepared.memory_context = (extend(resumed) if callable(extend)
+                                           else (prepared.memory_context + "\n" + resumed).strip())
         if prepared.command_reply is None and self.web_service is not None:
             prepared.web_action = self.web_service.for_turn(incoming, turn_id)
         if prepared.command_reply is None and self.document_service is not None:

@@ -1,3 +1,11 @@
+## 2026-12-13 · Contexte et rappel pondéré sur develop
+
+Le lot issu de `35d5573` réserve la place de la réponse et recontrôle les requêtes à chaque appel d’outil. Les échanges anciens alimentent une synthèse locale. Les corrections supervisées et les guides sont sélectionnés selon le sujet. L’ouverture Live conserve les deux plafonds locaux et les corrections en délégation sont bornées.
+
+DEV-091 passe en [REC-057](../backlog/02-RECETTE.md#rec-057--contexte-et-rappel-pondéré). Les signaux de rappel distinguent chargement, consultation, utilisation probable et avis. La recherche multilingue et le compteur local sont facultatifs. **Config → Suivi du contexte** présente les choix, mesures et avis.
+
+Les 24 cas historiques donnent 22 souvenirs attendus retrouvés sans ajout erroné, avec et sans l’index. Sur un autre jeu de 12 reformulations, le rappel dans les trois premiers passe de 3 à 10. Les temps et tailles mesurés sont locaux. [Passation et limites](handoffs/2026-12-13-codex-contexte.md) · [Flux et budgets](../architecture/GESTION_CONTEXTE.md)
+
 ## 2026-12-12 · Diagnostic de la passerelle mobile
 
 Le test des longues consignes utilise la même personnalité fictive dans le dépôt et dans l’export de démonstration.

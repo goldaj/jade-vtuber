@@ -1,5 +1,6 @@
 """Application lifecycle tests with synthetic clients and no network."""
 import asyncio
+import tempfile
 import unittest
 from types import SimpleNamespace
 from pathlib import Path
@@ -7,12 +8,18 @@ from unittest.mock import AsyncMock, patch
 
 import main
 from src.jade_runtime.config import Settings
+from tests.connector_fixture import connector_paths
 from src.jade_runtime.messages import Incoming
 
 
 class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        directory = self.enterContext(tempfile.TemporaryDirectory())
+        self.paths = connector_paths(directory)
+
     async def test_twitch_automatic_mode_uses_managed_connector(self):
-        config = Settings(api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_oauth="test",
+        config = Settings(**self.paths,
+                          api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_oauth="test",
                           channel="test", twitch_auto_refresh=True)
         state = SimpleNamespace(login="derived", access_token="synthetic-access", backup_pending=False)
         manager = SimpleNamespace(check=lambda: state, login="")
@@ -38,7 +45,8 @@ class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
         client.close.assert_awaited_once()
 
     async def test_twitch_derives_login_from_verified_token_before_connecting(self):
-        config = Settings(api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_oauth="test", channel="test")
+        config = Settings(**self.paths,
+                          api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_oauth="test", channel="test")
         seen = []
         class Connector:
             def __init__(self, **kwargs):
@@ -57,7 +65,8 @@ class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
         client.close.assert_awaited_once()
 
     async def test_twitch_text_reply_never_invokes_billed_voice_output(self):
-        config = Settings(api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_send=True, twitch_login="jade",
+        config = Settings(**self.paths,
+                          api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_send=True, twitch_login="jade",
                           twitch_oauth="test", channel="test", audio_output="ffplay")
         sent_event = asyncio.Event()
         sent, runtimes = [], []
@@ -98,7 +107,8 @@ class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(sent, ['synthetic'])
 
     async def test_failed_connector_initialization_cleans_runtime_and_client(self):
-        config = Settings(api_key="test", http_enabled=True, http_token="x" * 32)
+        config = Settings(**self.paths,
+                          api_key="test", http_enabled=True, http_token="x" * 32)
         client = SimpleNamespace(close=AsyncMock())
         service = SimpleNamespace(client=client)
         with patch.object(main.Settings, "load", return_value=config), \
@@ -111,7 +121,8 @@ class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
                              for t in asyncio.all_tasks()))
 
     async def test_shutdown_signal_precedes_connector_cleanup(self):
-        config = Settings(api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_login="jade",
+        config = Settings(**self.paths,
+                          api_key="test", twitch_enabled=True, twitch_voice_reply=False, twitch_login="jade",
                           twitch_oauth="test", channel="test")
         started, cleaned = asyncio.Event(), asyncio.Event()
         client = SimpleNamespace(close=AsyncMock())
@@ -139,7 +150,8 @@ class MainSafetyTests(unittest.IsolatedAsyncioTestCase):
                              for t in asyncio.all_tasks()))
 
     async def test_discord_text_reply_has_no_tts_or_vts_even_when_enabled(self):
-        config = Settings(api_key="test", discord_token="synthetic-discord",
+        config = Settings(**self.paths,
+                          api_key="test", discord_token="synthetic-discord",
                           audio_output="ffplay", vts_enabled=True,
                           vts_token="synthetic-vts", vts_speak_hotkey="speak")
         sent = asyncio.Event()

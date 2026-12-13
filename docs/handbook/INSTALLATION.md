@@ -27,6 +27,22 @@ poetry run python main.py
 
 La dernière ligne **est la simulation du moteur en console** : écrire « Bonjour Jade », puis `/exit`. Aucun token ni achat requis pour cette étape. Les ressources Git LFS peuvent être volumineuses ; pour la démo Express seule, les étapes Git LFS/Poetry ne sont pas nécessaires. Sur une machine Linux, la partie console Python peut fonctionner avec les paquets correspondants, mais **le launcher WinForms, la Démo Express et le rendu GPU Windows ne sont pas garantis**.
 
+### Ressources locales du contexte
+
+L’extra `all` inclut les bibliothèques de comptage et de recherche multilingue. Pour une installation à la carte, ajouter `-E context` à la commande Poetry habituelle en conservant les autres extras nécessaires. Les poids sont téléchargés séparément sur le poste qui exécute Jade. Le téléphone n’a rien à installer.
+
+~~~powershell
+poetry run python -m src.jade_runtime.context_assets --install
+poetry run python -m src.jade_runtime.context_assets
+poetry run python -m tools.jade_context_benchmark
+~~~
+
+La première commande récupère environ 131 Mo et vérifie les empreintes des fichiers. Ajouter `--count-only` à la première et à la deuxième commande pour installer et vérifier le compteur seul. La comparaison de la troisième commande exige le jeu complet. Elle utilise des données fictives, sans clé ni accès à OpenAI.
+
+Le cache suit `JADE_CONTEXT_CACHE`, sinon `D:/Codex/caches/jade-context` sur un poste Windows disposant de cette racine et le répertoire de cache utilisateur ailleurs. Si `TIKTOKEN_CACHE_DIR` est déjà défini, il doit pointer vers le sous-dossier `tokenizer` de ce cache pour activer le compteur. Les vecteurs restent dans la base privée existante.
+
+Le lancement ne télécharge rien pour ce module. Le compteur se replie sur une estimation UTF-8 et la mémoire fonctionne par mots et associations pendant le chargement du modèle local ou si les fichiers manquent. `JADE_SEMANTIC_RECALL=0` désactive le moteur au prochain démarrage sans toucher aux souvenirs. [Fonctionnement du sélecteur](../architecture/GESTION_CONTEXTE.md)
+
 ### Recherche web Tavily, facultative
 
 1. Créer un compte sur [Tavily](https://app.tavily.com/) ; le forfait gratuit suffit pour commencer. Créer une clé de développement dédiée à Jade, conserver sa valeur privée.

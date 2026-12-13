@@ -178,6 +178,22 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.runtime.dialogue.backend = model
         self.runtime.arbiter.backend = model
 
+    async def test_live_context_measurements_and_channel_resumption_stay_local(self):
+        async def resume(incoming):
+            return "Suite du salon intercanal."
+
+        self.runtime.cross_channel = SimpleNamespace(context_for=resume)
+        seeded = await self.bridge.prepare_context("Goldaj", self.ctx["thread_id"])
+        self.assertIn("Suite du salon intercanal.", str(seeded["input"]))
+        self.assertNotIn("Suite du salon intercanal.", seeded["instructions"])
+        self.assertNotIn(seeded.context_key, json.dumps(seeded))
+        self.bridge.context_usage(seeded.context_key, {"seconds": 20, "active_seconds": 18, "paused_seconds": 2})
+        turn = self.runtime.dialogue.context_journal.view(key=seeded.context_key)["turn"]
+        self.assertEqual(turn["native"]["seconds"], 20)
+        self.assertGreater(turn["cost_usd"], 0)
+        self.assertLessEqual(turn["native"]["instructions_bytes"], 16384)
+        self.assertLessEqual(turn["native"]["input_bytes"], 7900)
+
     async def test_native_transcript_replay_and_classic_live_context_round_trip(self):
         self.store.enable(("discord", "123"))
         self.store.put(("discord", "123"), kind="ordinary", scope="discord:100",

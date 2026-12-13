@@ -54,6 +54,16 @@ La PWA permet :
 
 La PWA n'utilise pas le VPS de trading. **PC arrêté ou Jade non exécutée = application indisponible**, même si Tailscale Android est actif. Le guide pas-à-pas complet pour Codex sur le PC est `docs/history/gpt6-jade/HANDOFF-CODEX-MOBILE-20261115.md`.
 
+### Suivi du contexte
+
+Dans **Config → Suivi du contexte**, choisir un échange ou appuyer sur **Actualiser**. Le menu garde les 40 dernières préparations depuis le démarrage de Jade, y compris les échanges Discord. Une prise de parole Live peut correspondre à l’ouverture d’une session et à une délégation distincte.
+
+- **Répartition du contexte** compare ce qui était disponible et ce qui a été retenu. Les estimations par catégorie et les chiffres d’usage renvoyés par le fournisseur sont séparés.
+- **Pourquoi ces choix ?** montre les guides et préférences, les souvenirs retenus et les raisons de mise à l’écart. Sur un souvenir disponible, choisir **Utile** ou **Peu utile**. Appuyer à nouveau sur le même bouton pour annuler. L’avis influence le rappel futur sans effacer le souvenir.
+- En **Live**, les jauges en octets concernent l’ouverture. La durée et le prix estimé évoluent au fil des relevés. Une valeur indisponible ne signifie pas que le coût est nul.
+
+[Comprendre les calculs et leurs limites](../architecture/GESTION_CONTEXTE.md)
+
 ## 8. Avatar Live2D Windows et affichage VTube Studio
 
 L'avatar autonome r20 Windows est lancé par `--all-channels`, dépend du modèle local restauré par `git lfs pull`, de `live2d-py`, Pygame/OpenGL et du GPU. Les mouvements sont liés aux événements audio. **VTube Studio est une autre sortie** : si `JADE_VTS_ENABLED=1` et `JADE_VTS_TOKEN` sont configurés et que son application est déjà ouverte, Jade peut piloter ses hotkeys. Ne pas installer VTube Studio juste pour faire fonctionner l'avatar autonome.

@@ -1,5 +1,11 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
+## Contexte partagé et mémoire · 13 décembre 2026
+
+[Gestion du contexte](../architecture/GESTION_CONTEXTE.md) décrit les parts de départ, la réserve de sortie, les seuils locaux du pont vocal et la lecture paginée. Les usages et les votes sur les extraits retenus sont disponibles via `POST /api/context` dans la passerelle mobile authentifiée. La requête vide retourne le tour le plus récent. Une clé de tour sélectionne une autre préparation. La même clé, une référence de souvenir et un avis dans `-1, 0, 1` modifient uniquement le poids futur de ce souvenir.
+
+L’[installation du module local](INSTALLATION.md#ressources-locales-du-contexte) est facultative. Le schéma SQLite existant reçoit deux tables dérivées et leurs déclencheurs d’invalidation. Les observations et les vecteurs suivent les contenus sources. Le démarrage de l’encodeur ne retarde pas la connexion des adaptateurs.
+
 ## Live mobile — intégration develop du 26 novembre 2026
 
 **Code présent sur `develop`, lot `90ec0c7` intégré le 26/11 à la demande du propriétaire ; base `6dc8d1b` conservée.** [Architecture et états](../architecture/LIVE_MOBILE.md) · [preuves et reprise](../operations/handoffs/2026-11-26-chatgpt-live-mobile-implementation.md) · [REC-044 à REC-050](../backlog/02-RECETTE.md).

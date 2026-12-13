@@ -175,6 +175,7 @@ class ProviderSession:
     sdp_digest: str = ""
     answer: dict | None = None
     style_revision: str | None = None  # volatile local seed marker; never sent to provider
+    context_key: str | None = None
 
 
 class LiveSessionManager:
@@ -564,6 +565,8 @@ class LiveSessionManager:
                  "valid": lambda: self._valid(session)}
         if session.style_revision is not None:
             value["style_revision"] = session.style_revision
+        if session.context_key:
+            value["context_key"] = session.context_key
         return value
 
     def _valid(self, session):
@@ -581,6 +584,7 @@ class LiveSessionManager:
         try:
             context = await _call(self.bridge.prepare_context, session.owner, session.thread_id) if self.bridge else {}
             session.style_revision = getattr(context, "style_revision", None)
+            session.context_key = getattr(context, "context_key", None)
             if not self._valid(session):
                 raise LiveSessionError("live_opening_abandoned")
             config = self.config.session_config(
@@ -743,6 +747,8 @@ class LiveSessionManager:
                 session.phase = "closed"
                 session.closed.set()
             usage = event.get("usage")
+            if session.context_key and callable(getattr(self.bridge, "context_usage", None)):
+                self.bridge.context_usage(session.context_key, usage)
             if (isinstance(usage, dict) and type(usage.get("seconds")) in (int, float)
                     and math.isfinite(usage["seconds"]) and usage["seconds"] >= 0):
                 session.usage_seconds = max(session.usage_seconds, float(usage["seconds"]))

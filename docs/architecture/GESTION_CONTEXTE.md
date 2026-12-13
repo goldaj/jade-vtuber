@@ -1,0 +1,101 @@
+# Comment Jade compose le contexte d’une réponse
+
+Sur `develop`, le dialogue écrit, la voix classique et les délégations de GPT-Live passent par `Dialogue.respond`. L’ouverture vocale native utilise les mêmes sélecteurs avec deux plafonds propres. Le plan du tour est éphémère. SQLite reste la source des souvenirs et des corrections.
+
+```mermaid
+flowchart TD
+    A["Canal, sujet et identité vérifiée"] --> B["Runtime.prepare_turn"]
+    B --> C["SQLite · rappel lexical, poids et index local facultatif"]
+    B --> D["Historique du fil · paires et repères"]
+    C --> E["Préférences, catalogue et sélection du contexte"]
+    D --> E
+    E --> F["Texte, voix classique ou délégation"]
+    F --> G["Contrôle du corps Responses et de la réserve de sortie"]
+    G --> H["Réponse ou appel d’outil"]
+    H -->|résultat ou page suivante| G
+    E --> I["Live · consignes et entrées séparées"]
+    I --> J["Conversation audio native"]
+    J -->|délégation| F
+    H -->|réponse livrée| K["Historique et indices d’utilisation"]
+    J -->|diffusion confirmée| K
+    K --> C
+    G --> L["Suivi du contexte sur mobile"]
+    I --> L
+```
+
+## Les budgets du dialogue
+
+Dans [context_budget.py](../../src/jade_runtime/context_budget.py), le point de départ est **16 384 unités de budget local** par requête Responses. Ce choix vise des entrées courtes. Le fournisseur possède ses propres limites. Les parts initiales ci-dessous totalisent 100 %. La demande actuelle, les consignes obligatoires et les choix d’autorité sont prioritaires. La place inutilisée des catégories souples est redistribuée.
+
+| Part | Éléments | Politique |
+|---:|---|---|
+| 8 % | Identité | Personnalité stable et complète |
+| 5 % | Contrat | Format, intentions et règles de réponse |
+| 8 % | Apprentissage supervisé | Réglages typés, dernière correction, préférences pertinentes |
+| 14 % | Niveau 1 | Derniers échanges, rappels de conversation et salon |
+| 7 % | Niveau 2 | Souvenirs ordinaires |
+| 6 % | Niveau 3 | Core de soi et de relation, comptés une seule fois |
+| 3 % | Traits autonomes | Indices de personnalité actifs |
+| 10 % | Demande | Message actuel entier après validation du canal |
+| 3 % | Travail | Repères extraits des tours plus anciens |
+| 5 % | Outils | Catalogue, guides et schémas disponibles |
+| 8 % | Résultats | Données et pages utiles |
+| 3 % | Programme | Canal, état vérifié et décisions déterministes |
+| 8 % + 7 % | Inférence et réponse | Une réserve commune de sortie |
+| 5 % | Marge | Augmente si le comptage sous-estime les entrées |
+
+Avec la configuration initiale, `JADE_MAX_COMPLETION_TOKENS` réserve 2 048 jetons pour le raisonnement et la réponse réunis. Les deux parts indiquent une proportion indicative. L’API reçoit une seule valeur. Il reste 13 517 unités en entrée après la marge initiale de 819. Le maximum des écarts positifs sur les 24 derniers appels observés du même modèle augmente la marge de 2 048 unités au plus. Les décisions locales consomment de la place uniquement quand leur résultat est transmis au modèle.
+
+Si la configuration demande une sortie maximale supérieure à 2 048 et que les éléments indispensables ne tiennent toujours pas après la sélection, la requête peut réaffecter une partie du supplément à l’entrée. La réserve ne descend jamais sous les 2 048 jetons habituels pour ces configurations hautes. Une limite plus basse choisie explicitement reste inchangée. Le panneau affiche la réserve finalement appliquée.
+
+Le compteur local utilise `o200k_base` quand ses ressources sont présentes. Sinon, il estime un jeton pour trois octets UTF-8. Le contrôle final retient le maximum entre l’estimation et le quart de la taille UTF-8 arrondi au supérieur, avec un plafond supplémentaire de 65 536 octets. Il s’agit du corps JSON logique avant transport. La sérialisation du SDK et le décompte du fournisseur peuvent différer. Les valeurs d’usage observées apparaissent séparément, conformément au [guide de comptage OpenAI](https://developers.openai.com/api/docs/guides/token-counting).
+
+## D’une question à une réponse
+
+1. [context_policy.py](../../src/jade_runtime/context_policy.py) choisit des règles entières. Pour une même cible, la dernière révision prévaut. Les préférences équivalentes sont regroupées dans la vue sélective. Une correction générale, une condition liée au sujet et une révision récente peuvent ainsi coexister. Les versions et les annulations restent accessibles dans le registre. Aucun classement ne change l’autorité du locuteur.
+2. Le catalogue permanent décrit les capacités actives. Jusqu’à deux guides liés au sujet peuvent l’enrichir. Jade peut demander un guide par l’opération `capabilities` avec une cible de la forme `guide:meteo`. Les schémas autorisés restent disponibles. Les mots de la question servent à classer des informations. Le modèle garde le choix de l’outil.
+3. [context_working.py](../../src/jade_runtime/context_working.py) propose les cinq derniers échanges et jusqu’à quatre anciens liés au sujet. Les notes sur les autres tours reprennent des extraits courts, par exemple un choix, une demande ou une suite envisagée. Elles sont présentées comme des citations à vérifier, dans le rôle utilisateur. La synthèse est locale, réutilise les extraits inchangés et suit l’invalidation du fil. Désactiver `JADE_SELECTIVE_CONTEXT_ENABLED` propose tout l’historique classique sans supprimer les plafonds.
+4. [context_dialogue.py](../../src/jade_runtime/context_dialogue.py) répartit la place entre les groupes, garde les échanges complets dans l’ordre et évite de répéter un échange N1 déjà proposé à l’identique. Un lien de provenance nécessaire à une association est conservé.
+5. [context_requests.py](../../src/jade_runtime/context_requests.py) recontrôle chaque requête après inclusion des outils, des identifiants d’appel, des résultats et des éléments opaques du fournisseur. Si nécessaire, Jade reçoit d’abord les champs prioritaires, les unités, la date et les totaux d’un rapport. `jade_read_result` lit la suite avec une référence, un décalage et un filtre facultatif. Cette lecture locale réutilise le résultat du tour et respecte le nombre maximal de tours d’outils. Une nouvelle passe du modèle peut être facturée.
+6. Si la requête reste trop grande, des groupes facultatifs entiers sont retirés. Une demande et des consignes indispensables qui dépassent à elles seules la limite donnent lieu à un message explicite avant l’appel impossible. Une action déjà exécutée n’est jamais rejouée pour récupérer de la place.
+
+## DEV-091, le rappel pondéré
+
+[recall_signals.py](../../src/jade_runtime/recall_signals.py) distingue quatre événements.
+
+- **Chargement** — un extrait retenu a accompagné le tour. Le chargement seul vaut zéro dans le score d’utilité.
+- **Consultation** — une recherche explicite a renvoyé ce souvenir. Plusieurs lectures du même souvenir pendant le tour comptent une fois.
+- **Réutilisation probable** — la réponse livrée cite un identifiant ou reprend des éléments distinctifs absents de la question. En Live la réutilisation exige une diffusion confirmée. Cette mesure peut se tromper, notamment sur une paraphrase.
+- **Avis** — dans Config, un vote positif ou négatif porte sur le souvenir pour ce tour. Un second appui sur le même choix annule l’avis.
+
+Les fenêtres glissantes de 24 h, 7 jours et 30 jours ont des poids respectifs de 50 %, 30 % et 20 %. Une utilisation et un avis positif renforcent le rappel. Une consultation sans suite le diminue légèrement et un avis négatif pèse davantage. Les compteurs de fréquence saturent. Les observations cessent de compter après 30 jours. Une baisse du score ne supprime aucun souvenir.
+
+Le classement donne 35 % à la proximité du sujet, 15 % au niveau mémoire, 15 % à l’utilité, 10 % à l’interlocuteur, 10 % à la récence, 10 % à la provenance d’une association et 5 % à la fréquence utile. Un conflit de versions et une taille élevée réduisent le rang. Les quatre souvenirs d’utilité positive les mieux classés peuvent revenir dès une ouverture sans sujet. Une question précise favorise les éléments pertinents. Les Core gardent leur provenance et leurs règles d’autonomie.
+
+La recherche littérale et les associations à un saut fonctionnent seules. Le moteur local facultatif ajoute des candidats d’après le sens. Pendant son chargement en tâche de fond, la recherche lexicale répond immédiatement. Il utilise [MiniLM multilingue](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) en ONNX quantifié, avec une moyenne sur les jetons utiles, 384 dimensions, normalisation et seuil de similarité de 0,60. Chaque lot de huit est encodé sur CPU en tâche de fond, hors transaction. La recherche compare jusqu’à 4 096 vecteurs et les meilleurs candidats sont relus dans SQLite. Les autres souvenirs restent accessibles par la recherche ordinaire.
+
+Les deux tables dérivées `recall_observations` et `recall_vectors` sont créées dans la base de mémoire existante. Les déclencheurs invalident les données dérivées en cas d’édition du contenu ou d’effacement. La source et ses dates de conservation sont revérifiées avant utilisation. Les écritures différées revérifient également la source. Une indisponibilité du moteur laisse le rappel lexical actif. Voir [installation et repli](../handbook/INSTALLATION.md#ressources-locales-du-contexte).
+
+## GPT-Live sur mobile et Discord
+
+[Le pont vocal](../../src/jade_runtime/live_bridge.py) prépare l’ouverture à partir du sujet précédent ou d’une entrée sans sujet. Il déplace des paragraphes techniques entiers vers un message `developer` si nécessaire et conserve le rôle des souvenirs et de la conversation. Deux plafonds locaux prudents s’appliquent séparément.
+
+| Partie | Unité et plafond local |
+|---|---|
+| Consignes rendues | 16 384 octets UTF-8, voix et contrat du canal inclus |
+| Entrées initiales | 7 900 octets avec une provision de 24 octets par message et 128 messages au plus |
+| Corrections vocales | Préférences complètes sélectionnées lors d’une délégation, jusqu’à quatre révisions bornées par session |
+
+Le profil de voix et les contrôles typés restent prioritaires. Si toutes les préférences tiennent, l’identité de chaque règle est conservée pour permettre son remplacement. Sinon, le pont sélectionne un sous-ensemble pertinent. Une mise à jour longue est encadrée par un début et une fin de révision. Si la place manque, la prochaine ouverture relit le registre.
+
+Le [contrat Live d’OpenAI](https://developers.openai.com/api/docs/guides/live-conversations) exprime ses bornes en jetons. Les plafonds locaux en octets ne mesurent ni l’audio interne ni l’espace restant du fournisseur. Le service gère sa propre synthèse de session. Jade garde son cycle normal de fin et de reprise, sans redémarrage anticipé fondé sur une estimation de l’audio. Le prochain démarrage recharge les tours disponibles après écriture du journal. Voir [cycle vocal](LIVE_MOBILE.md).
+
+## Observations et limites
+
+Dans **Config → Suivi du contexte**, les 40 dernières préparations du processus sont visibles. Le panneau sépare les appels classiques, les délégations et les ouvertures Live. Les avis utilisent la base de mémoire, les choix du panneau sont volatils. Les extraits sont relus à l’ouverture de la fiche. Un ancien choix peut donc rester visible sans son extrait après effacement.
+
+Les estimations par catégorie portent sur les extraits proposés et retenus. Le total de requête comprend aussi l’enveloppe et peut différer de leur somme. Les économies affichées ne constituent pas une réduction de facture mesurée. Les jetons effectivement rapportés sont détaillés par appel quand ils existent. Les coûts Live ne sont proposés qu’avec une ventilation valide entre activité et veille, hors délégations. Le suivi OpenAI reste la référence globale de l’application.
+
+- [Protocole de recette REC-057](../backlog/02-RECETTE.md#rec-057--contexte-et-rappel-pondéré)
+- [Mesures et réserves du chantier](../operations/handoffs/2026-12-13-codex-contexte.md)
+- [Comparaison locale reproductible](../../tools/jade_context_benchmark.py)
