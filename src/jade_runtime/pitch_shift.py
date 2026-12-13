@@ -21,10 +21,10 @@ import subprocess
 import wave
 
 from .avatar import child_environment
+from .speech_limits import MAX_PLAYBACK_PCM_BYTES, MAX_TTS_PCM_BYTES
 
 LOG = logging.getLogger("jade.pitch")
 RATE = 24000
-MAX_PCM = 4_800_000  # 100 seconds, matching Realtime transport's normal limit.
 _MAX_SEMITONES = 6.0
 
 
@@ -137,7 +137,7 @@ async def shift_pcm(source, semitones: float):
                     if not isinstance(chunk, bytes) or not chunk:
                         raise ValueError("invalid source PCM fragment")
                     received += len(chunk)
-                    if received > MAX_PCM:
+                    if received > MAX_TTS_PCM_BYTES:
                         raise ValueError("synthesized PCM exceeds pitch-processing limit")
                     process.stdin.write(chunk)
                     await process.stdin.drain()  # never buffer unbounded input
@@ -160,7 +160,7 @@ async def shift_pcm(source, semitones: float):
                 if not chunk:
                     break
                 total += len(chunk)
-                if total > MAX_PCM + RATE * 4:  # bounded allowance for DSP tail
+                if total > MAX_PLAYBACK_PCM_BYTES:
                     raise RuntimeError("pitch processing exceeded output limit")
                 yield chunk
             await feeder  # preserve upstream provider failures and cancellations
@@ -192,7 +192,7 @@ async def shift_wav(audio: bytes, semitones: float) -> bytes:
     """Pitch-shift a buffered WAV while preserving its PCM format and timing."""
     if pitch_ratio(semitones) == 1:
         return audio
-    if not isinstance(audio, bytes) or len(audio) > MAX_PCM + 4096:
+    if not isinstance(audio, bytes) or len(audio) > MAX_TTS_PCM_BYTES + 4096:
         raise ValueError("invalid synthesized WAV size")
     if not await supports_pitch_shift():
         # With no optional FFmpeg filter, preserve original audio bytes, WAV

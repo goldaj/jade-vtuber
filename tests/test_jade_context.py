@@ -18,7 +18,7 @@ from src.jade_runtime.context_dashboard import dashboard
 from src.jade_runtime.context_policy import select_rules
 from src.jade_runtime.context_requests import guard_request, read_result
 from src.jade_runtime.context_working import WorkingSet, allocate
-from src.jade_runtime.dialogue import Dialogue
+from src.jade_runtime.dialogue import REPLY_LENGTH_PROMPT, Dialogue
 from src.jade_runtime.live_bridge import _opening_instructions
 from src.jade_runtime.live_config import LiveConfig
 from src.jade_runtime.memory_service import MemoryService
@@ -52,7 +52,7 @@ class BudgetTests(unittest.TestCase):
     def test_caps_real_usage_calibration_and_eviction(self):
         self.assertEqual(sum(SHARES.values()), 100)
         self.assertEqual(self.plan.available + self.plan.output + self.plan.margin, self.plan.limit)
-        self.assertEqual(self.plan.output, 2048)
+        self.assertEqual(self.plan.output, 4096)
         self.plan.request("un essai")
         self.plan.usage({"input_tokens": 700, "output_tokens": 200,
                          "output_tokens_details": {"reasoning_tokens": 30},
@@ -93,6 +93,7 @@ class BudgetTests(unittest.TestCase):
             ins, note, rev = _opening_instructions(config, identity, msg, "")
             rendered = config.render_instructions(ins)
             self.assertIn("Jade personnelle", rendered)
+            self.assertIn(REPLY_LENGTH_PROMPT, rendered)
             self.assertIn("libre:regle69", rendered)
             self.assertIn("Débit vocal supervisé prioritaire", rendered)
             self.assertEqual("Tu parles dans un salon vocal Discord" in rendered, channel == "discord_voice")
@@ -144,6 +145,17 @@ class BudgetTests(unittest.TestCase):
                                model="test", max_output_tokens=2048))
         self.assertEqual(self.plan.status, "limite locale")
 
+    @patch("src.jade_runtime.context_budget._encoding", None)
+    def test_default_can_lend_extra_tokens_without_cutting_the_question(self):
+        question = {"role": "user", "content": "é" * 18000}
+        params = dict(input=[question], model="test", max_output_tokens=4096)
+        guard_request(params)
+        self.assertEqual(params["input"], [question])
+        self.assertLess(params["max_output_tokens"], 4096)
+        self.assertGreaterEqual(params["max_output_tokens"], 2048)
+        self.assertTrue(fits(wire(params), self.plan.available))
+        self.assertEqual(self.plan.available + self.plan.margin + self.plan.output, 16384)
+
     def test_only_the_extra_output_budget_can_be_lent_to_mandatory_messages(self):
         plan = self.journal.begin("mobile", output_tokens=8192)
         params = dict(input=[{"role": "system", "content": "Contexte utile. " * 1900},
@@ -156,7 +168,7 @@ class BudgetTests(unittest.TestCase):
         self.assertTrue(fits(wire(params), plan.available))
         self.assertEqual(plan.available + plan.margin + plan.output, plan.limit)
         self.assertEqual(8192 - plan.output, plan.events["output_lent"])
-        self.assertEqual(self.plan.output, 2048)
+        self.assertEqual(self.plan.output, 4096)
 
     def test_live_cost_requires_observed_split(self):
         live = self.journal.begin("mobile", "live")

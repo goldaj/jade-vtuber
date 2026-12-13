@@ -1,3 +1,7 @@
+## Réponses courtes ou détaillées · 13 décembre 2026
+
+Sur `develop` depuis `e8e2f20`, Jade privilégie une ou deux phrases et peut développer jusqu’à environ 240 mots à l’écrit comme en vocal. La réserve initiale du dialogue classique et des délégations passe à 4 096 jetons. Les règles de participation restent inchangées. Le contrôle en conversation figure dans [REC-057](../backlog/02-RECETTE.md#rec-057--contexte-et-rappel-pondéré). [Passation](../operations/handoffs/2026-12-13-codex-longueur-reponses.md)
+
 ## Gestion du contexte et rappel pondéré · 13 décembre 2026
 
 Sur `develop` à partir de `35d5573`, DEV-091 passe en [REC-057](../backlog/02-RECETTE.md#rec-057--contexte-et-rappel-pondéré). La sélection du contexte, les repères de travail, les guides d’outils, le rappel pondéré, le moteur multilingue facultatif et le suivi mobile concernent les canaux classiques et GPT-Live. Le panneau se trouve dans **Config → Suivi du contexte**. La validation en vraie conversation et le jugement sur la pertinence restent ouverts. [Passation](../operations/handoffs/2026-12-13-codex-contexte.md) · [Architecture](../architecture/GESTION_CONTEXTE.md)

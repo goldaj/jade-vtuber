@@ -15,6 +15,7 @@ import struct
 import threading
 import time
 
+from .speech_limits import MAX_PLAYBACK_PCM_BYTES
 from .voice_gain import boost_pcm16, prepare_voice_gain
 
 
@@ -68,7 +69,7 @@ class DiscordPCMBuffer:
     """
 
     def __init__(self, *, max_frames=50, prebuffer_frames=1, on_frame=None, idle_timeout=30.0,
-                 max_input_bytes=4_800_000, live_audio=False, voice_gain=1.0):
+                 max_input_bytes=MAX_PLAYBACK_PCM_BYTES, live_audio=False, voice_gain=1.0):
         if not isinstance(max_frames, int) or isinstance(max_frames, bool) or not 5 <= max_frames <= 150:
             raise ValueError("invalid PCM queue capacity")
         if not isinstance(prebuffer_frames, int) or not 1 <= prebuffer_frames <= max_frames:

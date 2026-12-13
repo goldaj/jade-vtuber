@@ -8,7 +8,7 @@ from .provider_contracts import ChatBackend, describe_chat
 from .cognitive_identity import volatile_identity
 
 from .messages import Incoming, Reply
-from .context_budget import CURRENT, ContextJournal, ContextOverflow
+from .context_budget import CURRENT, DEFAULT_OUTPUT, ContextJournal, ContextOverflow
 from .context_dialogue import compose
 from .context_working import WorkingSet
 from .recall_signals import receipt
@@ -22,6 +22,16 @@ from .reminders import REMINDER_PROMPT
 from .session_logging import event
 from .memory_time import history_entry, utc_now
 from .disclosure import DISCLOSURE_PROMPT, redact_text
+
+
+REPLY_LENGTH_PROMPT = (
+    "\nRéponds directement. En général, une ou deux phrases suffisent. "
+    "Développe seulement si la demande ou la complexité du sujet le justifie, "
+    "par exemple pour comparer, raconter ou expliquer les étapes utiles. "
+    "Tu peux alors aller jusqu’à environ 240 mots, sans chercher à les atteindre. "
+    "Respecte toute demande de brièveté. Arrête-toi dès que la réponse est complète, "
+    "sans répétition ni relance automatique."
+)
 
 
 class Dialogue:
@@ -248,7 +258,7 @@ class Dialogue:
                 plan = self.context_journal.begin(
                     incoming.platform, "delegated" if delegated else incoming.input_modality,
                     model=getattr(settings, "model", ""),
-                    output_tokens=getattr(settings, "max_completion_tokens", 2048))
+                    output_tokens=getattr(settings, "max_completion_tokens", DEFAULT_OUTPUT))
                 scope = CURRENT.set(plan)
                 tool_prompt = (
                     (MEMORY_PROMPT if can_use_tools and memory_action is not None else "")
@@ -257,12 +267,7 @@ class Dialogue:
                     + (REMINDER_PROMPT + "\nHeure serveur UTC de ce tour : "
                        + datetime.now(timezone.utc).isoformat(timespec="seconds")
                        if can_use_tools and reminder_action is not None else ""))
-                contract = ("\n\n" + INTENT_PROMPT + DISCLOSURE_PROMPT
-                            + "\nPour une demande qui appelle une réponse longue, "
-                              "donne plutôt une synthèse claire de 3 à 5 phrases "
-                              "(environ 120 mots, soit ~320 tokens visibles au maximum). "
-                              "Ne commence pas une longue dissertation tronquée ; "
-                              "propose d'approfondir ensuite un point précis.")
+                contract = "\n\n" + INTENT_PROMPT + DISCLOSURE_PROMPT + REPLY_LENGTH_PROMPT
                 messages = compose(
                     plan, identity=identity, subject=incoming.text, contract=contract,
                     harness=owner_note + availability_note, base_tools=tool_prompt, note=runtime_note,

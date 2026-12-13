@@ -1,7 +1,6 @@
 """Targeted offline regressions for progressive TTS and Discord PCM playback."""
 import asyncio
 from contextvars import ContextVar
-from io import BytesIO
 import math
 from pathlib import Path
 import struct
@@ -15,6 +14,7 @@ from src.jade_runtime.discord_voice import OpenVoiceBridge
 from src.jade_runtime.messages import Incoming, Reply
 from src.jade_runtime.output import SpeechOutput
 from src.jade_runtime.realtime_tts import RealtimeTTS, RealtimeTTSError, RealtimeConnectionPool
+from src.jade_runtime.speech_limits import MAX_PLAYBACK_PCM_BYTES
 from tests.test_jade_realtime_tts import (FakeClient, FakeManager, FakeConnection as FakeRealtimeConnection,
                                          configured, created, delta, transcript, done)
 
@@ -127,26 +127,33 @@ class PCMBufferTests(unittest.IsolatedAsyncioTestCase):
             await buffer.finish()
 
     async def test_live_can_exceed_tts_duration_without_growing_the_buffer(self):
-        buffer = DiscordPCMBuffer(max_frames=5, max_input_bytes=48_000 * 102)
+        buffer = DiscordPCMBuffer(max_frames=5, max_input_bytes=48_000 * 139)
         frame = b"\x12\x00" * 480
-        # 101 seconds of synthetic audio, drained immediately without waiting
+        # 138 seconds of synthetic audio, drained immediately without waiting
         # for wall clock or retaining a long recording in the test process.
-        for index in range(5050):
+        for index in range(6900):
             await buffer.feed(frame)
             self.assertEqual(len(buffer.read()), FRAME_BYTES)
             if index % 250 == 0:
                 await asyncio.sleep(0)
         await buffer.finish()
         self.assertEqual(buffer.read(), b"")
-        self.assertEqual(buffer.metrics().frames_read, 5050)
+        self.assertEqual(buffer.metrics().frames_read, 6900)
         self.assertLessEqual(buffer.metrics().max_queued_frames, 5)
         self.assertLessEqual(len(buffer._tail), FRAME_BYTES)
 
-    async def test_default_tts_duration_limit_remains_bounded(self):
+    async def test_classic_tts_allows_135_seconds_and_two_seconds_of_dsp_tail(self):
+        synthesis = RealtimeTTS(FakeClient([]))
+        self.assertEqual(synthesis.max_audio_bytes, 135 * 48_000)
+        self.assertEqual(MAX_PLAYBACK_PCM_BYTES, synthesis.max_audio_bytes + 2 * 48_000)
+        self.assertLess(MAX_PLAYBACK_PCM_BYTES + 4096, 7_000_000)
         buffer = DiscordPCMBuffer()
-        buffer._received = 4_800_000
+        frame = b"\x01\x00" * 480
+        buffer._received = MAX_PLAYBACK_PCM_BYTES - len(frame)
+        await buffer.feed(frame)
+        self.assertEqual(len(buffer.read()), FRAME_BYTES)
         with self.assertRaisesRegex(ValueError, "limit"):
-            await buffer.feed(b"\x01\x00" * 480)
+            await buffer.feed(b"\x01\x00")
 
 
 class TTSStreamTests(unittest.IsolatedAsyncioTestCase):
@@ -299,6 +306,13 @@ class StreamBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.bridge.consent_confirmed = True
         self.bridge.own_bot_id = 100
         self.bridge.session_id = "a" * 32
+
+    async def test_wav_playback_deadline_covers_full_classic_reply(self):
+        self.connection.play = lambda source, after: after(None)
+        with patch("src.jade_runtime.discord_voice._ffmpeg_source"), \
+                patch("asyncio.wait_for", wraps=asyncio.wait_for) as wait_for:
+            self.assertTrue(await self.bridge.play(b"RIFF"))
+        self.assertGreater(wait_for.await_args.kwargs["timeout"], 137)
 
     async def test_reader_starts_before_stream_completion_and_drains(self):
         release = asyncio.Event()

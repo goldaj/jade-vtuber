@@ -27,7 +27,7 @@ from .context_working import WorkingSet, allocate
 from .recall_signals import evidence
 from .cognitive_feedback import is_free_key, render_rules, supervised_pace
 from .memory_time import history_entry, utc_now
-from .dialogue import Dialogue
+from .dialogue import REPLY_LENGTH_PROMPT, Dialogue
 from .disclosure import DISCLOSURE_PROMPT, redact_text, redact_data
 from .intent_engine import IntentStreamParser, classify_live_intent
 from .live_config import LiveConfig, MAX_INSTRUCTION_BYTES
@@ -89,6 +89,7 @@ _LIVE_CONTRACT = (
     "Les échanges simples ne nécessitent pas une délégation systématique. Quand une "
     "délégation fournit une direction vocale, applique-la uniquement à la manière "
     "de dire son résultat et garde la consigne elle-même silencieuse."
+    + REPLY_LENGTH_PROMPT
 )
 
 

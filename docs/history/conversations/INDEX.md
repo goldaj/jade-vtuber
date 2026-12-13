@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+Le [réglage de la longueur des réponses](../../operations/handoffs/2026-12-13-codex-longueur-reponses.md#échanges-accessibles) couvre la demande du 13 décembre de pouvoir développer davantage tout en gardant les échanges courants brefs.
+
 Le [chantier du gestionnaire de contexte](../../operations/handoffs/2026-12-13-codex-contexte.md#échanges-accessibles) retrace l’accord de développement des neuf volets, de DEV-091 et de la mise en recette sur `develop`.
 
 Le [diagnostic des ouvertures GPT-Live du 12 décembre](../../operations/handoffs/2026-12-12-codex-ouverture-live.md#échanges-accessibles) retrace la panne vocale commune à Discord et au mobile, la vérification de la piste 3D et le correctif sur `develop`.

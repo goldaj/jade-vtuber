@@ -48,9 +48,9 @@ class _Responses:
 
 
 class TestJadeRuntime20261115(unittest.TestCase):
-    def test_low_2048_are_explicit_on_responses_and_stream(self):
+    def test_low_4096_are_explicit_on_responses_and_stream(self):
         self.assertEqual(Settings().reasoning_effort, "low")
-        self.assertEqual(Settings().max_completion_tokens, 2048)
+        self.assertEqual(Settings().max_completion_tokens, 4096)
         backend = _Responses()
         services = OpenAIServices(Settings(), client=SimpleNamespace(responses=backend))
         async def run():
@@ -65,7 +65,7 @@ class TestJadeRuntime20261115(unittest.TestCase):
         for call in backend.calls:
             self.assertEqual(call["model"], "gpt-6-luna")
             self.assertEqual(call["reasoning"], {"effort": "low"})
-            self.assertEqual(call["max_output_tokens"], 2048)
+            self.assertEqual(call["max_output_tokens"], 4096)
             self.assertFalse(call["store"])
 
     def test_exact_history_is_kept_and_replayed_only_after_opt_in(self):

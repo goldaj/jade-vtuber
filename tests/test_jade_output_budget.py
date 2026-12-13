@@ -1,19 +1,22 @@
 """Guardrails for Jade's Responses output budget and safe exhaustion diagnostics."""
 import unittest
 from types import SimpleNamespace as NS
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from src.jade_runtime.config import Settings
+from src.jade_runtime.dialogue import REPLY_LENGTH_PROMPT, Dialogue
+from src.jade_runtime.live_bridge import _append_chunks
+from src.jade_runtime.messages import Incoming
 from src.jade_runtime.responses_chat import ResponsesChat, _require_completed
 
 
 class OutputBudgetTests(unittest.TestCase):
     def test_default_has_room_for_nontrivial_reasoning_and_speech(self):
         settings = Settings()
-        self.assertEqual(settings.max_completion_tokens, 2048)
+        self.assertEqual(settings.max_completion_tokens, 4096)
         api = ResponsesChat(None, settings)
         args = api._arguments([], with_tools=True)
-        self.assertEqual(args["max_output_tokens"], 2048)
+        self.assertEqual(args["max_output_tokens"], 4096)
         self.assertEqual(args["reasoning"]["effort"], "low")
 
     def test_explicit_override_remains_in_effect(self):
@@ -42,6 +45,35 @@ class OutputBudgetTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 _require_completed(response)
         summary.assert_not_called()
+
+
+class AdaptiveReplyTests(unittest.IsolatedAsyncioTestCase):
+    async def test_short_and_detailed_turns_share_one_policy_and_keep_the_whole_answer(self):
+        long_text = " ".join(f"Étape {i}, vérifie chaque détail avant de poursuivre." for i in range(1, 31))
+        self.assertEqual(len(long_text.split()), 240)
+        for question, text, delegated in (("Salut !", "Coucou !", False),
+                                          ("Comment je m'y prends ?", long_text, False),
+                                          ("Compare les étapes.", long_text, True)):
+            with self.subTest(delegated=delegated, question=question):
+                create = AsyncMock(return_value={"status": "completed", "output": [],
+                                                 "output_text": "[INTENT:neutral] " + text})
+                chat = ResponsesChat(NS(responses=NS(create=create)), Settings())
+                jade = Dialogue(chat, "Personnalité personnalisée.")
+                msg = Incoming("mobile", "Goldaj", question, force_reply=True)
+                reply = await jade.respond(msg, delegated=delegated)
+                self.assertEqual(reply.text, text)
+                create.assert_awaited_once()
+                args = create.await_args.kwargs
+                self.assertEqual(args["max_output_tokens"], 4096)
+                prompt = args["input"][0]["content"]
+                self.assertIn(REPLY_LENGTH_PROMPT, prompt)
+                self.assertIn("une ou deux phrases", prompt)
+                self.assertIn("240 mots", prompt)
+                self.assertNotIn("120 mots", prompt)
+                if delegated:
+                    parts = list(_append_chunks(reply.text))
+                    self.assertTrue(all(len(part.encode()) <= 440 for part in parts))
+                    self.assertEqual("".join(parts), text)
 
 
 class OutputLimitFallbackTests(unittest.IsolatedAsyncioTestCase):

@@ -130,7 +130,9 @@ Pour couper les réactions visuelles, régler `JADE_AVATAR_INTENT_ENABLED=0` dan
 
 ## Dialogue et fréquence des réponses
 
-Le fichier `prompt_chat.txt` fournit la personnalité. Le modèle et ses réglages sont configurables. Le dialogue classique utilise par défaut GPT-6 Luna avec effort `low` et plafond de 2 048 tokens de complétion.
+Le fichier `prompt_chat.txt` fournit la personnalité. Le modèle et ses réglages sont configurables. Le dialogue classique utilise par défaut GPT-6 Luna avec effort `low` et un plafond de 4 096 jetons pour le raisonnement et la réponse réunis.
+
+À l’écrit comme à l’oral, y compris en Live, Jade privilégie une ou deux phrases. Elle peut développer jusqu’à environ 240 mots quand tu le demandes ou que le sujet le mérite. Tu peux aussi lui demander de tenir en une phrase. Chaque réponse s’adapte à la question du moment, sans commande spéciale.
 
 **Conversation individuelle :** Jade répond aux messages valides du propriétaire sur le micro PC, le mobile privé et l'API locale. Sur Discord texte/vocal et Twitch, le tête-à-tête est déterminé par les participants **observés** ; seul un participant humain actif -> réponse systématique. **En groupe :** sélection probabiliste des tours spontanés admissibles : 20 % sur Discord et 30 % sur Twitch, avec exceptions pour les interpellations explicites et les règles de commande, de suivi, de silence, de cooldown et de saturation. Twitch ne voit pas ses spectateurs silencieux via IRC. Le texte Discord maintient un historique des participants actifs du salon sur dix minutes.
 

@@ -23,6 +23,7 @@ from .messages import Incoming
 from .discord_pcm import DiscordPCMBuffer, make_discord_source
 from .voice_gain import boost_wav
 from .pcm_timing import PCMProgressTiming, active_pcm_timing
+from .speech_limits import MAX_PLAYBACK_PCM_BYTES, PLAYBACK_TIMEOUT_SECONDS
 from .orchestrator import Work, BusyTurn
 from .voice_turns import PcmTurnSegmenter
 from .voice_decision import ConversationTurnDecider
@@ -869,7 +870,7 @@ class DiscordVoiceBridge:
             raise PermissionError("Discord voice reply source is not authorized")
         return await self.play(wav, expected_session=session_id, expected_speaker=speaker_id)
 
-    async def play_pcm_stream_for_reply(self, chunks, source, *, max_input_bytes=4_800_000,
+    async def play_pcm_stream_for_reply(self, chunks, source, *, max_input_bytes=MAX_PLAYBACK_PCM_BYTES,
                                         live_session=None):
         """Session-bound progressive audio; no second OpenAI request."""
         if not self.reply_authorized(source):
@@ -962,7 +963,7 @@ class DiscordVoiceBridge:
         return live.playback_allowed(live_session) if live is not None else live_session is None
 
     async def play_pcm_stream(self, chunks, *, expected_session=None, expected_speaker=None,
-                              max_input_bytes=4_800_000, live_session=None, observer=None):
+                              max_input_bytes=MAX_PLAYBACK_PCM_BYTES, live_session=None, observer=None):
         """Play 24 kHz mono PCM incrementally as 20 ms Discord PCM frames.
 
         Transport snapshots, mute and generation checks remain authoritative.
@@ -1053,6 +1054,7 @@ class DiscordVoiceBridge:
                 await self._require_playback_authorization(connection, generation, session_id)
                 await buffer.feed(chunk)
             await buffer.finish()
+            # Only the last queued frames remain here, even for long Live sessions.
             await asyncio.wait_for(done.wait(), timeout=120)
             if failure:
                 raise RuntimeError("Discord PCM playback failed")
@@ -1129,7 +1131,7 @@ class DiscordVoiceBridge:
                 source, after=after)
             started = True
             self._notify_playback(observer, "start", wav)
-            await asyncio.wait_for(done.wait(), timeout=120)
+            await asyncio.wait_for(done.wait(), timeout=PLAYBACK_TIMEOUT_SECONDS)
             if failure:
                 raise RuntimeError("Discord audio playback failed")
             await self._require_playback_authorization(connection, generation, session_id)

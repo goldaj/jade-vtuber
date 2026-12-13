@@ -26,7 +26,8 @@ SHARES = {
     "reply": 7, "margin": 5,
 }
 DEFAULT_BUDGET = 16_384
-DEFAULT_OUTPUT = 2_048
+DEFAULT_OUTPUT = 4_096
+MIN_OUTPUT_RESERVE = 2_048  # Keep the original reserve even on a very full turn.
 MAX_WIRE_BYTES = 65_536
 CURRENT: ContextVar[TurnPlan | None] = ContextVar("jade_turn_plan", default=None)
 _encoding = None
@@ -220,13 +221,13 @@ class TurnPlan:
         """Only lend output above the usual reserve, after optional inputs."""
         if fits(text, self.available):
             return True
-        if self.output <= DEFAULT_OUTPUT or len(text.encode()) > MAX_WIRE_BYTES:
+        if self.output <= MIN_OUTPUT_RESERVE or len(text.encode()) > MAX_WIRE_BYTES:
             return False
         necessary = size(text)
-        if necessary > self.limit - self.margin - DEFAULT_OUTPUT:
+        if necessary > self.limit - self.margin - MIN_OUTPUT_RESERVE:
             return False
         # Account for any change of the serialized max_output_tokens field.
-        new_output = max(DEFAULT_OUTPUT, self.limit - self.margin - necessary - 8)
+        new_output = max(MIN_OUTPUT_RESERVE, self.limit - self.margin - necessary - 8)
         self.events["output_lent"] += self.output - new_output
         self.output = new_output
         self.available = self.limit - self.output - self.margin

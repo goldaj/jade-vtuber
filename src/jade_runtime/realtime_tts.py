@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from .intent_engine import INTENTS, voice_direction
 from .pcm_timing import active_pcm_timing
+from .speech_limits import MAX_TTS_PCM_BYTES, PCM_BYTES_PER_SECOND
 
 import asyncio
 import base64
@@ -134,7 +135,7 @@ class RealtimeTTS:
     """
 
     def __init__(self, client, *, model="gpt-realtime-2.1-mini", voice="coral",
-                 timeout_seconds=60.0, max_audio_bytes=4_800_000,
+                 timeout_seconds=60.0, max_audio_bytes=MAX_TTS_PCM_BYTES,
                  verify_transcript=True, connection_pool=None, speed=1.0,
                   intent="neutral"):
         if (not isinstance(model, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,100}", model)
@@ -206,7 +207,7 @@ class RealtimeTTS:
             # Progressive consumers may play slower than the provider produces.
             # Do not count bounded output backpressure as a stalled API call.
             # Per-recv timeout below still limits real provider inactivity.
-            output_seconds = self.max_audio_bytes / (24000 * 2) if on_chunk is not None else 0
+            output_seconds = self.max_audio_bytes / PCM_BYTES_PER_SECOND if on_chunk is not None else 0
             async with asyncio.timeout(self.timeout_seconds + output_seconds + (10 if on_chunk else 0)):
                 transport = self.connection_pool if self.connection_pool is not None else self.client.realtime
                 attempts = 2 if self.connection_pool is not None else 1

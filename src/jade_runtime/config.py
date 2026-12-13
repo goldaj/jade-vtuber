@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from src.utility.private_config import environ
+from .context_budget import DEFAULT_OUTPUT
 from .live_config import LiveConfig
 from .discord_config import is_discord_enabled
 
@@ -51,7 +52,7 @@ def _voice_users(value: str) -> tuple[int, ...]:
 class Settings:
     model: str = "gpt-6-luna"
     reasoning_effort: str = "low"
-    max_completion_tokens: int = 2048
+    max_completion_tokens: int = DEFAULT_OUTPUT
     stt_model: str = "gpt-transcribe"
     tts_model: str = "gpt-realtime-2.1-mini"
     voice: str = "shimmer"
@@ -142,7 +143,7 @@ class Settings:
             live=LiveConfig.from_env(environ),
             model=str(environ("JADE_LLM_MODEL", "gpt-6-luna")),
             reasoning_effort=str(environ("JADE_LLM_REASONING_EFFORT", "low")).lower(),
-            max_completion_tokens=int(environ("JADE_MAX_COMPLETION_TOKENS", "2048")),
+            max_completion_tokens=int(environ("JADE_MAX_COMPLETION_TOKENS", str(DEFAULT_OUTPUT))),
             stt_model=str(environ("JADE_STT_MODEL", "gpt-transcribe")),
             tts_model=str(environ("JADE_TTS_MODEL", "gpt-realtime-2.1-mini")),
             voice=str(environ("JADE_TTS_VOICE", "shimmer")),

@@ -37,7 +37,7 @@ class PersonaRuntimeTests(unittest.TestCase):
         settings = Settings()
         self.assertEqual(settings.model, "gpt-6-luna")
         self.assertEqual(settings.reasoning_effort, "low")
-        self.assertEqual(settings.max_completion_tokens, 2048)
+        self.assertEqual(settings.max_completion_tokens, 4096)
         self.assertEqual(settings.max_history_messages, 48)
         self.assertAlmostEqual(settings.reply_probability, 0.30)
 
@@ -104,8 +104,11 @@ class PersonaRuntimeTests(unittest.TestCase):
                                channel="streamer", on_message=submit)
             # The IRC reader normally records the only human speaker before offer.
             twitch.participants["viewer"] = 1.0
-            mk = lambda n: Incoming("twitch", "viewer", f"message {n}",
-                                    channel="streamer", message_id=str(n))
+
+            def mk(n):
+                return Incoming("twitch", "viewer", f"message {n}",
+                                channel="streamer", message_id=str(n))
+
             await twitch._offer_message(mk(1))
             await twitch._offer_message(mk(2))
             self.assertEqual(len(delivered), 1)

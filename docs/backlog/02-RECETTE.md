@@ -654,5 +654,6 @@ La demande initiale de DEV-091 prolonge DEV-071 et le préchargement de REC-033.
 4. Faire une demande technique avec beaucoup de règles, puis une lecture volumineuse. Vérifier la voix, les consignes, le catalogue, la pagination et le maintien de la demande finale. Valider aussi le repli sans modèle local.
 5. Sur mobile et Discord, passer de l’écrit au Live, déléguer, corriger une préférence, fermer puis reprendre. Vérifier que la conversation continue sans seconde voix et que la dernière correction reste visible.
 6. Dans Config, comparer `Suivi du contexte` au tour effectué. Vérifier les réserves, les unités, les exclusions, la lecture des coûts et la disparition des extraits supprimés.
+7. À l’écrit puis en Live, alterner une question simple, une comparaison qui mérite des détails et une demande de résumé en une phrase. Vérifier que Jade développe seulement la comparaison, termine ses phrases à l’oral et retrouve aussitôt sa concision. Voir la [passation sur la longueur](../operations/handoffs/2026-12-13-codex-longueur-reponses.md).
 
 [Architecture et périmètre des mesures](../architecture/GESTION_CONTEXTE.md). La validation sur téléphone et l’écoute réelle restent distinctes des essais hors connexion.

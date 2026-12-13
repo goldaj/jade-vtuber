@@ -1,3 +1,11 @@
+## 2026-12-13 · Réponses plus détaillées à la demande
+
+Le contrat de `dialogue.py` et `live_bridge.py` garde les échanges ordinaires courts et laisse Jade développer jusqu’à environ 240 mots si utile. `config.py` et `context_budget.py` portent le plafond initial de sortie Responses de 2 048 à 4 096 jetons sans augmenter le budget total. Les entrées indispensables peuvent récupérer le supplément.
+
+`speech_limits.py` harmonise les durées de synthèse et de lecture dans `main.py`, `realtime_tts.py`, `pitch_shift.py`, `discord_pcm.py` et `discord_voice.py`. `twitch_irc.py` envoie la suite des réponses au lieu de les couper après 430 caractères.
+
+Risques de coût, délai et place réduite pour les éléments facultatifs sur un tour chargé. Vérifications par simulations de dialogue, délégation, ouverture Live, lecture PCM et WAV, découpage IRC et charge du contexte. [Preuves et limites](handoffs/2026-12-13-codex-longueur-reponses.md)
+
 ## 2026-12-13 · Contexte et rappel pondéré sur develop
 
 Le lot issu de `35d5573` réserve la place de la réponse et recontrôle les requêtes à chaque appel d’outil. Les échanges anciens alimentent une synthèse locale. Les corrections supervisées et les guides sont sélectionnés selon le sujet. L’ouverture Live conserve les deux plafonds locaux et les corrections en délégation sont bornées.

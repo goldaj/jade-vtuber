@@ -9,6 +9,23 @@ from src.jade_runtime.twitch_irc import TwitchIRC, parse_message
 
 
 class ConnectionTests(unittest.IsolatedAsyncioTestCase):
+    async def test_twitch_long_reply_preserves_unicode_and_stops_on_reconnect(self):
+        client = TwitchIRC(login="jadebot", token="fake", channel="jade",
+                           on_message=AsyncMock(), send_enabled=True)
+        client.writer = object()
+        client._write = AsyncMock(return_value=True)
+        text = " ".join(["élève 🐈"] * 120)
+        with patch("src.jade_runtime.twitch_irc.asyncio.sleep", new_callable=AsyncMock) as sleep:
+            self.assertTrue(await client.send_chat(text))
+            parts = [call.args[0].removeprefix("PRIVMSG #jade :") for call in client._write.await_args_list]
+            self.assertEqual(" ".join(parts), text)
+            self.assertGreater(len(parts), 1)
+            self.assertEqual(sleep.await_count, len(parts) - 1)
+            self.assertTrue(all(len(part.encode()) <= 430 for part in parts))
+            sleep.side_effect = lambda _: setattr(client, "writer", object())
+            self.assertFalse(await client.send_chat(text))
+            self.assertEqual(client._write.await_count, len(parts))
+
     async def test_twitch_reads_privmsg_and_pings_only(self):
         text = ("@id=hello;mod=0 :viewer!viewer@viewer.tmi.twitch.tv "
                 "PRIVMSG #jade :Bonjour Jade 🐈")

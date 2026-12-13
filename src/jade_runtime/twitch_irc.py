@@ -40,6 +40,18 @@ def parse_message(line: str) -> Incoming | None:
                                 and int(user_id) > 0 else ""))
 
 
+def _chat_parts(text: str):
+    """Keep IRC payloads small, splitting at spaces or whole Unicode characters."""
+    data = text.replace("\r", " ").replace("\n", " ").strip().encode()
+    while len(data) > 430:
+        prefix = data[:430].decode(errors="ignore")
+        part = prefix.rpartition(" ")[0] or prefix
+        yield part
+        data = data[len(part.encode()):].lstrip()
+    if data:
+        yield data.decode()
+
+
 class TwitchIRC:
     def __init__(self, *, login: str, token: str, channel: str,
                  on_message: Callable[[Incoming], Awaitable[None]],
@@ -60,7 +72,7 @@ class TwitchIRC:
         self.send_lock = asyncio.Lock()
         self.last_sent = -1e9
         self.dropped = 0
-        # Only one Twitch message per completed Jade response.
+        # Only one incoming Twitch turn until the entire reply has been sent.
         # While that reply is queued/generated/delivered, all other chat
         # messages are intentionally ignored rather than backlogged.
         self._awaiting_reply = False
@@ -174,17 +186,18 @@ class TwitchIRC:
             delay = min(60, delay * 2)
 
     async def send_chat(self, text: str) -> bool:
-        if not self.send_enabled or self.writer is None:
-            return False
-        text = text.replace("\r", " ").replace("\n", " ").strip()[:430]
-        if not text:
+        writer = self.writer
+        if not self.send_enabled or writer is None or not text.strip():
             return False
         async with self.send_lock:
             loop = asyncio.get_running_loop()
-            delay = 2.0 - (loop.time() - self.last_sent)
-            if delay > 0:
-                await asyncio.sleep(delay)
-            result = await self._write("PRIVMSG #" + self.channel + " :" + text)
-            if result:
+            for part in _chat_parts(text):
+                delay = 2.0 - (loop.time() - self.last_sent)
+                if delay > 0:
+                    await asyncio.sleep(delay)
+                if self.writer is not writer or not self.send_enabled:
+                    return False
+                if not await self._write("PRIVMSG #" + self.channel + " :" + part):
+                    return False
                 self.last_sent = loop.time()
-            return result
+            return True
