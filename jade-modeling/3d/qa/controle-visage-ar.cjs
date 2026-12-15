@@ -85,20 +85,62 @@ const bangTurn = bangMotion.slice(0, 25).map((camera, i) => ({
   mouthOpen: .55 * Math.sin(Math.PI * i / 24) ** 2,
 }));
 
+// Compare the garment at rest and on the first inhale. Use the same lens
+// at both ends, including the side where the arm hides part of the cloth.
+const torso = { target: [0, .906, .012], radius: .68, verticalFov: 36, pitch: 0 };
+const breathViews = [0, 2250, 4770, 12300].flatMap(timeMs => [
+  ...[-90, -40, 0, 40, 65, 90, 140, 180].map(yaw => ({
+    ...torso, name: "buste" + yaw + "-" + timeMs, yaw, timeMs,
+  })),
+  { ...torso, name: "plongee-" + timeMs, yaw: 24, pitch: 32, timeMs },
+  { ...torso, name: "manche-" + timeMs, yaw: -64, pitch: -18, timeMs },
+  { ...torso, name: "taille-" + timeMs, target: [0, .68, 0], radius: .88, yaw: 138, timeMs },
+  { name: "pied-" + timeMs, target: [0, .65, 0], radius: 1.77, verticalFov: 46, yaw: 0, pitch: 0, timeMs },
+]);
+
+const breathMotion = Array.from({ length: 246 }, (_, frame) => ({
+  name: "souffle-" + String(frame).padStart(3, "0"), timeMs: frame * 40,
+  target: frame < 120 ? [0, .971, 0] : torso.target, radius: .9,
+  verticalFov: frame < 120 ? 44 : 26, yaw: frame < 120 ? 30 : 72, pitch: frame < 120 ? 6 : 0,
+}));
+
+// A continuous 36 s performance, with fixed camera cuts near the seven
+// troughs of the source curve. Start and finish on the same full figure.
+const feet = { target: [0, .65, 0], radius: 1.77, verticalFov: 46, yaw: 0, pitch: 0 };
+const portrait = { target: [0, .966, 0], radius: .96, verticalFov: 42, pitch: 0 };
+const cuts = [
+  [4.77, feet],
+  [9.82, { ...portrait, yaw: 30, pitch: 6 }],
+  [15.08, { ...portrait, yaw: 85 }],
+  [20.54, { ...torso, target: [0, .892, 0], yaw: 58, verticalFov: 31 }],
+  [25.24, { target: [0, .88, 0], radius: 1.32, verticalFov: 40, yaw: 145, pitch: 2 }],
+  [30.89, { ...portrait, yaw: -52, pitch: 17, verticalFov: 45 }],
+  [36, feet],
+];
+const breathCycle = Array.from({ length: 36 * 30 }, (_, frame) => ({
+  ...cuts.find(([end]) => frame / 30 < end)[1],
+  name: "cycle-" + String(frame).padStart(4, "0"), timeMs: 1000 * frame / 30,
+}));
+
 async function main() {
   const [assetPath, outputPath, executablePath, suite = "visage", selectedNames] = process.argv.slice(2);
   const suites = { visage: faceCameras, yeux: eyeViews, contour: contourViews, dessin: drawingViews,
-    frange: bangViews, "frange-flexion": bangTurn };
+    frange: bangViews, "frange-flexion": bangTurn, souffle: breathViews, "souffle-anime": breathMotion,
+    "souffle-cycle": breathCycle };
   if (!assetPath || !outputPath || !executablePath || !Object.hasOwn(suites, suite)) {
-    throw new Error("Usage: node controle-visage-ar.cjs <asset.glb> <output-dir> <chromium-exe> [visage|yeux|contour|dessin|frange|frange-flexion] [view1,view2]");
+    throw new Error("Usage: node controle-visage-ar.cjs <asset.glb> <output-dir> <chromium-exe> [" +
+      Object.keys(suites).join("|") + "] [view1,view2]");
   }
   const selection = selectedNames && new Set(selectedNames.split(","));
   const cameras = selection ? suites[suite].filter(camera => selection.has(camera.name)) : suites[suite];
   if (selection && cameras.length !== selection.size) throw new Error("Vue absente de la suite " + suite);
-  const rendererPath = path.resolve(__dirname, "../../../src/jade_runtime/mobile_web/ar-lite-renderer.js");
+  // Replay an old GLB with its own matching bundle without replacing the
+  // live salon files. The manifest pins both files by content.
+  const rendererPath = process.env.JADE_AR_QA_RENDERER ||
+    path.resolve(__dirname, "../../../src/jade_runtime/mobile_web/ar-lite-renderer.js");
   const asset = fs.readFileSync(assetPath);
   fs.mkdirSync(outputPath, { recursive: true });
-  const width = 480, height = 640;
+  const [width, height] = suite === "souffle-cycle" ? [720, 960] : [480, 640];
   const framing = { target: [0, 1.15, .02], radius: .38, verticalFov: 70 };
   const browser = await chromium.launch({
     executablePath, headless: true,
@@ -128,7 +170,7 @@ async function main() {
         const yaw = camera.yaw * Math.PI / 180, pitch = camera.pitch * Math.PI / 180;
         const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
         const offset = [sy * cp, sp, cy * cp].map(value => value * (camera.radius ?? framing.radius));
-        const [x, y, z] = framing.target.map((t, i) => t + offset[i]);
+        const [x, y, z] = (camera.target ?? framing.target).map((t, i) => t + offset[i]);
         // Keep the eye point fixed. Tilt only the close-up lens so the chin and neck fit.
         offset[1] += camera.aimBelowMetres ?? 0;
         const length = Math.hypot(...offset);

@@ -61,6 +61,8 @@ BONES = {
     ("chest", "rotation"): {"ParamBodyAngleX": (0, 1, 0), "ParamBodyAngleZ": (0, 0, -.18)},
     ("hips", "translation"): {"ParamJadeWeightShift": (.038, 0, 0)},
     ("chest", "translation"): {"ParamBreath": (0, .0023, .001)},
+    ("neck", "translation"): {"breathShoulders": (0, -.0023, -.001),
+                              "breathNeck": (0, .0015, .00045)},
     ("skirt", "rotation"): {"ParamJadeSkirtSway": (0, 0, 3.2)},
 }
 for side, sign in (("L", 1), ("R", -1)):
@@ -76,6 +78,9 @@ for side, sign in (("L", 1), ("R", -1)):
 
 # Positive/negative controls select separate, artist-calibrated shapes.
 MORPHS = {
+    "breathAbdomen": ("breathAbdomen", 0, 1),
+    "breathRibs": ("breathRibs", 0, 1),
+    "breathShoulders": ("breathShoulders", 0, 1),
     "fringeFlexQuick": ("fringeFlexQuick", 0, 1),
     "fringeFlexTrailing": ("fringeFlexTrailing", 0, 1),
     "mouthRound": ("mouthRound", 0, 1),

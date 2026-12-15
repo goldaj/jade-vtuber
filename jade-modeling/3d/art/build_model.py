@@ -13,6 +13,7 @@ from mathutils import Vector
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from body_finish import cap_skin, footwear_pigment, make_heel, surface_point
+from bodice import build_bodice
 import hair_sculpt
 import fringe_tips
 from turnaround import DEPTH_SCALE, drawing_row, section, axis
@@ -67,7 +68,8 @@ def weights(part, row):
             return weight_pair(row, 3550, 185, "upperLeg" + side, "lowerLeg" + side)
         return weight_pair(row, 4430, 115, "lowerLeg" + side, "foot" + side)
     if part == "torso":
-        return weight_pair(row, 1640, 290, "chest", "spine")
+        # The cloth below row 1860 is sewn into the fixed waistband.
+        return weight_pair(row, 1615, 245, "chest", "spine")
     if part == "neck":
         return weight_pair(row, 1120, 125, "neck", "chest")
     if part == "skirt":
@@ -241,18 +243,51 @@ def depth_at(part, x, y, a, rx, mid):
     radius=(rear-front)/2
     depth = (axis(sy)-center+radius*c)*DEPTH_SCALE
     if part == "skirt":
+        # Tuck the top of the skirt under the bodice all the way around.
+        depth -= 24 * c * (1 - ease_between(y, 1900, 1948))
         # 14.5 mm on each sagittal extremity in the measured skirt band.
         # Blend out towards the waist, retaining its original stitched seam.
         depth += c * (0.0145 / UNIT) * ease_between(y, 1985, 2450)
     return depth
 
-def body_surface(part, rig, mats):
+def sleeve_shadow(part, x, row, angle, pixels, reverse):
+    """Fade from the warm cuff shadow to the exact arm paint on the next ring."""
+    outer = math.sin(angle) * (1 if part.endswith(".L") else -1)
+    light = ease_between(row + 42*outer, 1540, 1690)
+    dark = np.array([208, 138, 120]) + (5*outer + 4*math.cos(angle))
+    warm = dark * (1-light) + np.array([255, 227, 212])*light
+    if row < 1640:
+        return tuple(warm / 255)
+    if math.cos(angle) < .77:
+        image = reverse
+        u, v = turn_uv(part, angle/TAU, row)
+    else:
+        image = pixels
+        u, v = uv(part, x, row)
+    pigment = image[int(v*image.shape[0]), int(u*image.shape[1]), :3]
+    blend = ease_between(row, 1640, 1720)
+    return tuple((1-blend)*warm/255 + blend*pigment)
+
+
+def body_surface(part, rig, mats, pixels, reverse):
     # Cross sections form a closed shell. The painted front uses the same
     # X/Z projection as the mobile drawing. The opposite hemisphere has a
     # purpose-built colour field, avoiding a second face or a second bow.
     data = PART[part]["sections"]
     # Decimate long straight sections, retaining the extremities.
     sections = data[::3]
+    if part == "skirt":
+        # The first painted row is just the right corner of the curved belt.
+        # Start inside the waistband, using its full centre for the top cap.
+        sections = [[1898, 1705, 2135, *data[1][3:]], *sections[1:]]
+    if part.startswith("upperArm"):
+        # Continue the painted arm under its cuff. The native contour starts
+        # as a single point on the edge of the sleeve.
+        center = 2286 if part.endswith(".L") else 1557
+        sections = [[1512, center-55, center+55, *data[6][3:]],
+                    [1550, center-69, center+69, *data[6][3:]],
+                    [1585, center-72, center+72, *data[6][3:]],
+                    *(section for section in sections if section[0] > 1610)]
     if sections[-1][0] != data[-1][0]:
         sections = sections + [data[-1]]
     s = Surface(part)
@@ -268,13 +303,15 @@ def body_surface(part, rig, mats):
             painted_rows.append(vy if part.startswith("upperArm") else row)
             shade = .91 + .045*math.sin(angle)
             tint = np.array([r,g,b], dtype=float)
-            if part in ("torso","skirt"):
+            if part == "skirt":
                 pleat=math.cos(14*angle + .0007*row)
                 tint = np.array([157,191,169])*(1+.068*pleat)
-                if part=="skirt" and row<1930:
+                if row < 1930:
                     tint *= .82
             sole = footwear_pigment(part, row, math.cos(angle))
             cap=cap_skin(part,row)
+            if part.startswith("upperArm") and row < 1750:
+                cap = sleeve_shadow(part, x, row, angle, pixels, reverse)
             vi=s.vertex(vx,vy,d,sole or cap or tuple(np.clip(tint*shade/255,0,1)))
             s.uv[vi]=uv(part,x,row)
             s.weights[vi]=weights(part,row)
@@ -284,7 +321,9 @@ def body_surface(part, rig, mats):
             back = int(math.cos(TAU*(j+.5)/count)<0)
             ids=(i*count+j,(i+1)*count+j,(i+1)*count+k,i*count+k)
             cosine=math.cos(TAU*(j+.5)/count)
-            if footwear_pigment(part, sections[i][0], cosine):
+            if part.startswith("upperArm") and sections[i+1][0] < 1750:
+                s.face(ids,1)
+            elif footwear_pigment(part, sections[i][0], cosine):
                 s.face(ids,1)
             elif part in TURN["rings"] and cosine<.77:
                 u,v=j/count,(j+1)/count
@@ -493,6 +532,9 @@ def main():
     pixels=np.empty(size*size*4,dtype=np.float32)
     bpy.data.images['Jade master paint'].pixels.foreach_get(pixels)
     pixels=pixels.reshape(size,size,4)
+    w, h = TURN["size"]
+    reverse = np.empty((h,w,4), dtype=np.float32)
+    next(n.image for n in mats[2].node_tree.nodes if n.type == "TEX_IMAGE").pixels.foreach_get(reverse.ravel())
     for part in PART:
         print('Building', part, flush=True)
         if part.startswith(("lid.","brow.")) or part == "mouth":
@@ -509,8 +551,10 @@ def main():
             hair_sculpt.side_locks(part,Surface,rig,hair_mats)
         elif part=="fringe":
             build_fringe(rig,hair_mats,pixels)
+        elif part == "torso":
+            build_bodice(Surface, rig, mats, pixels, DATA, TURN, reverse)
         else:
-            body_surface(part,rig,mats)
+            body_surface(part,rig,mats,pixels,reverse)
     register_face(rig, mats, Surface, eye_surface, xyz)
     for hair, controls in (
         ("fringe", ("hairCenterLeft", "hairCenterRight", "hairAhoge")),

@@ -30,7 +30,10 @@ asyncio.run(run())
 
 function installCamera({width, height, initial}) {
   const canvas = Object.assign(document.createElement("canvas"), {width, height});
-  const ctx = canvas.getContext("2d", {alpha:false});
+  // Keep the synthetic source in CPU memory. An accelerated captureStream
+  // on Windows can expand limited-range video luma a second time, making
+  // even a stationary frame disagree with its own greyscale reference.
+  const ctx = canvas.getContext("2d", {alpha:false, willReadFrequently:true});
   const pixels = ctx.createImageData(canvas.width, canvas.height);
   let stream, requested, submitted, awaitingPresentation = false, requests = 0, counter = 0;
   const recentViews = [];

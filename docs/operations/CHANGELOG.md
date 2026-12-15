@@ -1,3 +1,7 @@
+## 2026-12-15 · Jade 3D respire sur place
+
+Le [modèle de travail AR](handoffs/2026-12-15-codex-jade-respiration-ar.md) sépare les manches du buste et prolonge la peinture de la robe derrière les bras. Le souffle de Jade r21 se répartit entre le ventre, les côtes, les épaules et le cou. Les gestes de conversation le laissent continuer. Le bassin et les semelles restent fixes. Un toucher déplace toujours Jade dans le salon. La validation visuelle sur téléphone reste ouverte.
+
 ## 2026-12-13 · Réponses plus détaillées à la demande
 
 Le contrat de `dialogue.py` et `live_bridge.py` garde les échanges ordinaires courts et laisse Jade développer jusqu’à environ 240 mots si utile. `config.py` et `context_budget.py` portent le plafond initial de sortie Responses de 2 048 à 4 096 jetons sans augmenter le budget total. Les entrées indispensables peuvent récupérer le supplément.

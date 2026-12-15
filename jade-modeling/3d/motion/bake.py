@@ -119,6 +119,33 @@ class Glb:
             temporary.unlink(missing_ok=True)
 
 
+FIXED_SUPPORT = {"ParamJadeWeightShift", "ParamJadeLegRelaxL", "ParamJadeLegRelaxR"}
+BREATH_CHANNELS = {"breathAbdomen", "breathRibs", "breathShoulders", "breathNeck"}
+
+
+def standing_breath(times, samples, curve):
+    """Keep r21's seven distinct breaths. Delay the ribs, shoulders and neck."""
+    duration = times[-1]
+
+    def level(t):
+        # 0.08 and 0.65 are r21's lowest trough and highest peak, respectively.
+        return min(1., max(0., (curve.sample(t % duration) - .08) / .57))
+
+    for t, frame in zip(times, samples):
+        for key in FIXED_SUPPORT:
+            frame.pop(key, None)
+        if "ParamJadeIdleLean" in frame:
+            frame["ParamJadeIdleLean"] *= .24
+        frame["breathAbdomen"] = level(t)
+        frame["breathRibs"] = level(t - .14)
+        shoulders = level(t - .24)
+        frame["breathShoulders"] = shoulders
+        frame["ParamBreath"] = shoulders
+        # Most of the shoulder lift stops at the neck. The head follows
+        # a little later, with no change to the scale or to the eye rig.
+        frame["breathNeck"] = level(t - .34)
+
+
 def fringe_follow(times, samples, loop):
     """Bake the lag of short and long fringe tips behind the moving head."""
     # Yaw sweeps the frontal locks sideways. Head roll and the authored idle
@@ -167,7 +194,12 @@ def bake_clip(model, tracks, name, reference, content, face_accents=True):
     times = [i/fps for i in range(math.ceil(duration*fps)) if i/fps < duration-1e-7] + [duration]
     samples = [{key: curve.sample(t) for key, curve in curves.items()} for t in times]
     active = set(curves)
+    held = set()
     if face_accents:
+        if name == "Idle" and "ParamBreath" in curves and meta["Loop"]:
+            standing_breath(times, samples, curves["ParamBreath"])
+            held = active.intersection(FIXED_SUPPORT)
+            active.difference_update(held)
         for time, sample in zip(times, samples):
             apply_face_accent(name, time, sample)
             active.update(sample)
@@ -192,8 +224,11 @@ def bake_clip(model, tracks, name, reference, content, face_accents=True):
         raise ValueError(f"{name}: no bound rig controls for {sorted(curves)}")
     extras = {"motion3": reference, "sha256": hashlib.sha256(content).hexdigest(),
               "duration": duration, "fps": fps, "loop": meta["Loop"], "mapped": sorted(supported.intersection(curves)),
-              "faceAccents": sorted(supported - curves.keys() - {"fringeFlexQuick", "fringeFlexTrailing"}),
-              "unmapped": sorted(curves.keys()-supported)}
+              "faceAccents": sorted(supported - curves.keys() - BREATH_CHANNELS - {"fringeFlexQuick", "fringeFlexTrailing"}),
+              "unmapped": sorted(curves.keys() - supported - held)}
+    if held:
+        extras["heldAtRest"] = sorted(held)
+        extras["breathing"] = sorted(supported.intersection(BREATH_CHANNELS))
     fringe = supported.intersection(("fringeFlexQuick", "fringeFlexTrailing"))
     if fringe:
         extras["fringeFollow"] = sorted(fringe)
@@ -206,7 +241,7 @@ def main():
     parser.add_argument("output", type=Path, help="animated GLB in an existing output directory")
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--native-only", action="store_true",
-                        help="use only authored curves, omitting mobile face details and derived fringe motion")
+                        help="replay authored curves, including weight shifts, without derived face, hair or cloth motion")
     args = parser.parse_args()
     if args.neutral.resolve() == args.output.resolve():
         parser.error("Choose a separate output path to preserve the neutral export.")

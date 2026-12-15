@@ -50,11 +50,17 @@ def main():
         extra = clip["extras"]
         if extra["unmapped"]:
             raise ValueError(f"{clip['name']} has unmapped r21 parameters: {', '.join(extra['unmapped'])}")
-        actual[clip["name"]] = (extra["sha256"], extra["duration"], set(extra["mapped"]))
+        held = set(extra.get("heldAtRest", []))
+        expected_held = set()
+        if clip["name"] == "Idle":
+            expected_held = {"ParamJadeWeightShift", "ParamJadeLegRelaxL", "ParamJadeLegRelaxR"}
+        if held != expected_held or held.intersection(extra["mapped"]):
+            raise ValueError(f"{clip['name']} has unexpected support controls at rest")
+        actual[clip["name"]] = (extra["sha256"], extra["duration"], set(extra["mapped"]) | held)
     if len(clips) != len(expected_clips) or actual != expected_clips:
         raise ValueError("The animations in jade.glb differ from the r21 manifest.")
     channels = set.union(*(row[2] for row in expected_clips.values()))
-    print(f"{len(paths)} source hashes, {len(clips)} glTF clips and {len(channels)} animated parameters agree with r21.")
+    print(f"{len(paths)} source hashes, {len(clips)} glTF clips and {len(channels)} source parameters agree with r21.")
 
 
 if __name__ == "__main__":

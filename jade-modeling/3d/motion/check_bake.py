@@ -178,9 +178,12 @@ def verify_complete_rig(model, clips):
         raise ValueError("Excited_B lacks the forward face scale accent")
     unmapped = {key for clip in clips.values() for key in clip["extras"]["unmapped"]}
     mapped = {key for clip in clips.values() for key in clip["extras"]["mapped"]}
-    if unmapped or len(mapped) < 30:
+    held = set(clips["Idle"]["extras"].get("heldAtRest", ()))
+    if held and held != {"ParamJadeWeightShift", "ParamJadeLegRelaxL", "ParamJadeLegRelaxR"}:
+        raise ValueError(f"Unexpected support controls held at rest: {sorted(held)}")
+    if unmapped or len(mapped | held) < 30:
         raise ValueError(f"Incomplete native curve coverage: {len(mapped)} mapped, {sorted(unmapped)}")
-    print(f"{len(mapped)} native parameters mapped, isolated facial aliases and baked peaks checked")
+    print(f"{len(mapped)} native parameters animated, {len(held)} held at rest, facial aliases and baked peaks checked")
 
 
 if __name__ == "__main__":

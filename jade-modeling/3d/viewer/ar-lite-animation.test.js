@@ -56,3 +56,35 @@ test("an accented wink can play during voice, then give way to a held face and r
   assert.equal(lid[0], 0);
   animation.dispose();
 });
+
+test("a new expression fades only the idle tracks it animates, including on interruption", () => {
+  const root = new Group();
+  const nodes = ["breath", "head", "fringe"].map(name => {
+    const node = new Group();
+    node.name = name;
+    root.add(node);
+    return node;
+  });
+  const track = (name, value) => new NumberKeyframeTrack(name + ".position[y]", [0, 1], [value, value]);
+  const idle = new AnimationClip("Idle", 1, nodes.map(node => track(node.name, 1)));
+  const nod = new AnimationClip("Nod", 1, [track("head", 3)]);
+  const flick = new AnimationClip("Flick", 1, [track("fringe", 5)]);
+  const animation = createJadeARAnimation(root, [idle, nod, flick]);
+  const pose = ms => {
+    animation.update(ms);
+    return nodes.map(node => node.position.y);
+  };
+  assert.deepEqual(pose(0), [1, 1, 1]);
+  animation.setState({clip: "Nod", phase: "playing", sequence: 1, startedAt: 0});
+  assert.deepEqual(pose(160), [1, 3, 1]);
+  animation.setState({clip: "Flick", phase: "playing", sequence: 2, startedAt: 180});
+  assert.deepEqual(pose(180), [1, 3, 1]);
+  const [chest, head, fringe] = pose(250);
+  assert.equal(chest, 1);
+  assert.ok(head > 1 && head < 3);
+  assert.ok(Math.abs(fringe - 3) < 1e-8);
+  assert.deepEqual(pose(405), [1, 1, 5]);
+  animation.setState({phase: "return", phaseChangedAt: 410});
+  assert.deepEqual(pose(640), [1, 1, 1]);
+  animation.dispose();
+});

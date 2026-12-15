@@ -1,4 +1,4 @@
-import { AnimationMixer, LoopOnce, PropertyBinding, Quaternion, Vector3 } from "three";
+import { AnimationClip, AnimationMixer, LoopOnce, PropertyBinding, Quaternion, Vector3 } from "three";
 
 const FADE_IN_MS = 140;
 const FADE_OUT_MS = 220;
@@ -136,8 +136,22 @@ function createFace(root) {
 export function createJadeARAnimation(root, clips) {
   const mixer = new AnimationMixer(root);
   const byName = new Map(clips.map(clip => [clip.name, clip]));
-  const idle = mixer.clipAction(byName.get("Idle")).play();
-  idle.paused = true;
+  const idleClip = byName.get("Idle");
+  // Only fade the tracks an incoming or outgoing gesture actually drives.
+  // The chest and cloth keep breathing. A wink also leaves the head and
+  // fringe alone. Share one clock and one action per set of overrides.
+  const grouped = new Map();
+  for (const track of idleClip.tracks) {
+    const overrides = clips.filter(c => c !== idleClip && c.tracks.some(t => t.name === track.name));
+    const key = JSON.stringify(overrides.map(c => c.name));
+    if (!grouped.has(key)) grouped.set(key, {overrides: new Set(overrides), tracks: []});
+    grouped.get(key).tracks.push(track);
+  }
+  const layers = Array.from(grouped.values(), ({overrides, tracks}, index) => {
+    const action = mixer.clipAction(new AnimationClip("Idle " + index, idleClip.duration, tracks)).play();
+    action.paused = true;
+    return {action, overrides};
+  });
   const face = createFace(root);
   let state = {};
   let active = null;
@@ -201,16 +215,23 @@ export function createJadeARAnimation(root, clips) {
     if (outgoing && now >= outgoing.fadeAt + FADE_OUT_MS) { stop(outgoing); outgoing = null; }
     const elapsed = now - firstTime;
     const held = [];
-    const accents = drawGesture(outgoing, now, held) + drawGesture(active, now, held);
-    idle.time = (elapsed / 1000) % idle.getClip().duration;
-    idle.setEffectiveWeight(Math.max(0, 1 - accents));
+    const leaving = drawGesture(outgoing, now, held);
+    const entering = drawGesture(active, now, held);
+    const idleTime = (elapsed / 1000) % idleClip.duration;
+    for (const {action, overrides} of layers) {
+      action.time = idleTime;
+      if (!overrides.size) continue;
+      const fadeOut = overrides.has(outgoing?.clip) ? leaving : 0;
+      const fadeIn = overrides.has(active?.clip) ? entering : 0;
+      action.setEffectiveWeight(Math.max(0, 1 - fadeOut - fadeIn));
+    }
     mixer.update(0);
     if (active) active.heard ||= Boolean(state.speaking);
     face.apply(held, {
       voiced: Boolean(state.speaking || active?.heard || outgoing?.heard),
       mouthOpen: state.speaking ? state.mouthOpen ?? 0 : 0,
       mouthForm: state.mouthForm,
-    }, elapsed, clamp(accents));
+    }, elapsed, clamp(leaving + entering));
   }
 
   return {

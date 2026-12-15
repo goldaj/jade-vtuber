@@ -4,6 +4,8 @@ Cet atelier conserve la version éditable de Jade 3D sur la branche `feat/jade-3
 
 ## Voir Jade
 
+La [respiration sur place](qa/souffle.webp) compare deux cycles à vitesse réelle. Dans le nouveau modèle, le tissu se soulève au-dessus de la ceinture. La tête accompagne légèrement les épaules. Le bassin, la jupe et les semelles restent au même endroit, y compris pendant une réplique. La [planche des trois angles](qa/souffle-angles.jpg) montre aussi la nouvelle ouverture des manches et la continuité du motif derrière les bras. [Construction, mesures et essai sur téléphone](../../docs/operations/handoffs/2026-12-15-codex-jade-respiration-ar.md)
+
 La première retouche des cheveux porte sur les pointes entre les sourcils. Comparer les mèches de face et dans les deux trois-quarts, puis regarder leur retard pendant un mouvement de tête. [Dessin et avant/après](qa/frange-details.png) · [Frange en mouvement](qa/frange-parole.webp) · [Tête entière et profils](qa/frange-rotation.jpg) · [Construction et recette](../../docs/operations/handoffs/2026-12-11-codex-jade-frange-ar.md)
 
 La [revue de la joue et du coin de la bouche](../../docs/operations/handoffs/2026-12-11-codex-jade-joue-ar.md) montre la nouvelle sculpture au repos et en parole. [Gros plan avant/après](qa/joue-trois-quarts.png) · [Dessin, têtes entières et profils](qa/joue-rotation.jpg)
