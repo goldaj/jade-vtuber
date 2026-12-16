@@ -814,17 +814,24 @@ class MissionEngine:
             LOG.warning("Mission command unavailable; no contents logged")
             return "Mission indisponible ; aucun résultat confirmé."
 
-    def _claim(self):
+    def _claim(self, *, report_id=None):
         with self.store.transaction() as db:
             db.execute("BEGIN IMMEDIATE")
-            self._expire(db)
             if self._closed:
                 return None
-            self._admit_scheduled(db)
-            if self._planning or not self.can_start():
-                return None
-            rows = db.execute("""SELECT * FROM jade_missions WHERE state='queued'
-                                  ORDER BY created,id LIMIT 16""").fetchall()
+            if report_id is None:
+                self._expire(db)
+                self._admit_scheduled(db)
+                if self._planning or not self.can_start():
+                    return None
+                rows = db.execute("""SELECT * FROM jade_missions WHERE state='queued'
+                                      ORDER BY created,id LIMIT 16""").fetchall()
+            else:
+                # A manual report never runs the scheduler or claims another
+                # job, even if a routine was armed in an older installation.
+                rows = db.execute("""SELECT * FROM jade_missions WHERE state='queued'
+                                      AND id=? AND plan IN ('report.diagnostic','report.bilan_local')""",
+                                  (report_id,)).fetchall()
             for row in rows:
                 now = self.clock()
                 identifier = row["id"]

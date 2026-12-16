@@ -354,3 +354,11 @@ La retranscription déjà reçue peut raccorder le début de la phrase au segmen
 140 tests de voix et de réception, puis 28 contrôles ciblés après raccordement des deux segments au même flux Live. Sur le PC, signal synthétique de trois secondes en trames de 20 ms, temps de traitement cumulé de 568 à 15 ms sur ce passage. Le WAV de trois secondes suivi de 380 ms de silence passe de 649 004 à 299 564 octets. La sortie du filtre est identique octet par octet pour cinq découpages d’un signal aléatoire avec silence. Le chemin de secours sans NumPy est également vérifié.
 
 Il n’y a pas d’attente supplémentaire ni d’inférence spéculative. La reprise concerne Discord classique et l’admission en groupe Live. Elle est conservatrice et ne garantit ni la qualité de la transcription ni le délai réseau. Le Live solo reste direct.
+
+## Bilans locaux à la demande
+
+Dans Config ou par la conversation, le propriétaire peut lancer un diagnostic des composants et un inventaire de la mémoire et du code. Les bilans se consultent sur les canaux associés, avec étapes confirmées, pause, reprise et annulation. Aucun appel IA pour exécuter un bilan.
+
+Essais hors ligne avec mémoire synthétique. Le parcours du Live mobile à Discord retrouve le même diagnostic. Les 36 tests des actions et missions, les 11 vérifications ciblées complémentaires (périmètres partiellement communs) et trois suites JavaScript sont passés. Dans Chromium aux largeurs 375 et 320 px, l’inventaire réel du code bloquait sous Windows quand Git héritait de l’entrée du lanceur. Après isolation de cette entrée, les deux bilans se terminent, restent consultables et ne déclenchent aucun envoi vocal ou écrit. Pic du groupe de test de 284 Mio, CPU plafonné à 12 %.
+
+DEV-072 reste partielle. L’utilisateur peut demander les deux bilans sans attendre une IA locale. Le planificateur général, les routines DEV-073 et les opérations à coût variable restent hors de cette réalisation. Les tests de transport utilisent des doubles du modèle. La qualité de l’interprétation orale reste à observer.

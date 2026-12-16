@@ -1,6 +1,6 @@
 # Jade — un personnage virtuel capable de dialoguer
 
-**Build de référence.** `main` contient l’instantané publié avant le nettoyage du 27 novembre. `develop` reçoit les changements en cours. [Maintenance des branches](docs/handbook/BRANCH_MAINTENANCE.md)
+**Version de référence.** `main` conserve le point de retour du 16 décembre (`1e742881`). Les évolutions et leurs recettes se trouvent sur `develop`. [Maintenance des branches](docs/handbook/BRANCH_MAINTENANCE.md)
 
 L’[architecture actuelle](docs/handbook/TECHNICAL.md) décrit le moteur, la mémoire et les flux audio. Les [diagrammes d’architecture](docs/architecture/README.md) donnent les repères et leurs dates.
 
@@ -9,6 +9,8 @@ L’[architecture actuelle](docs/handbook/TECHNICAL.md) décrit le moteur, la m�
 **Documentation complète et spécifique à cette branche develop :** [installation depuis un poste neuf](docs/handbook/INSTALLATION.md), [Démo Express sans installation Python](docs/handbook/DEMO.md), [guide utilisateur de toutes les fonctions](docs/handbook/USER_GUIDE.md), [architecture et algorithmes](docs/handbook/TECHNICAL.md), [passation agents IA](docs/handbook/AI_HANDOFF.md), [état précis de develop](docs/handbook/BRANCH_STATE.md).
 
 **Travaux opérationnels et recettes en attente :** [backlog priorisé et file de reprise](docs/backlog/README.md) · [Definition of Done officielle](docs/backlog/DEFINITION_OF_DONE.md). Les agents y retrouvent les tâches réalisables et les validations réelles à effectuer.
+
+**Pour découvrir les nouveautés sur `develop`**, ouvre le [guide du salon mobile](docs/handbook/USER_GUIDE.md#7-application-android-privée-jade). Tu peux reprendre un dialogue sur un autre canal, demander à Jade de regarder un objet de la pièce et vérifier ses composants dans **Config → Bilans du PC**. Le [compagnon Android](android/jade/README.md) et le [carnet de secours chiffré](ops/jade-notes/README.md) sont facultatifs. Les [19 axes et leurs priorités](docs/backlog/README.md) distinguent les fonctionnalités intégrées des validations encore attendues.
 
 Le [catalogue des améliorations](docs/ameliorations/README.md) recense les idées à étudier.
 
@@ -138,7 +140,7 @@ Un [launcher Windows personnel](docs/operations/reference/LAUNCHER-WINDOWS-20261
 
 Le dialogue classique propose une intention masquée avant la livraison. Le GPT-Live natif utilise les consignes de prosodie et déclenche les gestes à partir de la transcription. Le profil GPT-Live du propriétaire est Friponne. Le TTS classique utilise par défaut `shimmer` à 1,25× et un filtre de pitch optionnel. [Voix et utilisation](docs/handbook/USER_GUIDE.md#9-voix-et-intonations)
 
-La mémoire SQLite privée v8 récupère la conversation récente par compte et salon. Jade peut rechercher tous ses souvenirs L1/L2/L3, y compris depuis un salon public, avec indication de leur origine. Le droit d’écrire ou de supprimer un souvenir dépend de l’identité. Les réglages de dialogue, la rétention et les commandes sont dans le manuel. [Mémoire et Core Memories](docs/handbook/USER_GUIDE.md#10-mémoire-persistante-et-core-memories)
+La mémoire SQLite privée v9 récupère la conversation récente par compte et salon. Jade peut rechercher tous ses souvenirs L1/L2/L3, y compris depuis un salon public, avec indication de leur origine. Le droit d’écrire ou de supprimer un souvenir dépend de l’identité. Les réglages de dialogue, la rétention et les commandes sont dans le manuel. [Mémoire et Core Memories](docs/handbook/USER_GUIDE.md#10-mémoire-persistante-et-core-memories)
 
 Les neuf premières intentions ont été validées dans REC-053. Surprise les complète. Le cadrage Windows et la reprise sur réseau mobile sont suivis dans REC-067. [Backlog](docs/backlog/README.md)
 

@@ -81,6 +81,7 @@ MOBILE_WEB_PUBLIC = frozenset({
     "src/jade_runtime/mobile_web/app.js",
     "src/jade_runtime/mobile_web/captions.js",
     "src/jade_runtime/mobile_web/context-panel.js",
+    "src/jade_runtime/mobile_web/report-panel.js",
     "src/jade_runtime/mobile_web/preferences.js",
     "src/jade_runtime/mobile_web/duplex-client.js",
     "src/jade_runtime/mobile_web/live-client.js",

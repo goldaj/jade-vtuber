@@ -145,7 +145,7 @@ _OPERATIONS = (
     "du propriétaire, puis indique le code de confirmation retourné ; aucune modification n'a encore eu lieu. "
     "Le propriétaire peut confirmer par !jade-action confirmer CODE ou dire « Jade, confirme l'action CODE ». "
     "Ne génère jamais toi-même une confirmation et ne prétends pas avoir agi sans résultat. "
-    "Si missions.local est indisponible, les missions et routines sont suspendues : ne promets aucun travail en arrière-plan."
+    "Si missions.local est indisponible, les routines et missions générales sont suspendues. Les bilans locaux sont distincts."
 )
 RUNTIME_PROMPT = _BODY + _LEARNING + _OPERATIONS
 _GUIDES = {"corps": _BODY, "apprentissage": _LEARNING, "diagnostic": _OPERATIONS}
@@ -260,6 +260,8 @@ class CapabilityNote(str):
         if "chronologie" in self.guides:
             lines.append("timeline_list relit l’histoire commune ou tes goûts passés (value=traits). "
                          "Pour classer un souvenir, consulte capabilities avec target=guide:chronologie.")
+        if "bilans" in self.guides:
+            lines.append("Bilans locaux sur demande via report_run et report_read. Guide:bilans.")
         if "partie" in self.guides:
             lines.append("match_read lit scores et moments de partie. Pour tenir le score, "
                          "match_update sur demande et capabilities target=guide:partie.")
@@ -299,6 +301,7 @@ class RuntimeActions:
         self.health = health
         self.channel_status = None
         self.automation_reader = None
+        self.reports = None
         self.world_weather_reader = None
         self.capabilities = {}
         self.specs = {spec.identifier: spec for spec in RUNTIME_ACTION_SPECS}
@@ -413,6 +416,9 @@ class RuntimeActions:
         if occupation:
             note += "\n" + occupation
         guides = dict(_GUIDES)
+        if self.reports is not None:
+            guides["bilans"] = self.reports.guide
+            note += "\n" + self.reports.guide
         if self.store is not None:
             guides["predictions"] = predictions.GUIDE
             guides["partie"] = scoreboard.GUIDE
@@ -624,6 +630,7 @@ class RuntimeActions:
         trading = None
         presentation_calls = {}
         device_calls = {}
+        report_key = secrets.token_hex(16) if self.reports is not None else ""
 
         async def invoke(arguments, *, call_id=""):
             nonlocal calls, trading_attempted, trading
@@ -659,16 +666,26 @@ class RuntimeActions:
                             "actions": [{**spec.public(), "authorized": not spec.requires_owner or owner,
                                          **({"approval_mode": "current_verified_owner_request",
                                              "additional_confirmation_required": False}
-                                            if spec.identifier in ("feedback_set", "feedback_undo", "feedback_forget", "device_request", "match_update")
+                                            if spec.identifier in ("feedback_set", "feedback_undo", "feedback_forget", "device_request", "match_update", "report_run")
                                             else {})}
                                         for spec in self.specs.values()
                                         if (not spec.identifier.startswith(("prediction_", "timeline_", "match_")) or self.store is not None)
                                         and (spec.identifier != "resume_thread" or callable(getattr(self.store, "thread_turns", None)))
+                                        and (not spec.identifier.startswith("report_") or self.reports is not None)
                                         and (spec.identifier != "automation_status" or self.automation_reader is not None)
                                         and (spec.identifier != "trading_status" or self.trading_reader is not None)
                                         and (spec.identifier != "weather_status" or self.world_weather_reader is not None)]}
                 if spec.requires_owner and not self._is_owner(incoming):
                     return {"status": "refusé", "reason": "owner_not_verified"}
+                if op in ("report_read", "report_run"):
+                    if self.reports is None:
+                        return {"status": "indisponible"}
+                    if args["offset"] or not valid():
+                        return {"status": "refusé"}
+                    report = await asyncio.wait_for(self.reports.call(
+                        incoming, op, target, args["value"], valid=valid, request_id=report_key),
+                        timeout=spec.timeout_seconds)
+                    return report if valid() and self._is_owner(incoming) else {"status": "annulé"}
                 if op == "device_status":
                     if target or args["value"] or args["offset"]:
                         return {"status": "refusé"}

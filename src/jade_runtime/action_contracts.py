@@ -57,6 +57,8 @@ class ActionSpec:
 RUNTIME_ACTION_SPECS = (
     ActionSpec("capabilities", Risk.READ, "inventaire local des composants", False, False, 2, False),
     ActionSpec("settings", Risk.READ, "réglages déclarés", False, False, 2, False),
+    ActionSpec("report_read", Risk.READ, "consulter les bilans locaux du propriétaire", True, False, 4, False),
+    ActionSpec("report_run", Risk.LOCAL_CHANGE, "lancer ou gérer un bilan local sans appel fournisseur", True, True, 4),
     ActionSpec("runtime_health", Risk.READ, "mesures locales agrégées et limites observables", False, False, 2, False),
     ActionSpec("cognitive_state", Risk.READ, "révision du profil, corrections et traits actifs", False, False, 5, False),
     ActionSpec("feedback_set", Risk.LOCAL_CHANGE, "écrire une préférence comportementale libre ou typée sur demande du propriétaire", True, True, 5),

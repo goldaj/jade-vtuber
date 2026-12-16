@@ -1,3 +1,9 @@
+## 2026-12-16 · Bilans locaux à la demande
+
+Dans Config ou par la conversation, le propriétaire peut lancer un diagnostic des composants et un inventaire de la mémoire et du code. Les bilans se consultent sur les canaux associés, avec étapes confirmées, pause, reprise et annulation. Aucun appel IA pour exécuter un bilan.
+
+[Utiliser les bilans](../handbook/USER_GUIDE.md#bilans-du-pc). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Réduire le travail audio et relier une phrase interrompue
 
 La retranscription déjà reçue peut raccorder le début de la phrase au segment immédiatement disponible du même intervenant. Deux fragments maximum dans la limite de vingt secondes. Transcription inchangée pour une vraie stéréo, canal mono unique si duplication exacte et réduction du silence numérique final. La conversion GPT-Live conserve le même filtre avec une voie accélérée via NumPy lorsqu’il est présent.

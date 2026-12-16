@@ -29,6 +29,17 @@ class FutureContractsTests(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("git"), "Git not installed")
 class SourceIndexTests(unittest.TestCase):
+    def test_interactive_console_is_not_inherited_by_git(self):
+        from unittest.mock import patch
+        index = SourceIndex(Path.cwd())
+        with patch("subprocess.run") as run:
+            run.return_value.stdout = b""
+            index._git("rev-parse", "HEAD")
+            self.assertEqual(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
+            index._git("cat-file", "--batch", stdin=b"HEAD\n")
+            self.assertIsNone(run.call_args.kwargs["stdin"])
+            self.assertEqual(run.call_args.kwargs["input"], b"HEAD\n")
+
     def test_project_search_is_versioned_sourced_and_compares_commits(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

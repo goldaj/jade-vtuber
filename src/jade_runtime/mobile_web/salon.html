@@ -206,6 +206,17 @@
         <label class="setting-choice"><input type="checkbox" id="discord-live-enabled" checked disabled> Activer GPT-Live sur Discord</label>
         <p id="discord-live-status" role="status" hidden></p>
       </details>
+      <details class="billing-panel" id="reports-panel" data-reports="off" hidden>
+        <summary>Bilans du PC</summary>
+        <p>Vérifie les composants de Jade ou consulte le volume de ses souvenirs et le code installé. Ces bilans sont locaux, sans appel au modèle.</p>
+        <div class="report-choices">
+          <button type="button" id="report-check">Diagnostic</button>
+          <button type="button" id="report-inventory">Mémoire et code</button>
+        </div>
+        <p id="reports-status" role="status"></p>
+        <div id="reports-view"></div>
+      </details>
+
       <details class="billing-panel" id="context-panel">
         <summary>Suivi du contexte</summary>
         <div class="ctx-toolbar">

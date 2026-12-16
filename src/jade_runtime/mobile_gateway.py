@@ -129,6 +129,7 @@ WEB_FILES = {
     "/assets/room-living-portrait.avif": ("room-living-portrait.avif", "image/avif"),
     "/assets/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/assets/captions.js": ("captions.js", "text/javascript; charset=utf-8"),
+    "/assets/report-panel.js": ("report-panel.js", "text/javascript; charset=utf-8"),
     "/assets/context-panel.js": ("context-panel.js", "text/javascript; charset=utf-8"),
     "/assets/preferences.js": ("preferences.js", "text/javascript; charset=utf-8"),
     "/assets/duplex-client.js": ("duplex-client.js", "text/javascript; charset=utf-8"),
@@ -603,6 +604,8 @@ class MobileGateway:
             data = data.replace(b'data-auth-device="off"', b'data-auth-device="on"')
         if route == "/assets/salon.html" and self.vision is not None and perception.reader_enabled(self.vision):
             data = data.replace(b'data-image-reader="off"', b'data-image-reader="on"')
+        if route == "/assets/salon.html" and getattr(getattr(self.runtime, "runtime_actions", None), "reports", None) is not None:
+            data = data.replace(b'data-reports="off"', b'data-reports="on"')
         if route == "/assets/salon.html" and self.companion_dir:
             companion = await asyncio.to_thread(Companion.current, self.companion_dir)
             if companion is not None:
@@ -1046,6 +1049,34 @@ class MobileGateway:
             return await self._chat_receipt(writer, headers, body)
         if route == "/api/chat/recent":
             return await self._recent_chat(writer, headers, body)
+        if route == "/api/reports":
+            actions = getattr(self.runtime, "runtime_actions", None)
+            if getattr(actions, "reports", None) is None:
+                await self._json(writer, 409, {"error": "Bilans locaux indisponibles."})
+                return
+            try:
+                request = json.loads(body)
+                if (headers.get("content-type", "").split(";")[0].strip() != "application/json"
+                        or type(request) is not dict or set(request) != {"action", "target", "ref"}
+                        or not all(isinstance(v, str) for v in request.values())
+                        or request["action"] not in ("read", "launch", "pause", "resume", "cancel")
+                        or not SESSION.fullmatch(request["ref"]) or len(request["target"]) > 24):
+                    raise ValueError
+            except (TypeError, ValueError, UnicodeDecodeError, RecursionError):
+                await self._json(writer, 400, {"error": "Commande de bilan incorrecte."})
+                return
+            # Reuse the same verified owner, plan limits and receipts as the
+            # conversational tool. No text turn, speech or Live interruption.
+            source = Incoming("mobile", "Goldaj", "Bilan local", channel="reports",
+                              message_id="report-" + request["ref"])
+            action = request["action"]
+            result = await actions.for_turn(source)(json.dumps({
+                "operation": "report_read" if action == "read" else "report_run",
+                "target": request["target"], "value": "" if action in ("read", "launch") else action,
+                "offset": 0}))
+            await self._json(writer, 200, result)
+            return
+
         if route == "/api/context":
             from .context_dashboard import dashboard
             try:
@@ -1353,7 +1384,7 @@ class MobileGateway:
                     return
                 await self._static(writer, route, range_header=headers.get("range"))
                 return
-            if route not in (DEVICE_ROUTE, "/api/chat", "/api/chat/recent", "/api/chat/receipt", "/api/voice", "/api/link", "/api/billing", "/api/metrics", "/api/context",
+            if route not in (DEVICE_ROUTE, "/api/chat", "/api/chat/recent", "/api/chat/receipt", "/api/voice", "/api/link", "/api/billing", "/api/metrics", "/api/context", "/api/reports",
                               "/api/push", "/api/reminders", "/api/auth", "/api/body-state", "/api/perception/image",
                               DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE, PRESENTATION_ROUTE, WORLD_WEATHER_ROUTE
                               ) and route not in LIVE_POST_ROUTES:

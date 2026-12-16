@@ -237,6 +237,37 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(results[0]["status"], "ok")
         reader.read.assert_awaited_once()
 
+    async def test_report_panel_reuses_local_actions_without_an_audio_or_text_turn(self):
+        from src.jade_runtime.local_reports import LocalReports
+        from src.jade_runtime.memory_store import MemoryStore
+        from src.jade_runtime.runtime_actions import RuntimeActions
+
+        store = MemoryStore(Path(self.temp.name).resolve() / "bilan.sqlite3")
+        store.enable(("microphone", "goldaj"))
+        actions = self.runtime.runtime_actions = RuntimeActions(store)
+        actions.reports = LocalReports(self.runtime, actions)
+        self.addAsyncCleanup(actions.reports.close)
+
+        async def send(action, target):
+            status, body, _ = await self.request("POST", "/api/reports",
+                body=json.dumps({"action": action, "target": target, "ref": "a" * 32}).encode(),
+                headers=self.headers("application/json"))
+            self.assertEqual(status, 200)
+            return json.loads(body)
+
+        response = await send("launch", "diagnostic")
+        identifier = response.get("id") or response["mission"]["id"]
+        task = actions.reports._jobs.get(identifier)
+        if task:
+            await asyncio.wait_for(task, 5)
+        detail = await send("read", identifier)
+        self.assertEqual(detail["mission"]["state"], "succeeded", detail)
+        self.assertEqual(len(detail["checkpoints"]), 3)
+        await send("launch", "diagnostic")
+        self.assertEqual([x["id"] for x in (await send("read", ""))["reports"]], [identifier])
+        self.assertFalse(self.fake.prompts)
+        self.assertFalse(self.reply_log)
+
     async def test_native_image_reading_never_forwards_to_chat_or_interrupts_live(self):
         import struct
         import zlib

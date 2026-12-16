@@ -47,6 +47,9 @@ class SourceIndex:
             env.pop(key, None)
         data = subprocess.run(["git", "--no-pager", "-C", str(self.root), *args],
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                              # Git must not inherit the console or the launcher's
+                              # pipe while another thread is reading commands.
+                              stdin=subprocess.DEVNULL if stdin is None else None,
                               env=env, input=stdin, check=True, timeout=4).stdout
         if len(data) > limit:
             raise ValueError("source index too large")

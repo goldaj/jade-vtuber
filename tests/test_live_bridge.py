@@ -833,6 +833,45 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             "operation": "match_read", "target": "", "offset": 0, "value": ""}))
         self.assertEqual(board["scores"], [0, 0])
 
+    async def test_report_followup_between_mobile_and_discord_live(self):
+        from src.jade_runtime.local_reports import LocalReports
+        actions = self.runtime.runtime_actions = RuntimeActions(self.store)
+        actions.reports = LocalReports(self.runtime, actions)
+        self.addAsyncCleanup(actions.reports.close)
+        self.store.enable(("discord", "123"))
+        self.assertTrue(self.store.complete_link(("discord", "123"), self.store.begin_link(OWNER)))
+        saved = []
+
+        async def script(action):
+            body = {"operation": "report_read" if saved else "report_run", "offset": 0,
+                    "value": "", "target": saved[0] if saved else "diagnostic"}
+            result = await action.runtime_action(json.dumps(body), call_id="manual")
+            if not saved:
+                saved.append(result.get("id") or result["mission"]["id"])
+                return "[INTENT:neutral] J’ai lancé le diagnostic local."
+            self.assertEqual(result["mission"]["state"], "succeeded", result)
+            self.assertEqual(result["mission"]["next_step"], 3)
+            return "[INTENT:neutral] Les trois étapes du diagnostic ont abouti."
+
+        self.use_model(ToolModel(script))
+        await self.transcript("user", "Fais ton diagnostic et garde le résultat.")
+        await self.delegation("report-mobile")
+        self.assertEqual(self.settlements[-1][-1], "completed")
+        self.assertTrue(saved)
+        if saved[0] in actions.reports._jobs:
+            await asyncio.wait_for(actions.reports._jobs[saved[0]], 5)
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        other = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                     session_id="discord-native-session", generation=2, source=discord)
+        seed = await self.bridge.prepare_context(other["owner"], other["thread_id"], source=discord)
+        self.assertIn("report_read", seed["instructions"])
+        await self.bridge.open_session(other)
+        await self.transcript("user", "Comment a fini ton diagnostic ?", context=other)
+        await self.delegation("report-discord", context=other)
+        self.assertEqual(self.settlements[-1][-1], "completed")
+
     async def test_link_from_either_live_transport_arrives_on_the_active_phone(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
         self.store.enable(("discord", "123"))

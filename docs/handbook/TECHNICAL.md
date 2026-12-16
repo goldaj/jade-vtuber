@@ -6,6 +6,14 @@
 
 L’[installation du module local](INSTALLATION.md#ressources-locales-du-contexte) est facultative. Le schéma SQLite existant reçoit deux tables dérivées et leurs déclencheurs d’invalidation. Les observations et les vecteurs suivent les contenus sources. Le démarrage de l’encodeur ne retarde pas la connexion des adaptateurs.
 
+## Bilans sur demande · 16 décembre 2026
+
+Sur une instance connectée avec mémoire, `LocalReports` prépare ses tables au premier usage. Deux plans de lecture sont disponibles. Le diagnostic a trois étapes et expire après cinq minutes. Le bilan de la mémoire et des sources en a deux et expire après une minute. Chaque étape conserve sa preuve SQLite. Les bilans se partagent une seule file d’exécution et laissent la priorité aux messages en attente. Un appel patiente au plus 180 ms pour le travail lancé, hors accès au registre, puis peut retourner un identifiant. Le client relit le résultat sur demande.
+
+Les lectures Git n’héritent pas de l’entrée de la console. L’index résout la révision courante et examine jusqu’à 300 fichiers autorisés. Un inventaire indisponible est explicitement signalé. Les contrôles ne copient ni le texte des souvenirs ni le contenu des fichiers. Les résultats terminaux sont purgés au prochain accès après 90 jours. Un redémarrage remet en pause les bilans en cours, sans réexécuter une étape validée.
+
+`MISSIONS_ENABLED=False` reste applicable au moteur général. La voie manuelle ne sélectionne que le bilan demandé et ne consulte aucun calendrier. Elle ne lance ni fournisseur IA, ni boucle permanente, ni mission historique. Le geste dans Config passe par la même identité que le Chat mobile et ne touche pas à la session audio.
+
 ## Live mobile — intégration develop du 26 novembre 2026
 
 **Code présent sur `develop`, lot `90ec0c7` intégré le 26/11 à la demande du propriétaire ; base `6dc8d1b` conservée.** [Architecture et états](../architecture/LIVE_MOBILE.md) · [preuves et reprise](../operations/handoffs/2026-11-26-chatgpt-live-mobile-implementation.md) · [REC-044 à REC-050](../backlog/02-RECETTE.md).
@@ -49,6 +57,7 @@ Les diagnostics Live sont ajoutés à `--preflight --live --mobile`, sans résea
 | `GET /api/live/control` | WebSocket `jade-live-v1`, Bearer dans première trame ; uniquement heartbeat/playback |
 | `POST /api/live/sessions` | Offre SDP, bail et requête idempotente ; modèle/voix/permissions imposés serveur |
 | `POST /api/live/sessions/close` | Arrêt ou mute borné ; reste disponible après retrait de flag |
+| `POST /api/reports` | Bilans locaux sur demande via le même propriétaire et les mêmes contrôles que `report_run` et `report_read`. La référence de requête déduplique un lancement. |
 | `POST /api/perception/image` | Lecture ponctuelle locale d’un PNG déposé dans le Chat. Réponse au client d’origine uniquement |
 | `POST /api/metrics` | Métriques classiques, jalons Live et snapshot passif `live_usage` |
 

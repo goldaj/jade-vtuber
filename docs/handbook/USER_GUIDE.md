@@ -101,6 +101,16 @@ Dans **Config → Suivi du contexte**, choisir un échange ou appuyer sur **Actu
 
 [Comprendre les calculs et leurs limites](../architecture/GESTION_CONTEXTE.md)
 
+### Bilans du PC
+
+Dans **Config → Bilans du PC**, sélectionne **Diagnostic** pour connaître les composants raccordés, le nombre de conversations actives et le dernier état de l’avatar signalé par le navigateur. Un composant raccordé peut encore être déconnecté de son service. Pour connaître la connexion effective, demande par exemple « Est-ce que le vocal Discord est connecté en ce moment ? ».
+
+Choisis **Mémoire et code** pour connaître le nombre de souvenirs par niveau et la révision Git installée. Le compteur de fichiers porte sur le sous-ensemble que Jade peut consulter. Les bilans du panneau n’envoient aucun message et ne font aucun appel à un modèle.
+
+- **Actualiser** lit l’avancement. **Mettre en pause**, **Reprendre** et **Annuler** s’appliquent aux opérations encore en cours. Les contrôles rapides peuvent finir avant que les boutons apparaissent.
+- **Tous les bilans** présente les dix plus récents. Si Jade redémarre, un bilan interrompu exige une reprise manuelle avant son échéance. Après expiration, lance un nouveau bilan.
+- Tu peux aussi lui demander « Fais le bilan de ta mémoire et de ton code », puis « Où en est ton dernier bilan ? » sur un autre canal associé au même propriétaire, y compris en Live. Le dialogue utilise alors ses appels habituels. Le bilan ne crée aucune tâche récurrente.
+
 ## 8. Avatar Live2D Windows et affichage VTube Studio
 
 Sous Windows, le profil PyCharm avec `--avatar` ou le lancement `--all-channels` ouvre Jade r21. Exécuter `git lfs pull` pour restaurer le modèle. Le rendu repose sur `live2d-py`, Pygame et OpenGL. VTube Studio reste une sortie distincte, facultative, avec ses propres raccourcis.

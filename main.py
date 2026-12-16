@@ -552,6 +552,13 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 actions.register_automation_reader(engine.observations)
             except (OSError, sqlite3.Error, ValueError, RuntimeError):
                 LOG.warning("Local mission engine unavailable; conversation preserved")
+        elif live and memory is not None and providers is None:
+            from src.jade_runtime.local_reports import LocalReports
+            actions.reports = LocalReports(runtime, actions)
+            scopes.push_async_callback(actions.reports.close)
+            actions.register_capability(Capability(
+                "reports.local", "Bilans sur demande du propriétaire, diagnostic et inventaire Git et mémoire",
+                lambda: "raccordé" if actions.reports is not None else "indisponible"))
         scopes.push_async_callback(stop_vts_tasks)
         if http:
             from src.jade_runtime.local_http import LocalHTTP

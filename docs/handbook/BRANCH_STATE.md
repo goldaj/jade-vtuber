@@ -1,3 +1,7 @@
+## Bilans locaux à la demande · 16 décembre 2026
+
+Dans Config ou par la conversation, le propriétaire peut lancer un diagnostic des composants et un inventaire de la mémoire et du code. Les bilans se consultent sur les canaux associés, avec étapes confirmées, pause, reprise et annulation. Aucun appel IA pour exécuter un bilan. DEV-072 reste partielle. L’utilisateur peut demander les deux bilans sans attendre une IA locale. Le planificateur général, les routines DEV-073 et les opérations à coût variable restent hors de cette réalisation. Les tests de transport utilisent des doubles du modèle. La qualité de l’interprétation orale reste à observer.
+
 ## Réduire le travail audio et relier une phrase interrompue · 16 décembre 2026
 
 La retranscription déjà reçue peut raccorder le début de la phrase au segment immédiatement disponible du même intervenant. Deux fragments maximum dans la limite de vingt secondes. Transcription inchangée pour une vraie stéréo, canal mono unique si duplication exacte et réduction du silence numérique final. La conversion GPT-Live conserve le même filtre avec une voie accélérée via NumPy lorsqu’il est présent. Il n’y a pas d’attente supplémentaire ni d’inférence spéculative. La reprise concerne Discord classique et l’admission en groupe Live. Elle est conservatrice et ne garantit ni la qualité de la transcription ni le délai réseau. Le Live solo reste direct.

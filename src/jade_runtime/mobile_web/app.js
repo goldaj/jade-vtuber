@@ -153,6 +153,7 @@
     if (liveModeToggle) liveModeToggle.disabled = true;
     resetDiscordLivePanel();
     resetContextPanel();
+    resetReports();
     resetStreamMode();
     resetHairstyleSync();
     clearPhonePosition();
@@ -2172,6 +2173,43 @@
     if (discordLivePanel.open) refreshDiscordLive();
   });
   discordLiveToggle?.addEventListener("change", () => refreshDiscordLive(discordLiveToggle.checked));
+
+  const reportsPanel = $("reports-panel"), reportsView = $("reports-view"), reportsStatus = $("reports-status");
+  let reportsRequest = null;
+  function resetReports() {
+    reportsRequest?.abort();
+    reportsRequest = null;
+    if (reportsView) reportsView.textContent = "";
+    if (reportsStatus) reportsStatus.textContent = "";
+  }
+  async function loadReport(action="read", target="") {
+    if (!token || !reportsPanel?.open || reportsRequest) return;
+    const controller = new AbortController();
+    reportsRequest = controller;
+    const call = (action,target) => makeRequest("/api/reports", JSON.stringify({action,target,ref:newThread()}),
+        {"Content-Type":"application/json"},controller.signal);
+    reportsStatus.textContent = "Consultation en cours…";
+    try {
+      const {renderReport} = await import("/assets/report-panel.js");
+      if (controller.signal.aborted) return;
+      let result = await call(action,target);
+      if (controller.signal.aborted) return;
+      if (result?.id && !result.mission) result = await call("read", result.id);
+      if (controller.signal.aborted) return;
+      renderReport(result,reportsView,loadReport);
+      reportsStatus.textContent = "";
+    } catch (error) {
+      if (!controller.signal.aborted) reportsStatus.textContent = error.message || "Bilan indisponible.";
+    } finally {
+      if (reportsRequest === controller) reportsRequest = null;
+    }
+  }
+  if (reportsPanel?.dataset?.reports === "on") {
+    reportsPanel.hidden = false;
+    reportsPanel.addEventListener("toggle", () => reportsPanel.open ? loadReport() : resetReports());
+    $("report-check").addEventListener("click", () => loadReport("launch","diagnostic"));
+    $("report-inventory").addEventListener("click", () => loadReport("launch","bilan_local"));
+  }
 
   const contextPanel = $("context-panel"), contextTurn = $("ctx-turn");
   const contextView = $("ctx-view"), contextStatus = $("ctx-status");
