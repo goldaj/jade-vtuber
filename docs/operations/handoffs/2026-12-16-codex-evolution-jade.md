@@ -170,3 +170,7 @@ Dans Config → Suivi du contexte → Mesures et coût, Jade distingue les jeton
 54 tests locaux réussis sur le contexte, la recherche, la délégation et le relevé de dépenses. Essai sur navigateur Chromium en 375 × 760 avec la passerelle locale et deux tours fictifs. L’interface montre la ventilation de 14 s et un crédit fractionnaire. Un appel sans relevé reste signalé. Aucune requête payante pour ces tests.
 
 Après une erreur réseau isolée du relevé de dépenses, Discord avance une seule lecture à 30 s, puis reprend l’intervalle habituel. Aucun essai accéléré si un service refuse l’accès ou limite les requêtes. Les seuils de dépense et le mode classique de secours restent en place. La cause précise des coupures observées sur ce poste reste à confirmer par la classe d’erreur désormais journalisée.
+
+### Contrôle du plafond web
+
+L’export Linux a détecté une ancienne hypothèse dans le test du fournisseur. Une répétition exacte d’une recherche réussie ne sollicite plus le fournisseur. Le scénario vérifie maintenant le nombre d’appels avant de simuler la panne sur une requête différente. La tentative échouée compte pour le plafond et ne peut pas être réutilisée.

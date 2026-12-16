@@ -279,8 +279,12 @@ class RuntimeProviderTests(unittest.IsolatedAsyncioTestCase):
             payload = '{"query":"test","reason":"test"}'
             self.assertEqual((await invoke(payload))["status"], "ok")
             search.fail = True
-            self.assertEqual((await invoke(payload))["status"], "indisponible")
-            self.assertEqual((await invoke(payload))["status"], "limite_atteinte")
+            self.assertTrue((await invoke(payload))["reused"])
+            self.assertEqual(search.calls, 1)
+            other = '{"query":"autre recherche","reason":"test échec"}'
+            self.assertEqual((await invoke(other))["status"], "indisponible")
+            # Failed attempts count toward the ceiling and are never cached.
+            self.assertEqual((await invoke(other))["status"], "limite_atteinte")
             self.assertEqual(search.calls, 2)
             self.assertIsNone(build_web_search_service(replace(settings, web_enabled=False),
                                                         provider=search))
