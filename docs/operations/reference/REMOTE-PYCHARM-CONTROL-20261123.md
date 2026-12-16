@@ -1,6 +1,17 @@
 # Pilotage distant PyCharm Run et démarrage automatique Windows
 
-**Statut :** contrôle multibranches intégré sur develop le 30/11 ; nouvelle recette Windows/Android à réaliser. Le redémarrage simple historique a été confirmé le 24/11.
+**16 décembre 2026.** Le contrôle multibranches permet aussi un retour temporaire sur la révision précédente de `develop`. La recette sur téléphone reste ouverte.
+
+## Reprendre la version précédente de develop
+
+Dans le salon mobile, ouvrir **Config → Gestion Git des branches**. Le SHA à côté du nom de branche est celui du moteur. **Salon prêt** signifie que la passerelle locale a répondu au démarrage. Contrôler séparément le vocal sous **Suivi Discord**. Si le salon est indisponible, la page privée **/control** possède les mêmes commandes tant que le contrôleur Windows et le Run PyCharm sont ouverts.
+
+1. Après deux démarrages de révisions distinctes sur `develop`, **Revenir à la version …** indique le point de repli connu. Le bouton n’apparaît pas sur une autre branche.
+2. Confirmer l’interruption de la conversation. Le superviseur prépare le code dans un dossier temporaire privé et vérifie la configuration hors ligne avant d’arrêter le moteur. Il réutilise les modèles par liens physiques. Un échec de préparation laisse tourner l’instance en cours.
+3. En secours, le salon affiche le SHA du moteur et celui de la copie de travail. **Redémarrer la branche active** recharge le code du disque. **Mettre à jour** récupère les corrections et les démarre. L’historique Git, les fichiers de travail et les données de Jade restent en place.
+4. Si une mise à jour compatible échoue au démarrage, le superviseur essaie une seule fois de relancer la version qui fonctionnait juste avant. L’erreur initiale reste visible. Une panne ultérieure du vocal ou de l’API ne déclenche pas ce retour.
+
+Les deux dernières révisions confirmées sont conservées dans `develop-ready.json` sous les journaux privés du superviseur. Le repli exige un historique disponible, une copie d’exécution propre, le même environnement Poetry, des modèles inchangés et la même version du schéma de mémoire. Il ne restaure aucune donnée et ne répare pas une migration. La copie minimale de secours ne comprend pas l’historique des documents Git. À la première installation de cette fonction, relancer le Run complet et le contrôleur Windows pour charger le nouveau superviseur.
 
 ## Architecture
 
@@ -8,7 +19,7 @@
 - Le parent écoute uniquement sur 127.0.0.1:8772, authentifié par JADE_DEPLOY_SUPERVISOR_TOKEN. Le redémarrage se fait dans la même session Run de PyCharm. Sous Windows, un Job Object rattache le moteur au parent pour éviter les orphelins après fermeture brutale de PyCharm.
 - Mise à jour : choisir une branche publiée sur origin ; le contrôleur vérifie les refs et les fast-forwards, fetch avant arrêt, switch si nécessaire, merge ff-only sur la branche cible uniquement, sans autostash ni écrasement de fichiers ignorés, Git LFS et synchronisation Poetry si les dépendances changent. Le changement de branche refuse un checkout sale ou une branche locale cible divergente ; une mise à jour de la branche active conserve les modifications locales non conflictuelles. Aucun reset, stash, push ni fusion entre branches. Le succès est confirmé après ouverture de la passerelle mobile et vérification branche/SHA. Aucun rollback automatique garanti si migration SQLite ; sauvegarder la mémoire privée avant de tester une branche aux migrations différentes.
 - Les sorties standard de Jade sont dupliquées dans PyCharm et dans le fichier privé jade-pycharm-console.log, avec rotation. Les journaux détaillés par session existants restent disponibles.
-- Un contrôleur indépendant écoute sur 127.0.0.1:8771. Il propose statut, logs et deux commandes strictes. Avec Tailscale Serve, il est disponible à l'URL privée /control, même lorsque Jade est arrêtée. Il n'exécute pas de commandes shell transmises par le téléphone.
+- Un contrôleur indépendant écoute sur 127.0.0.1:8771. Il propose statut, logs, choix de branche, mise à jour, redémarrage et retour à la version précédente. Avec Tailscale Serve, il est disponible à l'URL privée /control, même lorsque Jade est arrêtée. Il n'exécute pas de commandes shell transmises par le téléphone.
 - Dans Config, l'application Android affiche le statut PyCharm Run, la branche active, le commit, les branches origin sélectionnables et les logs filtrables. Redémarrage simple de la branche active ou mise à jour/changement de la branche sélectionnée. L'administration reste exclusivement sur /control, pas sur les routes de Jade.
 
 ## Installation prévue sur le PC
@@ -26,7 +37,7 @@
 - **Recette.** Le profil Run accepte toute branche nommée avec le correctif. Tester le changement, le redémarrage et les logs dans ce Run. Relever le SHA affiché après la mise à jour et le PID du moteur. Une commande de mise à jour du code et le redémarrage de Jade ont des résultats distincts.
 - Le contrôleur ne démarre pas Jade lui-même ; il exige la session Run PyCharm. Cliquer sur le raccourci ne crée aucune connexion IA/Discord.
 - Le filtre de secrets sur les logs est imparfait : l'accès doit rester privé et les journaux ne doivent jamais être publiés.
-- Une mise à jour qui change profondément les dépendances Python, les assets ou le schéma de données peut encore exiger une intervention locale si la synchronisation échoue. La procédure ne promet pas de rollback automatique.
+- Une mise à jour qui change profondément les dépendances Python, les assets ou le schéma de données peut encore exiger une intervention locale si la synchronisation échoue. Le secours automatique ne couvre que les démarrages compatibles de develop.
 - La recette PC, Android, Tailscale, PowerShell, PyCharm et la santé réelle des connecteurs reste à réaliser avant toute validation fonctionnelle.
 
 ## Désinstallation du contrôleur

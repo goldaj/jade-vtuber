@@ -36,7 +36,7 @@ Le propriétaire a validé ces dix-neuf axes. Les cartes des [vues DEV](01-DEVEL
 
 **Validation propriétaire du 05/12/2026.** Expressions r21 validées sur téléphone et recette vocale terminée. **DEV-057 et REC-047 passent Done**. La phase corps d'ART-016 reste ouverte. [Développement](01-DEVELOPPEMENT.md#dev-057--intention-surprise-avec-parité-complète-p0) · [Recette vocale](02-RECETTE.md#rec-047--valider-la-continuité-de-jade-la-mémoire-et-les-outils-en-live-ancienne-dev-049) · [Production 2D](04-PRODUCTION-2D.md#art-016--expressions-et-animations-surprise-p0).
 
-**Modèle de référence.** Le r21 est le seul modèle maintenu et recetté. Le r20 reste archivé. Le renderer Windows en dépend encore. DEV-001 suit l’autonomie du r21 à tous les points d’entrée.
+**Modèle de référence.** Le r21 est le seul modèle maintenu et recetté. Le r20 reste archivé. Depuis le 16/12, le lecteur Windows et le salon utilisent le r21 autonome. REC-067 poursuit la recette visuelle de DEV-001.
 
 **Arbitrage du 21/11/2026 :** les cartes exigeant le **microphone physique local du PC**, **Twitch** ou **OBS** sont suspendues en `Bloqué` jusqu'à nouvel ordre. Ce n'est **pas** une suspension générale des travaux sur Windows ni des tests Discord/Android/mémoire. Les sous-tests indépendants restent possibles ; les clôtures nominatives du 29/11 ci-dessous priment pour les seules cartes acceptées. [Passation](../operations/handoffs/2026-11-21-chatgpt-suspension-micro-twitch-obs.md).
 

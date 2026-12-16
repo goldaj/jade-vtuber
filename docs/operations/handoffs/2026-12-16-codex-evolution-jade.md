@@ -264,3 +264,11 @@ Le mobile et Discord enregistrent les échanges Live par lots ordonnés de 16 au
 La CI Windows avait dépassé le délai de nettoyage de la conversation de dix tours. Après relance, le contrôle est passé avant même cette optimisation. Sur le même PC, dix paires artificielles sont passées de 33 à 6 ouvertures SQLite (3,00 s puis 0,41 s). Un essai avec 17 paires a confirmé deux lots, 17 reçus et aucune session en attente. Sur 26 tests ciblés réussis, une coupure simulée après écriture de trois tours mais avant confirmation a laissé trois paires, trois candidats et aucun doublon après reprise.
 
 Les chronométrages isolés concernent la clôture, dépendent du disque et ne mesurent pas la latence de la voix. Le stockage sans conservation garde son parcours distinct.
+
+## Revenir à une version de recette qui démarre
+
+Le Run PyCharm mémorise deux révisions propres de develop après ouverture effective du salon. La configuration mobile et la page de secours proposent de reprendre la précédente. Le moteur de repli utilise un export éphémère, sans changer de branche ni modifier les données.
+
+30 tests Python et le scénario Config réussis. Une révision réelle a passé le préflight Discord et mobile avec 104 fichiers de modèles reliés sans copie. Sur un dépôt de travail artificiel, un moteur local minimal testé dans un Job Windows a quitté au démarrage. La révision précédente a repris le port, la suivante a corrigé le démarrage et le retour manuel a également réussi.
+
+Les dépendances, les modèles et le schéma mémoire doivent être compatibles. Le contrôle de disponibilité porte sur le salon. Une défaillance distante de Discord ne déclenche pas ce mécanisme.

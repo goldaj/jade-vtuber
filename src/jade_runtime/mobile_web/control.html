@@ -22,7 +22,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55dvh;overflow:auto;b
 <section><h2>Instance PyCharm Run</h2><p id="status">Non connecté.</p>
 <label for="branch">Branche Git</label><select id="branch" disabled><option value="">Chargement…</option></select>
 <p id="branch-status" role="status">Liste des branches non interrogée.</p>
-<div class="controls"><button id="update" disabled>Mettre à jour / changer de branche et redémarrer</button><button id="restart" disabled>Redémarrer la branche active</button></div>
+<div class="controls"><button id="update" disabled>Mettre à jour / changer de branche et redémarrer</button><button id="restart" disabled>Redémarrer la branche active</button><button id="rollback" hidden disabled>Version précédente</button></div>
 <p id="feedback" role="status"></p></section>
 <section><h2>Console PyCharm</h2><pre id="logs" aria-live="off">Les logs apparaîtront après connexion.</pre></section>
 </main><script>
@@ -35,6 +35,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55dvh;overflow:auto;b
     const selected = $("branch").value;
     $("branch").disabled = !allowed || pending || !selected || catalogLoading || branches === null || !branchApi;
     $("restart").disabled = !allowed || pending;
+    $("rollback").disabled = !allowed || pending || $("rollback").hidden;
     $("update").disabled = $("restart").disabled || !selected || catalogLoading ||
       (selected !== active && (!branchApi || !branches?.includes(selected))) ||
       (branches !== null && !branches.includes(selected));
@@ -98,12 +99,17 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55dvh;overflow:auto;b
       $("status").textContent = state.pycharm_run
         ? "PyCharm : connecté · Jade : " + (state.running ? "active" : "arrêtée")
           + " · Branche : " + (state.branch || "inconnue") + " · État : " + state.phase + " · Commit : " + (state.sha || "inconnu")
+          + (state.fallback ? " · Secours actif · copie de travail " + state.checkout_sha.slice(0, 8) : "")
+          + (state.ready && state.running ? " · Salon prêt" : "")
           + (state.target_sha ? " · Distant (dernier fetch) : " + state.target_sha : "")
-          + ({updated:" · Mise à jour réussie", already_current:" · Déjà à jour",
+          + ({recovered:" · Démarrage en échec, secours automatique", rolled_back:" · Version précédente relancée",
+              updated:" · Mise à jour réussie", already_current:" · Déjà à jour",
               restarted:" · Redémarrage seul réussi", switched:" · Changement de branche réussi", failed:" · Opération échouée"}[state.result] || "")
           + (state.error ? " · Erreur : " + state.error : "")
         : "PyCharm Run indisponible. Lance la configuration Run sur ton PC.";
       $("logs").textContent = logs.text || "Pas encore de logs.";
+      $("rollback").hidden = !state.rollback_sha;
+      $("rollback").textContent = "Revenir à la version " + (state.rollback_sha || "").slice(0, 8);
       allowed = !!state.pycharm_run && state.phase === "idle";
       branchApi = state.runner_branch_api || (state.controller_branch_api ? 0 : 1);
       if (state.controller_branch_api && state.pycharm_run && !state.runner_branch_api)
@@ -133,11 +139,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:55dvh;overflow:auto;b
   };
   $("refresh").onclick = async () => { await refresh(); await loadBranches(); };
   $("branch").onchange = buttons;
-  for (const operation of ["update", "restart"]) {
+  for (const operation of ["update", "restart", "rollback"]) {
     $(operation).onclick = async () => {
       if (pending || !allowed || $(operation).disabled) return;
       const branch = $("branch").value;
-      if (!confirm(operation === "update"
+      if (!confirm(operation === "rollback"
+        ? $("rollback").textContent + " dans PyCharm ? La conversation sera interrompue. Git restera inchangé."
+        : operation === "update"
         ? "Mettre à jour " + branch + " et relancer Jade dans PyCharm ?"
         : "Relancer Jade sur " + active + " sans mise à jour ?")) return;
       pending = true;

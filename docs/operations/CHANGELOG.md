@@ -1,3 +1,9 @@
+## 2026-12-16 · Revenir à une version de recette qui démarre
+
+Le Run PyCharm mémorise deux révisions propres de develop après ouverture effective du salon. La configuration mobile et la page de secours proposent de reprendre la précédente. Le moteur de repli utilise un export éphémère, sans changer de branche ni modifier les données.
+
+[Procédure et limites](reference/REMOTE-PYCHARM-CONTROL-20261123.md#reprendre-la-version-précédente-de-develop). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Clôture des longues conversations Live
 
 Le mobile et Discord enregistrent les échanges Live par lots ordonnés de 16 au maximum. Chaque lot conserve la même personne et le même fil. Après écriture en mémoire, une transaction du journal confirme les paires et inscrit les éventuels candidats à la curation. Une reprise conserve les identifiants.

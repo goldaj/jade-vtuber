@@ -26,6 +26,7 @@ import time
 from uuid import uuid4
 
 from src.jade_runtime.session_logging import redact
+from src.jade_runtime.pycharm_release import ReadyVersions
 
 LOG = logging.getLogger("jade.pycharm.remote")
 FLAGS = ("--live", "--voice", "--discord", "--discord-voice", "--avatar", "--mobile")
@@ -257,6 +258,8 @@ class PycharmManager:
                       "branch": None, "pid": None, "target_sha": None, "target_branch": None,
                       "last_operation": None, "result": None}
         self.dependencies_pending = False
+        self.releases = ReadyVersions(self.root, self.log_dir, git)
+        self.snapshot = None
         self.file_handler = RotatingFileHandler(
             self.log_path, maxBytes=5_000_000, backupCount=2, encoding="utf-8")
         self.file_handler.setFormatter(logging.Formatter("%(message)s"))
@@ -271,11 +274,13 @@ class PycharmManager:
         return state
 
     def request(self, operation: str, branch: str | None = None) -> bool:
-        if (operation not in ("restart", "update")
+        if (operation not in ("restart", "update", "rollback")
                 or (branch is not None and (operation != "update"
                     or not isinstance(branch, str) or not 1 <= len(branch) <= 1024))):
             return False
         with self.lock:
+            if operation == "rollback" and not self.state.get("rollback_sha"):
+                return False
             if self.state["phase"] != "idle" or not self.commands.empty():
                 return False
             # Failed children can be restarted using the same Run configuration.
@@ -309,13 +314,19 @@ class PycharmManager:
                 self.file_handler.handle(record)
         process.stdout.close()
 
-    def _start_child(self) -> None:
+    def _start_child(self, snapshot=None, revision=None) -> None:
+        if self.snapshot:
+            self.snapshot.cleanup()
+        self.snapshot = snapshot
+        source = self.root if snapshot is None else Path(snapshot.name)
+        checkout = git(self.root, "rev-parse", "HEAD")
+        branch = git(self.root, "branch", "--show-current")
         self.stop_file = self.log_dir / ("runner-stop-" + uuid4().hex + ".flag")
         env = dict(os.environ)
         env["JADE_RUNNER_STOP_FILE"] = str(self.stop_file)
         env["PYTHONUNBUFFERED"] = "1"
         child = subprocess.Popen(
-            [sys.executable, "-u", str(self.root / "main.py"), *self.flags],
+            [sys.executable, "-u", str(source / "main.py"), *self.flags],
             cwd=str(self.root), env=env, stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, encoding="utf-8", errors="replace", bufsize=1,
@@ -331,8 +342,8 @@ class PycharmManager:
                          name="jade-pycharm-console-tee").start()
         with self.lock:
             self.state.update(error=None, pid=child.pid,
-                              sha=git(self.root, "rev-parse", "HEAD"),
-                              branch=git(self.root, "branch", "--show-current"))
+                              sha=revision or checkout, branch=branch, checkout_sha=checkout,
+                              rollback_sha=None, fallback=bool(snapshot), ready=False)
         print("[Jade Control] Moteur lancé dans cette session PyCharm Run.", flush=True)
 
     def _stop_child(self) -> None:
@@ -371,13 +382,38 @@ class PycharmManager:
                 time.sleep(0.4)
         raise RuntimeError("jade_mobile_gateway_not_ready")
 
+    def _confirm(self) -> None:
+        self._wait_ready()
+        current = self.status()
+        previous = None
+        if current["branch"] == "develop" and not current["fallback"]:
+            try:
+                if self.releases.record(current["sha"]):
+                    previous = self.releases.previous(current["sha"])
+            except (OSError, GitRefusal):
+                self._control_log("Historique des versions indisponible.", error=True)
+        with self.lock:
+            self.state.update(ready=True, rollback_sha=previous)
+
+    def _restore(self, snapshot, revision) -> None:
+        self._start_child(snapshot, revision)
+        self._confirm()
+        self._control_log("Version de repli active sur develop " + revision[:12])
+
     def _restart(self, operation: str, branch: str | None = None) -> None:
         with self.lock:
             self.state["phase"] = "checking"
             self.state["error"] = None
         plan = None
+        stopped = False
+        repli = None
+        original = self.status()
         try:
             changed_dependencies = self.dependencies_pending
+            if operation == "rollback":
+                if self.dependencies_pending or not original.get("rollback_sha"):
+                    raise RuntimeError("no_compatible_rollback")
+                repli = self.releases.prepare(original["rollback_sha"], original["checkout_sha"], self.flags)
             if operation == "restart" and changed_dependencies:
                 raise RuntimeError("update_required_to_sync_dependencies")
             if operation == "update":
@@ -393,6 +429,14 @@ class PycharmManager:
             with self.lock:
                 self.state["phase"] = "stopping"
             self._stop_child()
+            stopped = True
+            if operation == "rollback":
+                with self.lock:
+                    self.state["phase"] = "starting"
+                self._restore(repli, original["rollback_sha"])
+                with self.lock:
+                    self.state.update(result="rolled_back", target_sha=None, target_branch=None)
+                return
             if operation == "update":
                 with self.lock:
                     self.state["phase"] = "updating"
@@ -421,7 +465,7 @@ class PycharmManager:
             with self.lock:
                 self.state["phase"] = "starting"
             self._start_child()
-            self._wait_ready()
+            self._confirm()
             if plan is not None:
                 actual = self.status()
                 if actual["sha"] != plan.target or actual["branch"] != plan.branch:
@@ -441,18 +485,29 @@ class PycharmManager:
         except Exception as exc:
             message = str(exc) if isinstance(exc, (GitRefusal, RuntimeError)) else type(exc).__name__
             self._control_log("Échec : " + message, error=True)
-            # On a preflight/fetch failure, the original runtime was never stopped.
-            if self.child is None or self.child.poll() is not None:
-                # Do not start a child using dependencies known to be unsynchronised.
-                if not self.dependencies_pending:
-                    try:
-                        self._start_child()  # Restart current checkout, do not reset history.
-                    except Exception:
-                        pass
+            # A failed fetch or preflight never interrupts a working child.
+            result = "failed"
+            if stopped and not self.dependencies_pending:
+                try:
+                    self._stop_child()
+                    checkout = git(self.root, "rev-parse", "HEAD")
+                    previous = original.get("sha")
+                    if (operation != "rollback" and original.get("ready")
+                            and original.get("branch") == "develop" and previous != checkout
+                            and previous in self.releases.ready):
+                        self._restore(self.releases.prepare(previous, checkout, self.flags), previous)
+                        result = "recovered"
+                    elif operation == "rollback" or checkout == original.get("sha"):
+                        self._start_child()
+                        self._confirm()
+                except Exception as recovery_error:
+                    self._control_log("Reprise impossible (" + type(recovery_error).__name__ + ").",
+                                      error=True)
             with self.lock:
-                self.state["error"] = message
-                self.state["result"] = "failed"
+                self.state.update(error=message, result=result)
         finally:
+            if repli and self.snapshot is not repli:
+                repli.cleanup()
             with self.lock:
                 self.state["phase"] = "idle"
 
@@ -463,7 +518,7 @@ class PycharmManager:
                 pass
 
             def do_POST(self):
-                if self.path not in ("/status", "/restart", "/update", "/branches"):
+                if self.path not in ("/status", "/restart", "/update", "/rollback", "/branches"):
                     return self.reply(404, {"error": "not_found"})
                 if not hmac.compare_digest(
                         self.headers.get("Authorization", ""),
@@ -505,20 +560,32 @@ class PycharmManager:
             self.server = self._server()
             threading.Thread(target=self.server.serve_forever, daemon=True,
                              name="jade-pycharm-control-ipc").start()
+            with self.lock:
+                self.state["phase"] = "starting"
             self._start_child()
+            if "--mobile" in self.flags or "--all-channels" in self.flags:
+                try:
+                    self._confirm()
+                except RuntimeError as exc:
+                    with self.lock:
+                        self.state["error"] = str(exc)
+            with self.lock:
+                self.state["phase"] = "idle"
             while True:
                 try:
                     operation = self.commands.get(timeout=0.5)
                 except Empty:
                     if self.child is not None and self.child.poll() is not None:
                         with self.lock:
-                            self.state["pid"] = None
+                            self.state.update(pid=None, ready=False)
                             self.state["error"] = self.state["error"] or "jade_process_exited"
                         self.child = None
                     continue
                 self._restart(*operation)
         finally:
             self._stop_child()
+            if self.snapshot:
+                self.snapshot.cleanup()
             if self.server:
                 self.server.shutdown()
                 self.server.server_close()

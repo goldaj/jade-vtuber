@@ -1721,6 +1721,7 @@
   });
 
   const deploymentPanel = $("deployment-panel");
+  const rollbackButton = $("deployment-rollback");
   const deploymentLoad = $("deployment-load"), deploymentRun = $("deployment-run");
   const deploymentRestart = $("deployment-restart"), deploymentState = $("deployment-state");
   const deploymentLogs = $("deployment-logs");
@@ -1754,6 +1755,7 @@
   function deploymentButtons() {
     const branch = deploymentBranch?.value || deploymentActiveBranch;
     deploymentRestart.disabled = !deploymentAllowed || deploymentPending;
+    if (rollbackButton) rollbackButton.disabled = deploymentRestart.disabled || rollbackButton.hidden;
     deploymentRun.disabled = deploymentRestart.disabled || !branch || deploymentCatalogLoading ||
       (branch !== deploymentActiveBranch && (!deploymentBranchApi || !deploymentBranches?.includes(branch))) ||
       (deploymentBranches !== null && !deploymentBranches.includes(branch));
@@ -1834,11 +1836,17 @@
       deploymentState.textContent = "Jade : " + live + " · " + pycharm +
         " · " + (state.branch || "branche inconnue") + " " +
         (state.sha ? String(state.sha).slice(0, 8) : "(version inconnue)") +
-        " · " + phase +
+        (state.fallback ? " · Secours actif · copie de travail " + state.checkout_sha.slice(0, 8) : "") +
+        (state.ready && state.running ? " · Salon prêt" : "") + " · " + phase +
         (state.target_sha ? " · Distant (dernier fetch) : " + String(state.target_sha).slice(0, 8) : "") +
-        ({updated:" · Mise à jour réussie", already_current:" · Déjà à jour",
+        ({recovered:" · Démarrage en échec, secours automatique", rolled_back:" · Version précédente relancée",
+          updated:" · Mise à jour réussie", already_current:" · Déjà à jour",
           restarted:" · Redémarrage seul réussi", switched:" · Changement de branche réussi", failed:" · Opération échouée"}[state.result] || "") +
         (state.error ? " · Erreur : " + state.error : "");
+      if (rollbackButton) {
+        rollbackButton.hidden = !state.rollback_sha;
+        rollbackButton.textContent = "Revenir à la version " + (state.rollback_sha || "").slice(0, 8);
+      }
       const active = state.branch || "";
       const changed = active !== deploymentActiveBranch;
       // The branch list may arrive before the first status response.
@@ -1860,6 +1868,7 @@
       deploymentState.textContent = error.message || "Contrôleur indisponible.";
       deploymentAllowed = false;
       if (deploymentBranch) deploymentBranch.disabled = true;
+      deploymentButtons();
       deploymentRun.disabled = deploymentRestart.disabled = true;
     }
   }
@@ -1868,12 +1877,16 @@
     if (deploymentPending || !token || !deploymentAllowed) return;
     const branch = deploymentBranch?.value || deploymentActiveBranch;
     if (operation === "update" && (deploymentRun.disabled || !branch)) return;
-    if (!window.confirm(operation === "update"
+    if (operation === "rollback" && (!rollbackButton || rollbackButton.hidden || rollbackButton.disabled)) return;
+    if (!window.confirm(operation === "rollback"
+      ? rollbackButton.textContent + " dans PyCharm ? La conversation sera interrompue. Git restera inchangé."
+      : operation === "update"
       ? "Mettre à jour la branche " + branch + " et relancer Jade dans PyCharm ?"
       : "Redémarrer Jade sur " + deploymentActiveBranch + " sans mise à jour ?")) return;
     deploymentPending = true;
     if (deploymentBranch) deploymentBranch.disabled = true;
     deploymentRun.disabled = deploymentRestart.disabled = true;
+    if (rollbackButton) rollbackButton.disabled = true;
     deploymentState.textContent = "Demande envoyée au contrôleur Windows…";
     try {
       await controlRequest(operation, operation === "update" && deploymentBranches !== null && deploymentBranchApi
@@ -1908,6 +1921,7 @@
   });
   deploymentRun.addEventListener("click", () => submitDeployment("update"));
   deploymentRestart.addEventListener("click", () => submitDeployment("restart"));
+  rollbackButton?.addEventListener("click", () => submitDeployment("rollback"));
 
   const streamModeToggle = $("stream-mode-enabled"), streamModeStatus = $("stream-mode-status");
   let streamModeRequest = null, streamModeEnabled = null, streamModeAvailable = false;

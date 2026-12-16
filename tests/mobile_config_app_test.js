@@ -80,7 +80,7 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
         if (body.action === "subscribe" && subscribeFailure)
           return {status:503, ok:false, json:async () => ({message:"Inscription refusée"})};
       } else if (url === "/api/chat") result = {reply:"Réponse silencieuse", intent:"neutral"};
-      else if (url === "/control/api/status") result = {phase:"idle", branch:"develop", pycharm_run:true, running:true, controller_branch_api:2, runner_branch_api:2};
+      else if (url === "/control/api/status") result = {phase:"idle", branch:"develop", pycharm_run:true, running:true, ready:true, rollback_sha:"abc01234".repeat(5), controller_branch_api:2, runner_branch_api:2};
       else if (url === "/control/api/branches") {
         if (branchFailure) return {status:404, ok:false, json:async () => ({error:"not_found"})};
         result = {branches:["chantier-architectural-jade","develop","main"],
@@ -212,6 +212,13 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
   await disabled.element("deployment-run").handlers.click();
   assert.deepEqual(disabled.requests.filter(r => r.url === "/control/api/update").at(-1).body,
     {confirm:true, branch:"chantier-architectural-jade"});
+  await tick();
+  assert.match(disabled.element("deployment-state").textContent, /Salon prêt/);
+  const previous = disabled.element("deployment-rollback");
+  assert.equal(previous.hidden, false);
+  assert.match(previous.textContent, /abc01234/);
+  await previous.handlers.click();
+  assert.deepEqual(disabled.requests.filter(r => r.url === "/control/api/rollback").at(-1).body, {confirm:true});
   await tick();
   disabled.element("deployment-level").value = "error";
   disabled.element("deployment-level").handlers.change();

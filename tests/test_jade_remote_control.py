@@ -45,6 +45,83 @@ class RealGitUpdateTests(unittest.TestCase):
         return subprocess.run(["git", "-C", str(root), *args], check=True,
                               capture_output=True, text=True).stdout.strip()
 
+    def test_mobile_release_restores_only_ready_code_and_keeps_git_and_memory(self):
+        for name in ("main.py", "prompt_chat.txt", "src/jade_runtime/memory_store.py",
+                     "tools/tool.py", "config/profile.toml", "jade-modeling/3d/model/jade.glb",
+                     "poetry.lock"):
+            path = self.origin / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("SCHEMA_VERSION = 9\n", encoding="utf-8")
+        self.run_git(self.origin, "add", ".")
+        self.run_git(self.origin, "commit", "-m", "ready")
+        self.run_git(self.checkout, "pull", "--ff-only")
+        logs = Path(self.tmp.name) / "logs"
+        with patch.object(remote_pycharm, "_WindowsJob"):
+            manager = remote_pycharm.PycharmManager(self.checkout, "x" * 40, log_dir=logs)
+        self.addCleanup(manager.file_handler.close)
+        self.addCleanup(lambda: manager.snapshot and manager.snapshot.cleanup())
+        (self.checkout / ".env").write_text("private\n", encoding="utf-8")
+        first = self.run_git(self.checkout, "rev-parse", "HEAD")
+        manager.state.update(branch="develop", checkout_sha=first, sha=first, fallback=False)
+        def launch(snapshot=None, revision=None):
+            if manager.snapshot:
+                manager.snapshot.cleanup()
+            manager.snapshot = snapshot
+            head = self.run_git(self.checkout, "rev-parse", "HEAD")
+            manager.state.update(branch="develop", sha=revision or head, checkout_sha=head,
+                                 fallback=bool(snapshot), rollback_sha=None, ready=False)
+
+        with patch.object(manager, "_start_child", side_effect=launch), \
+                patch.object(manager, "_stop_child") as stop, \
+                patch.object(manager, "_wait_ready") as ready:
+            manager._confirm()
+            self.assertFalse(manager.request("rollback"))
+            (self.origin / "main.py").write_text("SCHEMA_VERSION = 10\n", encoding="utf-8")
+            self.run_git(self.origin, "commit", "-am", "second")
+            manager._restart("update", "develop")
+            second = self.run_git(self.checkout, "rev-parse", "HEAD")
+            self.assertEqual(manager.status()["rollback_sha"], first)
+            self.assertEqual(manager.releases.ready, [second, first])
+            (self.checkout / "main.py").write_text("unsaved\n", encoding="utf-8")
+            stop.reset_mock()
+            manager._restart("rollback")
+            stop.assert_not_called()
+            self.assertEqual(manager.status()["error"], "rollback_checkout_changed")
+            (self.checkout / "main.py").write_bytes((self.origin / "main.py").read_bytes())
+            self.assertTrue(manager.request("rollback"))
+            manager._restart(*manager.commands.get_nowait())
+            self.assertEqual(manager.status()["result"], "rolled_back")
+            self.assertEqual(manager.status()["sha"], first)
+            self.assertFalse(manager.request("rollback"))
+            self.assertEqual(manager.status()["checkout_sha"], second)
+            restored = Path(manager.snapshot.name)
+            self.assertFalse((restored / ".env").exists())
+            self.assertIn("= 9", (restored / "main.py").read_text())
+            self.assertEqual(self.run_git(self.checkout, "branch", "--show-current"), "develop")
+            self.assertEqual(self.run_git(self.checkout, "rev-parse", "HEAD"), second)
+            manager._restart("restart")
+            self.assertFalse(restored.exists())
+            self.assertEqual(manager.status()["sha"], second)
+            self.assertEqual(manager.releases.ready, [second, first])
+
+            (self.origin / "main.py").write_text("raise SystemExit(1)\n", encoding="utf-8")
+            self.run_git(self.origin, "commit", "-am", "broken")
+            ready.side_effect = [RuntimeError("jade_exited_on_start"), None]
+            manager._restart("update", "develop")
+            self.assertEqual(manager.status()["result"], "recovered")
+            self.assertEqual(manager.status()["error"], "jade_exited_on_start")
+            self.assertEqual(manager.status()["sha"], second)
+            self.assertEqual(manager.releases.ready, [second, first])
+            self.assertTrue(manager.status()["ready"])
+            self.assertEqual((self.checkout / ".env").read_text(), "private\n")
+            for path, error in (("src/jade_runtime/memory_store.py", "memory_schema"),
+                                ("poetry.lock", "dependencies_or_model")):
+                (self.origin / path).write_text("SCHEMA_VERSION = 10\n", encoding="utf-8")
+                self.run_git(self.origin, "commit", "-am", "incompatible")
+                self.run_git(self.checkout, "pull", "--ff-only")
+                with self.assertRaisesRegex(RuntimeError, error):
+                    manager.releases.prepare(second, self.run_git(self.checkout, "rev-parse", "HEAD"), ())
+
     def test_preserves_unrelated_tracked_and_untracked_files(self):
         (self.checkout / "local.txt").write_text("mine\n", encoding="utf-8")
         (self.checkout / "private.txt").write_text("private\n", encoding="utf-8")
@@ -288,6 +365,9 @@ class ControlTests(unittest.TestCase):
                 ipc.assert_not_called()
                 self.assertEqual(request("POST", "update", {"confirm":True, "branch":"chantier/test"})[0], 202)
                 ipc.assert_called_once_with("update", "chantier/test")
+                self.assertEqual(request("POST", "rollback", {"confirm":True, "branch":"main"})[0], 400)
+                self.assertEqual(request("POST", "rollback", {"confirm":True})[0], 202)
+                ipc.assert_called_with("rollback", None)
 
     def test_logs_are_bounded_and_not_arbitrary_paths(self):
         with tempfile.TemporaryDirectory() as folder:

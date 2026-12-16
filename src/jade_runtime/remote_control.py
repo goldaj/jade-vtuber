@@ -57,7 +57,7 @@ class ControlService:
             raise ValueError("invalid ports")
 
     def runner_request(self, operation: str, branch: str | None = None) -> tuple[int, dict]:
-        if operation not in ("status", "update", "restart", "branches"):
+        if operation not in ("status", "update", "restart", "rollback", "branches"):
             raise ValueError("unsupported IPC operation")
         request = Request(
             f"http://127.0.0.1:{self.runner_port}/{operation}",
@@ -154,7 +154,7 @@ class ControlService:
                 if not self._origin_ok():
                     return self._json(403, {"error": "invalid_origin"})
                 path = self._path()
-                if path not in ("/api/update", "/api/restart"):
+                if path not in ("/api/update", "/api/restart", "/api/rollback"):
                     return self._json(404, {"error": "not_found"})
                 if self.headers.get("Content-Type", "").split(";")[0].strip() != "application/json":
                     return self._json(400, {"error": "json_required"})
