@@ -4,13 +4,13 @@
 
 **Démo immédiate pour un visiteur Windows :** Git suffit à cloner (ou télécharger l'archive source), puis double-clic sur `Installer-Demo-Express.cmd`. Aucun Python, Poetry, OpenAI, Discord, Twitch, Live2D ou compte requis ; réponses simulées. Voir [DEMO.md](DEMO.md).
 
-**Exécuter Jade.** Installer Python 3.11, Poetry 2.2.1, Git LFS et FFmpeg/ffplay. Préparer les secrets des connecteurs utilisés et le paquet graphique. Le r21 anime la PWA. Le renderer autonome Windows lancé par `--all-channels` demande encore le paquet r20. Le préflight vérifie les prérequis du parcours sélectionné.
+**Exécuter Jade.** Installer Python 3.11, Poetry 2.2.1, Git LFS et FFmpeg/ffplay. Préparer les secrets des connecteurs utilisés et le paquet graphique. Le r21 anime la PWA et la fenêtre autonome Windows lancée par `--avatar` ou `--all-channels`. Le préflight vérifie les prérequis du parcours sélectionné.
 
 **Installer la PWA Android :** Tailscale sur le **PC Windows Jade** et Android, Tailscale Serve privé sur le PC vers `127.0.0.1:8766`, configuration de Goldaj et SDK Web Live2D acquis selon sa licence. Aucune route publique ni dépendance au VPS trading.
 
 ## 1. Poste Windows neuf
 
-Installer : Git for Windows, Git LFS (`git lfs install`), Python 3.11 64 bits, Poetry 2.2.1, FFmpeg incluant `ffmpeg` et `ffplay` sur PATH. Pour le produit réel vocal, vérifier les périphériques micro/audio et les pilotes graphiques. Le rendu r20 Python requiert OpenGL et les extras Live2D, le rendu **Web** Android requiert séparément les SDK JS propriétaires (voir section 4).
+Installer : Git for Windows, Git LFS (`git lfs install`), Python 3.11 64 bits, Poetry 2.2.1, FFmpeg incluant `ffmpeg` et `ffplay` sur PATH. Pour le produit réel vocal, vérifier les périphériques micro/audio et les pilotes graphiques. Le rendu r21 Python requiert OpenGL et les extras Live2D, le rendu **Web** Android requiert séparément les SDK JS propriétaires (voir section 4).
 
 ~~~powershell
 git clone https://github.com/goldaj/jade-vtuber.git
@@ -113,7 +113,7 @@ tailscale serve status
 
 Lire **l'adresse réelle** HTTPS du PC retournée par Serve, la copier dans `JADE_MOBILE_PUBLIC_ORIGIN` sans slash final. Le serveur Python mobile écoute `127.0.0.1:8766` et exige l'identité `Tailscale-User-Login` plus le token Bearer. **Ne jamais activer Tailscale Funnel, ouvrir de port public, ou déplacer Jade sur le VPS Hyperliquid.** Une URL fictive ne fonctionnera pas.
 
-Les modèles sont distribués par Git LFS. Le r21 s’affiche par défaut sur la PWA, avec ses ressources mobiles v49.1. Installer les quatre fichiers du SDK Web dans un répertoire privé sur D:. Utiliser PixiJS 6.5.10 (`pixi.min.js`), le bundle navigateur `@pixi/unsafe-eval` 6.5.10 (renommé `pixi-unsafe-eval.min.js`), le Core du ZIP Cubism SDK Web 5-r.5 (`live2dcubismcore.min.js`) et pixi-live2d-display 0.4.0 (`cubism4.min.js`). Le bundle Pixi évite la compilation JavaScript dynamique. Le script `scripts/setup-jade-mobile-sdk.ps1` reçoit le bundle Pixi supplémentaire avec `-PixiCspJs`. Sur une installation existante, ajouter ce fichier au dossier SDK configuré.
+Les modèles sont distribués par Git LFS. Le r21 s’affiche par défaut sur la PWA, avec ses ressources mobiles v50.1. Installer les quatre fichiers du SDK Web dans un répertoire privé sur D:. Utiliser PixiJS 6.5.10 (`pixi.min.js`), le bundle navigateur `@pixi/unsafe-eval` 6.5.10 (renommé `pixi-unsafe-eval.min.js`), le Core du ZIP Cubism SDK Web 5-r.5 (`live2dcubismcore.min.js`) et pixi-live2d-display 0.4.0 (`cubism4.min.js`). Le bundle Pixi évite la compilation JavaScript dynamique. Le script `scripts/setup-jade-mobile-sdk.ps1` reçoit le bundle Pixi supplémentaire avec `-PixiCspJs`. Sur une installation existante, ajouter ce fichier au dossier SDK configuré.
 
 ## 5. Vérifications avant démarrage réel
 
@@ -147,7 +147,7 @@ Pour une **intervention sur le PC réel avec Codex**, suivre impérativement [la
 
 ## Rendu émotionnel et réglages du dialogue
 
-`JADE_AVATAR_INTENT_ENABLED=1` autorise les réactions visuelles par défaut. Avec `0`, la voix, le mouvement de bouche et l’Idle restent actifs. Redémarrer Jade puis recharger la PWA après une modification de la configuration privée. Sur l’URL Tailscale privée, `/assets/intent-visuals.json` expose le statut dans `enabled`. Le r21 de la PWA joue deux mouvements par intention pour neuf intentions. La recette graphique et vocale est suivie dans REC-053. [Rendu r21](BRANCH_STATE.md#intentions-triste-et-colère-sur-r21-27112026)
+`JADE_AVATAR_INTENT_ENABLED=1` autorise les réactions visuelles par défaut. Avec `0`, la voix, le mouvement de bouche et l’Idle restent actifs. Redémarrer Jade puis recharger la PWA après une modification de la configuration privée. Sur l’URL Tailscale privée, `/assets/intent-visuals.json` expose le statut dans `enabled`. Le r21 propose deux mouvements pour chacune des dix intentions. Tester la configuration graphique seule avec `poetry run python main.py --preflight --avatar`. Le préflight valide les fichiers et les bibliothèques. Il ne crée aucune fenêtre. [Rendu r21](BRANCH_STATE.md#intentions-triste-et-colère-sur-r21-27112026)
 
 Les réglages usuels sont `JADE_LLM_MODEL=gpt-6-luna`, `JADE_LLM_REASONING_EFFORT=low`, `JADE_MAX_COMPLETION_TOKENS=4096` et `JADE_HISTORY_LIMIT=48`. Le dernier borne l’historique volatil. La mémoire SQLite et la curation s’activent par défaut en mode réel. Discord inscrit automatiquement les comptes vérifiés en serveur, en vocal et en message privé, à la première interaction traitée. Twitch conserve son activation par commande. [Utilisation de la mémoire](USER_GUIDE.md#10-mémoire-persistante-et-core-memories)
 

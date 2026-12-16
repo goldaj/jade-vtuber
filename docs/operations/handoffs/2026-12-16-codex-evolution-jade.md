@@ -202,3 +202,15 @@ Le réglage est désactivé au départ. Le découpage est approximatif, surtout 
 ### Vérification du paquet des sous-titres
 
 La première CI du lot REC-066 a détecté un fichier manquant dans la liste d’export. Ajout de `captions.js` au paquet, avec maintien du contrôle existant sur les ressources de la PWA et de la démonstration isolée.
+
+## Même paquet Live2D r21 sur Windows et téléphone
+
+Windows charge les dix paires de mouvements du r21 v50.1 avec le repos natif et la bouche pilotée par l’audio. Le préflight et la PWA partagent la validation des ressources. Le téléphone migre l’ancien choix du modèle une seule fois et peut conserver les cinq fichiers binaires de la livraison publique.
+
+Le SDK du poste a rendu le modèle en fenêtre OpenGL masquée. Après 45 images de contrôle, le second essai a démarré les 20 mouvements et relevé 20 changements de pose et cinq niveaux d’ouverture conformes sur 120 images. Vérification du catalogue r21 seul, des empreintes Git LFS, de la migration et de la seconde ouverture sans nouveau transfert des cinq fichiers. [Exemple Pygame du lecteur](https://github.com/EasyLive2D/live2d-py/blob/main/examples/main_pygame.py).
+
+REC-067 garde le cadrage en fenêtre visible et le vrai passage Wi-Fi vers données mobiles. Le profil de recette courant continue d’utiliser Discord et la PWA, sans deuxième fenêtre permanente. ART-016 reste ouvert pour le jugement artistique de Surprise.
+
+### Contrôle local Windows
+
+Aux deux profils chargés comme dans PyCharm, `main.py --preflight` renvoie 0 avec le jeu d’options Discord, avatar et mobile ainsi qu’avec `--all-channels`. Les contrôles portent sur les fichiers et les prérequis locaux. Aucun autre connecteur n’a été démarré pour ce contrôle.

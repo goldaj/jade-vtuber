@@ -30,7 +30,6 @@
         ? "/model/Jade.model3.json" : "/models/next/Jade.model3.json";
       if (typeof profile.label !== "string" || !profile.label.trim() || profile.label.length > 80 ||
           typeof profile.available !== "boolean" ||
-          (expected.id === "classic" && !profile.available) ||
           profile.manifestUrl !== (profile.available ? manifestUrl : null) ||
           profile.presentation !== expected.presentation ||
           profile.classicIntents !== expected.classicIntents ||
@@ -147,6 +146,13 @@
     if (validProfiles) {
       profiles = validProfiles;
       defaultId = data.defaultId;
+      // Only migrate once, after a usable catalogue. The hairstyle also has a
+      // "classic" value, but it is independent of the selected model.
+      const preferences = window.JadePreferences;
+      if (defaultId === "next" && preferences && !preferences.get("avatarR21Migrated", false)) {
+        if (preferences.get("avatarModel") === "classic") preferences.set("avatarModel", "next");
+        preferences.set("avatarR21Migrated", true);
+      }
       if (!get("next")?.available)
         catalogueIssue = "Jade r21 indisponible sur le serveur. Vérifie le paquet du modèle et Git LFS sur le PC, puis recharge le salon.";
     } else {

@@ -109,19 +109,26 @@ class AvatarVisualTests(unittest.IsolatedAsyncioTestCase):
             self.avatar._reset_task.cancel()
             await asyncio.gather(self.avatar._reset_task, return_exceptions=True)
 
-    async def test_pc_alternates_reactions_for_successive_replies(self):
-        self.avatar.set_intent("playful")
-        self.assertEqual(self.avatar._pending_expression, "WinkR")
-        self.avatar.set_intent("playful")
-        self.assertEqual(self.avatar._pending_expression, "WinkL")
-        self.avatar.set_intent("playful")
-        self.assertEqual(self.avatar._pending_expression, "WinkR")
+    async def test_pc_chooses_a_published_motion_without_the_web_palette(self):
+        from src.jade_runtime.avatar_r21 import INTENT_GROUPS
+        self.assertEqual(set(INTENT_GROUPS), set(INTENTS))
+        with patch("src.jade_runtime.avatar.random.randrange", side_effect=[1, 0]) as draw:
+            for index in (1, 0):
+                self.avatar.set_intent("playful")
+                self.assertEqual(self.avatar._pending_expression,
+                                 {"type": "motion", "value": "playful", "variant": index})
+            self.assertEqual(draw.call_count, 2)
+        for label in INTENTS:
+            for i, variant in enumerate(("A", "B")):
+                self.avatar.set_intent(label, variant=variant)
+                self.assertEqual(self.avatar._pending_expression,
+                                 {"type": "motion", "value": label, "variant": i})
 
     async def test_mouth_levels_cannot_replace_pending_expression(self):
         self.avatar.set_intent("tender")
         self.avatar._queue_mouth(.1)
         self.avatar._queue_mouth(.6)
-        self.assertEqual(self.avatar._pending_expression, "WinkL")
+        self.assertEqual(self.avatar._pending_expression["value"], "tender")
         self.assertEqual(self.avatar._pending_mouth, .6)
 
     async def test_disabled_toggle_never_sends_expression(self):
@@ -147,20 +154,20 @@ class AvatarVisualTests(unittest.IsolatedAsyncioTestCase):
 
         stdin = Stdin()
         self.avatar.process = type("FakeProcess", (), {"stdin": stdin})()
-        self.avatar.set_intent("curious")
+        self.avatar.set_intent("curious", variant="B")
         self.avatar._queue_mouth(.4)
         # On Windows the old infinite writer/cancel fixture hung until the
         # eight-minute CI timeout. No tests are skipped or disabled.
         with self.assertLogs("jade.avatar", level="WARNING"):
             await asyncio.wait_for(self.avatar._write_loop(), timeout=2)
-        self.assertIn({"type": "expression", "value": "Surprised"}, stdin.frames)
+        self.assertIn({"type": "motion", "value": "curious", "variant": 1}, stdin.frames)
         self.assertIn({"type": "mouth", "value": .4}, stdin.frames)
 
     async def test_voice_end_returns_to_neutral(self):
         self.avatar.set_intent("excited")
         self.avatar.observer("discord")("pcm_start", None)
         self.avatar.observer("discord")("pcm_end", None)
-        self.assertEqual(self.avatar._pending_expression, "Neutral")
+        self.assertEqual(self.avatar._pending_expression, {"type": "expression", "value": "Neutral"})
 
 
 if __name__ == "__main__":

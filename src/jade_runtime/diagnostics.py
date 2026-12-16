@@ -58,9 +58,17 @@ def inspect_environment(settings, *, live=False, voice=False, mic=False,
                             "Les connecteurs nécessitent --live"))
     if avatar:
         from .avatar import MODEL, SCRIPT
-        checks.append(Check("Avatar r20", SCRIPT.is_file() and MODEL.is_dir()
-                            and all(_installed(name) for name in ("live2d", "pygame", "OpenGL")),
-                            "Modèle et dépendances installés ; affichage non testé"))
+        from .avatar_r21 import native_manifest
+        try:
+            native_manifest(MODEL)
+            ready = SCRIPT.is_file()
+        except (OSError, ValueError, TypeError, RuntimeError):
+            ready = False
+        checks.append(Check("Avatar r21", ready,
+                            "Manifeste, textures, repos et dix paires A/B" if ready else
+                            "Lanceur ou paquet r21 incomplet. Vérifier git lfs pull."))
+        checks.append(Check("Moteur Live2D", all(_installed(name) for name in ("live2d", "pygame", "OpenGL")),
+                            "Extra avatar requis. Affichage OpenGL non testé."))
     if live:
         checks.append(Check(
             "OpenAI API", bool(settings.api_key.strip())
@@ -157,9 +165,9 @@ def inspect_environment(settings, *, live=False, voice=False, mic=False,
             "Tailscale (option téléphone)", which("tailscale") is not None,
             "Optionnel, configuration Serve / ACL non testées", required=False))
     if mobile:
-        from .mobile_gateway import DEFAULT_MODEL, VENDOR_NAMES, WEB_ROOT
+        from .mobile_gateway import R21_MODEL, VENDOR_NAMES, WEB_ROOT
+        from .avatar_r21 import inventory, native_manifest, read_manifest
         from pathlib import Path
-        model_dir = Path(settings.mobile_model_dir) if settings.mobile_model_dir else DEFAULT_MODEL
         vendor_dir = Path(settings.mobile_vendor_dir) if settings.mobile_vendor_dir else None
         checks.append(Check("Client mobile privé", settings.mobile_enabled
                             and len(settings.mobile_token) >= 32
@@ -169,8 +177,17 @@ def inspect_environment(settings, *, live=False, voice=False, mic=False,
                             "Jeton privé et port distinct ; serveur lié à 127.0.0.1"))
         checks.append(Check("Interface PWA", (WEB_ROOT / "index.html").is_file(),
                             "Fichiers frontend présents, navigateur non testé"))
-        checks.append(Check("Modèle r20 local", (model_dir / "Jade.model3.json").is_file(),
-                            "Package Live2D présent ; git lfs, rendu Android non testés",
+        try:
+            if settings.mobile_second_model_dir:
+                inventory(*read_manifest(Path(settings.mobile_second_model_dir), "Jade.model3.json"))
+            else:
+                native_manifest(R21_MODEL, web_root=WEB_ROOT)
+            available = True
+        except (OSError, ValueError, TypeError, RuntimeError):
+            available = False
+        checks.append(Check("Modèle mobile", available,
+                            "Ressources locales vérifiées, rendu Android non testé" if available else
+                            "Paquet absent ou incomplet. Vérifier le manifeste et Git LFS.",
                             required=False))
         checks.append(Check("SDK Web Live2D local", bool(vendor_dir) and all(
             (vendor_dir / name).is_file() for name in VENDOR_NAMES),

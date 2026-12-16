@@ -24,6 +24,8 @@ from urllib.parse import urlsplit, quote
 import wave
 import time
 
+from .avatar_r21 import (MODEL_FILE, R21_MANIFEST, R21_MODEL, R21_PUBLIC_PREFIX,
+                         dependency, inventory, read_manifest)
 from .messages import Incoming
 from .conversation_resume import describe_mobile_turn, turn_reference
 from . import perception
@@ -45,23 +47,21 @@ HERE = Path(__file__).resolve().parent
 WEB_ROOT = HERE / "mobile_web"
 ROOT = HERE.parents[1]
 DEFAULT_MODEL = ROOT / "jade-modeling/runtime-installed/Jade_professional_r20_idle_complete"
-R21_MODEL = (ROOT / "jade-modeling/assets/live2d/r21_professional_art/livraison"
-             / "Jade_r21_v45_1/Jade_r21_v45")
-R21_EXPRESSIONS = ("Blink", "WinkL", "WinkR", "Surprised")
-# Only the exact four published r21 v49.1 LFS objects may be kept on a
+# Only the exact five published r21 v50.1 LFS objects may be kept on a
 # phone. Local replacements and custom bundles always stay network-only.
 # Update these from the approved public LFS pointers on a model release.
 R21_PUBLIC_ASSETS = {
-    "mobile/visage-continu-v49-033196b5b3/Jade_r21_mobile.moc3":
-        ("033196b5b31c5e12885fb2d70b371354e0f2c3e1965dbc92e55e57d0ece5b875", 2637504),
+    "mobile/carre-long-fleuri-v50-1-5a6b9dac3f/Jade_r21_mobile.moc3":
+        ("5a6b9dac3f6e3a437aab4bdc21de23f0b5e34e51f5e5ce41c54773f2da926b4b", 3195712),
     "mobile/visage-continu-v49-033196b5b3/texture_00.png":
         ("e12ef61ca6c0326ae663a65acc9622b14470ec1935810f2e95002c4ecfbc8947", 11874322),
     "Jade_r21_v45.4096/texture_01.png":
         ("86fad58408ab161a87722635730f9a1e1fb5ab8d44b81fcf2cfe61b8b09eee41", 4468925),
-    "mobile/visage-continu-v49-033196b5b3/texture_02.png":
-        ("bf88f9b0314ec590063ee47504f093be5cea17134b00bc5a06714800b3d4a1f4", 7329579),
+    "mobile/haut-du-buste-v49-2-cdf781a935/texture_02.png":
+        ("86089957b4c3539ffcd147a23722c5efe6f678bf31a75196b5c4ad5d2987d909", 7290964),
+    "mobile/carre-long-fleuri-v50-1-5a6b9dac3f/texture_03.png":
+        ("90358d4bd6e0299cfe41d1dd72260f6273c997dccaf115a175503e6a8ccaf8ab", 1893386),
 }
-R21_PUBLIC_PREFIX = "public-v1/"
 R21_PUBLIC_ROUTE = re.compile(r"public-v1/([0-9a-f]{64})/[A-Za-z0-9_.-]+\.(?:png|moc3)\Z")
 R21_PART_BYTES = 1_048_576
 AR_MODEL_FILE = ROOT / "jade-modeling/3d/model/jade.glb"
@@ -88,7 +88,6 @@ def _public_asset_digest(path: Path, size: int, modified: int, changed: int) -> 
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 SESSION = re.compile(r"[A-Za-z0-9_-]{8,64}\Z")
-MODEL_FILE = re.compile(r"[A-Za-z0-9_./-]{1,140}\Z")
 MAX_WAV = 1_000_000  # 20s of 16kHz mono PCM16, plus a small header.
 MAX_RESPONSE_AUDIO = 7_000_000
 VENDOR_NAMES = frozenset((
@@ -434,45 +433,11 @@ class MobileGateway:
         base = self.second_model_dir or R21_MODEL
         manifest_name = "Jade.model3.json"
         if built_in:
-            manifest_name = "Jade_r21_mobile.model3.json"
+            manifest_name = R21_MANIFEST
             if not (base / manifest_name).exists():
                 manifest_name = "Jade_r21_v45.model3.json"
 
-        def local_asset(name: str, directory: Path = base) -> Path:
-            if (not isinstance(name, str) or not MODEL_FILE.fullmatch(name)
-                    or name.startswith(R21_PUBLIC_PREFIX)
-                    or any(part in ("", ".", "..") for part in name.split("/"))):
-                raise ValueError("invalid model asset reference")
-            if directory.is_symlink() or not directory.is_dir():
-                raise ValueError("model bundle unavailable")
-            path = directory
-            for part in PurePosixPath(name).parts:
-                path = path / part
-                if path.is_symlink():
-                    raise ValueError("symlink in model bundle")
-            if (not path.resolve(strict=True).is_relative_to(directory.resolve())
-                    or not path.is_file() or not 0 < path.stat().st_size <= 40_000_000):
-                raise ValueError("invalid model asset")
-            with path.open("rb") as asset:
-                prefix = asset.read(128)
-            if prefix.startswith(b"version https://git-lfs.github.com/spec/v1"):
-                raise ValueError("model asset not materialized")
-            if ((path.suffix.lower() == ".moc3" and not prefix.startswith(b"MOC3"))
-                    or (path.suffix.lower() == ".png" and not prefix.startswith(b"\x89PNG\r\n\x1a\n"))):
-                raise ValueError("invalid model binary asset")
-            return path
-
-        def dependency(name, directory=base):
-            path = local_asset(name, directory)
-            if path.suffix.lower() == ".json" and (path.stat().st_size > 8_000_000 or
-                    not isinstance(json.loads(path.read_text(encoding="utf-8")), dict)):
-                raise ValueError("invalid model JSON asset")
-            return path
-
-        manifest = local_asset(manifest_name)
-        if manifest.stat().st_size > 1_000_000:
-            raise ValueError("oversized model manifest")
-        raw = manifest.read_text(encoding="utf-8")
+        manifest, raw = read_manifest(base, manifest_name)
         # A phone fetches motions, textures and individual byte ranges together.
         # Reuse just the validated inventory, never image bytes. A new catalogue
         # or manifest request still checks the entire bundle. Each served file
@@ -486,50 +451,10 @@ class MobileGateway:
                 dependency(path.relative_to(directory).as_posix(), directory)
             return allowed, {}
         self._r21_index = None
-        model = json.loads(raw)
-        if not isinstance(model, dict) or model.get("Version") != 3:
-            raise ValueError("invalid model manifest")
-        refs = model.get("FileReferences")
-        if not isinstance(refs, dict):
-            raise ValueError("invalid model references")
-        allowed = {"Jade.model3.json": (manifest, base)}
-
-        def include(name, suffixes, directory=base):
-            if not isinstance(name, str) or PurePosixPath(name).suffix.lower() not in suffixes:
-                raise ValueError("invalid model asset type")
-            allowed[name] = (dependency(name, directory), directory)
-            if len(allowed) > 256:
-                raise ValueError("too many model assets")
-
-        include(refs.get("Moc"), {".moc3"})
-        textures = refs.get("Textures")
-        if not isinstance(textures, list) or not 1 <= len(textures) <= 64:
-            raise ValueError("model requires 1-64 textures")
-        for name in textures:
-            include(name, {".png"})
-        for key in ("DisplayInfo", "Physics", "Pose", "UserData"):
-            if key in refs:
-                include(refs[key], {".json"})
-        expressions = refs.get("Expressions", [])
-        motions = refs.get("Motions", {})
-        if not isinstance(expressions, list) or not isinstance(motions, dict):
-            raise ValueError("invalid model animations")
-        groups = [expressions, *motions.values()]
-        for group in groups:
-            if not isinstance(group, list):
-                raise ValueError("invalid model animation group")
-            for entry in group:
-                if not isinstance(entry, dict):
-                    raise ValueError("invalid model animation")
-                include(entry.get("File"), {".json"})
-                if "Sound" in entry:
-                    include(entry["Sound"], {".wav", ".mp3", ".ogg"})
+        allowed, model = inventory(manifest, raw, web_root=self.web_root if built_in else None)
         if built_in:
-            for name in R21_EXPRESSIONS:
-                filename = f"r21-expressions/{name}.exp3.json"
-                include(filename, {".json"}, self.web_root)
-                expressions.append({"Name": name, "File": filename})
-            refs["Expressions"] = expressions
+            refs = model["FileReferences"]
+            textures = refs["Textures"]
 
             def public_alias(name):
                 expected = R21_PUBLIC_ASSETS.get(name)
@@ -561,9 +486,10 @@ class MobileGateway:
             reason = "Git LFS asset not materialized" if str(error) == "model asset not materialized" else type(error).__name__
             LOG.warning("Mobile r21 bundle unavailable (%s)", reason)
             available, idle = False, None
+        archive = (self.model_dir / "Jade.model3.json").is_file()
         return {"version": 1, "defaultId": "next" if available else "classic", "models": [
-            {"id": "classic", "label": "Jade classique (r20)", "available": True,
-             "manifestUrl": "/model/Jade.model3.json", "presentation": "seated",
+            {"id": "classic", "label": "Jade classique (r20)", "available": archive,
+             "manifestUrl": "/model/Jade.model3.json" if archive else None, "presentation": "seated",
              "classicIntents": True, "idleMotion": "Idle"},
             {"id": "next", "label": "Jade actuelle (r21)", "available": available,
              "manifestUrl": "/models/next/Jade.model3.json" if available else None,

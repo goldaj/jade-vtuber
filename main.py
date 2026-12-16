@@ -801,7 +801,7 @@ def main():
     parser.add_argument("--discord-voice", action="store_true",
                         help="Explicitly receive Discord voice and send audio to OpenAI STT")
     parser.add_argument("--avatar", action="store_true",
-                        help="Display the animated Live2D r20 avatar")
+                        help="Display the animated Live2D r21 avatar")
     parser.add_argument("--mobile", action="store_true",
                         help="Start the owner-only mobile PWA on localhost")
     parser.add_argument("--all-channels", action="store_true",
@@ -814,7 +814,7 @@ def main():
     if all_channels:
         # A single instance for all transports; no channel takes precedence.
         # VTS is an optional alternate renderer, used only when configured;
-        # the autonomous r20 avatar is started in every case.
+        # the autonomous r21 avatar is started in every case.
         settings = Settings.load()
         args.update(live=True, voice=True, mic=True, twitch=True,
                     discord=settings.discord_enabled,

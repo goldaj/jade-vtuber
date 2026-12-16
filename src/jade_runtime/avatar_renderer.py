@@ -1,8 +1,9 @@
-"""Isolated r20 Live2D window for the main Jade runtime.
+"""Isolated r21 Live2D window for the main Jade runtime.
 
 Run on the main thread of a child process. The parent sends one JSON object per
 line on stdin: {"type":"mouth","value":0.0..1.0},
-{"type":"expression","value":"Smile"} or {"type":"stop"}. No API key,
+{"type":"motion","value":"curious","variant":0}, an expression reset,
+or {"type":"stop"}. No API key,
 transcript or audio is needed here. The original model is read-only.
 """
 from __future__ import annotations
@@ -15,7 +16,12 @@ import sys
 import threading
 import time
 
-EXPRESSIONS = ("Smile", "Sad", "Angry", "Surprised", "Blink", "WinkL", "WinkR")
+if __package__:
+    from .avatar_r21 import INTENT_GROUPS, native_manifest
+else:  # Parent starts the absolute script with a minimal environment.
+    from avatar_r21 import INTENT_GROUPS, native_manifest
+
+EXPRESSIONS = ("Smile", "Sad", "Angry")
 NEUTRAL_EXPRESSION = "Neutral"
 
 
@@ -42,6 +48,14 @@ class AvatarControls:
             self.stopped.set()
             return True
         value = message.get("value")
+        if message.get("type") == "motion":
+            variant = message.get("variant")
+            if (not isinstance(value, str) or value not in INTENT_GROUPS
+                    or type(variant) is not int or variant not in (0, 1)):
+                return False
+            with self._lock:
+                self._expression = (INTENT_GROUPS[value], variant)
+            return True
         if message.get("type") == "expression":
             if not isinstance(value, str) or value not in (*EXPRESSIONS, NEUTRAL_EXPRESSION):
                 return False
@@ -62,7 +76,7 @@ class AvatarControls:
             # Return to rest if a parent or its audio thread disappears.
             return self._level if at - self._updated <= 0.5 else 0.0
 
-    def take_expression(self) -> str | None:
+    def take_expression(self) -> str | tuple[str, int] | None:
         """Read and clear the latest requested expression without queue growth."""
         with self._lock:
             value, self._expression = self._expression, None
@@ -76,6 +90,21 @@ def _apply_expression(model, expression: str) -> None:
     model.ResetExpressions()
     if expression != NEUTRAL_EXPRESSION:
         model.SetExpression(expression)
+
+
+def _animate(model, command, elapsed, mouth):
+    if isinstance(command, tuple):
+        group, index = command
+        model.ResetExpressions()
+        model.StartMotion(group, index, 3)
+    else:
+        if command is not None:
+            _apply_expression(model, command)
+        if command == NEUTRAL_EXPRESSION or model.IsMotionFinished():
+            model.StartMotion("Idle", 0, 3)
+    model.Update(elapsed)
+    # Audio is the last writer. Motion curves may change the smile, never lip sync.
+    model.SetParamById("ParamMouthOpenY", mouth)
 
 
 def _read_commands(stream, controls: AvatarControls) -> None:
@@ -101,7 +130,7 @@ def _read_commands(stream, controls: AvatarControls) -> None:
 
 def run_renderer(model_dir: Path | str, *, input_stream=None, hidden=False,
                  max_frames=None) -> None:
-    """Display the actual r20 model, looping its idle and applying mouth levels.
+    """Display the actual r21 model, looping its idle and applying mouth levels.
 
     `hidden`/`max_frames` are for automated rendering checks, not a visual QA.
     `input_stream` must provide newline-delimited JSON in normal operation.
@@ -110,11 +139,7 @@ def run_renderer(model_dir: Path | str, *, input_stream=None, hidden=False,
     import pygame
     import live2d
 
-    model_dir = Path(model_dir).resolve()
-    model_path = model_dir / "Jade.model3.json"
-    motion_path = model_dir / "Jade_idle.motion3.json"
-    if not model_path.is_file() or not motion_path.is_file():
-        raise FileNotFoundError("Ressources du modèle Jade absentes")
+    model_path = native_manifest(Path(model_dir).resolve())
     if max_frames is not None and (type(max_frames) is not int or not 1 <= max_frames <= 10000):
         raise ValueError("invalid frame limit")
     controls = AvatarControls()
@@ -133,7 +158,7 @@ def run_renderer(model_dir: Path | str, *, input_stream=None, hidden=False,
         flags = pygame.DOUBLEBUF | pygame.OPENGL
         if hidden:
             flags |= pygame.HIDDEN
-        pygame.display.set_caption("Jade — modèle animé r20")
+        pygame.display.set_caption("Jade — modèle animé r21")
         pygame.display.set_mode((640, 700), flags)
         live2d.glInit()
         model = live2d.Model()
@@ -145,29 +170,22 @@ def run_renderer(model_dir: Path | str, *, input_stream=None, hidden=False,
             raise ValueError("Expressions attendues absentes du modèle")
         model.SetAutoBlink(True)
         model.SetAutoBreath(True)
-        index = model.LoadExtraMotion("JadeIdle", str(motion_path))
-        if type(index) is not int or index < 0:
-            raise ValueError("Mouvement d'attente non chargé")
-        model.StartMotion("JadeIdle", index, 3)
+        for group in ("Idle", *INTENT_GROUPS.values()):
+            if model.GetMotionCount(group) < (1 if group == "Idle" else 2):
+                raise ValueError("Mouvements du modèle incomplets")
+        model.StartMotion("Idle", 0, 3)
         clock = pygame.time.Clock()
         mouth = 0.0
         frames = 0
         while not controls.stopped.is_set():
-            elapsed = min(clock.tick(60) / 1000.0, 0.1)
+            elapsed = min(clock.tick(30) / 1000.0, 0.1)
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     controls.stopped.set()
             if controls.stopped.is_set():
                 break
-            if model.IsMotionFinished():
-                model.StartMotion("JadeIdle", index, 3)
-            expression = controls.take_expression()
-            if expression is not None:
-                _apply_expression(model, expression)
-            model.Update(elapsed)
-            target = controls.level()
-            mouth += (target - mouth) * 0.5
-            model.SetParamById("ParamMouthOpenY", mouth)
+            mouth += (controls.level() - mouth) * 0.5
+            _animate(model, controls.take_expression(), elapsed, mouth)
             live2d.clearBuffer(0.13, 0.16, 0.18, 1.0)
             model.Draw()
             pygame.display.flip()
@@ -185,7 +203,7 @@ def run_renderer(model_dir: Path | str, *, input_stream=None, hidden=False,
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description="Jade : modèle Live2D r20")
+    parser = argparse.ArgumentParser(description="Jade : modèle Live2D r21")
     parser.add_argument("--model-dir", required=True)
     parser.add_argument("--smoke-test", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)

@@ -18,6 +18,7 @@
       Number.isFinite(value.latitude) && Math.abs(value.latitude) <= 90 &&
       Number.isFinite(value.longitude) && Math.abs(value.longitude) <= 180 &&
       (value.time_zone === null || (typeof value.time_zone === "string" && value.time_zone.length <= 100))),
+    avatarR21Migrated: value => typeof value === "boolean",
     avatarModel: value => ["classic", "next"].includes(value),
     avatarHairstyle: value => ["classic", "floral-long-bob"].includes(value),
     avatarHairstyleRevision: value => typeof value === "string" && /^[a-f0-9]{32}$/.test(value),

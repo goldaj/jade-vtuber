@@ -1,3 +1,9 @@
+## 2026-12-16 · Même paquet Live2D r21 sur Windows et téléphone
+
+Windows charge les dix paires de mouvements du r21 v50.1 avec le repos natif et la bouche pilotée par l’audio. Le préflight et la PWA partagent la validation des ressources. Le téléphone migre l’ancien choix du modèle une seule fois et peut conserver les cinq fichiers binaires de la livraison publique.
+
+DEV-001 passe à REC-067. [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Export des sous-titres
 
 La liste des fichiers copiés inclut `captions.js`. Le contrôle du paquet isolé a détecté son absence avant le déploiement.

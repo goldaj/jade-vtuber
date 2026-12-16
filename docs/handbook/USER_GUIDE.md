@@ -78,9 +78,9 @@ Dans **Config → Suivi du contexte**, choisir un échange ou appuyer sur **Actu
 
 ## 8. Avatar Live2D Windows et affichage VTube Studio
 
-L'avatar autonome r20 Windows est lancé par `--all-channels`, dépend du modèle local restauré par `git lfs pull`, de `live2d-py`, Pygame/OpenGL et du GPU. Les mouvements sont liés aux événements audio. **VTube Studio est une autre sortie** : si `JADE_VTS_ENABLED=1` et `JADE_VTS_TOKEN` sont configurés et que son application est déjà ouverte, Jade peut piloter ses hotkeys. Ne pas installer VTube Studio juste pour faire fonctionner l'avatar autonome.
+Sous Windows, le profil PyCharm avec `--avatar` ou le lancement `--all-channels` ouvre Jade r21. Exécuter `git lfs pull` pour restaurer le modèle. Le rendu repose sur `live2d-py`, Pygame et OpenGL. VTube Studio reste une sortie distincte, facultative, avec ses propres raccourcis.
 
-Le r21 mobile joue les dix-huit mouvements d’intention. Son raccordement automatique à l’avatar Win32 reste suivi dans DEV-001. [État du code](BRANCH_STATE.md)
+Les deux rendus utilisent les mêmes vingt mouvements. Quand un catalogue valide propose le r21, le téléphone migre une fois l’ancienne préférence du modèle. La coiffure, la voix et les choix manuels suivants sont conservés. [État du code](BRANCH_STATE.md)
 
 ## 9. Voix et intonations
 

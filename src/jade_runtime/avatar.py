@@ -1,20 +1,22 @@
-"""Isolated r20 renderer and approximate mouth motion from actual playback."""
+"""Isolated r21 renderer and approximate mouth motion from actual playback."""
 import asyncio
 import io
 import json
 import logging
 import math
 import os
+import random
 from pathlib import Path
 import struct
 import subprocess
 import sys
 import wave
 
+from .avatar_r21 import R21_MODEL as MODEL, native_manifest
+
 LOG = logging.getLogger("jade.avatar")
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "src/jade_runtime/avatar_renderer.py"
-MODEL = ROOT / "jade-modeling/runtime-installed/Jade_professional_r20_idle_complete"
 
 
 def child_environment(environ):
@@ -61,15 +63,18 @@ class Avatar:
         self._pending_mouth = None
         self._pending_expression = None
         self._loop = None
-        self._intent_counts = {}
         self._intent_generation = 0
         self._reset_task = None
         self._active = {}
 
     async def start(self):
         self._loop = asyncio.get_running_loop()
-        if not SCRIPT.is_file() or not MODEL.is_dir():
-            raise RuntimeError("Modèle r20 ou lanceur absent : utiliser un clone complet de Jade")
+        if not SCRIPT.is_file():
+            raise RuntimeError("Lanceur r21 absent du projet")
+        try:
+            await asyncio.to_thread(native_manifest, MODEL)
+        except (OSError, ValueError, TypeError, RuntimeError) as error:
+            raise RuntimeError("Paquet r21 incomplet. Vérifier la livraison et git lfs pull.") from error
         options = dict(stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
                        stderr=asyncio.subprocess.DEVNULL, env=child_environment(os.environ))
         if os.name == "nt":
@@ -115,22 +120,16 @@ class Avatar:
         self._pending_expression = value
         self._wakeup.set()
 
-    def set_intent(self, label):
-        """Show one of two known expressions, including for text-only replies."""
+    def set_intent(self, label, *, variant=None):
+        """Play one of the two published r21 motions, including for text-only replies."""
         if not self.intent_enabled:
             return
         from .intent_engine import normalize_intent
-        from .intent_visuals import reaction_for_intent
-        label = normalize_intent(label)
-        index = self._intent_counts.get(label, 0)
-        try:
-            reaction = reaction_for_intent(label, index)
-        except (ValueError, OSError, TypeError, KeyError):
-            LOG.warning("Live2D expression palette unavailable")
-            return  # Never break text/audio delivery for an optional visual.
-        self._intent_counts[label] = index + 1
+        index = {"A": 0, "B": 1}.get(variant) if isinstance(variant, str) else None
+        if index is None:
+            index = random.randrange(2)
         self._intent_generation += 1
-        self._queue_expression(reaction["expression"])
+        self._queue_expression({"type": "motion", "value": normalize_intent(label), "variant": index})
         if self._reset_task is not None:
             self._reset_task.cancel()
         self._reset_task = asyncio.create_task(
@@ -141,7 +140,7 @@ class Avatar:
             await asyncio.sleep(12)
             # While an audio player is active, end/pcm_end resets the face.
             if generation == self._intent_generation and not self._active:
-                self._queue_expression("Neutral")
+                self._queue_expression({"type": "expression", "value": "Neutral"})
         except asyncio.CancelledError:
             pass
 
@@ -155,7 +154,7 @@ class Avatar:
                 self._wakeup.clear()
                 frames = []
                 if expression is not None:
-                    frames.append({"type": "expression", "value": expression})
+                    frames.append(expression)
                 if mouth is not None:
                     frames.append({"type": "mouth", "value": mouth})
                 if frames:
@@ -186,7 +185,7 @@ class Avatar:
                     if self.intent_enabled:
                         # Audio finished: return to neutral rather than holding
                         # the previous emotional overlay indefinitely.
-                        self._queue_expression("Neutral")
+                        self._queue_expression({"type": "expression", "value": "Neutral"})
         return notify
 
     async def _animate(self):

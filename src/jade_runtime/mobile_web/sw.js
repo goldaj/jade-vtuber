@@ -17,7 +17,7 @@ const PUBLIC_AR = /^\/assets\/ar\/public-v1\/([0-9a-f]{64})\/jade\.glb$/;
 const AR_CACHE = "jade-ar-public-model-v1";
 const PART_BYTES = 1048576;
 const MAX_ASSET_BYTES = 40000000;
-const MAX_CACHE_ENTRIES = 4;
+const MAX_CACHE_ENTRIES = 5; // r21 v50.1 MOC and all four atlases
 const PART_TIMEOUT_MS = 60000;
 
 function unavailable(status = 503) {

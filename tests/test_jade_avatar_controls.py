@@ -30,6 +30,25 @@ class AvatarControlsTests(unittest.TestCase):
         self.assertEqual(controls.take_expression(), "Smile")
         self.assertEqual(controls.level(), 0.8)
 
+    def test_only_declared_motion_groups_then_apply_the_audio_level_last(self):
+        from src.jade_runtime.avatar_renderer import _animate, INTENT_GROUPS
+        controls = AvatarControls()
+        for value, index in (("Sad", 0), ("../../Idle", 0), ([], 0), ("sad", True),
+                             ("sad", -1), ("sad", 2), ("sad", "1")):
+            self.assertFalse(controls.accept(json.dumps({"type": "motion", "value": value, "variant": index})))
+        self.assertIsNone(controls.take_expression())
+        for label, group in INTENT_GROUPS.items():
+            for i in (0, 1):
+                self.assertTrue(controls.accept(json.dumps({"type": "motion", "value": label, "variant": i})))
+                self.assertTrue(controls.accept('{"type":"mouth","value":0.8}'))
+                model = Mock()
+                _animate(model, controls.take_expression(), 0.04, controls.level())
+                self.assertEqual(model.mock_calls, [
+                    call.ResetExpressions(), call.StartMotion(group, i, 3),
+                    call.Update(0.04), call.SetParamById("ParamMouthOpenY", 0.8)])
+        _animate(model, NEUTRAL_EXPRESSION, 0.04, 0)
+        model.StartMotion.assert_called_with("Idle", 0, 3)
+
     def test_expression_replaces_overlay_and_neutral_clears_it(self):
         model = Mock()
         _apply_expression(model, "Smile")

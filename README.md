@@ -16,7 +16,7 @@ Le [catalogue des améliorations](docs/ameliorations/README.md) recense les idé
 
 ![Jade en pied, avec jambes et chaussures](jade-modeling/assets/live2d/r21_professional_art/Jade_r21_fullbody_restoration_chroma_v2.png)
 
-*Référence artistique en pied. Le [paquet r21](jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/LISEZMOI.md) contient les sources éditables et les ressources Live2D. La PWA utilise la révision mobile v49.1 et ses dix-huit mouvements d’intention.*
+*Référence artistique en pied. Le [paquet r21](jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/LISEZMOI.md) contient les sources éditables et les ressources Live2D. La PWA et la fenêtre Windows utilisent la révision v50.1 et ses vingt mouvements d’intention.*
 
 Jade est un projet expérimental de VTuber IA : un personnage 2D conçu pour
 interagir par texte et par voix. Ce dépôt présente le moteur Python qui reçoit
@@ -35,7 +35,7 @@ symbolique retenue pour Jade, et non d'une date de création Git vérifiée.
 - Reçoit les échanges sur Discord, Twitch, le micro Windows, l’API HTTP locale et la PWA Android privée. Le launcher ouvre les connecteurs configurés dans une seule instance.
 - Arbitre les tours en attente, sélectionne le contexte utile et dirige chaque réponse vers son canal.
 - Utilise OpenAI pour le dialogue, la transcription et la synthèse. GPT-Live propose une conversation vocale directe sur PWA et Discord. Le mode vocal classique reste disponible.
-- Synchronise la bouche et les gestes avec la parole. Le r21 de la PWA joue neuf intentions avec deux variantes par intention. VTube Studio et OBS disposent de sorties dédiées.
+- Synchronise la bouche et les gestes avec la parole. Le r21 joue dix intentions avec deux variantes par intention. VTube Studio et OBS disposent de sorties dédiées.
 
 ```text
 Discord / Twitch / HTTP / Android PWA ─────┐
@@ -54,7 +54,7 @@ le backend OpenAI et le backend de démonstration sont fournis actuellement.
 ## Essayer la démo sans clé API
 
 La seule démonstration distribuée est désormais **Démo Express** (`demo/express/`),
-simulée et sans clé API. Le moteur Jade complet et son renderer Live2D r20
+simulée et sans clé API. Le moteur Jade complet et son renderer Live2D r21
 restent disponibles dans `src/jade_runtime/` avec leurs prérequis normaux.
 
 Prérequis : Python 3.11 et Poetry 2.2.1. Depuis la racine de cette copie :
@@ -81,7 +81,7 @@ installées, la démo et les tests n’appellent pas de service IA distant.
 
 ## Fonctions implémentées sur develop
 
-La PWA ouvre Jade r21 par défaut et garde le choix historique du modèle dans Config. Le rendu autonome Windows dépend encore du paquet r20 pris en charge par `--avatar`. Le raccordement r21 sur Windows est suivi dans DEV-001. [Inventaire du code](docs/handbook/BRANCH_STATE.md)
+La PWA ouvre Jade r21 par défaut. La fenêtre Windows `--avatar` charge les mêmes ressources. Seul le rendu Web demande le SDK JavaScript. [Inventaire du code](docs/handbook/BRANCH_STATE.md)
 
 ## Options et configuration privée
 
@@ -140,7 +140,7 @@ Le dialogue classique propose une intention masquée avant la livraison. Le GPT-
 
 La mémoire SQLite privée v8 récupère la conversation récente par compte et salon. Jade peut rechercher tous ses souvenirs L1/L2/L3, y compris depuis un salon public, avec indication de leur origine. Le droit d’écrire ou de supprimer un souvenir dépend de l’identité. Les réglages de dialogue, la rétention et les commandes sont dans le manuel. [Mémoire et Core Memories](docs/handbook/USER_GUIDE.md#10-mémoire-persistante-et-core-memories)
 
-La recette des neuf intentions du r21, de leur rendu et de leur voix est suivie dans REC-053. DEV-001 couvre le raccordement de l’avatar autonome Windows au r21. [Backlog](docs/backlog/README.md)
+Les neuf premières intentions ont été validées dans REC-053. Surprise les complète. Le cadrage Windows et la reprise sur réseau mobile sont suivis dans REC-067. [Backlog](docs/backlog/README.md)
 
 ## Audits historiques
 

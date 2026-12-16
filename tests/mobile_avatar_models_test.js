@@ -241,11 +241,21 @@ function client({data = catalogue(), transport = "ok", withUi = true, storage = 
   }
   const classic = client({data:catalogue(true), transport:[503, "ok"]});
   classic.window.JadePreferences.set("avatarModel", "classic");
+  classic.window.JadePreferences.set("avatarHairstyle", "classic");
+  classic.window.JadePreferences.set("voiceBoostLevel", 63);
   await settle();
   classic.fireTimer(250);
   await classic.ready;
   assert.equal(classic.window.JadeModelCatalog.get("next").available, true);
-  assert.equal(classic.window.JadeModelCatalog.defaultId, "classic", "recovery preserves explicit r20 selection");
+  assert.equal(classic.window.JadeModelCatalog.defaultId, "next", "migrate old model preference on first valid catalogue");
+  assert.equal(classic.window.JadePreferences.get("avatarModel"), "next");
+  assert.equal(classic.window.JadePreferences.get("avatarHairstyle"), "classic");
+  assert.equal(classic.window.JadePreferences.get("voiceBoostLevel"), 63);
+  const only = catalogue(true);
+  Object.assign(only.models[0], {available:false, manifestUrl:null});
+  const standalone = client({data:only});
+  await standalone.ready;
+  assert.equal(standalone.window.JadeModelCatalog.defaultId, "next", "r21 alone is enough");
 
   const exhausted = client({data:catalogue(true), transport:"timeout"});
   exhausted.fireTimer(15000);

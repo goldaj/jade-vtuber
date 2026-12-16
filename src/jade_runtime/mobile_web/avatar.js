@@ -1693,8 +1693,9 @@
         return false;
       }
       if (version !== selectionVersion) return false;
-      if (profile.id !== "classic" && !recovering) {
-        await switchTo(profileFor("classic") || DEFAULT_PROFILE, version, true);
+      const alternative = profileFor("classic");
+      if (profile.id !== "classic" && !recovering && alternative?.available && alternative.manifestUrl) {
+        await switchTo(alternative, version, true);
         return false;
       }
       status.textContent = "Impossible de charger Jade. Recharge le salon pour réessayer.";
@@ -1708,7 +1709,8 @@
     if (cleanupBlocked) return Promise.resolve(false);
     const profile = profileFor(id);
     if (!profile?.available || !profile.manifestUrl) {
-      publishState(rendererState.status, "Ce modèle n’est pas encore disponible.");
+      publishState(rendererState.status === "idle" ? "error" : rendererState.status,
+        "Ce modèle n’est pas encore disponible.");
       return Promise.resolve(false);
     }
     if (pendingSelection?.id === id) return pendingSelection.promise;

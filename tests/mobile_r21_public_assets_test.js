@@ -88,6 +88,17 @@ function client({failOffset = -1, corrupt = false, denied = false, quota = false
   assert.equal(await (await slow.request(url,{Range:"bytes=0-3"})).text(),"network only");
   assert.equal(await (await slow.request(url+"?private=1")).text(),"network only");
   assert.equal(slow.records.size,1,"other routes or authenticated requests never enter the asset cache");
+  // Simulate an update. A previous revision must yield room for the entire new package.
+  const current = Array.from({length:5}, (_, i) => url.replace("texture.png", "current-" + i + ".png"));
+  for (const item of current) {
+    const file = await slow.request(item);
+    assert.equal(file.status, 200);
+    await file.arrayBuffer();
+  }
+  assert.deepEqual([...slow.records.keys()], current, "retain a complete five-file r21 release");
+  const transfers = slow.calls.length;
+  for (const item of current) await (await slow.request(item)).arrayBuffer();
+  assert.equal(slow.calls.length, transfers);
   const partial = client({truncated:true,omitLength:true});
   assert.deepEqual(new Uint8Array(await (await partial.request(url)).arrayBuffer()),asset);
   assert.deepEqual(partial.calls.map(x=>x.range),slow.calls.slice(0,4).map(x=>x.range),

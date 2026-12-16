@@ -10,7 +10,7 @@ Autotest sans interface : `powershell.exe -NoProfile -File demo\express\Jade-Dem
 
 ## Produit Jade complet (ce n'est pas une démo autonome)
 
-Le runtime Python reste lancé par `main.py --all-channels` avec les prérequis et canaux réels décrits dans [INSTALLATION.md](INSTALLATION.md) et [USER_GUIDE.md](USER_GUIDE.md). Son renderer Live2D r20 est désormais dans `src/jade_runtime/avatar_renderer.py`, et non dans une ancienne démonstration. Le simple `poetry run python main.py` utilise toujours un backend conversationnel simulé à des fins de diagnostic.
+Le runtime Python reste lancé par `main.py --all-channels` avec les prérequis et canaux réels décrits dans [INSTALLATION.md](INSTALLATION.md) et [USER_GUIDE.md](USER_GUIDE.md). Son renderer Live2D r21 est désormais dans `src/jade_runtime/avatar_renderer.py`, et non dans une ancienne démonstration. Le simple `poetry run python main.py` utilise toujours un backend conversationnel simulé à des fins de diagnostic.
 
 Les anciennes démos `demo/reelle/` et `demo/windows/`, ainsi que leurs guides de build, ont été retirées de `develop` à la demande du propriétaire. Elles restent récupérables dans l'historique Git sans maintenir des builds concurrents.
 

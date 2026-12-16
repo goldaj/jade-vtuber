@@ -110,6 +110,23 @@ class R21IntentMotionTests(unittest.TestCase):
                 for name in NEW_INTENTS:
                     self.assertTrue(all(x["File"].startswith("mobile/") for x in groups[name.title()]))
 
+    def test_cache_inventory_matches_current_r21_delivery_even_without_lfs(self):
+        import hashlib
+        from src.jade_runtime.avatar_r21 import R21_MANIFEST, R21_MODEL
+        from src.jade_runtime.mobile_gateway import R21_PUBLIC_ASSETS
+        refs = read(R21_MODEL / R21_MANIFEST)["FileReferences"]
+        self.assertEqual(set(R21_PUBLIC_ASSETS), {refs["Moc"], *refs["Textures"]})
+        for name, (digest, size) in R21_PUBLIC_ASSETS.items():
+            path = R21_MODEL / name
+            with path.open("rb") as source:
+                if path.stat().st_size < 200:
+                    pointer = source.read().decode("ascii").splitlines()
+                    self.assertIn(f"oid sha256:{digest}", pointer)
+                    self.assertIn(f"size {size}", pointer)
+                else:
+                    self.assertEqual(path.stat().st_size, size)
+                    self.assertEqual(hashlib.file_digest(source, "sha256").hexdigest(), digest)
+
     def test_twenty_mobile_motions_have_valid_bounded_curves_and_free_blink_lipsync(self):
         manifest = read(MODEL / "Jade_r21_mobile.model3.json")
         known = {p["Id"] for p in read(MODEL / manifest["FileReferences"]["DisplayInfo"])["Parameters"]}

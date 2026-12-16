@@ -1,3 +1,7 @@
+## Même paquet Live2D r21 sur Windows et téléphone · 16 décembre 2026
+
+Windows charge les dix paires de mouvements du r21 v50.1 avec le repos natif et la bouche pilotée par l’audio. Le préflight et la PWA partagent la validation des ressources. Le téléphone migre l’ancien choix du modèle une seule fois et peut conserver les cinq fichiers binaires de la livraison publique. REC-067 garde le cadrage en fenêtre visible et le vrai passage Wi-Fi vers données mobiles. Le profil de recette courant continue d’utiliser Discord et la PWA, sans deuxième fenêtre permanente. ART-016 reste ouvert pour le jugement artistique de Surprise.
+
 ## Sous-titres de la voix mobile · 16 décembre 2026
 
 Dans Config → Sous-titres de Jade, une option mémorisée sur le téléphone affiche de courts segments au-dessus du micro. Le mode classique suit les fragments joués dans Web Audio. Le Live rapproche les transcriptions de la session et l’activité de la sortie WebRTC. Aucun appel de transcription, de voix ou de dialogue supplémentaire. Le réglage est désactivé au départ. Le découpage est approximatif, surtout avant la fin d’un flux PCM ou si la transcription Live est tardive. Un segment arrivé après la lecture peut rester uniquement dans le chat. REC-066 attend une vérification sur téléphone réel. OBS est inchangé.
