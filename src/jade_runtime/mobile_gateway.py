@@ -792,6 +792,10 @@ class MobileGateway:
                 ticket = actions.phone.heartbeat(session)
                 if ticket:
                     presentation["position"] = ticket
+                if getattr(actions, "devices", None) is not None:
+                    offer = actions.devices.offer(session)
+                    if offer:
+                        presentation["device"] = offer
                 if getattr(actions, "motion", None) is not None:
                     cues = actions.motion.pulse(headers.get("x-jade-body"), session)
                     if cues:
@@ -806,6 +810,10 @@ class MobileGateway:
             if (isinstance(request, dict) and set(request) == {"motion"} and SESSION.fullmatch(session)
                     and getattr(actions, "motion", None) is not None):
                 accepted = actions.motion.finish(headers.get("x-jade-body"), session, request["motion"])
+                result = {"status": "accepted" if accepted else "ignored"}
+            elif (isinstance(request, dict) and set(request) == {"device"} and SESSION.fullmatch(session)
+                  and getattr(actions, "devices", None) is not None):
+                accepted = actions.devices.report(session, request["device"])
                 result = {"status": "accepted" if accepted else "ignored"}
             elif isinstance(request, dict) and set(request) == {"position"} and SESSION.fullmatch(session):
                 accepted = actions.phone.report(session, request["position"])

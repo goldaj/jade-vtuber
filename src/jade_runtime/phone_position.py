@@ -22,7 +22,7 @@ class PhonePosition:
         current = self._pending.get(thread)
         return current[0] if current and not current[1].done() else None
 
-    async def consult(self, incoming, valid):
+    def choose_thread(self, incoming):
         # Mobile uses the originating tab even if another device is open.
         if incoming.platform == "mobile":
             thread = incoming.channel
@@ -30,8 +30,14 @@ class PhonePosition:
             now = self.clock()
             active = [key for key, seen in self._seen.items() if 0 <= now - seen <= 6]
             if len(active) != 1:
-                return {"status": "plusieurs_appareils" if active else "téléphone_indisponible"}
+                return None, "plusieurs_appareils" if active else "téléphone_indisponible"
             thread = active[0]
+        return (thread, None) if thread else (None, "téléphone_indisponible")
+
+    async def consult(self, incoming, valid):
+        thread, error = self.choose_thread(incoming)
+        if error:
+            return {"status": error}
         if thread in self._pending:
             return {"status": "déjà_en_cours"}
         private = incoming.platform == "mobile" or (

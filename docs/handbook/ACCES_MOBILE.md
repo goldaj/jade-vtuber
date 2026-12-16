@@ -27,3 +27,20 @@ La commande emploie Python 3.11 avec Tk et le [profil privé du contrôleur](../
 L’association est locale au profil propriétaire et à son origine HTTPS. Le serveur vérifie l’identité injectée par [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve) avant les requêtes. Il limite les codes à usage unique et sérialise leur validation. L’application utilise le [format de QR Authenticator](https://github.com/google/google-authenticator/wiki/Key-Uri-Format) avec un pas de 30 secondes et une tolérance d’un pas de part et d’autre, selon [RFC 6238](https://www.rfc-editor.org/rfc/rfc6238.html). La graine dépend du profil privé et d’un aléa renouvelé à chaque association.
 
 Le fichier privé `mobile-devices.sqlite3` conserve cet aléa, l’état de validation et des empreintes. Huit navigateurs peuvent être mémorisés. Le navigateur ne reçoit jamais la clé du PC en échange du code. Il garde le ticket courant en mémoire. Sur demande, un [cookie de renouvellement](https://developer.mozilla.org/fr/docs/Web/HTTP/Reference/Headers/Set-Cookie) limité à l’hôte, HTTPS, HttpOnly et SameSite Strict permet de recevoir un nouveau ticket. Une conversation active peut renouveler son ticket dans la limite de l’association. Une révocation est vérifiée à la prochaine demande et au prochain contrôle du flux vocal. Elle ne modifie ni le jeton manuel ni le profil Tailscale.
+
+## Demandes sur le PC et le téléphone
+
+Depuis le compte propriétaire, à l’écrit ou en vocal, y compris GPT-Live, tu peux par exemple demander à Jade ce qui suit.
+
+| Demande en langage naturel | Résultat et limite |
+| --- | --- |
+| « Il te reste combien de mémoire sur le PC ? » | Jade peut vérifier la RAM disponible sous Windows et l’espace libre sur le volume du projet. Elle distingue le nombre de processeurs logiques d’un taux d’occupation. |
+| « Ouvre-moi le dossier du projet » ou « Montre-moi le dossier de ta doc » | Jade demande à Windows d’ouvrir le dossier correspondant dans l’Explorateur. Elle ne modifie aucun fichier. |
+| « Prépare le trajet vers la gare de Lille-Europe sur mon téléphone » | Touche **Voir l’itinéraire** dans le salon pour transmettre cette destination à Google Maps. L’outil de Jade ne demande aucune position GPS pour construire ce lien. |
+| « Ouvre cette playlist sur mon téléphone » avec son lien YouTube | Touche **Ouvrir la playlist**. Jade a besoin du lien ou de son identifiant réel. Le service ne recherche pas de musique à ta place. |
+
+Pour une demande depuis Discord ou le PC, laisse le salon visible sur un seul appareil pendant la demande. Depuis le mobile, la proposition revient dans l’onglet d’origine. La carte disparaît après 90 secondes ou avec **Fermer**. Le navigateur ou Android détermine quelle application reprend le lien. Ouvrir une application peut mettre le navigateur et son micro en arrière-plan.
+
+Jade peut consulter le résultat. Un clic signale que le lien a été touché. Il reste impossible d’en déduire qu’un trajet a démarré ou qu’une chanson a été jouée. Les 32 derniers états sont conservés en mémoire vive, sans recopier la destination ou la playlist dans ce relevé. La demande elle-même reste une conversation ordinaire.
+
+Le client emploie le [format d’itinéraire Google Maps](https://developers.google.com/maps/documentation/urls/get-started) avec une destination encodée et un lien YouTube reconstruit à partir du seul identifiant. Le serveur lit la mémoire physique via [GlobalMemoryStatusEx](https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/nf-sysinfoapi-globalmemorystatusex). L’ouverture des deux répertoires fixes utilise [os.startfile](https://docs.python.org/3/library/os.html#os.startfile), qui ne fournit aucun accusé d’affichage.

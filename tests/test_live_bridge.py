@@ -815,6 +815,38 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(spoken, [answer])
         self.assertEqual(queries, ["", ""])
 
+    async def test_link_from_either_live_transport_arrives_on_the_active_phone(self):
+        actions = self.runtime.runtime_actions = RuntimeActions(self.store)
+        self.store.enable(("discord", "123"))
+        self.assertTrue(self.store.complete_link(("discord", "123"), self.store.begin_link(OWNER)))
+        thread = self.ctx["thread_id"]
+
+        async def script(action):
+            args = json.dumps({"operation": "device_request", "target": "route",
+                               "value": "Place du Marché", "offset": 0})
+            result = await action.runtime_action(args, call_id="link")
+            self.assertEqual(result["status"], "proposé")
+            return "[INTENT:neutral] Touche le lien dans le salon si tu veux l’itinéraire."
+
+        self.use_model(ToolModel(script))
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        other = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                     session_id="discord-native-session", generation=2, source=discord)
+        for context in (self.ctx, other):
+            seed = await self.bridge.prepare_context(context["owner"], context["thread_id"],
+                                                     source=context.get("source"))
+            self.assertIn("device_request", seed["instructions"])
+            await self.bridge.open_session(context)
+            await self.transcript("user", "Je vais place du Marché, prépare le trajet.", context=context)
+            actions.phone.heartbeat(thread)
+            await self.delegation("directions-" + context["session_id"], context=context)
+            self.assertEqual(self.settlements[-1][-1], "completed")
+            command = actions.devices.offer(thread)
+            self.assertEqual(command["value"], "Place du Marché")
+            self.assertTrue(actions.devices.report(thread, {"id": command["id"], "status": "dismissed"}))
+
     async def test_mobile_live_can_ask_for_one_position_without_confusing_weather_city(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
         thread = self.ctx["thread_id"]

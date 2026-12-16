@@ -298,3 +298,11 @@ Une question sur la disponibilité des canaux peut déclencher `runtime_health` 
 22 tests ciblés de réglages et de sessions, puis 3 contrôles de disponibilité multicanale dont une répétition. Un serveur HTTP local éphémère a signalé successivement arrêté, ouvert et arrêté à travers la vraie action. Une panne simulée du client texte ne masque pas les autres canaux. Aucun appel de fournisseur.
 
 Une préférence mobile non encore chargée est inconnue. La lecture active, une socket IRC ouverte ou le processus de rendu en cours ne prouvent ni écoute, ni livraison, ni affichage physique.
+
+## Actions sur le PC et le téléphone
+
+Jade peut signaler les ressources du PC, demander à Windows d’ouvrir les dossiers du projet et de sa documentation ou proposer un itinéraire et une playlist YouTube sur le téléphone. Les actions suivent la demande du propriétaire reconnu. Les liens ne s’ouvrent qu’au toucher et expirent en 90 secondes.
+
+12 contrôles Python du téléphone, du serveur et des capacités, puis 3 contrôles de délégation Live dont les deux transports. Trois suites JavaScript. Dans Chromium mobile, deux messages simulés avec audio synthétique, une carte fermée, une touchée et deux fins de lecture. Navigation externe interceptée pour le test. Vérification réelle de la RAM et du volume du projet sous Windows.
+
+L’Explorateur est doublé pour ne pas déplacer la fenêtre de travail du propriétaire. La reprise par les applications du Redmi reste à observer. Aucun appel de modèle, aucun accès générique aux fichiers ou aux applications.

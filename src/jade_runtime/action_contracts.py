@@ -82,6 +82,8 @@ RUNTIME_ACTION_SPECS = (
                "geste, regard ou pose sur les écrans visibles", False, False, 2),
     ActionSpec("room_set", Risk.BODY_PRESENTATION,
                "choisir la chambre, la cuisine ou le salon sur mobile", False, False, 2),
+    ActionSpec("device_status", Risk.READ, "ressources du PC et dernières actions des appareils", True, False, 3, False),
+    ActionSpec("device_request", Risk.LOCAL_CHANGE, "ouvrir un dossier Jade ou préparer un lien sur mobile", True, True, 4),
     ActionSpec("phone_position", Risk.READ, "position ponctuelle du téléphone actif", True, False, 12, False),
     ActionSpec("weather_status", Risk.READ, "météo Open-Meteo et décor mobile signalé", False, False, 12, False),
     ActionSpec("voice_identity", Risk.READ, "profil vocal sémantique", False, False, 2, False),

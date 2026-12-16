@@ -24,6 +24,7 @@ from .body_contract import BodyObservations, HairstyleSelection, RoomSelection
 from .intent_engine import INTENT_DISPLAY_NAMES
 from .voice_identity import JADE_VOICE_IDENTITY
 from .phone_position import PhonePosition
+from .device_actions import DeviceActions
 from .action_contracts import RUNTIME_ACTION_SPECS
 from .mission_config import MISSIONS_ENABLED
 from .disclosure import redact_data
@@ -122,6 +123,11 @@ _OPERATIONS = (
     "Ces documents ne sont pas un accès arbitraire au disque. "
     "Un refus d’autorisation ou une panne ne signifie pas que la capacité n’existe pas. "
     "Distingue composant raccordé, disponible, état non vérifié et action réellement exécutée. "
+    "device_status donne les ressources du PC et les dernières actions sur les appareils. "
+    "Pour une demande explicite du propriétaire, device_request avec target=pc_project ou pc_docs "
+    "et value vide transmet l’ouverture du dossier à Windows. Pour le mobile, target=route et value=destination "
+    "ou target=playlist et value=ID ou URL YouTube fourni. N’invente pas d’ID. Il faut toucher la carte "
+    "dans le salon mobile sous 90 s. Transmis ou touché ne garantit pas une ouverture. "
     "runtime_health effectue un autodiagnostic local agrégé. Avec target=channels, vérifie "
     "les connexions au moment de la demande. Pour Discord, ready attend la parole, active désigne "
     "une session Live et classic indique un repli ou une désactivation. Sur mobile, une session absente "
@@ -221,6 +227,8 @@ class CapabilityNote(str):
             "source_search recherche dans le code, project_search les docs, project_changes compare à main. "
             "target=termes ou chemin, value vide pour Jade. Cite la version et la source. "
             "Les réglages exigent demande du propriétaire puis confirmation du code par lui. "
+            "device_status lit les ressources du PC. Sur demande, device_request ouvre un dossier Jade "
+            "(target pc_project ou pc_docs) ou propose sur mobile route/playlist (value destination ou ID YouTube). "
             "phone_position consulte le téléphone actif du propriétaire, ponctuellement. "
             "Donne âge et précision. Garde les coordonnées en privé. "
             "Ne promets aucune mission suspendue. body_state et voice_identity donnent les états signalés. "
@@ -292,6 +300,7 @@ class RuntimeActions:
         self.room = RoomSelection(store, clock=clock)
         self.home = self.room.home
         self.phone = PhonePosition(clock=clock)
+        self.devices = DeviceActions(self.phone, clock=clock)
         self.settings = {}
         self.load_errors = set()
         if store is not None:
@@ -604,6 +613,7 @@ class RuntimeActions:
         trading_attempted = False
         trading = None
         presentation_calls = {}
+        device_calls = {}
 
         async def invoke(arguments, *, call_id=""):
             nonlocal calls, trading_attempted, trading
@@ -622,7 +632,8 @@ class RuntimeActions:
                 op, target = args["operation"], args["target"]
                 free_write = op == "feedback_set" and is_free_key(target.removesuffix(".global"))
                 structured = op in ("prediction_add", "prediction_resolve", "timeline_mark")
-                if not free_write and not structured and (len(arguments) > 1400 or len(args["value"]) > 40):
+                if not free_write and not structured and (len(arguments) > 1400 or
+                        len(args["value"]) > (320 if op == "device_request" else 40)):
                     return {"status": "refusé"}
                 spec = self.specs.get(op)
                 if spec is None:
@@ -638,7 +649,7 @@ class RuntimeActions:
                             "actions": [{**spec.public(), "authorized": not spec.requires_owner or owner,
                                          **({"approval_mode": "current_verified_owner_request",
                                              "additional_confirmation_required": False}
-                                            if spec.identifier in ("feedback_set", "feedback_undo", "feedback_forget")
+                                            if spec.identifier in ("feedback_set", "feedback_undo", "feedback_forget", "device_request")
                                             else {})}
                                         for spec in self.specs.values()
                                         if (not spec.identifier.startswith(("prediction_", "timeline_")) or self.store is not None)
@@ -648,6 +659,22 @@ class RuntimeActions:
                                         and (spec.identifier != "weather_status" or self.world_weather_reader is not None)]}
                 if spec.requires_owner and not self._is_owner(incoming):
                     return {"status": "refusé", "reason": "owner_not_verified"}
+                if op == "device_status":
+                    if target or args["value"] or args["offset"]:
+                        return {"status": "refusé"}
+                    result = await self.devices.status()
+                    return result if valid() else {"status": "annulé"}
+                if op == "device_request":
+                    if args["offset"] or not valid():
+                        return {"status": "refusé"}
+                    signature = target, args["value"]
+                    if signature not in device_calls:
+                        device_calls[signature] = {"status": "en_cours"}
+                        try:
+                            device_calls[signature] = await self.devices.request(incoming, *signature)
+                        except ValueError:
+                            device_calls[signature] = {"status": "refusé"}
+                    return device_calls[signature] if valid() else {"status": "annulé"}
                 if op == "resume_thread":
                     result, reference = await asyncio.wait_for(asyncio.to_thread(
                         conversation_resume.resume_thread, self.store, incoming, target,

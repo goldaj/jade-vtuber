@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const elements = new Map(), windows = {}, documents = {}, requests = [], stops = [], avatarEvents = [];
 let serial = 0, liveOptions, toggles = 0, refreshes = 0, pendingClose = null, holdPreference = true;
 let visionUnavailable = false, holdVision = false, resolveVision;
-let locationTicket = null;
+let locationTicket = null, deviceTicket = null;
 let hairstyleCommand = {style:null, revision:null}, hairstyleFailure = false, holdHairstyle = false, resolveHairstyle;
 function node(id) {
   const classes = new Set();
@@ -79,7 +79,7 @@ const sandbox = {window, document, navigator:{}, crypto:window.crypto, performan
       assert.equal(options.headers.Authorization, "Bearer in-memory-token");
       assert.ok(options.headers["X-Jade-Session"]);
       if (options.body) return {ok:true, json:async () => ({status:"accepted"})};
-      return {ok:true, json:async () => ({position:locationTicket, hairstyle:hairstyleCommand, room:{room:"living", revision:"c".repeat(32)}})};
+      return {ok:true, json:async () => ({device:deviceTicket,position:locationTicket, hairstyle:hairstyleCommand, room:{room:"living", revision:"c".repeat(32)}})};
     }
     if (url === "/api/avatar/hairstyle") {
       assert.equal(options.headers.Authorization, "Bearer in-memory-token");
@@ -639,6 +639,17 @@ function expectLiveColor(phase) {
   assert.deepEqual(reports()[2],{id:locationTicket.id,status:"denied"});
   assert.equal(state.active,true);
   assert.equal(stops.length,stopsBeforeHair);
+  deviceTicket = {kind:"route", value:"Paris & Banlieue", id:"4".repeat(32), expires_in:90};
+  await runHairstyleTimer(1500);
+  assert.equal(element("device-offer").hidden, false);
+  assert.equal(element("device-link").href, "https://www.google.com/maps/dir/?api=1&destination=Paris%20%26%20Banlieue");
+  element("device-dismiss").onclick();
+  await runHairstyleTimer(1500);
+  assert.equal(element("device-offer").hidden, true, "a dismissed offer cannot reopen on a late refresh");
+  assert.deepEqual(requests.filter(r => r.url === "/api/avatar/presentation" && r.options.body)
+    .map(r => JSON.parse(r.options.body).device?.status).filter(Boolean), ["displayed", "dismissed"]);
+  assert.equal(stops.length, stopsBeforeHair);
+  deviceTicket = null;
   delete sandbox.navigator.geolocation;
   delete window.JadeRooms;
   publishAvatar();

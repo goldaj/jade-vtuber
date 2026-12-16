@@ -1,3 +1,9 @@
+## 2026-12-16 · Actions sur le PC et le téléphone
+
+Jade peut signaler les ressources du PC, demander à Windows d’ouvrir les dossiers du projet et de sa documentation ou proposer un itinéraire et une playlist YouTube sur le téléphone. Les actions suivent la demande du propriétaire reconnu. Les liens ne s’ouvrent qu’au toucher et expirent en 90 secondes.
+
+[DEV-069, 074 et 077](../backlog/01-DEVELOPPEMENT.md). [Exemples et limites](../handbook/ACCES_MOBILE.md). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Jade observe ses canaux à la demande
 
 Une question sur la disponibilité des canaux peut déclencher `runtime_health` avec `target=channels`. Les réponses indiquent l’heure, les connexions réelles, la lecture Discord, le choix Live ou classique, les motifs de repli et les états micro et session mobile. Le diagnostic général inclut la même observation.

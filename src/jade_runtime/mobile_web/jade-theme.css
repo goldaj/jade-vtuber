@@ -671,3 +671,18 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 @media(max-height:500px) and (orientation:landscape){
  .shell:is([data-view="home"],.is-room-only) .jade-captions{bottom:calc(92px + env(safe-area-inset-bottom,0px));font-size:.88rem}
 }
+
+/* Compact foreground suggestion. Never take focus from text or audio. */
+#device-offer:not([hidden]){
+  position:fixed;z-index:140;inset:auto 0 calc(6.6rem + var(--safe));margin:auto;
+  width:min(23rem,calc(100% - 24px));padding:14px;display:grid;grid-template-columns:1fr auto;
+  gap:10px;align-items:center;color:var(--forest-deep);background:var(--cream);
+  border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 26px #173a3030
+}
+#device-detail{grid-column:1/-1;font-weight:600;overflow-wrap:anywhere;max-height:21dvh;overflow:auto}
+#device-offer a,#device-offer button{display:grid;place-items:center;min-height:44px;
+  padding:8px 12px;border:0;border-radius:13px;font:inherit;font-weight:600;text-align:center}
+#device-offer a{background:var(--forest);color:#fff;text-decoration:none}
+#device-offer a:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
+#device-offer button{background:var(--sage-wash);color:var(--forest-deep)}
+@media(max-height:460px){#device-offer:not([hidden]){bottom:calc(3.8rem + var(--safe))}}

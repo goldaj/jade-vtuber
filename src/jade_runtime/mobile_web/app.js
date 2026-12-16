@@ -152,6 +152,7 @@
     resetStreamMode();
     resetHairstyleSync();
     clearPhonePosition();
+    clearDeviceOffer();
     closeNotebook?.();
   }
 
@@ -534,6 +535,61 @@
     return liveClient.setMode(mode);
   });
 
+  // A proposal never navigates the phone by itself. Use a normal user-activated
+  // link so the OS can hand it to its preferred map or video application.
+  const offerCard = $("device-offer"), offerLink = $("device-link"), offerClose = $("device-dismiss");
+  let offerId = "", offerTimer = null;
+  function clearDeviceOffer() {
+    if (offerTimer !== null) window.clearTimeout(offerTimer);
+    offerTimer = null;
+    if (offerCard) offerCard.hidden = true;
+    if (offerLink) {
+      offerLink.onclick = null;
+      offerLink.removeAttribute?.("href");
+    }
+    if (offerClose) offerClose.onclick = null;
+    const label = $("device-detail");
+    if (label) label.textContent = "";
+  }
+  function showDeviceOffer(ticket, session) {
+    if (!offerCard || !offerLink || !offerClose || session !== thread || document.hidden || !token) return;
+    if (!ticket) { if (!offerCard.hidden) clearDeviceOffer(); return; }
+    const {id, kind, value, expires_in:seconds} = ticket;
+    if (id === offerId || !/^[a-f0-9]{32}$/.test(id) || typeof value !== "string" ||
+        !Number.isInteger(seconds) || seconds < 1 || seconds > 90) return;
+    const map = kind === "route";
+    if (!(map && value.length <= 330) &&
+        !(kind === "playlist" && /^[a-zA-Z0-9_-]{10,90}$/.test(value))) return;
+    clearDeviceOffer();
+    offerId = id;
+    const credential = token, until = Date.now() + seconds * 1000;
+    const current = () => token === credential && thread === session && !document.hidden &&
+      id === offerId && !offerCard.hidden && Date.now() < until;
+    const report = status => fetch("/api/avatar/presentation", {
+      method:"POST", mode:"same-origin", credentials:"omit", cache:"no-store", keepalive:true,
+      headers:{"Authorization":"Bearer " + credential,"Content-Type":"application/json","X-Jade-Session":session},
+      body:JSON.stringify({device:{id,status}}),
+    }).catch(() => {});
+    $("device-detail").textContent = map ? value : "Playlist YouTube · " + value;
+    offerLink.textContent = map ? "Voir l’itinéraire" : "Ouvrir la playlist";
+    offerLink.href = map ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(value)
+                         : "https://www.youtube.com/playlist?list=" + value;
+    offerLink.onclick = event => {
+      if (!current()) { event.preventDefault(); clearDeviceOffer(); return; }
+      void report("selected");
+      // Keep href until the browser has handled the click.
+      offerCard.hidden = true;
+      window.setTimeout(() => { if (id === offerId) clearDeviceOffer(); }, 0);
+    };
+    offerClose.onclick = () => {
+      if (current()) void report("dismissed");
+      clearDeviceOffer();
+    };
+    offerCard.hidden = false;
+    offerTimer = window.setTimeout(clearDeviceOffer, seconds * 1000);
+    void report("displayed");
+  }
+
   // A location request is attached to one authenticated conversation. Do not
   // use the rounded weather position, a chosen city, or continuous GPS.
   const phoneStatus = $("phone-position-status");
@@ -720,6 +776,7 @@
         if (selection) {
           command = selection.hairstyle;
           handlePhonePosition(selection.position, session);
+          showDeviceOffer(selection.device, session);
           playMotionTickets(selection.motions, session);
           if (window.JadeRooms?.ready()) {
             await window.JadeRooms.sync(selection.room, body => request(body, route), current);

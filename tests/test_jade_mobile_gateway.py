@@ -525,6 +525,23 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(result["status"], "demandé")
         self.assertEqual(len((await sync())["motions"]), 1)
 
+    async def test_device_link_is_returned_once_to_its_target_and_reports_selection(self):
+        self.runtime.runtime_actions = actions = RuntimeActions()
+        route = "/api/avatar/presentation"
+        headers = {**self.headers("application/json"), "X-Jade-Session": "phone_thread"}
+        source = Incoming("mobile", "Goldaj", "directions", channel="phone_thread")
+        await actions.devices.request(source, "route", "Port de Lille")
+        self.assertNotIn("device", json.loads((await self.request("GET", route,
+            headers={**headers, "X-Jade-Session": "another_phone"}))[1]))
+        command = json.loads((await self.request("GET", route, headers=headers))[1])["device"]
+        self.assertEqual(command["value"], "Port de Lille")
+        for status, expected in (("displayed", "accepted"), ("selected", "accepted"), ("displayed", "ignored")):
+            data = json.dumps({"device": {"id": command["id"], "status": status}}).encode()
+            code, response, _ = await self.request("POST", route, headers=headers, body=data)
+            self.assertEqual((code, json.loads(response)["status"]), (200, expected))
+        self.assertNotIn("device", json.loads((await self.request("GET", route, headers=headers))[1]))
+        self.assertEqual((await actions.devices.status())["recent"][0]["status"], "touché")
+
     async def test_phone_position_uses_the_authenticated_conversation_only(self):
         self.runtime.runtime_actions = actions = RuntimeActions()
         route = "/api/avatar/presentation"

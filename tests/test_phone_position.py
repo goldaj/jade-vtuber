@@ -30,6 +30,60 @@ class PhonePositionTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(ticket)
         return task, ticket["id"]
 
+    async def test_owner_can_open_only_fixed_jade_folders_once_per_turn(self):
+        from src.jade_runtime.device_actions import FOLDERS
+        sent = []
+        self.actions.devices.opener = lambda path: sent.append(path) or "transmis_windows"
+        invoke = self.actions.for_turn(self.owner)
+        offer = {"operation": "device_request", "target": "pc_docs", "value": "", "offset": 0}
+        self.assertEqual((await invoke(json.dumps({**offer, "target": "other"})))["status"], "refusé")
+        self.assertEqual((await invoke(json.dumps({**offer, "value": "a"})))["status"], "refusé")
+        outsider = Incoming("discord", "Goldaj", "test", account_id="another")
+        self.assertEqual((await self.actions.for_turn(outsider)(json.dumps(offer)))["status"], "refusé")
+        for _ in range(2):
+            self.assertEqual((await invoke(json.dumps(offer)))["status"], "transmis_windows")
+        self.assertEqual(sent, [FOLDERS["pc_docs"]])
+
+    async def test_mobile_links_expire_and_do_not_mix_threads(self):
+        ask = {"operation": "device_request", "target": "playlist", "value": "", "offset": 0}
+        handler = self.actions.for_turn(self.owner)
+        for link in ("https://example.org/playlist?list=PLabcdefghij", "PL123", "n’importe quoi"):
+            self.assertEqual((await handler(json.dumps({**ask, "value": link})))["status"], "refusé")
+        link = "https://music.youtube.com/playlist?list=PLabcdefghij&v=ignored"
+        self.assertEqual((await handler(json.dumps({**ask, "value": link})))["status"], "proposé")
+        devices = self.actions.devices
+        self.assertIsNone(devices.offer("other"))
+        ticket = devices.offer(self.thread)
+        self.assertEqual(ticket["value"], "PLabcdefghij")
+        data = {"id": ticket["id"], "status": "displayed"}
+        self.assertFalse(devices.report("other", data))
+        self.assertTrue(devices.report(self.thread, data))
+        self.now += 91
+        self.assertIsNone(devices.offer(self.thread))
+        self.assertFalse(devices.report(self.thread, {**data, "status": "selected"}))
+        report = await self.actions.for_turn(self.owner)(json.dumps(
+            {**ask, "operation": "device_status", "target": ""}))
+        self.assertEqual(report["recent"][0]["status"], "expiré")
+        self.assertNotIn("PLabcdefghij", str(report))
+        self.assertNotIn(ticket["id"], str(report))
+
+    async def test_mobile_link_from_another_channel_needs_one_active_client(self):
+        ask = json.dumps({"operation": "device_request", "target": "route",
+                          "value": "Gare de Lille Europe", "offset": 0})
+        owner = Incoming("microphone", "Goldaj", "itinéraire")
+        async def send():
+            return (await self.actions.for_turn(owner)(ask))["status"]
+
+        self.assertEqual(await send(), "téléphone_indisponible")
+        self.phone.heartbeat("one")
+        self.phone.heartbeat("two")
+        self.assertEqual(await send(), "plusieurs_appareils")
+        self.now += 7
+        self.phone.heartbeat("two")
+        self.assertEqual(await send(), "proposé")
+        self.assertIsNone(self.actions.devices.offer("one"))
+        self.assertEqual(self.actions.devices.offer("two")["value"], "Gare de Lille Europe")
+
     async def test_exact_fresh_position_is_on_demand_and_isolated_from_other_tabs(self):
         self.assertIsNone(self.phone.heartbeat(self.thread))
         task, ticket = await self.pending()
