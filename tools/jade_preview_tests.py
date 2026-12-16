@@ -61,7 +61,7 @@ def main() -> int:
         try:
             result = subprocess.run(
                 isolated_test_command(ROOT, full_suite=True), cwd=destination,
-                env=preview_environment(parent), check=False, timeout=420)
+                env=preview_environment(parent), check=False, timeout=600 if sys.platform == "win32" else 420)
         except subprocess.TimeoutExpired:
             print("Isolated preview test deadline exceeded", file=sys.stderr, flush=True)
             return 124

@@ -6,7 +6,9 @@ import os
 import re
 import subprocess
 from pathlib import Path, PurePosixPath
-from .disclosure import redact_text, redact_data
+from functools import lru_cache
+from .disclosure import redact_data
+from .project_index import CODE_ROOTS, PROJECT_ROOTS, project_lookup, safe_lines, selected_projects
 
 _MAX_FILE = 256_000
 _MAX_PATHS = 300
@@ -25,17 +27,19 @@ def allowed_path(path: str) -> bool:
         return False
     return (path == "main.py" or
             (path.startswith("src/jade_runtime/") and path.endswith(".py")) or
-            (path.startswith(("docs/architecture/", "docs/handbook/")) and path.endswith(".md")))
+            (path.startswith("src/jade_runtime/mobile_web/") and path.endswith(".js")) or
+            (path.endswith(".md") and any(path == p or path.startswith(p + "/") for p in PROJECT_ROOTS)))
 
 
 class SourceIndex:
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, *, project_folders=""):
         self.root = Path(root).resolve()
+        self.projects = selected_projects(project_folders)
 
-    def _git(self, *args):
+    def _git(self, *args, stdin=None, limit=2_000_000):
         # Fixed argv, fixed repository, no shell, no model-supplied flags.
         env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0",
-               "GIT_NO_LAZY_FETCH": "1"}
+               "GIT_NO_LAZY_FETCH": "1", "GIT_NO_REPLACE_OBJECTS": "1"}
         # Ignore inherited Git redirection/namespace variables. Never run
         # filters, diff helpers, hooks, or a revision supplied by a model.
         for key in ("GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE",
@@ -43,27 +47,37 @@ class SourceIndex:
             env.pop(key, None)
         data = subprocess.run(["git", "--no-pager", "-C", str(self.root), *args],
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                              env=env, check=True, timeout=4).stdout
-        if len(data) > 2_000_000:
+                              env=env, input=stdin, check=True, timeout=4).stdout
+        if len(data) > limit:
             raise ValueError("source index too large")
         return data
 
-    def _snapshot(self):
-        sha = self._git("rev-parse", "--verify", "HEAD").decode("ascii").strip()
+    def tree(self, ref, roots):
+        sha = self._git("rev-parse", "--verify", ref + "^{commit}").decode("ascii").strip()
         if not re.fullmatch(r"[0-9a-f]{40,64}", sha):
             raise ValueError("invalid checkout revision")
-        raw = self._git("ls-tree", "-r", "-z", "-l", sha, "--", "main.py",
-                        "src/jade_runtime", "docs/architecture", "docs/handbook")
-        paths = []
+        return sha, self._tree_for_commit(sha, roots)
+
+    @lru_cache(maxsize=5)
+    def _tree_for_commit(self, sha, roots):
+        # Cache only metadata. HEAD is resolved at every call and blob contents
+        # are filtered according to the current disclosure configuration.
+        raw = self._git("ls-tree", "-r", "-z", "-l", sha, "--", *roots)
+        entries = {}
         for record in raw.decode("utf-8").split("\0"):
             if not record:
                 continue
             metadata, path = record.split("\t", 1)
-            mode, kind, _oid, size = metadata.split()
+            mode, kind, oid, size = metadata.split()
             if (mode in ("100644", "100755") and kind == "blob" and size.isdigit()
-                    and int(size) <= _MAX_FILE and allowed_path(path)):
-                paths.append(path)
-        return sha, tuple(sorted(paths)[:_MAX_PATHS])
+                    and int(size) <= _MAX_FILE and allowed_path(path)
+                    and re.fullmatch(r"[0-9a-f]{40,64}", oid)):
+                entries[path] = (oid, int(size))
+        return entries
+
+    def _snapshot(self):
+        sha, entries = self.tree("HEAD", CODE_ROOTS + PROJECT_ROOTS)
+        return sha, tuple(sorted(entries)[:_MAX_PATHS])
 
     def inventory_summary(self):
         """Bounded, committed-source inventory; no paths or file contents."""
@@ -78,13 +92,17 @@ class SourceIndex:
         except (OSError, ValueError, UnicodeError, subprocess.SubprocessError):
             return {"status": "indisponible", "reason": "committed_source_unavailable"}
 
-    def query(self, operation, target="", offset=0):
+    def query(self, operation, target="", offset=0, project=""):
         """One committed revision per lookup. Text returned is untrusted data."""
         if type(offset) is not int or not 0 <= offset < 10000:
             return {"status": "refusé"}
         try:
             if not isinstance(target, str) or len(target) > 180:
                 return {"status": "refusé"}
+            if not isinstance(project, str) or len(project) > 40:
+                return {"status": "refusé"}
+            if operation in ("source_search", "project_search", "project_changes"):
+                return project_lookup(self, operation, target, project, offset)
             sha, paths = self._snapshot()
             base = {"status": "ok", "revision": sha, "source": "committed_HEAD",
                     "limite": "Le code versionné ne prouve pas l'activation d'un module."}
@@ -131,13 +149,10 @@ class SourceIndex:
                 return redact_data({**base, "path": target, "symbols": page,
                         "next_offset": end if end < len(symbols) else None})
             # Filter before paging so a PEM cannot straddle pages.
-            lines = redact_text(decoded).splitlines()
+            lines = list(safe_lines(decoded))
             page = []
             remaining = 3500
             for n, line in enumerate(lines[offset:offset + 35], offset + 1):
-                # Conservative secondary filter for accidental credential literals.
-                if re.search(r"(?i)(?:api[_-]?key|password|secret|token|authorization|bearer)\s*[:=]\s*['\"]", line):
-                    line = "[ligne potentiellement sensible masquée]"
                 line = line[:400]
                 if len(line) > remaining:
                     break

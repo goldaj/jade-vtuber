@@ -116,3 +116,17 @@ DEV-043 avance avec le [carnet de secours](../../../ops/jade-notes/README.md). A
 Le premier démarrage a révélé une incompatibilité de création de socket Python. Correction limitée à l’unité du carnet. Essai HTTPS réel avec identité et refus sans preuve, deux sauvegardes identiques et une seule note chiffrée, arrêt du seul interpréteur, relecture après réveil et retrait de la note synthétique. Les routes antérieures sont restées identiques. Quotas vérifiés de 5 % d’un cœur et 80 Mio pour les seules unités de Jade, sans swap. Environ 3,5 Mio au repos et 13,6 Mio au pic de cette passe. Navigateur simulé en 375 × 760 avec la vraie passerelle locale et le relais simulé, mise en cache volontaire, PC indisponible, reprise du texte et du rappel, date et heure conservées. Export isolé et tests de stockage, de pression, de passerelle et du lanceur repassés après indexation des nouveaux fichiers.
 
 Le carnet exige Tailscale et le relais disponible. Conversation, Live, modèle et déclenchement des rappels demandent encore le poste. Recette sur le vrai téléphone ouverte.
+
+## Recherches versionnées et registre des prédictions
+
+Jade peut consulter le code du client, le backlog et les textes versionnés, identifier les ajouts et retraits, conserver des prédictions explicites et réviser un verdict sans effacer l’original. Toutes les actions sont accessibles depuis le registre commun. REC-063 à REC-065 restent à vérifier en conversation.
+
+Recherche sur 49 documents et 148 fichiers éligibles de la révision 57c4512. Tests sur un dépôt éphémère, deux versions, dossiers de documentation choisis, cas inexistant et sortie filtrée. Registre local sur données synthétiques avec révision datée, dédoublonnage, refus des entrées invalides et score par auteur. Aucun accès automatique à un autre projet.
+
+La première CI du carnet a terminé les 1 349 tests de la prévisualisation Windows (14 ignorés) en 397,745 s, mais le délai externe a interrompu la clôture du processus. Relance du seul job concerné. Sur les lots suivants, les jobs Windows disposent de douze minutes, avec dix minutes de plafond pour le sous-processus de prévisualisation. Aucun test retiré, délais Linux inchangés.
+
+L’interprétation du contenu reste à juger par l’utilisateur. Les documents des autres projets ne sont consultés que s’ils ont été désignés. Les références Git sont locales.
+
+## Relecture du carnet au redémarrage PyCharm
+
+Sur 57c4512, le contrôle du service HTTPS réel après la relance a révélé une page de secours à 404. Le parent PyCharm déjà ouvert n’avait pas chargé le nouveau script. Le processus enfant lit désormais le fichier facultatif à chaque démarrage, à côté du dossier de logs du superviseur. Le réglage explicite reste prioritaire. Vérifier la page, le panneau et la politique de connexion sur l’instance après le prochain déploiement.

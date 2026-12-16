@@ -29,6 +29,55 @@ class FutureContractsTests(unittest.TestCase):
 
 @unittest.skipUnless(shutil.which("git"), "Git not installed")
 class SourceIndexTests(unittest.TestCase):
+    def test_project_search_is_versioned_sourced_and_compares_commits(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+
+            def git(*args):
+                return subprocess.run(["git", "-C", str(root), *args], check=True,
+                                      capture_output=True, text=True, timeout=10).stdout.strip()
+
+            git("init", "-q", "-b", "main")
+            git("config", "user.name", "Synthetic fixture")
+            git("config", "user.email", "fixture@example.invalid")
+            git("config", "commit.gpgsign", "false")
+            guide = root / "docs/backlog/README.md"
+            guide.parent.mkdir(parents=True)
+            guide.write_text("Météo à étudier\n", encoding="utf-8")
+            (guide.parent / "secret.md").write_text("Météo clandestine\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-qm", "guide")
+            initial = git("rev-parse", "HEAD")
+            git("checkout", "-qb", "develop")
+            index = SourceIndex(root, project_folders=json.dumps({"sample": str(root)}))
+            self.assertEqual(index.query("project_search", "méTéo")["revision"], initial)
+            guide.write_text("# Météo de la chambre\npassword = 'fixture-nonpubliable'\n", encoding="utf-8")
+            (root / "main.py").write_text("def update_weather(): pass\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-qm", "chambre")
+            guide.write_text("Météo non validée\n", encoding="utf-8")
+            matches = index.query("project_search", "meteo chambre")
+            self.assertEqual(matches["revision"], git("rev-parse", "HEAD"))
+            self.assertEqual(matches["matches"], [{"path": "docs/backlog/README.md", "type": "backlog",
+                                                  "line": 1, "text": "# Météo de la chambre"}])
+            self.assertNotIn("clandestine", str(index.query("project_search", "meteo")))
+            self.assertNotIn("fixture-nonpubliable", str(index.query("project_search", "password")))
+            self.assertEqual(index.query("project_search", "fixture-nonpubliable")["matches"], [])
+            self.assertEqual(index.query("source_search", "update_weather")["matches"][0]["path"], "main.py")
+            self.assertEqual(index.query("source_search", "unknown_function")["matches"], [])
+            self.assertEqual(index.query("source_search", "update_weather", project="sample")["status"], "refusé")
+            self.assertEqual(index.query("project_search", "meteo", project="sample")["project"], "sample")
+            self.assertEqual(index.query("project_changes", "", project="../other")["status"], "refusé")
+            summary = index.query("project_changes", "")
+            self.assertEqual(summary["baseline"], initial)
+            self.assertEqual([x["change"] for x in summary["matches"]], ["modification", "ajout"])
+            detail = index.query("project_changes", "docs/backlog/README.md", project="jade@previous")
+            self.assertEqual(detail["base_ref"], "previous")
+            self.assertEqual({x["change"] for x in detail["matches"]}, {"ajout", "retrait"})
+            self.assertNotIn("fixture-nonpubliable", str(detail))
+            self.assertEqual(index.query("project_changes", "", project="sample")["matches"],
+                             summary["matches"][:1])
+
     def test_reads_only_committed_allowed_blobs_and_indexed_symbols(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)

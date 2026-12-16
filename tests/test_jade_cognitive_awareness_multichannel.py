@@ -54,7 +54,8 @@ class AwarenessTests(unittest.IsolatedAsyncioTestCase):
             for incoming in sources:
                 self.assertIn("propriétaire vérifié", actions.note(incoming))
                 self.assertIn("Apprentissage supervisé", actions.note(incoming))
-                for op in ("runtime_health", "source_list", "cognitive_state", "settings"):
+                for op in ("runtime_health", "source_list", "source_search", "project_search",
+                           "project_changes", "cognitive_state", "settings"):
                     self.assertEqual((await call(incoming, op))["status"], "ok", (incoming.platform, op))
                 self.assertIsNotNone(await reminders.for_turn(incoming), incoming.platform)
             other = replace(voice, speaker_id=99)

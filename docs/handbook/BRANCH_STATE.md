@@ -1,3 +1,7 @@
+## Recherches versionnées et registre des prédictions · 16 décembre 2026
+
+Jade peut consulter le code du client, le backlog et les textes versionnés, identifier les ajouts et retraits, conserver des prédictions explicites et réviser un verdict sans effacer l’original. Toutes les actions sont accessibles depuis le registre commun. REC-063 à REC-065 restent à vérifier en conversation. L’interprétation du contenu reste à juger par l’utilisateur. Les documents des autres projets ne sont consultés que s’ils ont été désignés. Les références Git sont locales.
+
 ## Carnet de secours à la demande · 16 décembre 2026
 
 DEV-043 avance avec le [carnet de secours](../../ops/jade-notes/README.md). Activer le secours depuis Config sur le téléphone. Si le PC devient inaccessible, le téléphone peut conserver des brouillons de messages et de rappels via le réseau privé puis les reprendre dans le salon. Un seul moteur répond. Le carnet exige Tailscale et le relais disponible. Conversation, Live, modèle et déclenchement des rappels demandent encore le poste. Recette sur le vrai téléphone ouverte.

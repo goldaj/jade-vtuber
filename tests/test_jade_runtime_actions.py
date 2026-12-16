@@ -36,6 +36,49 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         return self.service.command(Incoming("mobile", "Goldaj", "!jade-action confirmer " + code,
                                              channel=channel))
 
+    async def test_predictions_compare_observed_results_without_rewriting_history(self):
+        item = {"claim": "Encore 12 jours de soleil", "test": "12 relevés positifs",
+                "horizon": "2032-03-26T17:00:00+02:00", "probability": 80, "sources": ["station locale"]}
+
+        async def predict(author="goldaj", actor=None, **changes):
+            return await self.call("prediction_add", target=author, source=actor,
+                                   value=json.dumps(item | changes))
+
+        self.assertIn("prediction_resolve", self.service.note(self.owner, guide="predictions"))
+        self.assertEqual((await predict(actor=self.other))["status"], "refusé")
+        for bad in ({"probability": 110}, {"probability": True}, {"test": ""},
+                    {"horizon": "1970-01-01T00:00:15Z"}, {"horizon": "2030-01-01"},
+                    {"sources": ["password = 'fixture-nonpubliable'"]}):
+            self.assertEqual((await predict(**bad))["status"], "refusé", bad)
+        entry = await predict()
+        self.assertTrue(entry["changed"])
+        self.assertFalse((await predict())["changed"])
+        self.assertTrue((await predict("jade", probability=None))["changed"])
+        identifier = entry["id"]
+
+        async def judge(outcome):
+            return await self.call("prediction_resolve", target=identifier, value=json.dumps(
+                {"verdict": outcome, "reason": "État détaillé de la station", "sources": ["bulletin"]}))
+
+        self.clock += 20
+        self.assertTrue((await judge("undetermined"))["changed"])
+        self.assertFalse((await judge("undetermined"))["changed"])
+        self.clock += 20
+        self.assertTrue((await judge("verified"))["changed"])
+        self.service = RuntimeActions(self.store, clock=lambda: self.clock)
+        detail = await self.call("prediction_list", target=identifier, source=self.other)
+        self.assertEqual(detail["claim"], item["claim"])
+        self.assertEqual(detail["horizon"], "2032-03-26T15:00:00+00:00")
+        self.assertEqual([x["verdict"] for x in detail["reviews"]], ["verified","undetermined"])
+        self.assertLess(detail["at"], detail["reviews"][-1]["at"])
+        results = await self.call("prediction_list", target="soleil")
+        goldaj, jade = results["by_author"]
+        self.assertEqual((goldaj["scored"], goldaj["brier"]), (1, .04))
+        self.assertEqual((jade["pending"], jade["brier"]), (1, None))
+        self.assertTrue((await judge("refuted"))["changed"])
+        results = await self.call("prediction_list", target="goldaj")
+        self.assertEqual((results["by_author"][0]["refuted"], results["by_author"][0]["brier"]), (1, .64))
+
     async def test_room_choice_needs_a_renderer_and_replay_cannot_replace_a_manual_choice(self):
         for platform in ("console", "microphone", "mobile", "local_http", "discord", "discord_voice", "twitch"):
             incoming = Incoming(platform, "Alice", "Et si on allait là où tu prends le thé ?")

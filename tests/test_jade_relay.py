@@ -18,6 +18,21 @@ class NotebookTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.directory = Path(self.temp.name)
 
+    def test_supervised_child_reloads_only_the_optional_origin(self):
+        import os
+        from unittest.mock import patch
+        from src.jade_runtime.config import _notebook_origin
+        env = {"JADE_RUNNER_STOP_FILE": str(self.directory / "logs" / "runner-stop-test.flag")}
+        file = self.directory / "notebook-origin.txt"
+        with patch.dict(os.environ, env, clear=True), patch("src.jade_runtime.config.environ", return_value=""):
+            self.assertEqual(_notebook_origin(), "")
+            for name in ("before", "after"):
+                endpoint = f"https://{name}.example.ts.net:9443"
+                file.write_text(endpoint, encoding="utf-8")
+                self.assertEqual(_notebook_origin(), endpoint)
+            file.unlink()
+            self.assertEqual(_notebook_origin(), "")
+
     def test_capacity_rejects_all_types_of_pressure(self):
         values = dict(free_mib=8192, available_mib=1500, load=(1, 1, 1), cpus=2)
         self.assertTrue(relay.can_work(**values))

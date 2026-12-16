@@ -77,13 +77,6 @@ def load_environment(env: dict[str, str], *, preserve_runtime: bool = False) -> 
     except (OSError, ValueError, TypeError):
         raise LaunchError("Configuration privee Discord/mobile absente ou invalide sur ce PC.") from None
 
-    # Optional private endpoint. Missing/invalid configuration must not block startup.
-    try:
-        notes = (private / "notebook-origin.txt").read_text(encoding="utf-8-sig").strip()
-        if notes:
-            env.setdefault("JADE_NOTEBOOK_ORIGIN", notes)
-    except (OSError, UnicodeError):
-        pass
     if preserve_runtime:
         from src.utility.private_config import environ
         # Keep the caller's environment and the selected private .env as the

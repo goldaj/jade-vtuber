@@ -18,6 +18,25 @@ def _default_memory_db_path() -> str:
     return str(Path.home() / ".jade" / "jade-memory.sqlite3")
 
 
+def _notebook_origin() -> str:
+    """The long-lived PyCharm parent does not reload environment defaults on update."""
+    explicit = str(environ("JADE_NOTEBOOK_ORIGIN", "")).strip()
+    if explicit:
+        return explicit
+    private = os.environ.get("JADE_PYCHARM_PRIVATE_DIR", "")
+    stop_file = os.environ.get("JADE_RUNNER_STOP_FILE", "")
+    if not private and stop_file:
+        logs = Path(stop_file).parent
+        if logs.name == "logs" and logs.is_absolute():
+            private = str(logs.parent)
+    if private and Path(private).is_absolute():
+        try:
+            return (Path(private) / "notebook-origin.txt").read_text(encoding="utf-8-sig").strip()
+        except (OSError, UnicodeError):
+            pass
+    return ""
+
+
 def _legacy_web_log_dir(path: str) -> str:
     """Map a previously configured JSONL file to its sibling session folder."""
     value = path.strip()
@@ -124,6 +143,7 @@ class Settings:
     mobile_owner_login: str = ""
     mobile_public_origin: str = ""
     notebook_origin: str = ""
+    project_folders: str = ""
     mobile_port: int = 8766
     mobile_vendor_dir: str = ""
     mobile_model_dir: str = ""
@@ -207,7 +227,8 @@ class Settings:
             mobile_token=str(environ("JADE_MOBILE_TOKEN", "")),
             mobile_owner_login=str(environ("JADE_MOBILE_OWNER_LOGIN", "")).strip(),
             mobile_public_origin=str(environ("JADE_MOBILE_PUBLIC_ORIGIN", "")).strip(),
-            notebook_origin=str(environ("JADE_NOTEBOOK_ORIGIN", "")).strip(),
+            notebook_origin=_notebook_origin(),
+            project_folders=str(environ("JADE_PROJECT_DOCS", "")).strip(),
             mobile_port=int(environ("JADE_MOBILE_PORT", "8766")),
             mobile_vendor_dir=str(environ("JADE_MOBILE_VENDOR_DIR", "")),
             mobile_model_dir=str(environ("JADE_MOBILE_MODEL_DIR", "")),
