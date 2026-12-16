@@ -1,3 +1,19 @@
+## 2026-12-16 · Doublure et coutures de la robe en AR
+
+La [PR 78](https://github.com/goldaj/jade-vtuber/pull/78) complète la robe visible dans le salon. Une doublure continue remonte des festons à la ceinture. La culotte et les jambes partagent leurs sommets. Le patron, les plis et le liseré sont modifiables dans [l’atelier 3D](../../jade-modeling/3d/README.md). Le salon charge le nouvel export par son empreinte dans `mobile_gateway.py` et `mobile_web/salon.html`.
+
+Blender vérifie les trois coutures. Le lecteur de test vérifie l’opacité, les surfaces fermées et les appuis du modèle animé. Sur les 36 cadrages de contrôle, le changement de couleur extérieur ne dépasse pas un niveau sur 255. L’essai du tour complet sur sol simulé passe. Le suivi et la chauffe en pièce réelle restent à mesurer sur le Redmi. [Vérifications et reprise](handoffs/2026-12-16-codex-jade-doublure.md)
+
+## 2026-12-16 · Jade 3D, du portrait r21 au tour complet
+
+Pour que Jade garde ses traits dans les deux profils et de dos, [l’atelier 3D](../../jade-modeling/3d/README.md) reconstruit le visage, les mèches, la robe, les mains et les souliers. Les modules `art/`, `motion/` et `viewer/` du modèle partagent la nouvelle peinture, les expressions et les attaches du drapé. `mobile_gateway.py` et `salon.html` désignent le même GLB. Le lecteur livré dans `ar-lite-renderer.js` conserve le placement fixe et la respiration.
+
+Les contrôles locaux couvrent le GLB reconstruit, les 21 clips, les contacts de la robe, la fermeture des yeux et des lèvres, le salon sur sol simulé et la revue hors ligne. Le workflow `jade-model-3d.yml` reprend les contrôles de mouvement. Le coût graphique, la qualité des contours et le suivi optique restent à confirmer sur le Redmi. [Mesures, images et limites](handoffs/2026-12-16-codex-jade-portrait-ar.md)
+
+## 2026-12-15 · Jade 3D respire sur place
+
+Le [modèle de travail AR](handoffs/2026-12-15-codex-jade-respiration-ar.md) sépare les manches du buste et prolonge la peinture de la robe derrière les bras. Le souffle de Jade r21 se répartit entre le ventre, les côtes, les épaules et le cou. Les gestes de conversation le laissent continuer. Le bassin et les semelles restent fixes. Un toucher déplace toujours Jade dans le salon. La validation visuelle sur téléphone reste ouverte.
+
 ## 2026-12-13 · Réponses plus détaillées à la demande
 
 Le contrat de `dialogue.py` et `live_bridge.py` garde les échanges ordinaires courts et laisse Jade développer jusqu’à environ 240 mots si utile. `config.py` et `context_budget.py` portent le plafond initial de sortie Responses de 2 048 à 4 096 jetons sans augmenter le budget total. Les entrées indispensables peuvent récupérer le supplément.

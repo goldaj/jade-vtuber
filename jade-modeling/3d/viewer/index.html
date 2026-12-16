@@ -2,44 +2,101 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Jade · Atelier 3D</title>
-  <style>
-    :root { color-scheme: light; font-family: Inter, "Segoe UI", sans-serif; color: #23332d; background: #e7e8e1; }
-    * { box-sizing: border-box; }
-    body { margin: 0; height: 100dvh; display: grid; grid-template-rows: 1fr auto; }
-    main { position: relative; min-height: 0; }
-    canvas { width: 100%; height: 100%; display: block; touch-action: none; }
-    h1 { position: absolute; top: 1.2rem; left: 1.5rem; pointer-events: none; margin: 0; font-size: 1.1rem; font-weight: 600; }
-    #status { position: absolute; top: 3rem; left: 1.5rem; max-width: 80vw; }
-    footer { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: 1rem 1.5rem; background: #fafbf7; border-top: 1px solid #bac8c0; }
-    label { display: inline-flex; gap: .5rem; align-items: center; }
-    select, button { font: inherit; background: white; color: inherit; border: 1px solid #88978c; border-radius: .4rem; padding: .5rem; }
-  </style>
+  <link rel="stylesheet" href="./viewer.css">
   <script type="importmap">
     {"imports": {"three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/"}}
   </script>
 </head>
 <body>
+  <header>
+    <svg viewBox="-18 -18 36 36" class="mark" aria-hidden="true">
+      <g fill="#e1ae53">
+        <ellipse rx="4.3" ry="7.5" cy="-9"/>
+        <ellipse rx="4.3" ry="7.5" cy="-9" transform="rotate(72)"/>
+        <ellipse rx="4.3" ry="7.5" cy="-9" transform="rotate(144)"/>
+        <ellipse rx="4.3" ry="7.5" cy="-9" transform="rotate(216)"/>
+        <ellipse rx="4.3" ry="7.5" cy="-9" transform="rotate(288)"/>
+      </g>
+      <circle r="4" fill="#79542b"/>
+    </svg>
+    <h1>Jade</h1>
+    <span class="edition">Étude 3D</span>
+    <button id="compare" aria-pressed="false" class="plain" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M9 5H3v14h6m6 0h6V5h-6"/></svg>
+      <span>Comparer<span class="long"> avec la 2D</span></span>
+    </button>
+    <button id="save" class="plain" aria-label="Enregistrer une capture PNG de Jade" title="Enregistrer une capture PNG de Jade" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span class="long">Capture</span>
+    </button>
+  </header>
   <main>
-    <h1>Jade · Étude 3D provisoire</h1>
-    <output id="status" role="status">Chargement du modèle…</output>
-    <canvas aria-label="Modèle 3D de Jade. Glisser pour tourner, pincer ou utiliser la molette pour zoomer."></canvas>
+    <section class="work" aria-label="Rendu de Jade">
+      <div id="drawings" role="group" aria-label="Pose du dessin" hidden>
+        <button data-drawing="left" aria-pressed="false" disabled>Parole à gauche</button>
+        <button data-drawing="front" aria-pressed="true" disabled>Face</button>
+        <button data-drawing="right" aria-pressed="false" disabled>Sourire à droite</button>
+      </div>
+      <div id="field">
+        <figure id="reference" hidden>
+          <img id="front" alt="Portrait de référence de Jade en 2D" src="../qa/portrait-repere.webp">
+          <div id="sheet" hidden>
+            <img alt="Jade, dessin de trois-quarts" src="../qa/trois-quarts-repere.webp">
+          </div>
+          <figcaption>Dessin 2D</figcaption>
+        </figure>
+        <figure id="model">
+          <canvas aria-label="Jade en 3D. Glisser pour tourner, pincer ou utiliser la molette pour zoomer."></canvas>
+          <figcaption hidden>Modèle 3D</figcaption>
+        </figure>
+        <output id="status" role="status">Chargement de Jade…</output>
+      </div>
+      <nav aria-label="Points de vue">
+        <button data-angle="-90" title="Profil à gauche">−90°</button>
+        <button data-angle="-30" title="Trois quarts à gauche">−30°</button>
+        <button data-angle="0" aria-pressed="true">Face</button>
+        <button data-angle="30" title="Trois quarts à droite">+30°</button>
+        <button data-angle="90" title="Profil à droite">+90°</button>
+        <button data-angle="180">Dos</button>
+      </nav>
+    </section>
+    <aside aria-label="Réglages de l’atelier">
+      <div class="section">
+        <label for="frame">Cadrage</label>
+        <select id="frame" disabled>
+          <option value="head">Portrait</option>
+          <option value="body">En pied</option>
+          <option value="close">Visage</option>
+          <option value="bust">Buste et manches</option>
+          <option value="skirt">Robe et mains</option>
+          <option value="foot">Chaussures</option>
+        </select>
+        <button id="tour" aria-pressed="false" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 17c4-1 6-2.7 6-5s-4-5-10-5S2 9.5 2 12s4 5 10 5m-3-3 3 3-3 3"/></svg>
+          <span>Tour à 360°</span>
+        </button>
+      </div>
+      <div class="section">
+        <label for="clip">Expression</label>
+        <select id="clip" disabled><option value="Idle">Respiration</option></select>
+        <button id="play" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8a8 8 0 1 1-1 6M5 3v5h5"/></svg>
+          Rejouer
+        </button>
+        <label class="speech"><input type="checkbox" id="speech" disabled> Parole simulée</label>
+      </div>
+      <div class="section transport">
+        <button id="pause" aria-pressed="false" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="symbol" d="M8 5v14m8-14v14"/></svg>
+          <span>Pause</span>
+        </button>
+      </div>
+      <p class="notice">Glisse pour changer d’angle. Pince ou utilise la molette pour zoomer. Clique sur un angle pour recadrer.</p>
+      <p class="credit">Modèle de travail</p>
+    </aside>
   </main>
-  <footer>
-    <label>Vue
-      <select id="view">
-        <option value="0">Face</option><option value="-35">Trois-quarts −35°</option>
-        <option value="35">Trois-quarts +35°</option><option value="-90">Profil −90°</option>
-        <option value="90">Profil +90°</option><option value="180">Dos</option>
-      </select>
-    </label>
-    <label>Cadrage
-      <select id="frame"><option value="body">En pied</option><option value="head">Visage</option></select>
-    </label>
-    <label>Mouvement <select id="clip" disabled><option value="">Repos</option></select></label>
-    <button id="pause" disabled type="button">Pause</button>
-  </footer>
   <script type="module" src="./viewer.js"></script>
 </body>
 </html>

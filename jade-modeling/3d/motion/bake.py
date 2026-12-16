@@ -11,6 +11,7 @@ from pathlib import Path
 
 from retarget import BONES, bind
 from face_accents import apply_face_accent
+from mobile_face import detail_curves, ear_response, mobile_face
 
 
 MODEL_DIR = Path(__file__).resolve().parents[2]
@@ -119,6 +120,51 @@ class Glb:
             temporary.unlink(missing_ok=True)
 
 
+FIXED_SUPPORT = {"ParamJadeWeightShift", "ParamJadeLegRelaxL", "ParamJadeLegRelaxR"}
+BREATH_CHANNELS = {"breathAbdomen", "breathRibs", "breathShoulders", "breathNeck",
+                   "breathHair", "breathTip"}
+
+
+def standing_breath(times, samples, curve):
+    """Keep r21's seven distinct breaths. Delay the ribs, shoulders and neck."""
+    duration = times[-1]
+
+    def level(t):
+        # 0.08 and 0.65 are r21's lowest trough and highest peak, respectively.
+        return min(1., max(0., (curve.sample(t % duration) - .08) / .57))
+
+    for t, frame in zip(times, samples):
+        for key in FIXED_SUPPORT:
+            frame.pop(key, None)
+        if "ParamJadeIdleLean" in frame:
+            frame["ParamJadeIdleLean"] *= .24
+        frame["breathAbdomen"] = level(t)
+        frame["breathRibs"] = level(t - .14)
+        shoulders = level(t - .24)
+        frame["breathShoulders"] = shoulders
+        frame["ParamBreath"] = shoulders
+        # Most of the shoulder lift stops at the neck. The head follows
+        # a little later, with no change to the scale or to the eye rig.
+        frame["breathNeck"] = level(t - .34)
+        frame["breathHair"] = level(t - .31)
+        frame["breathTip"] = level(t - .47)
+
+    # Mobile r21 adds a damped ear response after Cubism. Pre-roll one
+    # period so we are already on the periodic solution at frame zero.
+    rest, ears = ear_response()
+    dt = times[1] - times[0]
+    for ear in ears:
+        alpha = -math.expm1(-1000 * dt / ear["delayMs"])
+        value = rest
+        raw = [curve.sample(t) for t in times[:-1]]
+        for x in raw:
+            value += (x - value) * alpha
+        for frame, x in zip(samples[:-1], raw):
+            value += (x - value) * alpha
+            frame[ear["id"]] = (value - rest) * ear["gain"]
+        samples[-1][ear["id"]] = samples[0][ear["id"]]
+
+
 def fringe_follow(times, samples, loop):
     """Bake the lag of short and long fringe tips behind the moving head."""
     # Yaw sweeps the frontal locks sideways. Head roll and the authored idle
@@ -167,7 +213,12 @@ def bake_clip(model, tracks, name, reference, content, face_accents=True):
     times = [i/fps for i in range(math.ceil(duration*fps)) if i/fps < duration-1e-7] + [duration]
     samples = [{key: curve.sample(t) for key, curve in curves.items()} for t in times]
     active = set(curves)
+    held = set()
     if face_accents:
+        if name == "Idle" and "ParamBreath" in curves and meta["Loop"]:
+            standing_breath(times, samples, curves["ParamBreath"])
+            held = active.intersection(FIXED_SUPPORT)
+            active.difference_update(held)
         for time, sample in zip(times, samples):
             apply_face_accent(name, time, sample)
             active.update(sample)
@@ -190,14 +241,58 @@ def bake_clip(model, tracks, name, reference, content, face_accents=True):
         samplers.append({"input": time_accessor, "output": output, "interpolation": "LINEAR"})
     if not channels:
         raise ValueError(f"{name}: no bound rig controls for {sorted(curves)}")
+    breathing = BREATH_CHANNELS.copy()
+    if name == "Idle":
+        breathing.update(("ParamJadeEarFollowL", "ParamJadeEarFollowR"))
     extras = {"motion3": reference, "sha256": hashlib.sha256(content).hexdigest(),
               "duration": duration, "fps": fps, "loop": meta["Loop"], "mapped": sorted(supported.intersection(curves)),
-              "faceAccents": sorted(supported - curves.keys() - {"fringeFlexQuick", "fringeFlexTrailing"}),
-              "unmapped": sorted(curves.keys()-supported)}
+              "faceAccents": sorted(supported - curves.keys() - breathing - {"fringeFlexQuick", "fringeFlexTrailing"}),
+              "unmapped": sorted(curves.keys() - supported - held)}
+    if face_accents and name != "Idle":
+        _, upper, destination = mobile_face(name)
+        extras["heldFace"] = destination
+        details = {key: keys[-1][1] for key, keys in detail_curves(name).items() if key != "restOpening"}
+        if details:
+            extras["heldDetails"] = details
+        if upper:
+            extras["mouthFormTravel"] = upper["mouthAtFullOpen"] - upper["mouth"]
+    if held:
+        extras["heldAtRest"] = sorted(held)
+        extras["breathing"] = sorted(supported.intersection(breathing))
     fringe = supported.intersection(("fringeFlexQuick", "fringeFlexTrailing"))
     if fringe:
         extras["fringeFollow"] = sorted(fringe)
     return {"name": name, "samplers": samplers, "channels": channels, "extras": extras}
+
+
+def place_skin_roots(gltf):
+    """Make each skinned mesh a scene root alongside the untransformed rig.
+
+    Blender parents Jade's meshes and joints to the armature. glTF skinning
+    uses the joint transforms only. Lift the mesh nodes without changing
+    any indices, skin bindings, morph tracks or geometry. Leave custom
+    hierarchies with transforms or animated parents entirely alone.
+    """
+    if len(gltf.get("scenes", [])) != 1:
+        return
+    scene = gltf["scenes"][0]
+    nodes = gltf["nodes"]
+    roots = scene.get("nodes", [])
+    if len(roots) != 1:
+        return
+    index = roots[0]
+    rig = nodes[index]
+    if rig.get("name") != "Jade rig" or set(rig) != {"name", "children"}:
+        return
+    for clip in gltf.get("animations", []):
+        if any(c["target"].get("node") == index for c in clip["channels"]):
+            return
+    children = rig["children"]
+    skins = [i for i in children if "skin" in nodes[i]]
+    if any(set(nodes[i]) - {"name", "skin", "mesh"} for i in skins):
+        return
+    rig["children"] = [i for i in children if i not in skins]
+    scene["nodes"] = [*skins, index]
 
 
 def main():
@@ -206,7 +301,7 @@ def main():
     parser.add_argument("output", type=Path, help="animated GLB in an existing output directory")
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--native-only", action="store_true",
-                        help="use only authored curves, omitting mobile face details and derived fringe motion")
+                        help="replay authored curves, including weight shifts, without derived face, hair or cloth motion")
     args = parser.parse_args()
     if args.neutral.resolve() == args.output.resolve():
         parser.error("Choose a separate output path to preserve the neutral export.")
@@ -227,6 +322,7 @@ def main():
                              face_accents=not args.native_only)
             clips.append(clip)
             print(f"{name:15} {len(clip['channels']):2} tracks; pending: {', '.join(clip['extras']['unmapped'])}")
+    place_skin_roots(model.gltf)
     model.save(args.output)
 
 

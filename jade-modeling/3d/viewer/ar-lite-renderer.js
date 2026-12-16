@@ -6,6 +6,9 @@ import {
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { applyMatchedCamera, applyPlacement } from "./projection.js";
 import { createJadeARAnimation } from "./ar-lite-animation.js";
+import { studyTurn } from "./study-turn.js";
+import { paintPortrait } from "./portrait-brush.js";
+import { applyPaintedEdges, tunePaint } from "./painted-edges.js";
 
 const HEIGHT_M = 1.30;
 const DEFAULT_FPS = 30;
@@ -90,8 +93,8 @@ function localLoader() {
   return new GLTFLoader(manager);
 }
 
-export function createARView(canvas, {onContextLost} = {}) {
-  const renderer = new WebGLRenderer({canvas, alpha: true, antialias: false, stencil: false});
+export function createARView(canvas, {onContextLost, studio = false} = {}) {
+  const renderer = new WebGLRenderer({canvas, alpha: true, antialias: true, stencil: false});
   renderer.setClearColor(0, 0);
   renderer.outputColorSpace = SRGBColorSpace;
   const scene = new Scene();
@@ -105,12 +108,14 @@ export function createARView(canvas, {onContextLost} = {}) {
   scene.add(world);
   world.add(contactShadow());
 
-  let animation = null;
+  let animation = null, turnHead = null;
+  const draw = () => renderer.render(scene, camera);
   let latestState;
   let disposed = false;
   let started = false;
   let fps = DEFAULT_FPS;
-  let maxEdge = MAX_DRAWING_EDGE;
+  // Only the standalone desktop viewer requests a larger drawing buffer.
+  let maxEdge = studio ? 1920 : MAX_DRAWING_EDGE;
   let lastTime = -Infinity;
   let previousPose, previousAnchor, previousTx, previousTy, previousSequence;
   let visible = false;
@@ -121,20 +126,25 @@ export function createARView(canvas, {onContextLost} = {}) {
   }
   canvas.addEventListener("webglcontextlost", contextLost);
 
-  async function load({url, signal}) {
+  async function load({url, signal, embedded}) {
     if (started || disposed) throw new Error("Chargement AR déjà terminé ou annulé");
     started = true;
-    const modelUrl = new URL(url, canvas.ownerDocument.baseURI);
-    if (modelUrl.origin !== canvas.ownerDocument.location.origin) throw new Error("Origine du modèle AR invalide");
     const relayAbort = () => internalAbort.abort(signal.reason);
     if (signal?.aborted) relayAbort();
     else signal?.addEventListener("abort", relayAbort, {once: true});
     const loadSignal = internalAbort.signal;
     let imported;
     try {
-      const response = await fetch(modelUrl, {credentials: "same-origin", redirect: "error", signal: loadSignal});
-      if (!response.ok) throw new Error(`Modèle AR indisponible (${response.status})`);
-      const bytes = await response.arrayBuffer();
+      let bytes;
+      if (studio && embedded instanceof ArrayBuffer) {
+        bytes = embedded;
+      } else {
+        const modelUrl = new URL(url, canvas.ownerDocument.baseURI);
+        if (modelUrl.origin !== canvas.ownerDocument.location.origin) throw new Error("Origine du modèle AR invalide");
+        const response = await fetch(modelUrl, {credentials: "same-origin", redirect: "error", signal: loadSignal});
+        if (!response.ok) throw new Error(`Modèle AR indisponible (${response.status})`);
+        bytes = await response.arrayBuffer();
+      }
       throwIfAborted(loadSignal);
       const gltf = await localLoader().parseAsync(bytes, "");
       imported = gltf.scene;
@@ -143,12 +153,16 @@ export function createARView(canvas, {onContextLost} = {}) {
       await boundTextures(imported, Math.min(MAX_TEXTURE_EDGE, renderer.capabilities.maxTextureSize), loadSignal);
       throwIfAborted(loadSignal);
 
+      applyPaintedEdges(imported);
+      paintPortrait(imported);
+      tunePaint(resources(imported).materials, renderer.capabilities.getMaxAnisotropy());
       imported.updateMatrixWorld(true);
       const bounds = new Box3().setFromObject(imported, true);
       const height = bounds.getSize(new Vector3()).y;
       if (!(Number.isFinite(height) && height > 0)) throw new Error("Dimensions du modèle AR invalides");
-      animation = createJadeARAnimation(imported, gltf.animations);
+      animation = createJadeARAnimation(imported, gltf.animations, gltf.parser.json.animations);
       animation.setState(latestState);
+      if (studio) turnHead = studyTurn(imported.getObjectByName("head"));
 
       // Separate camera, anchor and animation. Only this wrapper is scaled to
       // metres, so the model's rest sole is on the physical floor at y = 0.
@@ -161,6 +175,7 @@ export function createARView(canvas, {onContextLost} = {}) {
       fit.add(imported);
       world.add(fit);
       imported = null;
+      return gltf.parser.json.animations.map(({name, extras}) => ({name, heldFace: extras?.heldFace}));
     } finally {
       signal?.removeEventListener("abort", relayAbort);
       if (imported) release(imported);
@@ -175,7 +190,7 @@ export function createARView(canvas, {onContextLost} = {}) {
     canvas.style.visibility = "hidden";
   }
 
-  function render({basis, pose, optics, anchor, width, height, time}) {
+  function render({basis, pose, optics, anchor, width, height, time, studyYaw = 0}) {
     if (disposed || !animation || !basis || !pose || !optics || !anchor || !(width > 0 && height > 0)) {
       clear();
       return false;
@@ -188,7 +203,7 @@ export function createARView(canvas, {onContextLost} = {}) {
     // but keep the cap when only live orientation changes during tracking loss.
     const matchedFrameChanged = pose !== previousPose || anchor !== previousAnchor ||
       optics.tx !== previousTx || optics.ty !== previousTy || latestState?.sequence !== previousSequence;
-    if (!resized && !matchedFrameChanged && time - lastTime < 1000 / fps - 1) return visible;
+    if (!studio && !resized && !matchedFrameChanged && time - lastTime < 1000 / fps - 1) return visible;
     if (resized) renderer.setSize(w, h, false);
 
     applyMatchedCamera(camera, basis, pose, optics);
@@ -208,7 +223,8 @@ export function createARView(canvas, {onContextLost} = {}) {
     }
 
     animation.update(time);
-    renderer.render(scene, camera);
+    if (turnHead) turnHead(studyYaw, draw);
+    else draw();
     lastTime = time;
     visible = renderer.info.render.triangles > 2;
     canvas.style.visibility = visible ? "visible" : "hidden";
@@ -223,6 +239,7 @@ export function createARView(canvas, {onContextLost} = {}) {
     canvas.removeEventListener("webglcontextlost", contextLost);
     animation?.dispose();
     animation = null;
+    turnHead = null;
     latestState = null;
     release(scene);
     scene.clear();

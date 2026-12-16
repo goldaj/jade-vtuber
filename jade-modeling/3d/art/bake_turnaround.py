@@ -88,6 +88,10 @@ def bake():
     row0=GUTTER
     for name,height in zip(RINGS,RING_HEIGHTS):
         kind=band(name)
+        # The arm hides the far side of the dress. Wrap the back study
+        # around that sector, keeping the flowers near the spine round.
+        dress = kind in ("torso", "skirt")
+        back_u = .5 + .52 * np.tanh(.825 * (angles - np.pi)) if dress else (1 - np.sin(angles)) / 2
         if name=="nape":
             y0,y1=445,1520
         elif name=="scalp":
@@ -119,8 +123,9 @@ def bake():
                 bx0,bx1=1824-bx1,1824-bx0
             gy=sy
             # The back hair occludes the upper back of the blouse.
-            if kind=="torso" and sy<393:
-                gy=393
+            if kind=="torso" and sy<384:
+                # First clear row above the small daisy, below the hair.
+                gy=384
             side=sample_strip(filled_scanline("side",sy,sx0,sx1,kind),(1-np.cos(angles))/2)
             if kind=="torso" and sy<380:
                 # The upper shirt is overlapped by white-tipped hair in the
@@ -139,7 +144,7 @@ def bake():
                 low=sample_strip(filled_scanline("side",210,c,d,"scalp"),f)
                 t=(sy-135)/73
                 side=(1-t)*high+t*low
-            back=sample_strip(filled_scanline("back",gy,bx0,bx1,kind),(1-np.sin(angles))/2)
+            back=sample_strip(filled_scanline("back",gy,bx0,bx1,kind),back_u)
             if name=="scalp":
                 # Front paint for the underdrawing is taken from the actual
                 # MOC. Separately skinned ears and expression targets sit above.
@@ -164,7 +169,7 @@ def bake():
             # Side and rear paint replace the frontal projection where it
             # would stretch. Transition widths remain narrow at the florals.
             side_w=smooth(39,70,facing)[:,None]
-            rear_w=smooth(112,146,facing)[:,None]
+            rear_w=(smooth(66,81,facing) if dress else smooth(112,146,facing))[:,None]
             if name=="head":
                 side_w=smooth(30,53,facing)[:,None]
                 rear_w=np.zeros_like(side_w)

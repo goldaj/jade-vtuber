@@ -61,6 +61,8 @@ BONES = {
     ("chest", "rotation"): {"ParamBodyAngleX": (0, 1, 0), "ParamBodyAngleZ": (0, 0, -.18)},
     ("hips", "translation"): {"ParamJadeWeightShift": (.038, 0, 0)},
     ("chest", "translation"): {"ParamBreath": (0, .0023, .001)},
+    ("neck", "translation"): {"breathShoulders": (0, -.0023, -.001),
+                              "breathNeck": (0, .0015, .00045)},
     ("skirt", "rotation"): {"ParamJadeSkirtSway": (0, 0, 3.2)},
 }
 for side, sign in (("L", 1), ("R", -1)):
@@ -70,12 +72,17 @@ for side, sign in (("L", 1), ("R", -1)):
         f"ParamJadeEarFold{side}": (0, 0, -28 if side == "L" else 26.4),
     }
     BONES[(f"hair.{side}", "rotation")] = {f"ParamJadeHairLock{side}": (0, 0, 7)}
-    BONES[(f"brow.{side}", "translation")] = {f"ParamBrow{side}Y": (0, .0042, 0)}
-    BONES[(f"brow.{side}", "rotation")] = {f"ParamBrow{side}Angle": (0, 0, -10 if side == "L" else 7.8)}
+    BONES[(f"brow.{side}", "translation")] = {f"ParamBrow{side}Y": (0, .006, 0)}
+    BONES[(f"brow.{side}", "rotation")] = {f"ParamBrow{side}Angle": (0, 0, -17.5 if side == "L" else 13.65)}
 
 
 # Positive/negative controls select separate, artist-calibrated shapes.
 MORPHS = {
+    "breathAbdomen": ("breathAbdomen", 0, 1),
+    "breathRibs": ("breathRibs", 0, 1),
+    "breathHair": ("breathHair", 0, 1),
+    "breathTip": ("breathTip", 0, 1),
+    "breathShoulders": ("breathShoulders", 0, 1),
     "fringeFlexQuick": ("fringeFlexQuick", 0, 1),
     "fringeFlexTrailing": ("fringeFlexTrailing", 0, 1),
     "mouthRound": ("mouthRound", 0, 1),
@@ -83,10 +90,16 @@ MORPHS = {
     "tearGlint": ("tearGlint", 0, 1),
     "blinkLeft": ("ParamEyeLOpen", 1, -1), "blinkRight": ("ParamEyeROpen", 1, -1),
     "mouthOpen": ("ParamMouthOpenY", 0, 1),
+    "mouthGather": ("ParamMouthOpenY", 0, 1),
+    "mouthConcern": ("mouthConcern", 0, 1),
     "mouthRestHide": ("ParamMouthOpenY", 0, 1),
+    "mouthSealSmile": ("ParamMouthForm", 0, 1), "mouthSealFrown": ("ParamMouthForm", 0, -1),
+    "mouthSealQuiet": ("mouthQuietLine", 0, 1),
     "mouthSmile": ("ParamMouthForm", 0, 1), "mouthFrown": ("ParamMouthForm", 0, -1),
     "gazeLeft": ("ParamEyeBallX", 0, -1), "gazeRight": ("ParamEyeBallX", 0, 1),
     "gazeDown": ("ParamEyeBallY", 0, -1), "gazeUp": ("ParamEyeBallY", 0, 1),
+    "lidWideLeft": ("irisSmall.L", 0, 1),
+    "lidWideRight": ("irisSmall.R", 0, 1),
     "refusalLeft": ("ParamJadeRefusalLidL", 0, 1),
     "refusalRight": ("ParamJadeRefusalLidR", 0, 1),
 }
@@ -101,7 +114,23 @@ for target, parameter in {
 
 
 
-MOUTH_OPENING = ((0, 0), (.15, .25), (.25, .26), (.5, .47), (.75, .73), (1, 1))
+MOUTH_OPENING = ((0, 0), (.15, .116), (.25, .205), (.5, .47), (.75, .73), (1, 1))
+
+
+def eye_opening(value):
+    # On the original 2D rig the open iris disappears between .25 and
+    # .05. Shut the last slit on the same interval on the 3D eyelid.
+    left = min(1., max(0., value))
+    t = min(1., max(0., (left-.05)/.20))
+    return left*t*t*(3-2*t)
+
+
+def mouth_gather(value):
+    # The neutral r21 mouth contracts between contact and a wide vowel.
+    def ramp(x):
+        t = min(1.,max(0.,x))
+        return t*t*(3-2*t)
+    return ramp((value-.055)/.225) * (1-ramp((value-.35)/.65))
 
 
 def mouth_open_weight(value):
@@ -205,6 +234,8 @@ def bind(gltf):
                 # The native raised ear turns about 15Ãƒâ€šÃ‚Â°, the lowered ear 26ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“28Ãƒâ€šÃ‚Â°.
                 if key.startswith("ParamJadeEarFold") and value < 0:
                     value *= 15 / abs(xyz[2])
+                if key.startswith("ParamBrow") and key.endswith("Y") and value < 0:
+                    value *= 1.65
                 for j, coefficient in enumerate(xyz):
                     delta[j] += value * coefficient
             if path == "translation":
@@ -255,14 +286,25 @@ def bind(gltf):
                          rest_lips="mouthRestHide" in names, open_lips="mouthOpen" in names):
             result = list(rest)
             opening = values.get("ParamMouthOpenY", 0)
-            rest_hide = max(0, min(1, opening / .31))
+            rest_hide = max(0, min(1, opening / .09))
             for j, name, (key, neutral, gain) in channels:
                 weight = rest[j] + gain * (values.get(key, neutral) - neutral)
-                if name == "mouthOpen":
+                if name in ("blinkLeft", "blinkRight"):
+                    weight = 1 - eye_opening(1 - weight)
+                elif name in ("refusalLeft", "refusalRight"):
+                    # Preserve contact. Tension deforms only the remaining
+                    # open part of the upper eyelid, including mid-wink.
+                    eye = "ParamEyeLOpen" if name == "refusalLeft" else "ParamEyeROpen"
+                    weight *= eye_opening(values.get(eye, 1))
+                elif name == "mouthConcern":
+                    weight *= (1 - rest_hide) if rest_lips else 1 - .58 * opening
+                elif name == "mouthOpen":
                     weight = mouth_open_weight(opening)
+                elif name == "mouthGather":
+                    weight = mouth_gather(opening) * (1 - values.get("mouthRound", 0))
                 elif name == "mouthRestHide":
                     weight = rest_hide
-                elif rest_lips and name in ("mouthSmile", "mouthFrown", "mouthQuietLine"):
+                elif name.startswith("mouthSeal") or (rest_lips and name in ("mouthSmile", "mouthFrown", "mouthQuietLine")):
                     weight *= 1 - rest_hide
                 elif open_lips and name in ("mouthSmile", "mouthFrown"):
                     jaw = max(0, min(1, opening))

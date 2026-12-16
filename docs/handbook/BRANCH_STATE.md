@@ -10,9 +10,13 @@ Sur `develop` à partir de `35d5573`, DEV-091 passe en [REC-057](../backlog/02-R
 
 Jade prépare les consignes avec la voix et le canal sélectionnés. Elle peut répartir les descriptions d’outils entre consignes et contexte technique pour ouvrir la session après un apprentissage supervisé. [Limites et reprise des préférences](../architecture/LIVE_MOBILE.md#jade-outils-histoire-et-mémoire)
 
-## Branche dédiée · Jade 3D dans le salon AR (11 décembre 2026)
+## Jade 3D dans le salon AR · 16 décembre 2026
 
-Sur `feat/jade-3d-ar-lite`, le bouton AR du salon affiche Jade à 1,30 m avec son modèle artistique de travail, son idle, ses vingt gestes et l'articulation de la voix. Le toucher place les pieds sur le sol. La caméra peut tourner autour d'elle. Le repère du personnage est conservé pendant les pertes de suivi. La dérive, la chauffe et la fluidité en pièce réelle restent à mesurer sur le Redmi Note 13. [Passation et mode d'emploi](../operations/handoffs/2026-12-11-codex-salon-ar-jade.md)
+La [version du 16 décembre](../operations/handoffs/2026-12-16-codex-jade-portrait-ar.md) reprend le visage, les cheveux, le drapé et les extrémités d’après r21. Le salon et l’atelier partagent le lecteur des vingt gestes, des poses tenues et de la respiration sur place. Dans l’atelier seulement, **Comparer** présente le portrait et les deux dessins de trois-quarts à côté du modèle orientable. Un export HTML autonome permet de les revoir hors connexion. La [recette sur téléphone](../backlog/JADE_3D_AR_LITE_US.md) reste ouverte.
+
+La [finition de la robe](../operations/handoffs/2026-12-16-codex-jade-doublure.md) raccorde la doublure à la taille et la pièce intérieure aux deux jambes. L’atelier et le salon utilisent le même export animé. La [PR 78](https://github.com/goldaj/jade-vtuber/pull/78) regroupe cette évolution, la respiration et le modèle artistique pour `develop`.
+
+Le bouton AR du salon affiche Jade à 1,30 m avec son modèle artistique de travail, son idle, ses vingt gestes et l'articulation de la voix. Le toucher place les pieds sur le sol. La caméra peut tourner autour d'elle. Le repère du personnage est conservé pendant les pertes de suivi. La dérive, la chauffe et la fluidité en pièce réelle restent à mesurer sur le Redmi Note 13. [Passation et mode d'emploi](../operations/handoffs/2026-12-11-codex-salon-ar-jade.md)
 
 **Recette propriétaire du 30/11/2026 sur develop :** DEV-056 horodatage Done ; mémoire intercanaux, connaissance des capacités, reconnaissance du propriétaire, outils en Live et non-régression des expressions r21 acceptés. 6/31 points de la checklist du chantier validés, 25 encore ouverts ; DEV-067 déjà Done hors compteur. Les autres critères des cartes composites restent à valider. [Checklist](../backlog/02-RECETTE.md#recette-du-chantier-architectural-sur-develop). Aucun changement de code ni de main.
 

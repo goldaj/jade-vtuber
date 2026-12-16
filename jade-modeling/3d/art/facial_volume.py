@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 
 from turnaround import DEPTH_SCALE, axis, drawing_row
+from portrait_atlas import (ATLAS_HEIGHT, ATLAS_WIDTH, HEAD_HEIGHT, NECK_HEIGHT, GUTTER,
+                            NECK_WIDTH, arc_u, head_row, portrait_image)
 
 
 HERE = Path(__file__).parent
@@ -27,8 +29,6 @@ SAGITTAL = np.array([
 CROWN = np.array([(322, 1), (354, 100), (405, 161), (475, 196), (565, 215),
                   (SECTIONS[0, 0], (SECTIONS[0, 2]-SECTIONS[0, 1])/2)])
 TOP, BOTTOM = SAGITTAL[0, 0], SECTIONS[-1, 0]
-ATLAS_WIDTH, HEAD_HEIGHT, NECK_HEIGHT, GUTTER = 2560, 704, 224, 8
-ATLAS_HEIGHT = HEAD_HEIGHT+NECK_HEIGHT+GUTTER
 NECK = np.asarray(json.loads((HERE / "profiles.json").read_bytes())["parts"]["neck"]["sections"])
 
 
@@ -59,53 +59,66 @@ def cross_section(row):
     return mid, radius, pole, temple, rear
 
 
-def oral_band(row):
-    """Blend the mouth section into the nose above and the chin below."""
-    return smooth_ramp(854, 913, row) * (1 - smooth_ramp(940, 1004, row))
+@lru_cache(maxsize=4096)
+def face_section(row):
+    """Continuous orbital, malar and chin sections, in the drawing frame."""
+    mid, radius, pole, temple, rear = cross_section(row)
+    origin = axis(drawing_row(row))
+    front_z, side_z, rear_z = ((origin - landmark) * DEPTH_SCALE
+                              for landmark in (pole, temple, rear))
+    # Ease the nasal tip and lip profile into a round, softly retracted chin.
+    nose = 24 * math.exp(-((row - 857) / 28)**2)
+    oral = smooth_ramp(820, 919, row) * (1 - smooth_ramp(958, 1004, row))
+    chin = smooth_ramp(965, BOTTOM, row)
+    cheek_plane = 175.8 + 14 * smooth_ramp(782, 871, row) - 19 * smooth_ramp(891, 966, row)
+    weight = smooth_ramp(747, 784, row) * (1 - smooth_ramp(960, 985, row))
+    front_z += weight * (cheek_plane + nose - front_z) - 15 * chin
+    # Let the chin turn back as a whole below the lower lip. This avoids
+    # a forward step when the oblique silhouette leaves the cheek pad.
+    front_z -= 8 * smooth_ramp(947,993,row)
+    side_z -= 15 * chin
+    rear_z -= 15 * chin
+    side_z += .24 * (front_z - side_z) * smooth_ramp(826, 968, row)
+    # A common tangent through the lower lid avoids a step in the far cheek.
+    eye = smooth_ramp(626, 712, row)
+    cheek = smooth_ramp(808, 920, row)
+    underside = smooth_ramp(936, 1019, row)
+    power = 2 + eye * (16 - 6 * cheek) * (1 - underside)
+    return mid, radius, front_z, side_z, rear_z, eye, nose, oral, underside, power
 
 
 def depth(x, row, front=True):
-    mid, radius, pole, temple, rear = cross_section(float(row))
-    rel = min(1., abs((x-mid) / radius))
-    normal = math.sqrt(max(0, 1-rel*rel))
-    if front:
-        # A small central nose, independent of the broad upper cheek.
-        relief = 8.0 * math.exp(-((row-857)/25)**2)
-        section_x = temple + (pole + relief - temple)*normal
-        section_x -= relief * math.exp(-((x-mid)/38)**2)
-        # Set the entire eye socket back without wrapping the pupil across a
-        # steep cheek. The flatter patch keeps the far eye legible in 3/4.
-        orbital = math.exp(-((row-757)/123)**4)
-        rim = float(np.clip((rel-.80)/.20, 0, 1))
-        orbital_x = (pole + 35*(1-normal) + 12*(1-math.exp(-(rel/.27)**2))
-                     + (temple-pole-47)*rim*rim*(3-2*rim))
-        section_x += orbital*(orbital_x-section_x)
-        side_x = abs(x-mid)
-        cheekbone = math.exp(-((side_x-132)/79)**2-((row-851)/55)**2)
-        brow = math.exp(-((side_x-142)/76)**2-((row-704)/24)**2)
-        section_x -= normal * (2.6*cheekbone + 1.8*brow)
-        # Carry the cheek into the side of the mouth as one convex section.
-        # A narrow depression at the commissure folds over itself in a 3/4 view.
-        if 854 < row < 1004:
-            # A rounded central arc lets the painted mouth turn into profile.
-            # Both guides progress outwards to the same temple, with no lip groove.
-            rounding = .19
-            arc = (math.hypot(rel, rounding) - rounding) / (math.hypot(1, rounding) - rounding)
-            centre = pole + 3.8
-            oral_x = centre + (temple - centre) * (.52 * (1 - normal) + .48 * arc)
-            section_x += oral_band(row) * (oral_x - section_x)
-    else:
-        section_x = temple + (rear-temple)*normal
-    return (axis(drawing_row(row)) - section_x)*DEPTH_SCALE
+    mid, radius, centre, temple, rear, eye, nose, oral, underside, power = face_section(float(row))
+    side = min(radius, abs(x - mid))
+    rel = side / radius
+    if not front:
+        return temple + (rear - temple) * math.sqrt(max(0, 1 - rel**2))
+    # Place the iris on a gently inclined socket, then sweep the outer corner
+    # into the temple. The arcs converge at right angles to the profile ring.
+    rounding = 25 - 17 * oral
+    # Recede the corners into the cheek instead of pushing the painted
+    # mouth out onto the silhouette. Continue that slope across the pad.
+    # A local dimple at the corner would fold the far cheek in three-quarter.
+    corner = smooth_ramp(857, 922, row) * (1 - smooth_ramp(964, 1018, row))
+    slope = (.28 + .03 * oral + .179 * corner) * (math.hypot(side, rounding) - rounding)
+    falloff = (.00068 - .00052 * oral + .000215 * corner) * side**2
+    bridge = nose * (1 - math.exp(-(side / 46)**2))
+    guide = centre - eye * (1 - smooth_ramp(978, 1020, row)) * (slope + falloff + bridge)
+    # A shallow pad under the lips separates the contact line from the chin
+    # in profile, without introducing a hollow at the far corner.
+    lip = 4.5 * math.exp(-((row - 931)/38)**2 - (side/68)**2)
+    return temple + (guide + lip - temple) * math.sqrt(max(0, 1 - rel**power))
 
 
 def texture_uv(longitude, row, neck=False):
     if neck:
         fraction = (row-NECK[0,0])/(NECK[-1,0]-NECK[0,0])
         v = HEAD_HEIGHT+GUTTER+fraction*(NECK_HEIGHT-1)
+        u = GUTTER + longitude*(NECK_WIDTH-1)
     else:
-        v = (row-TOP)/(BOTTOM-TOP)*(HEAD_HEIGHT-1)
-    return ((.5 + longitude*(ATLAS_WIDTH-1)) / ATLAS_WIDTH,
+        u = arc_u(longitude)*(ATLAS_WIDTH-1)
+        v = head_row(row, TOP, BOTTOM)
+    return ((.5 + u) / ATLAS_WIDTH,
             1-(.5+v) / ATLAS_HEIGHT)
 
 
@@ -116,9 +129,7 @@ def skin_material(materials):
         return existing
     material = materials[2].copy()
     material.name = "Jade | peau continue"
-    image = bpy.data.images.load(str(HERE / "face-skin.png"))
-    image.pack()
-    next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE").image = image
+    next(n for n in material.node_tree.nodes if n.type == "TEX_IMAGE").image = portrait_image()
     return material
 
 
@@ -135,7 +146,7 @@ def eye_longitude(angle, row):
     degrees = abs(math.degrees(signed))
     lateral = smooth_ramp(56, 89, degrees) * (1 - smooth_ramp(90, 142, degrees))
     height = smooth_ramp(645, 699, row) * (1 - smooth_ramp(823, 845, row))
-    return angle - math.copysign(math.radians(14) * lateral * height, signed)
+    return angle - math.copysign(math.radians(11) * lateral * height, signed)
 
 
 def eye_x(x, row):
@@ -148,94 +159,27 @@ def eye_x(x, row):
     return x + radius * (math.sin(eye_longitude(angle, row)) - t)
 
 
+def eye_row(row):
+    """Keep the sockets, tear, iris and lid aligned on the same shallow arc."""
+    weight = smooth_ramp(645, 699, row) * (1 - smooth_ramp(823, 845, row))
+    return row + weight * (6.2 - .014 * (row - 766))
+
+
 def eye_surface(x, row, front=True):
-    """Seat the painted iris, white and lid on one softly curved orbital rim."""
-    skin = depth(x, row, front)
-    if not front or row <= 655 or row >= 845:
-        return skin
-    mid, radius, pole, *_ = cross_section(float(row))
-    lateral = abs(x - mid)
-    relative = lateral / radius
-    # Keep the nasal bridge and the actual side of the skull. The ocular
-    # surface crosses the eye opening in front of the steep temporal turn.
-    across = smooth_ramp(28, 94, lateral) * (1 - smooth_ramp(.86, 1, relative))
-    lower_lid = 822 - 36 * smooth_ramp(162, 209, lateral)
-    vertical = smooth_ramp(655, 718, row) * (1 - smooth_ramp(lower_lid, 845, row))
-    bridge = (axis(drawing_row(row)) - pole) * DEPTH_SCALE
-    centre = lateral - 138
-    guide = bridge - 20 - .46 * centre - .0012 * centre**2
-    return skin + across * vertical * (guide - skin)
-
-
-@lru_cache(maxsize=256)
-def jaw_guides(row):
-    """Front edge of the cheek pad and rear of its slice, in drawing units."""
-    middle, radius, *_ = cross_section(row)
-    # Protect the patch supporting the animated mouth. Below the lip, the
-    # two guides meet naturally as the rings narrow under the chin.
-    half_mouth = min(76., .76 * radius)
-    front = min(depth(middle + half_mouth, row), depth(middle - half_mouth, row))
-    return front, depth(middle, row, False)
-
-
-def cheek_height(row):
-    return smooth_ramp(846, 908, row) * (1 - smooth_ramp(947, 1012, row))
-
-
-def cheek_width(side, radius, height):
-    """Broaden the front of the cheek inside the fixed frontal silhouette."""
-    return 34 * height * smooth_ramp(14, 108, side) * (1 - smooth_ramp(.50, 1, side/radius))
-
-
-def mandibular_point(x, row, skin_depth, front_surface=True):
-    """Round the lower jaw in depth, retaining its registered frontal width."""
-    if row <= 846:
-        return x, row, skin_depth
-    front, rear = jaw_guides(float(row))
-    span = front - rear
-    if span > 0:
-        # A monotone warp between the guides brings the sides forwards. It
-        # preserves depth ordering across a whole slice, including the far cheek.
-        t = min(1., max(0., (front - skin_depth) / span))
-        fullness = .77 * smooth_ramp(846, 942, row)
-        # Fade the jaw pad behind the mouth so it joins the lip arc tangentially.
-        fullness *= 1 - .70 * oral_band(row) * (1 - smooth_ramp(.10, .45, t))
-        skin_depth += fullness * span * t*t * (1 - t) / (t + .14)
-
-    # Ease the underside back below the lip; every point of the ring follows
-    # the same arc. A rounded terminal replaces the final straight taper.
-    skin_depth -= 15 * smooth_ramp(972, BOTTOM, row)
-    if front_surface and row < 1012:
-        middle, radius, *_ = cross_section(float(row))
-        side = abs(x - middle)
-        height = cheek_height(row)
-        x += math.copysign(cheek_width(side, radius, height), x - middle)
-        skin_depth += 18 * height * smooth_ramp(19, 104, side) * (1 - smooth_ramp(.76, 1, side/radius))
-    tip = max(0., (row - 990) / (BOTTOM - 990))
-    row -= 9 * tip**3
-    return x, row, skin_depth
+    return depth(x, row, front)
 
 
 def lip_surface(x, row):
-    """Seat the native lip drawing at its registered frontal X on the sculpt."""
-    middle, radius, *_ = cross_section(float(row))
-    side, height = abs(x - middle), cheek_height(row)
-    # Invert the monotone cheek-width guide from the midline to this lip sample.
-    low, high = 0., side
-    for _ in range(16):
-        source = (low + high) / 2
-        if source + cheek_width(source, radius, height) < side:
-            low = source
-        else:
-            high = source
-    source_x = middle + math.copysign((low + high) / 2, x - middle)
-    return mandibular_point(source_x, row, depth(source_x, row))[2]
+    return depth(x, row)
 
 
 def build_head(rig, materials, surface_class):
     material = skin_material(materials)
     surface = surface_class("head")
-    rows = np.unique(np.r_[np.arange(TOP, BOTTOM, 6), SAGITTAL[:,0], SECTIONS[:,0], BOTTOM])
+    # Keep all registration rings under the fringe shadow and on the face.
+    # The covered upper dome only interpolates the original section curves.
+    rows = np.unique(np.r_[np.arange(TOP, TOP+234,18),np.arange(TOP+234,BOTTOM,6),
+                            SAGITTAL[:,0], SECTIONS[:,0], BOTTOM])
     count = 100
     for row in rows:
         mid, radius, *_ = cross_section(float(row))
@@ -244,7 +188,8 @@ def build_head(rig, materials, surface_class):
             x = mid+radius*math.sin(angle)
             front = math.cos(angle) >= 0
             skin_depth = eye_surface(x, row, front)
-            surface.vertex(*mandibular_point(x, row, skin_depth, front))
+            tip = max(0., (row - 990) / (BOTTOM - 990))
+            surface.vertex(x, eye_row(row) - 2.4 * tip**3, skin_depth)
     for i, (row, next_row) in enumerate(zip(rows, rows[1:])):
         for j in range(count):
             k = (j+1)%count
@@ -259,7 +204,7 @@ def build_head(rig, materials, surface_class):
         surface.face(ring, 0, [texture_uv(.5,row)]*count)
     head = surface.mesh(rig, (material,))
     jaw_ink(head, rig, rows, count, surface_class)
-    return head
+    return head, rows, count
 
 
 def jaw_ink(head, rig, rows, count, surface_class):
@@ -279,7 +224,7 @@ def jaw_ink(head, rig, rows, count, surface_class):
     tree.links.new(inverse.outputs[0],mix.inputs[0])
     tree.links.new(tree.nodes.new("ShaderNodeBsdfTransparent").outputs[0],mix.inputs[1])
     color = tree.nodes.new("ShaderNodeRGB")
-    color.outputs[0].default_value = (.40,.212,.158,1.)
+    color.outputs[0].default_value = (.309,.132,.093,1.)
     tree.links.new(color.outputs[0],mix.inputs[2])
     tree.links.new(mix.outputs[0],out.inputs["Surface"])
     hull = surface_class("head")
@@ -300,7 +245,7 @@ def jaw_ink(head, rig, rows, count, surface_class):
             vertex = head.data.vertices[i*count+j]
             depth_scale = .57+.43*max(0.,math.cos(angle))
             entry = np.clip((row-rows[first])/40,0,1)
-            thickness = (.00048 + .00075*min(1.,(row-rows[first])/180))*entry*depth_scale
+            thickness = (.00043 + .00055*min(1.,(row-rows[first])/180))*entry*depth_scale
             hull.points.append(tuple(vertex.co+vertex.normal*thickness))
             hull.uv.append((0.,0.))
             hull.pigment.append((1.,1.,1.))
