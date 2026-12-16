@@ -20,7 +20,7 @@ const video=ids["ar-lite-video"];
 Object.assign(video,{srcObject:null,videoWidth:360,videoHeight:640,readyState:2,currentTime:0,pause(){},play:async()=>{}});
 const room=new Target(),shell=new Target();shell.dataset.view="home";shell.classList={contains:()=>false};
 const document=new Target();document.getElementById=id=>ids[id]||null;document.querySelector=q=>q===".room"?room:shell;document.createElement=()=>canvas();
-const window=new Target();Object.assign(window,{JadeARLiteCore:core,isSecureContext:true,DeviceOrientationEvent:{},Worker:function(){},screen:{orientation:{angle:0}},devicePixelRatio:1});
+const window=new Target();Object.assign(window,{JadeARLiteCore:core,isSecureContext:true,DeviceOrientationEvent:{},DeviceMotionEvent:{},Worker:function(){},screen:{orientation:{angle:0}},devicePixelRatio:1});
 let now=1000,rafId=0,timerId=0,requests=[],workers=[],rafs=new Map(),timers=new Map();
 class Worker{
   constructor(url){assert.equal(url,"/assets/ar-lite-worker.js");this.messages=[];workers.push(this);}
@@ -75,7 +75,7 @@ function tap(x,y){const e={pointerId:1,isPrimary:true,button:0,clientX:x,clientY
   worker.receive({kind:"result",id:delayed.frame.id,result:null,waitingForVideo:true});
   window.fire("deviceorientation",{alpha:9,beta:65,gamma:0});frame(30);
   assert(ar.placement.tracking);assert.deepEqual(view.frames.at(-1).basis,core.basis(0,65,0,0));
-  frame(65);assert(!ar.placement.tracking&&ar.visible,"old video may only be retained for two sampling intervals");
+  frame(65);assert(!ar.placement.tracking&&ar.visible,"late video may only hold its paired view for 200 ms");
   video.currentTime=3;frame();
   const third=worker.messages.filter(x=>x.kind==="frame").at(-1);
   worker.receive({kind:"result",id:third.frame.id,result:null});
@@ -116,11 +116,41 @@ function tap(x,y){const e={pointerId:1,isPrimary:true,button:0,clientX:x,clientY
   video.requestVideoFrameCallback=fn=>{nextVideoFrame=fn;return ++videoCallback;};
   video.cancelVideoFrameCallback=id=>{assert.equal(id,videoCallback);cancelledVideoFrame=true;};
   button.fire("click");requests[6].resolve(stream());await flush();
-  const exposure=now;orientation();now+=35;
+  assert.equal(window.events.get("devicemotion").size,1);
+  const exposure=now;orientation();
+  const upright=core.basis(0,65,0);
+  window.fire("devicemotion",{acceleration:{x:null,y:null,z:null},timeStamp:now-5});
+  // Physical axes carry gravity even for a pitched device. Do not feed g into scale estimation.
+  window.fire("devicemotion",{accelerationIncludingGravity:{
+    x:0,y:9.80665*upright.up[1],z:9.80665*upright.back[1]},timeStamp:now-2});
+  window.fire("devicemotion",{acceleration:{x:1,y:0,z:0},timeStamp:exposure});
+  now+=35;
+  window.fire("devicemotion",{acceleration:{x:2,y:0,z:0},timeStamp:now});
   window.fire("deviceorientation",{alpha:14,beta:65,gamma:1,timeStamp:now});
   nextVideoFrame(now,{mediaTime:7,captureTime:exposure,presentationTime:now-5});
   const captured=workers.at(-1).messages.find(x=>x.kind==="frame").frame;
   assert.equal(captured.time,exposure);assert.deepEqual(captured.basis,core.basis(0,65,0));
+  assert.equal(captured.candidates,undefined,"a hardware exposure timestamp takes precedence");
+  assert.equal(captured.motion.length,2,"exclude missing values and samples later than exposure");
+  assert(Math.hypot(...captured.motion[0].a)<1e-6);
+  assert.deepEqual(Array.from(captured.motion[1].a),[1,0,0]);
   ar.stop();assert(cancelledVideoFrame);
+  assert.equal(window.events.get("deviceorientation").size,0);
+  assert.equal(window.events.get("devicemotion").size,0);
+  // No motion permission or linear acceleration must be required.
+  delete window.DeviceMotionEvent;
+  button.fire("click");requests[7].resolve(stream());await flush();
+  orientation();now+=80;
+  window.fire("deviceorientation",{alpha:12,beta:65,gamma:1,timeStamp:now});
+  nextVideoFrame(now,{mediaTime:8,presentationTime:now});
+  const optical=workers.at(-1).messages.find(x=>x.kind==="frame").frame;
+  assert.equal(optical.motion.length,0);
+  assert.deepEqual(optical.basis,core.basis(12,65,1));
+  assert.deepEqual(optical.candidates[4],core.basis(0,65,0));
+  workers.at(-1).receive({kind:"result",id:optical.id,result:{pose:{x:0,z:0,height:1.60},inliers:29,lag:4}});
+  frame(15);tap(180,420);frame(15);
+  assert.deepEqual(views.at(-1).frames.at(-1).basis,core.basis(0,65,0),"render with the attitude chosen for this image");
+  assert(Math.abs(ar.placement.anchor.x)<1e-8,"touch must use the same matched attitude as the preview");
+  ar.stop();assert.equal(window.events.get("devicemotion").size,0);
   console.log("AR lifecycle: fixed and deliberate placement, optical loss/recovery, motion acknowledgements, new origin after lock, denied/cancelled camera and model load passed");
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -618,7 +618,7 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 .scene-panel:has(.room[data-ar-active="true"]) .ar-lite-tools{display:flex}
 .ar-lite-tools summary,.ar-lite-calibration button{border:1px solid #b6d5bb;border-radius:10px;background:#fffdf7;color:#204b36;font:inherit;cursor:pointer}
 .ar-lite-tools summary{padding:12px 9px;min-height:44px;box-sizing:border-box;font-weight:700}
-.ar-lite-tools p{margin:0;line-height:1.3}
+.ar-lite-tools p{min-width:0;margin:0;line-height:1.3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .ar-lite-calibration{position:absolute;top:100%;left:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;width:min(280px,80vw);padding:10px;background:#fffdf7;border:1px solid #b6d5bb;border-radius:10px}
 .ar-lite-calibration label,.ar-lite-calibration small{grid-column:1/-1}
 .ar-lite-calibration input{width:100%;min-width:0}

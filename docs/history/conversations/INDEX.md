@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+Le [signalement sur la présence de Jade dans la pièce](../../operations/handoffs/2026-12-16-codex-jade-presence-ar.md#échanges-accessibles) retrace la comparaison avec Moka et la reprise du suivi au repos, en approche et en rotation.
+
 La [finition de la robe et l’intégration de Jade 3D](../../operations/handoffs/2026-12-16-codex-jade-doublure.md#échanges-accessibles) retracent les corrections de coupe, le travail du tissu et la demande de contrôle après fusion dans `develop`.
 
 La [reprise artistique de Jade 3D](../../operations/handoffs/2026-12-16-codex-jade-portrait-ar.md#échanges-accessibles) retrace l’objectif de qualité du modèle 2D, le travail de sculpture et de mouvement et la distinction entre la relecture sur PC et l’essai sur téléphone.

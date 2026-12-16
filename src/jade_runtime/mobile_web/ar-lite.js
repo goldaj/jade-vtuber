@@ -11,7 +11,8 @@
   const ctx = canvas.getContext("2d", {alpha:true});
   if (!ctx) { button.title = "Rendu AR indisponible"; return; }
 
-  const MAX_AGE = 650, INTERVAL = 100;
+  // One exposure in flight, normally every other frame on a 30 Hz camera.
+  const MAX_AGE = 310, INTERVAL = 50, VIDEO_GRACE = 200;
   let session = null, phase = "off", sequence = 0, requiresTap = false, tap = null;
   let lastText = "", visible = false;
   const eligible = () => !document.hidden && (shell.dataset.view === "home" || shell.classList.contains("is-room-only"));
@@ -49,6 +50,8 @@
       clearTimeout(s.timeout);
       if (s.videoCallback != null) video.cancelVideoFrameCallback?.(s.videoCallback);
       if (s.orientation) window.removeEventListener("deviceorientation", s.orientation);
+      if (s.onMotion) window.removeEventListener("devicemotion", s.onMotion);
+      s.samples.length = s.motion.length = 0;
       stopWorker(s); stopTracks(s.stream);
       s.view?.dispose(); s.layer?.remove();
       for (const buffer of [...s.buffers, s.greyCanvas]) { buffer.width = 0; buffer.height = 0; }
@@ -74,13 +77,16 @@
       if (data.kind !== "result" || s.pending?.id !== data.id) return;
       const frame = s.pending; s.pending = null;
       // Sensor callbacks may lead the video by a frame. Keep the genuinely
-      // matched preview for up to two sampling intervals, without applying the
+      // matched preview for at most 200 ms, without applying the
       // new rotation to those old pixels. Real loss still shows the live camera.
-      if (data.waitingForVideo && s.matched && performance.now() - s.matched.time < INTERVAL * 2) {
+      if (data.waitingForVideo && s.matched && performance.now() - s.matched.time < VIDEO_GRACE) {
         s.matched.waitingForPixels = true; return;
       }
       if (!data.result || performance.now() - frame.time > MAX_AGE) { s.matched = null; return; }
-      s.matched = {...frame, pose:data.result.pose, inliers:data.result.inliers};
+      // Render, touch and measurement must use the very same attitude, even
+      // when the worker matched delayed pixels to a previous sensor sample.
+      const basis = frame.candidates?.[data.result.lag] ?? frame.basis;
+      s.matched = {...frame, basis, pose:data.result.pose, inliers:data.result.inliers, source:data.result.source};
     };
     worker.onerror = () => { if (session === s && s.worker === worker) trackingFailure(s); };
   }
@@ -89,6 +95,37 @@
     return false;
   }
   function screenAngle() { return window.screen?.orientation?.angle ?? window.orientation ?? 0; }
+  function sensorTime(event) {
+    const now = performance.now(), stamp = event.timeStamp;
+    return Number.isFinite(stamp) && stamp > now-500 && stamp <= now+5 ? stamp : now;
+  }
+  function recordMotion(s, event) {
+    if (session !== s || phase !== "on") return;
+    const complete = a => a && [a.x, a.y, a.z].every(Number.isFinite);
+    const linear = complete(event.acceleration);
+    const raw = linear ? event.acceleration : event.accelerationIncludingGravity;
+    if (!complete(raw)) return;
+    const time = sensorTime(event);
+    if (s.motion.length && time <= s.motion.at(-1).time) return;
+    s.motion.push({time, x:raw.x, y:raw.y, z:raw.z, gravity:!linear});
+    if (s.motion.length > 64) s.motion.shift();
+  }
+  function motionAt(s, stamp) {
+    // Device axes are physical axes, independent of screen rotation. Align
+    // them at the sample's own time, not the presentation of a later image.
+    const motion = [];
+    for (const sample of s.motion) {
+      const {time, x, y, z, gravity} = sample;
+      if (time > stamp || time <= stamp-500 || time < s.samples[0].time-40 ||
+          time > s.samples.at(-1).time+40) continue;
+      const b = C.basisAt(s.samples, time, 0);
+      if (!b) continue;
+      const a = b.right.map((v,i) => x*v + y*b.up[i] + z*b.back[i]);
+      if (gravity) a[1] -= 9.80665;
+      if (Math.hypot(...a) <= 24) motion.push({time, a});
+    }
+    return motion;
+  }
   function capture(s, now, metadata) {
     const mediaTime = metadata?.mediaTime ?? video.currentTime;
     if (!s.worker || s.pending || now - s.lastCapture < INTERVAL || video.readyState < 2 || mediaTime === s.lastVideoTime || !s.basis) return;
@@ -110,10 +147,15 @@
     // next closest observable timestamp; older browsers use capture at this tick.
     const stamp = [metadata?.captureTime, metadata?.presentationTime, now]
       .find(t => Number.isFinite(t) && t <= now + 5 && t >= now - MAX_AGE);
-    const sample = s.samples.reduce((a,b) => Math.abs(b.time-stamp) < Math.abs(a.time-stamp) ? b : a);
-    const basis = C.basis(...sample.angles, angle);
-    const frame = {id, time:stamp, w, h, grey, basis, optics:C.optics(w,h), heightMetres:s.trackingHeight};
-    s.pending = {id, time:stamp, image, basis, w:sw, h:sh, angle};
+    const basis = C.basisAt(s.samples, stamp, angle);
+    if (!basis) return;
+    // Respect an actual exposure timestamp. On presentation-only tracks
+    // let the image evidence choose between recent measured attitudes.
+    const candidates = stamp === metadata?.captureTime ? undefined :
+      [0,20,40,60,80,100].map(ms => C.basisAt(s.samples,stamp-ms,angle));
+    const frame = {id, time:stamp, w, h, grey, basis, candidates, optics:C.optics(w,h),
+      heightMetres:s.trackingHeight, motion:motionAt(s,stamp)};
+    s.pending = {id, time:stamp, image, basis, candidates, w:sw, h:sh, angle};
     s.lastCapture = now; s.lastVideoTime = mediaTime;
     s.worker.postMessage({kind:"frame", frame}, [grey.buffer]);
   }
@@ -131,7 +173,7 @@
   function tryPlace(s, m, x, y) {
     const anchor = C.place(m.basis, m.pose, m.crop, x, y);
     if (!anchor) { status("Vise un sol dégagé à moins de 4 m."); return false; }
-    s.anchor = anchor; s.target = null; s.placedAt = m.pose; s.lastPose = m.pose;
+    s.anchor = anchor; s.target = null; s.lastPose = m.pose;
     requiresTap = false;
     s.worker.postMessage({kind:"pin", id:m.id, anchor});
     notify(s, "Jade est placée."); return true;
@@ -159,7 +201,7 @@
     if (s.samples.length && angle !== s.angle) {
       s.basis = C.basis(...s.samples.at(-1).angles, angle); s.angle = angle;
     }
-    const tracked = m && now - m.time <= (m.waitingForPixels ? INTERVAL * 2 : MAX_AGE) && m.angle === angle;
+    const tracked = m && now - m.time <= (m.waitingForPixels ? VIDEO_GRACE : MAX_AGE) && m.angle === angle;
     let basis = s.basis, pose = s.lastPose, optics = C.crop(video.videoWidth, video.videoHeight, width, heightPx);
     if (tracked) {
       optics = C.crop(m.w, m.h, width, heightPx); basis = m.basis;
@@ -188,12 +230,14 @@
     setVisible(inFrame);
     if (inFrame) window.JadeAvatar?.arFrameRendered?.(state.sequence);
     if (now < s.noticeUntil) return;
-    if (!s.tracking) status("Suivi limité · dernière position mesurée. Retrouve le sol ou touche pour replacer.");
-    else if (!inFrame) status("Jade est hors champ · tourne le téléphone vers son emplacement.");
-    else if (now - s.lastDiagnostic >= 500) {
+    if (!s.tracking || !inFrame) {
+      s.lastDiagnostic = -Infinity;
+      status(!s.tracking ? "Suivi limité · vise à nouveau le sol." : "Hors champ · vise son emplacement.");
+    } else if (now - s.lastDiagnostic >= 500) {
       s.lastDiagnostic = now;
-      const distance = Math.hypot(pose.x - s.placedAt.x, pose.z - s.placedAt.z);
-      status("Jade au sol · " + m.inliers + " repères · caméra à " + Math.round(distance * 100) + " cm du point de départ");
+      const distance = Math.hypot(pose.x - s.anchor.x, pose.z - s.anchor.z);
+      const metres = distance.toFixed(1).replace(".", ",");
+      status("Jade · ≈ " + metres + " m · " + m.inliers + " repères");
     }
   }
   function tick(s, now) {
@@ -212,8 +256,8 @@
     const error = document.getElementById("ar-lite-error"); if (error) error.hidden = true;
     if (!supported()) { stop("AR Lite nécessite une caméra et des capteurs dans un contexte HTTPS."); return; }
     const s = {controller:new AbortController(), stream:null, worker:null, view:null, layer:null, raf:null, timeout:null,
-      orientation:null, basis:null, samples:[], lastVideoCallback:-Infinity, videoCallback:null, target:requiresTap ? null : {x:.5,y:.5}, trackingHeight:Number(height.value),
-      anchor:null, lastPose:null, placedAt:null, newOrigin:false, tracking:false, drawnId:null, lastDiagnostic:-Infinity, noticeUntil:0,
+      orientation:null, basis:null, samples:[], onMotion:null, motion:[], lastVideoCallback:-Infinity, videoCallback:null, target:requiresTap ? null : {x:.5,y:.5}, trackingHeight:Number(height.value),
+      anchor:null, lastPose:null, newOrigin:false, tracking:false, drawnId:null, lastDiagnostic:-Infinity, noticeUntil:0,
       buffers:[document.createElement("canvas"), document.createElement("canvas")], greyCanvas:document.createElement("canvas")};
     session = s; change("starting");
     let failure = "Caméra arrière ou capteurs indisponibles/refusés.";
@@ -230,13 +274,20 @@
         const angle = screenAngle(), angles = [event.alpha,event.beta,event.gamma];
         const basis = C.basis(...angles,angle);
         if (basis) {
-          const now = performance.now(), stamp = event.timeStamp;
-          s.samples.push({angles, time:Number.isFinite(stamp) && stamp > now-500 && stamp <= now+5 ? stamp : now});
-          if (s.samples.length>32) s.samples.shift();
+          const time = sensorTime(event);
+          if (s.samples.length && time < s.samples.at(-1).time) return;
+          s.samples.push({angles, time});
+          if (s.samples.length>48) s.samples.shift();
           s.basis = basis; s.angle = angle;
         }
       };
       window.addEventListener("deviceorientation", s.orientation, {passive:true});
+      // Optional, local metric cross-check. Keep visual odometry available
+      // if the browser supplies neither linear acceleration nor gravity.
+      if (window.DeviceMotionEvent) {
+        s.onMotion = event => recordMotion(s, event);
+        window.addEventListener("devicemotion", s.onMotion, {passive:true});
+      }
       for (const track of stream.getVideoTracks()) track.addEventListener("ended", () => { if (session === s) stop("Caméra interrompue."); }, {once:true});
       video.srcObject = stream;
       s.timeout = setTimeout(() => { if (session === s) stop("Ouverture caméra trop lente."); }, 8000);
@@ -288,7 +339,8 @@
   window.JadeARLite = Object.freeze({stop, get active(){return phase === "on";}, get phase(){return phase;}, get visible(){return visible;},
     get placement(){
       const s = session;
-      return s?.anchor && s.lastPose ? {anchor:{...s.anchor}, pose:{...s.lastPose}, tracking:s.tracking, width:canvas.width, height:canvas.height} : null;
+      return s?.anchor && s.lastPose ? {anchor:{...s.anchor}, pose:{...s.lastPose}, tracking:s.tracking,
+        source:s.tracking ? s.displayed?.source : null, width:canvas.width, height:canvas.height} : null;
     }});
   button.disabled = !supported();
   if (button.disabled) button.title = "AR Lite indisponible sur ce navigateur";

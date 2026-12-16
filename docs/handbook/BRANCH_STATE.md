@@ -1,3 +1,7 @@
+## Placement de Jade dans la pièce · 16 décembre 2026
+
+Après la [PR 78](https://github.com/goldaj/jade-vtuber/pull/78) sur `develop`, la branche `feat/jade-3d-ar-lite` reprend la caméra du salon à partir de `1e74288`. Elle conserve le modèle 3D livré et le placement tactile. Le [contrôle de l’approche, du recul et du tour de Jade](../operations/handoffs/2026-12-16-codex-jade-presence-ar.md) couvre le navigateur et des images enregistrées. La validation sur le Redmi reste ouverte.
+
 ## Réponses courtes ou détaillées · 13 décembre 2026
 
 Sur `develop` depuis `e8e2f20`, Jade privilégie une ou deux phrases et peut développer jusqu’à environ 240 mots à l’écrit comme en vocal. La réserve initiale du dialogue classique et des délégations passe à 4 096 jetons. Les règles de participation restent inchangées. Le contrôle en conversation figure dans [REC-057](../backlog/02-RECETTE.md#rec-057--contexte-et-rappel-pondéré). [Passation](../operations/handoffs/2026-12-13-codex-longueur-reponses.md)

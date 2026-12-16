@@ -1,3 +1,9 @@
+## 2026-12-16 · Suivre la pièce quand on s’approche de Jade
+
+Le propriétaire observe que Jade se déplace avec le téléphone. `ar-lite-worker.js` suit les détails du sol et les repères du décor dont il a pu estimer la distance. `ar-lite-core.js` et `ar-lite.js` associent la pose, l’image affichée et le toucher au même instant. Le bandeau indique la distance horizontale estimée jusqu’à Jade. En cas de perte il invite à retrouver le sol. La position et le cap de Jade restent ceux du placement.
+
+La [recette](../../jade-modeling/3d/qa/RECETTE.md#tester-lancrage-du-salon-ar) vérifie aussi la silhouette rendue à deux distances, l’effet des retards entre capteurs et images et la reprise de la caméra. Le [bilan J3D-07 et J3D-10](handoffs/2026-12-16-codex-jade-presence-ar.md) donne les résultats sur scènes de synthèse et vidéos publiques. La mesure sur le téléphone reste ouverte.
+
 ## 2026-12-16 · Doublure et coutures de la robe en AR
 
 La [PR 78](https://github.com/goldaj/jade-vtuber/pull/78) complète la robe visible dans le salon. Une doublure continue remonte des festons à la ceinture. La culotte et les jambes partagent leurs sommets. Le patron, les plis et le liseré sont modifiables dans [l’atelier 3D](../../jade-modeling/3d/README.md). Le salon charge le nouvel export par son empreinte dans `mobile_gateway.py` et `mobile_web/salon.html`.

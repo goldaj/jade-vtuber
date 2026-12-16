@@ -18,6 +18,7 @@ on:
       - src/jade_runtime/runtime_actions.py
       - tests/mobile_ar_lite*
       - tests/fixtures/ar-lite-camera.js
+      - tests/fixtures/ar-lite-room.js
       - .github/workflows/jade-model-3d.yml
   workflow_dispatch:
 
@@ -38,6 +39,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
+      - name: Check floor contact, room tracking, approach, orbit and loss
+        run: node --test tests/mobile_ar_lite_core_test.js tests/mobile_ar_lite_lifecycle_test.js tests/mobile_ar_lite_presence_test.js
       - name: Check the published rig and its source motions
         run: |
           python3 jade-modeling/3d/motion/check_bake.py jade-modeling/3d/model/jade.glb --complete

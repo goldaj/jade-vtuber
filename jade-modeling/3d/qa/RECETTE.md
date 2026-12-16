@@ -10,11 +10,42 @@ npm.cmd install --prefix D:\Codex\tools\jade-ar-qa --cache D:\Codex\caches\npm -
 $env:NODE_PATH = 'D:\Codex\tools\jade-ar-qa\node_modules'
 $chromium = 'D:\Codex\caches\playwright\chromium_headless_shell-1228\chrome-headless-shell-win64\chrome-headless-shell.exe'
 node jade-modeling/3d/qa/controle-glb.cjs jade-modeling/3d/model/jade.glb D:\Codex\tmp\jade-ar-qa-20261211\rendu $chromium
-node tests/mobile_ar_lite_core_test.js
-node tests/mobile_ar_lite_lifecycle_test.js
 ```
 
 Le dernier argument du banc accepte aussi le chemin d’un Chromium installé. Pour éprouver un nouvel export, passer à cette même commande le fichier animé créé par le [pont de mouvement](../motion) et choisir un dossier de sortie distinct. Le rapport `khronos.json` contient les problèmes avec leur sévérité et leur emplacement. Le rapport `review.json` associe l’empreinte du fichier aux dimensions au repos en mètres, aux appels de dessin dans la vue cadrée, aux résultats du lecteur d’animations et aux versions réellement utilisées. Les six vues de base montrent la géométrie réimportée sous un éclairage fixe. La face et les deux trois-quarts partagent le même cadrage orthographique. Le profil, le dos et le plein pied complètent la revue. Les noms gauche/droite indiquent la position de la caméra dans le repère du modèle. [Validateur glTF de Khronos](https://github.com/KhronosGroup/glTF-Validator)
+
+## Tester l’ancrage du salon AR
+
+Le test de présence projette une pièce fixe à partir de positions connues. Le worker reçoit les pixels et les axes de la caméra. Les positions réelles restent dans le test. La recette Chromium utilise la passerelle, le service worker, les scripts livrés et le GLB de Jade. Le navigateur reçoit une caméra de synthèse.
+
+```powershell
+node --test tests/mobile_ar_lite_core_test.js tests/mobile_ar_lite_lifecycle_test.js tests/mobile_ar_lite_presence_test.js
+$env:CHROMIUM_PATH = $chromium
+$env:JADE_AR_QA_GPU = 'd3d11'
+node tests/mobile_ar_lite_browser.cjs D:\Codex\tmp\jade-ar-presence
+```
+
+Le test écrit `approche.png` sans recadrage entre les trois vues, `face-profil-dos-profil.png`, `distances.json` et `metrics.json`. Comparer les hauteurs de silhouette et les coordonnées de la caméra pendant tout le trajet. Une ancre inchangée peut masquer une caméra bloquée. Sous Linux, la CI emploie le rendu logiciel sans la variable `JADE_AR_QA_GPU`.
+
+### Banc indépendant sur images filmées
+
+Le banc facultatif lit les [archives TUM RGB-D de Freiburg 1](https://cvg.cit.tum.de/data/datasets/rgbd-dataset/download) avec Python, NumPy et Pillow. Conserver les archives hors du dépôt. [Les paramètres publiés](https://cvg.cit.tum.de/data/datasets/rgbd-dataset/file_formats) servent à rectifier les images couleur. La référence fournit les axes, l’horodatage et la hauteur initiale. Chaque position suivante reste réservée à l’évaluation. Chaque image manquée après le premier placement est évaluée avec la dernière position retenue. Ni profondeur de référence, ni recalage après coup. L’absence de mouvement simulé peut produire une petite erreur sur la séquence de rotation même si le suivi échoue. Toujours lire le nombre de mesures et la plus longue perte en parallèle.
+
+```powershell
+$captures = Get-ChildItem -LiteralPath $dossierTUM -Filter 'rgbd_dataset_freiburg1_*.tgz' |
+    Where-Object { $_.BaseName -match '_(floor|room|xyz|rpy|desk)$' }
+$fichiers = $captures.FullName
+python jade-modeling/3d/qa/mesure-suivi-piece.py --stride 3 @fichiers
+```
+
+Pour reproduire le contrôle avec accéléromètre, `$dossierTUM` désigne le répertoire des archives, `$arpet` le dépôt AR Pet à la révision `25c1d49` et `$mesures` un répertoire neuf en dehors des dépôts. Le script de préparation d’AR Pet utilise les rotations et les données inertielles de `rpy` pour étalonner le capteur du banc. Ces données restent propres au banc. Le salon fonctionne sans cet outil.
+
+```powershell
+python "$arpet/tools/prepare-imu.py" --calibration "$dossierTUM/rgbd_dataset_freiburg1_rpy.tgz" --directory $mesures @fichiers
+python jade-modeling/3d/qa/mesure-suivi-piece.py --stride 3 --imu-dir $mesures @fichiers
+```
+
+Les [résultats, limites et gestes sur le Redmi](../../../docs/operations/handoffs/2026-12-16-codex-jade-presence-ar.md) distinguent la précision du banc de celle du téléphone.
 
 ## Deux lectures du prototype
 

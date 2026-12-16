@@ -43,8 +43,8 @@ function installCamera({width, height, initial}) {
     csp:[],
     sensorImageMismatches:0,
     trace:{events:[], images:{}, truncated:false},
-    queue({angle, blank, encoded}) {
-      requested = {angle, blank, grey:Uint8Array.from(atob(encoded), c => c.charCodeAt(0))};
+    queue({angle, blank, range, tilt, encoded}) {
+      requested = {angle, blank, range, tilt, grey:Uint8Array.from(atob(encoded), c => c.charCodeAt(0))};
       return counter;
     },
     get stopped() { return stream?.getVideoTracks().every(track => track.readyState === "ended"); },
@@ -83,7 +83,7 @@ function installCamera({width, height, initial}) {
     }
     awaitingPresentation = true;
     video.requestVideoFrameCallback(() => { if (track.readyState === "live") awaitingPresentation = false; });
-    window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", {alpha:submitted.angle, beta:60, gamma:0}));
+    window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", {alpha:submitted.angle, beta:submitted.tilt, gamma:0}));
     track.requestFrame();
     ctx.putImageData(pixels, 0, 0);
   }, 50);
@@ -104,10 +104,12 @@ function installCamera({width, height, initial}) {
           const source = recentViews.map(view => {
             let sum = 0, n = 0;
             for (let i = 23; i < grey.length; i += 97) {sum += Math.abs(grey[i] - view.grey[i]); n++;}
-            return {angle:view.angle, blank:view.blank, meanError:Math.round(100*sum/n)/100};
+            return {angle:view.angle, blank:view.blank, range:view.range, tilt:view.tilt, meanError:Math.round(100*sum/n)/100};
           }).sort((a,b) => a.meanError - b.meanError);
           const best = source[0];
-          const aligned = best && !best.blank && best.meanError < 3 && best.angle % 360 === angle;
+          const pitch = Math.acos(Math.max(-1,Math.min(1,frame.basis.back[1]))) * 180/Math.PI;
+          const aligned = best && !best.blank && best.meanError < 3 && best.angle % 360 === angle &&
+            Math.abs(pitch-best.tilt) < .20;
           if (best && !best.blank && !aligned) camera.sensorImageMismatches++;
           const record = {kind:"frame", frame, angle, source, aligned};
           angles.set(frame.id, record);
@@ -135,10 +137,10 @@ function installCamera({width, height, initial}) {
           const record = angles.get(data.id);
           if (!record) return;
           record.result = data.result;
-          const angle = record.angle;
+          const angle = record.angle, range = record.source[0]?.range;
           const sustained = record.aligned && data.result
-            ? (camera.latest?.angle === angle ? camera.latest.sustained + 1 : 1) : 0;
-          camera.latest = {angle, result:data.result, count:++counter, sustained};
+            ? (camera.latest?.angle === angle && camera.latest.range === range ? camera.latest.sustained + 1 : 1) : 0;
+          camera.latest = {angle, range, result:data.result, count:++counter, sustained};
           angles.delete(data.id);
         }
       });
@@ -224,12 +226,12 @@ async function main() {
     const context = await browser.newContext({viewport:{width:393, height:873}, isMobile:true,
       hasTouch:true, deviceScaleFactor:1});
     const scene = camera();
-    const exposure = (angle, blank = false) => ({angle, blank,
-      encoded:Buffer.from(scene.frame(angle, blank).grey).toString("base64")});
+    const exposure = (angle, blank = false, range = scene.radius, tilt = 60) => ({angle, blank, range, tilt,
+      encoded:Buffer.from(scene.frame(angle, blank, range, tilt).grey).toString("base64")});
     await context.addInitScript(installCamera, {width:scene.width, height:scene.height, initial:exposure(0)});
     page = await context.newPage();
-    const queueView = (angle, blank = false) =>
-      page.evaluate(view => testARCamera.queue(view), exposure(angle, blank));
+    const queueView = (angle, blank = false, range, tilt) =>
+      page.evaluate(view => testARCamera.queue(view), exposure(angle, blank, range, tilt));
     const errors = [], downloads = [];
     page.on("pageerror", e => errors.push(e.message));
     context.on("response", response => {
@@ -335,6 +337,43 @@ async function main() {
     assert(frontFace > .07 && backFace < frontFace*.65,
       "the back view still shows the face: " + JSON.stringify({frontFace, backFace}));
     assert(worstMetres < .16, "excessive camera drift on synthetic floor: " + worstMetres);
+    // Hold the original anchor. The test only supplies greyscale pictures and
+    // attitude to the application. Check the real rendered silhouette too:
+    // an immutable anchor with a frozen camera would otherwise pass.
+    let approachError = 0;
+    const rangeViews = [front], ranges = [];
+    const nearest = 1.05, steps = 18;
+    for (let i=1; i<=steps*2; ++i) {
+      const t = 1 - Math.abs(steps-i)/steps;
+      const range = scene.radius + (nearest-scene.radius)*t, tilt = 60+7*t;
+      const previous = await queueView(0, false, range, tilt);
+      await page.waitForFunction(({range,previous}) => {
+        const last = testARCamera.latest;
+        return last?.range === range && last.count > previous && last.sustained >= 2 &&
+          last.result?.inliers >= 8 && window.JadeARLite.placement?.tracking;
+      }, {range,previous}, {polling:50,timeout:15000});
+      const {pose,anchor} = await placement();
+      assert.deepEqual(anchor, reference.anchor, "approach moved the ground anchor");
+      const error = Math.hypot(pose.x, pose.z-(range-scene.radius), pose.height-scene.cameraHeight);
+      const measured = Math.hypot(anchor.x-pose.x,anchor.z-pose.z);
+      ranges.push({target:range,measured,error});
+      approachError = Math.max(approachError,error);
+      if (i===steps || i===2*steps) rangeViews.push(await capture(i===steps ? "near" : "return"));
+    }
+    const heights = rangeViews.map(colouredPixels).map(v => v.bottom - v.top + 1);
+    assert(heights[1] > 1.4*heights[0], "approaching should enlarge the real GLB: " + heights);
+    assert(Math.abs(heights[2]-heights[0]) < 12, "scale did not return after walking back: " + heights);
+    assert(approachError < .10, "approach/retreat camera error " + approachError);
+    const approach = {maxErrorCm:+(approachError*100).toFixed(1), silhouettePx:heights,
+      metres:[scene.radius,ranges[steps-1].measured,ranges.at(-1).measured].map(v=>+v.toFixed(2))};
+    if (output) {
+      // No rescaling or recentering between the three photographs.
+      const {width, height} = PNG.sync.read(rangeViews[0]);
+      const sheet = new PNG({width:width*rangeViews.length, height});
+      rangeViews.forEach((v,i)=>PNG.bitblt(PNG.sync.read(v),sheet,0,0,width,height,i*width,0));
+      await fs.writeFile(path.join(output, "approche.png"), PNG.sync.write(sheet));
+      await fs.writeFile(path.join(output, "distances.json"), JSON.stringify(ranges, null, 2));
+    }
     const box = await canvas.boundingBox();
     await page.touchscreen.tap(box.x + .70 * box.width, box.y + .68 * box.height);
     await page.waitForFunction(anchor => {
@@ -361,7 +400,7 @@ async function main() {
     await button.click();
     await page.waitForFunction(() => !window.JadeARLite.active && testARCamera.stopped);
     assert.deepEqual(errors, [], "uncaught page errors");
-    const metrics = {model:"Jade 3D", orbit:360, maxCameraErrorCm:+(100*worstMetres).toFixed(1),
+    const metrics = {model:"Jade 3D", orbit:360, approach, maxCameraErrorCm:+(100*worstMetres).toFixed(1),
       returnCameraErrorCm:+(100*endMetres).toFixed(1), animatedPixels:changed, frontFace, backFace,
       glbResponses:downloads.length, sensorImageMismatches:await page.evaluate(() => testARCamera.sensorImageMismatches),
       camera:"synthetic"};
