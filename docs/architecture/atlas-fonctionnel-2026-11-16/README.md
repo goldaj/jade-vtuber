@@ -1,5 +1,7 @@
 # Jade : atlas de la boucle fonctionnelle intégrale
 
+**Extension du 16 décembre 2026** — Le [schéma des bilans à la demande](../ORCHESTRATION_CONCURRENT.md#bilans-du-pc-sur-demande) et les [chemins directs du mobile](../INTERACTION_ROUTING.md#lecture-locale-et-bilans-du-16-décembre-2026) complètent les parcours du dialogue.
+
 **Extension du 13 décembre 2026** — Le [flux de contexte actualisé](../GESTION_CONTEXTE.md) complète les schémas de dialogue et de mémoire ci-dessous. Il intègre les délégations vocales, la sélection par budget et les observations de rappel.
 
 **Extension postérieure :** [Live mobile du 26/11](../LIVE_MOBILE.md), intégré sur develop depuis `90ec0c7`, ajoute une conversation orale native concurrente et des délégations dans l'arbitre existant. L'atlas ci-dessous conserve sa date et son SHA ; il ne décrit pas ce nouveau transport ni sa recette.

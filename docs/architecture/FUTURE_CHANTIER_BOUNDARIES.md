@@ -1,5 +1,7 @@
 # Préparatifs d'architecture — lots futurs (PR #60, 29/11/2026)
 
+**Lecture actuelle** — Le tableau garde le périmètre du 29 novembre. Voir la [file de développement](../backlog/README.md), les [bilans manuels](ORCHESTRATION_CONCURRENT.md#bilans-du-pc-sur-demande) et la [passation du 16 décembre](../operations/handoffs/2026-12-16-codex-evolution-jade.md) pour les incréments effectivement intégrés.
+
 Le propriétaire a demandé de préparer uniquement les travaux d'architecture de confiance >= 7/10 pendant les chantiers conscience et incarnation. Les notes suivantes sont des estimations de faisabilité **du préparatif**, non une promotion de priorité ni un démarrage complet. Les cartes et leurs dépendances restent canoniques.
 
 | Carte | Confiance | Frontière retenue | Non livré |

@@ -1,10 +1,12 @@
 # Schémas de référence de l'architecture de Jade
 
+**État du 16 décembre 2026** — [Bilans du PC et chemin de reprise](ORCHESTRATION_CONCURRENT.md#bilans-du-pc-sur-demande) · [Routage et lecture de photos](INTERACTION_ROUTING.md#lecture-locale-et-bilans-du-16-décembre-2026) · [Présence en AR](JADE_3D_AR_LITE.md) · [Reprise du chantier](../operations/handoffs/2026-12-16-codex-evolution-jade.md#reprise-après-interruption).
+
 **Mise à jour du 13 décembre 2026** — [Sélection du contexte, rappel pondéré et flux Live](GESTION_CONTEXTE.md) décrit le parcours du dernier tour, la mémoire et le suivi sur mobile.
 
-**Extension du 26/11, intégrée sur `develop` depuis `90ec0c7` puis corrigée selon la décision propriétaire :** [Live mobile raccordé](LIVE_MOBILE.md) décrit WebRTC/sideband, baux, suivi d'usage passif, délégations et journal commun. Live est activé par défaut sur mobile, sans plafond financier ; la future politique mensuelle 50/40 EUR concerne seulement Discord. Les paroles natives Live sont concurrentes ; leurs opérations backend passent par le worker/arbitre classique. Cette extension datée complète les instantanés historiques sans prétendre qu’elle était présente dans leur SHA ; sa recette réelle reste ouverte.
+**Extension du 26/11, intégrée sur `develop` depuis `90ec0c7` puis corrigée selon la décision propriétaire :** [Live mobile raccordé](LIVE_MOBILE.md) décrit WebRTC/sideband, baux, suivi d'usage passif, délégations et journal commun. Live est activé par défaut sur mobile, sans plafond financier ; la politique mensuelle 50/40 EUR concerne seulement Discord. Les paroles natives Live sont concurrentes ; leurs opérations backend passent par le worker/arbitre classique. Cette extension datée complète les instantanés historiques sans prétendre qu’elle était présente dans leur SHA ; sa recette réelle reste ouverte.
 
-**Chantier en cours sur la branche dédiée (architecture cible et critères) :** [chantier identité et continuité cognitive](../backlog/PLAN-IDENTITE-CONTINUITE-COGNITIVE.md), préparation du 29/11 sur une branche dédiée. Les schémas historiques ci-dessous continuent de décrire le code de leurs SHA ; voir la passation et l'état de branche pour les incréments effectivement raccordés.
+**Conception historique du 29 novembre** — [chantier identité et continuité cognitive](../backlog/PLAN-IDENTITE-CONTINUITE-COGNITIVE.md), préparation du 29/11 sur une branche dédiée. Les schémas historiques ci-dessous continuent de décrire le code de leurs SHA ; voir la passation et l'état de branche pour les incréments effectivement raccordés.
 
 **Complément de la branche identité (29/11) :** [frontières de composition et continuité cognitive](COGNITIVE_PROVIDER_BOUNDARIES.md), contrats effectivement raccordés, tests et limites. Pas de modification des fournisseurs actuels.
 
@@ -63,10 +65,10 @@ Les deux PNG sont ajoutés tels que fournis, sans retouche. Aucun secret ni donn
 
 ## Flux de voix et de rendu sur develop
 
-- Le dialogue classique transmet `Reply.intent` après filtrage. L’avatar autonome Windows reçoit une expression. La PWA applique une pose et un mouvement A/B du r21.
+- Le dialogue classique transmet `Reply.intent` après filtrage. La fenêtre Windows et la PWA tirent une variante A ou B sur le r21. Le navigateur peut superposer des gestes de regard, de tête et de posture.
 - Sur le GPT-Live natif, Jade parle directement et l’avatar estime le geste à partir des premiers mots de sa réponse. En délégation, le pont transmet l’intention du dialogue. [Architecture Live mobile](LIVE_MOBILE.md)
 - Discord Live partage le contexte de Jade et utilise son propre transport audio, avec repli vers le moteur vocal classique selon les réglages et la disponibilité. [Architecture Discord Live](DISCORD_LIVE.md)
-- Le r21 mobile dispose de neuf intentions et dix-huit mouvements. DEV-001 suit l’autonomie du r21 au démarrage Windows. Les schémas ci-dessus restent des repères datés. [État courant](../handbook/BRANCH_STATE.md)
+- Le r21 autonome partage dix intentions et vingt mouvements entre mobile et Windows. La recette Windows est suivie dans REC-067. Les schémas ci-dessus restent des repères datés. [État courant](../handbook/BRANCH_STATE.md)
 
 - [Incarnation portable : contrats du corps et de la voix (DEV-078/079)](INCARNATION_PORTABLE.md)
 

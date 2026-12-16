@@ -67,7 +67,7 @@ DEV-086/087, preuves DEV-028 : PNG privé validé/nettoyé une seule fois, paylo
 
 ## Suspension de la perception — décision propriétaire du 29/11/2026
 
-Le socle d'entrée image décrit plus haut est conservé mais **inactif** : `PRIVATE_VISION_ENABLED = False`, aucun fournisseur vision construit, refus HTTP avant lecture du corps et contrôles PWA inertes. Ne pas poursuivre les travaux médias visuels ni réactiver sans nouvelle demande explicite. Les autres contrats et mesures restent ouverts. [Passation](../operations/handoffs/2026-11-29-chatgpt-suspension-perception.md).
+Lors de la suspension du 29 novembre, le socle d'entrée image décrit plus haut restait **inactif** : `PRIVATE_VISION_ENABLED = False`, aucun fournisseur vision construit, refus HTTP avant lecture du corps et contrôles PWA inertes. La reprise du 16 décembre ci-dessous couvre la lecture locale dans le Chat. [Passation](../operations/handoffs/2026-11-29-chatgpt-suspension-perception.md).
 
 
 ## Périmètre retenu après arbitrage propriétaire
@@ -86,3 +86,14 @@ Le serveur conserve les 64 derniers envois de réponse du processus en mémoire.
 Le navigateur appelle `POST /api/chat/receipt` avec la référence du tour et un événement, dans la session d’origine. La réception du texte inséré dans le fil donne `client_received / pwa_reply_received`. Le serveur accepte ensuite une fin audio uniquement pour un tour dont il a terminé l’envoi audio. Le navigateur attend la fin du flux et la fin naturelle de toutes les sources avant de signaler `playback_completed / web_audio_ended`. Un échec de synthèse, un décodage incomplet, un arrêt manuel ou un changement de conversation ne donnent pas cette preuve.
 
 Ces événements peuvent arriver dans le désordre. Chaque preuve reste unique et la lecture terminée prime dans **Dernier échange**. Une perte de connexion peut laisser une réception inconnue. Aucun renvoi automatique. Live conserve sa propre chronologie. Ces traces ne permettent pas de conclure que quelqu’un a lu ou entendu la réponse.
+
+## Lecture locale et bilans du 16 décembre 2026
+
+| Geste ou demande | Chemin actuel | Effet sur la conversation |
+| --- | --- | --- |
+| Déposer une capture dans le Chat | `POST /api/perception/image` puis `WindowsImageReader` si disponible | Le même téléphone reçoit les couleurs et le texte détecté. Aucun tour de dialogue ni envoi automatique au modèle. |
+| Préparer puis envoyer le brouillon | Le téléphone laisse modifier l’extrait, puis l’utilisateur l’envoie par le Chat | Seul le message choisi entre dans le dialogue classique. |
+| Lancer un bilan depuis Config | `POST /api/reports`, puis `RuntimeActions` et `LocalReports` | L’interface lit les résultats sans couper le Live. |
+| Demander à Jade un bilan ou son avancement | `report_run` ou `report_read` depuis le dialogue ou une délégation Live | L’échange conserve le canal d’origine. Un autre canal associé peut retrouver l’état enregistré. |
+
+Le lecteur Windows est distinct du fournisseur de vision générale, toujours désactivé. L’[orchestration des bilans](ORCHESTRATION_CONCURRENT.md#bilans-du-pc-sur-demande) n’active ni le calendrier ni les routines.

@@ -18,9 +18,21 @@ Extraits du fil du 16 décembre, par ordre d’intervention. Aucune heure indivi
 - **Utilisateur** — « assure toi aussi de toujours laisser assez de puissance à mon ordi pour que je puisse continuer à l'utiliser en parallèle de ce que tu fais ».
 - **Assistant** — Priorité minimale et un cœur vérifiés sur les processus de tests. Lancer les calculs locaux en série et confier les suites lourdes à la CI. Mesurer la mémoire et le CPU avant de redémarrer Jade. Conserver de la marge pour l’usage du poste.
 
+- **Utilisateur** — « tu t'arrêteras de tourner lorsqu'il restera environ 20% des tokens à utiliser. Tu finiras quand même t'as tache en cours avant de t'arrêter, pour terminer proprement. »
+- **Assistant** — Réserve suivie selon le quota général visible. Finir le lot des bilans, les contrôles et la livraison avant la pause.
+
 ## Décisions applicables
 
 L’accord actuel permet les chantiers pertinents dans le budget existant. Les restrictions historiques relatives au VPS ne font plus obstacle à la vérification des ressources et à un service isolé. Aucune location, modification d'un service existant, dépense de test ou publication automatique de messages. Les tâches demandant une capacité absente restent conditionnelles. Les missions qui nécessitent un grand modèle local restent différées. Ne pas cumuler deux instances du bot. Les statuts canoniques restent dans les vues DEV, REC, ART et OPS.
+
+## Point de reprise du 16 décembre
+
+Le dernier changement fonctionnel de cette passe est `6f3dbcb`. Les deux branches publiées sont `main` et `develop`. L’historique de la branche AR fait partie de `develop`. Ne pas déduire d’un ancien dossier de travail détaché qu’il reste une branche à publier.
+
+- **Priorité à la reprise** — Relire les [trois objectifs P0](../../backlog/README.md) et les résultats de la file [REC](../../backlog/02-RECETTE.md). Les reprises de parole (DEV-096) et la pertinence des associations (DEV-070/071) restent ouvertes. Les confirmations du téléphone et les essais à plusieurs sont distincts des vérifications sur données synthétiques.
+- **Téléphone** — Dans Config, essayer les deux bilans puis consulter leur état depuis le Live. Le [compagnon Android](../../../android/jade/README.md) reste à installer sur l’appareil. L’association Authenticator et l’activation du carnet sont des choix de l’utilisateur. Le navigateur actuel reste utilisable.
+- **Hébergement** — Le [carnet](../../../ops/jade-notes/README.md) offre une boîte d’attente chiffrée quand le PC est coupé. Le dialogue et la voix restent sur PC. Après plus de cinq heures, la tranche dédiée affichait 3,5 Mio au repos, 13,6 Mio au pic, 2,31 secondes de CPU cumulées et aucun swap. Ce relevé exclut le démon réseau préexistant. Maintenir les limites et ne pas déplacer la génération sur ce VPS.
+- **À laisser distinct** — La lecture de texte sur une capture ne fournit aucune compréhension du mouvement. Les bilans locaux n’activent ni les missions générales ni les automatismes. Les changements de dessins et de rig de la carte ART-017 restent à faire.
 
 ## Reprise après interruption
 
