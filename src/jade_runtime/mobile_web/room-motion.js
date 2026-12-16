@@ -73,8 +73,45 @@
   function manual(next) {
     void changeRoom(next, true);
   }
+  const badge = document.getElementById("room-occupation");
+  const caption = badge?.querySelector("span");
+  const activities = ["reading","tea","drawing","rest"];
+  let silenceUntil = 0, expires;
+  function showOccupation(activity) {
+    if (!badge || !caption) return;
+    if (expires) window.clearTimeout(expires);
+    const avatar = window.JadeAvatar;
+    if (!activity || !activities.includes(activity.kind) || activity.room !== activeRoom ||
+        !ready() || loading || pending || Date.now() < silenceUntil ||
+        avatar?.bodyState?.model !== "r21" || !avatar.bodyState.visible ||
+        avatar.bodyState.phase !== "idle" || typeof activity.label !== "string") {
+      badge.hidden = true;
+      avatar?.setOccupation?.(null);
+      return;
+    }
+    const kind = activity.kind;
+    if (avatar.setOccupation?.(kind) !== true) { badge.hidden = true; return; }
+    if (badge.dataset.kind !== kind) badge.dataset.kind = kind;
+    if (caption.textContent !== activity.label) caption.textContent = activity.label;
+    badge.hidden = false;
+    expires = window.setTimeout(() => showOccupation(null), 6500);
+  }
+  function interrupt() {
+    if (!badge) return;
+    silenceUntil = Date.now() + 5000;
+    if (!badge.hidden) showOccupation(null);
+  }
+  document.addEventListener?.("visibilitychange", () => { if (document.hidden) showOccupation(null); });
+  document.addEventListener?.("jade-body-state", () => {
+    const body = window.JadeAvatar?.bodyState;
+    if (!body?.visible || body.phase !== "idle" || body.model !== "r21") showOccupation(null);
+  });
+  document.addEventListener?.("pointerdown", interrupt, {capture:true, passive:true});
+  document.addEventListener?.("input", interrupt, {capture:true, passive:true});
+  room.addEventListener?.("jade-room-changed", () => showOccupation(null));
+  room.addEventListener?.("jade-ar-visibility", () => showOccupation(null));
   window.JadeRooms = Object.freeze({
-    ready,
+    ready, showOccupation, interrupt,
     async sync(command, report, connected) {
       if (!ready() || !connected() || loading || !command) return;
       const {room:requested, revision} = command;

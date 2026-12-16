@@ -146,3 +146,20 @@ L’inventaire des fichiers du r21 intégré est recalculé au catalogue et à l
 | 3D pendant la capture | 60 images/s maximum, 960 px | 30 images/s maximum, 720 px |
 
 Le mode allégé s’applique si le navigateur signale quatre processeurs logiques ou moins, au plus 4 Gio de mémoire ou l’économie de données. Le toucher de placement AR donne lieu à un rendu dès l’image suivante. La cadence des capteurs et le temps de l’audio restent indépendants de ces plafonds. Une limite ne garantit pas la fluidité sur un appareil précis.
+
+## Temps libre de Jade
+
+La première visite confirmée démarre une horloge dans la pièce. Après 75 secondes de calme, une petite indication animée accompagne sa pose sur le r21. Le retour dans la pièce retrouve l’objet au bon endroit dans son cycle.
+
+| Pièce | Occupation simulée | Progression | Indices visuels |
+|---|---|---|---|
+| Chambre | Lecture | Une page toutes les 90 secondes, pause de deux minutes toutes les huit pages | Le regard suit les lignes, une page se tourne |
+| Salon | Croquis | Un croquis toutes les quatre minutes, pause de deux minutes et demie tous les trois croquis | Inclinaison de la tête, tracé du crayon |
+| Cuisine | Thé vert | Trois minutes de thé puis sept de repos | Tête qui se relève, vapeur |
+| Toutes | Pause | Selon la cadence de la pièce | Regard détendu et étoile |
+
+Les durées sont des choix de conception modifiables dans `home_life.py`. Le temps avance dans la dernière pièce confirmée uniquement. La progression se recalcule à la consultation, y compris après un arrêt du PC. Les compteurs et l’heure de reprise sont sur le PC, dans la base de mémoire si elle est activée. La seule simulation suffit pour cette étape. Aucun vrai livre n’est lu et le carnet ne contient pas de dessin produit par le modèle.
+
+Un toucher, une saisie, le micro actif pendant la parole, la voix de Jade ou un geste volontaire écartent la pose. Une entrée classique acceptée ou un fragment de conversation Live suspend aussi l’activité côté serveur. Les synchronisations de présentation ne signalent aucune occupation dans les 75 secondes suivantes. Changer de pièce fige l’objet précédent. Un ordre non confirmé ne le déplace pas. Le mode AR et les écrans masqués n’affichent pas l’indication. Le rendu se coupe si la synchronisation se perd.
+
+Jade peut consulter `body_state.home` depuis une conversation. Les mentions « simulée », « en cours » et « interrompue » distinguent l’état du monde de ce qu’un joueur voit vraiment. Les touches locales sans conversation masquent simplement la vignette pendant cinq secondes. Aucune boucle de génération et aucun nouveau service.

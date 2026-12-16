@@ -28,6 +28,43 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         self.owner = Incoming("mobile", "Goldaj", "réglage", channel="private", message_id="one")
         self.other = Incoming("discord", "Goldaj", "réglage", account_id="42", private_channel=True)
 
+    async def test_occupations_survive_room_changes_and_time_offline_without_fake_progress(self):
+        home = self.service.home
+        self.assertIsNone(home.state())
+        await self.service.room.report({"room": "bedroom"})
+        self.clock += 75 + 120
+        self.assertEqual(home.state()["activity"]["step"], 2)
+        home.interact()
+        self.assertIn("p. 2", self.service.note().catalog())
+        self.clock += 60
+        home.interact()
+        await home.flush()
+        self.assertEqual(home.state()["status"], "paused")
+        self.clock += 75
+        self.assertEqual(home.state()["activity"]["remaining_s"], 60)
+        # A request without an on-screen confirmation never moves the bookmark.
+        self.service.room.request("living")
+        self.assertEqual(home.state()["room"], "bedroom")
+        await self.service.room.report({"room": "living"})
+        self.clock += 75 + 241
+        restarted = RuntimeActions(self.store, clock=lambda: self.clock)
+        self.assertEqual(restarted.home.state()["activity"]["kind"], "drawing")
+        self.assertEqual(restarted.home.state()["activity"]["step"], 2)
+        await restarted.room.report({"room": "kitchen"})
+        self.clock += 76
+        self.assertEqual(restarted.home.state()["activity"]["kind"], "tea")
+        self.clock += 180
+        self.assertEqual(restarted.home.state()["activity"]["kind"], "rest")
+        await restarted.room.report({"room": "bedroom"})
+        self.clock += 75
+        self.assertEqual(restarted.home.state()["activity"]["remaining_s"], 60)
+        self.clock += 60
+        for platform in ("mobile", "discord_voice", "twitch", "console", "microphone", "local_http"):
+            result = await restarted.for_turn(Incoming(platform, "Alice", "Ta page ?"))(
+                json.dumps(dict(operation="body_state", target="", value="", offset=0)))
+            self.assertEqual(result["home"]["activity"]["step"], 3)
+            self.assertTrue(result["home"]["simulated"])
+
     async def call(self, operation, *, source=None, value="", target="dialogue.reply_probability"):
         return await self.service.for_turn(source or self.owner)(json.dumps({
             "operation": operation, "target": target, "value": value, "offset": 0}))

@@ -1089,6 +1089,9 @@ class LiveConversationBridge:
                     observed_at=observed_at):
                 return
             if native.role:
+                home = getattr(getattr(self.runtime, "runtime_actions", None), "home", None)
+                if home is not None:
+                    home.interact()
                 # The adapter exposes transcript deltas, not reliable final turns.
                 # Keep the coalesced role snapshot as well as incremental logs.
                 if state.chunks and state.chunks[-1]["role"] != native.role:

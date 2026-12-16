@@ -371,6 +371,19 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"Cache-Control: no-store", raw)
         lookup.assert_awaited_once_with(json.loads(body))
 
+    async def test_idle_occupation_shares_the_existing_room_sync(self):
+        now = 200
+        actions = self.runtime.runtime_actions = RuntimeActions(clock=lambda: now)
+        await actions.room.report({"room": "living"})
+        async def view():
+            return json.loads((await self.request("GET", "/api/avatar/presentation",
+                                                   headers=self.headers("application/json")))[1])
+        self.assertNotIn("occupation", await view())
+        now += 90
+        self.assertEqual((await view())["occupation"]["kind"], "drawing")
+        actions.home.interact()
+        self.assertNotIn("occupation", await view())
+
     async def test_requested_motion_delivers_once_to_visible_screen_and_waits_for_receipt(self):
         self.runtime.runtime_actions = actions = RuntimeActions()
         route = "/api/avatar/presentation"

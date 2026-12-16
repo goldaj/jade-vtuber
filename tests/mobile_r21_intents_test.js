@@ -385,7 +385,12 @@ async function client({enabled=true,nativeFace=false,voluntary=false} = {}) {
   assert.equal(screen.bodyCapabilities.join(","),"intent,reset,gaze,gesture,posture");
   assert.equal(play("gesture","wave"),"unavailable");
   assert.equal(play("posture","sit"),"unavailable");
+  assert.equal(screen.setOccupation("reading"),true);
+  body.advance(1050);
+  assert(body.model.frame().ParamAngleY < -5);
   screen.setSpeaking(true); screen.setMouth(.63);
+  assert.equal(screen.setOccupation("tea"),false);
+  assert.equal(body.model.frame().ParamMouthOpenY,.63);
   assert.equal(play("gaze","left"),"accepted");
   assert.equal(play("gesture","nod"),"accepted");
   assert.equal(play("posture","rest"),"accepted");

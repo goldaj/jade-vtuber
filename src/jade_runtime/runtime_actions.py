@@ -207,7 +207,7 @@ class CapabilityNote(str):
 
     def catalog(self):
         lines = [line for line in self.splitlines()
-                 if line.startswith(("Capacités locales", "Autorité de ce tour"))]
+                 if line.startswith(("Capacités locales", "Autorité de ce tour", "Maison simulée"))]
         lines.append(
             "Vérifie ton état réel avec jade_runtime_action avant de répondre. "
             "capabilities inventorie les actions et expressions. Pour le détail, demande capabilities "
@@ -223,7 +223,8 @@ class CapabilityNote(str):
             "gesture/nod,shake_head ou posture/rest). Vérifie le résultat via body_state. "
             "Sur choix autonome ou demande comprise en contexte, hairstyle_set change la coiffure r21 "
             "avec classic ou floral-long-bob, room_set la pièce (bedroom, living, kitchen). "
-            "Vérifie le résultat dans body_state avant d'affirmer un changement.")
+            "Vérifie le résultat dans body_state avant d'affirmer un changement. "
+            "body_state.home suit ton occupation simulée et ce que tu as interrompu. Consulte-le à la demande.")
         if "Apprentissage supervisé" in self:
             lines.append(
                 "Comprends les corrections durables du propriétaire vérifié sans commande. "
@@ -275,6 +276,7 @@ class RuntimeActions:
         self.motion = MotionStage(self.body)
         self.hairstyle = HairstyleSelection()
         self.room = RoomSelection(store, clock=clock)
+        self.home = self.room.home
         self.phone = PhonePosition(clock=clock)
         self.settings = {}
         self.load_errors = set()
@@ -374,6 +376,9 @@ class RuntimeActions:
                 "Distingue le décor affiché de la météo réelle. Le décor d’origine n’indique pas la météo. "
                 "Si l’affichage ou la météo sont inconnus ou ambigus, dis-le."
             )
+        occupation = self.home.note()
+        if occupation:
+            note += "\n" + occupation
         guides = dict(_GUIDES)
         if self.store is not None:
             guides["predictions"] = predictions.GUIDE
@@ -737,7 +742,8 @@ class RuntimeActions:
                     return redact_data(result) if valid() else {"status": "annulé"}
                 if op == "body_state":
                     return {**self.body.snapshot(), "hairstyle": self.hairstyle.observation(),
-                            "room": self.room.observation(), "motion": self.motion.observation()}
+                            "room": self.room.observation(), "motion": self.motion.observation(),
+                            "home": self.home.state()}
                 if op in ("hairstyle_set", "room_set", "body_motion"):
                     if (target and op != "body_motion") or args["offset"] != 0:
                         return {"status": "refusé"}

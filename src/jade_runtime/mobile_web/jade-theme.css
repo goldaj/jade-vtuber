@@ -628,3 +628,26 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 .shell.is-room-only .ar-lite-tools:not(:has(details[open])) p{clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0}
 .shell.is-room-only .ar-lite-tools:has(details[open]) p{position:static;width:min(145px,28vw)}
 #ar-lite-error{position:absolute;left:8px;right:8px;top:8px;z-index:5;padding:8px;border-radius:9px;background:#fff3dc;color:#5d3415;font-size:.8rem;pointer-events:none}
+
+/* A short thought at rest. Leave the Live marker, touch area and mic alone. */
+#room-occupation{position:absolute;pointer-events:none;z-index:4;display:flex;align-items:center;
+  top:16px;left:16px;gap:6px;padding:5px 11px 5px 7px;max-width:min(58%,14rem);
+  border-radius:17px 17px 17px 5px;color:#25583f;background:#fffdf4f2;
+  box-shadow:0 3px 12px #4e33161e;font-size:12px;font-weight:600;line-height:1.32}
+#room-occupation[hidden],.room[data-ar-active="true"] #room-occupation,
+.shell:not([data-view="home"]):not(.is-room-only) #room-occupation,
+#room-occupation g{display:none}
+#room-occupation svg{flex:none}
+.shell.is-room-only #room-occupation{top:calc(env(safe-area-inset-top,0px) + 18px);left:calc(env(safe-area-inset-left,0px) + 18px)}
+#room-occupation[data-kind="reading"] .reading,#room-occupation[data-kind="tea"] .tea,
+#room-occupation[data-kind="drawing"] .drawing,#room-occupation[data-kind="rest"] .rest{display:inline}
+@media (prefers-reduced-motion:no-preference){
+  #room-occupation .page{transform-origin:16px 16px;animation:jade-turn-page 5.2s ease-in-out infinite}
+  #room-occupation .pencil{animation:jade-sketch 2.5s ease-in-out infinite}
+  #room-occupation .steam{animation:jade-tea 2.8s ease-in-out infinite}
+  #room-occupation .spark{animation:jade-twinkle 4s ease-in-out infinite}
+}
+@keyframes jade-turn-page{0%,65%{transform:scaleX(1)}93%,100%{transform:scaleX(-1)}}
+@keyframes jade-sketch{0%,100%{transform:translate(-3px,1px)}25%{transform:translate(1px,0)}45%{transform:translate(-1px,2px)}70%{transform:translate(2px,1px)}}
+@keyframes jade-tea{0%,100%{transform:translateY(2px);opacity:.2}60%{transform:translateY(-1px);opacity:.95}}
+@keyframes jade-twinkle{0%,100%{opacity:.25}45%{opacity:1}}

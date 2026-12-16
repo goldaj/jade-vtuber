@@ -14,6 +14,7 @@ import secrets
 import time
 from typing import Protocol
 
+from .home_life import HomeLife
 from .intent_engine import INTENTS
 
 BODY_VERSION = 1
@@ -157,6 +158,7 @@ class RoomSelection:
             if row and row[0] in self.choices and _REVISION.fullmatch(str(row[1])):
                 self.room, self.revision, self.reported_at = tuple(row)
                 self._restored = True
+        self.home = HomeLife(store, clock, self.room)
 
     def current(self):
         return {"room": self.room, "revision": self.revision}
@@ -202,6 +204,9 @@ class RoomSelection:
             if revision != self.revision:  # Jade has chosen a new room during the write.
                 return {"status": "ignored"}
             self.reported_at, self._restored = now, False
+            await self.home.arrived(room)
+            if revision != self.revision:
+                return {"status": "ignored"}
             return {"status": "accepted", **self.current()}
 
 

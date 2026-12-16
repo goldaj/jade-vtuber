@@ -1,3 +1,9 @@
+## 2026-12-16 · Temps libre dans la chambre, le salon et la cuisine
+
+Après 75 secondes de calme, Jade reprend sa lecture, son croquis ou sa pause thé dans la dernière pièce confirmée. L’objet garde sa progression entre les visites. Une conversation l’interrompt et Jade peut dire ce qu’elle faisait, y compris en Live.
+
+[Temps libre de Jade](../architecture/JADE_3D_AR_LITE.md#temps-libre-de-jade). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Requêtes préparatoires du carnet sur Windows
 
 Le test HTTP du carnet envoie une requête OPTIONS sans corps. Il attend aussi le refus avant de transférer le corps quand les en-têtes ou la charge suffisent à la décision.

@@ -299,8 +299,43 @@
     for (const layer of voluntary.values()) endVoluntary(layer, "interrupted");
   }
 
+  let activity = null, activityAt = 0;
+  function setOccupation(kind) {
+    if (!["reading","drawing","tea","rest"].includes(kind) || !bodyState.visible ||
+        bodyState.model !== "r21" || speaking || r21Reply || voluntary.size ||
+        !r21Axes.includes("gesture")) {
+      activity = null;
+      return false;
+    }
+    if (activity !== kind) { activity = kind; activityAt = performance.now(); }
+    return true;
+  }
+
+  function idleAttention(core, now) {
+    if (speaking || r21Reply || !bodyState.visible || !activity) return;
+    // Timed head and eye movements use the live Cubism pose as their base.
+    // Never adjust the lip, expression, hair or blink tracks.
+    const t = (now - activityAt) / 1000;
+    const weight = easePose(clamp(t / .85, 0, 1));
+    const reading = activity === "reading", sketching = activity === "drawing";
+    const line = (t / 3.8) % 1;
+    const focus = reading ? (line < .86 ? line / .86 : (1 - line) / .14) * .68 - .34 :
+      sketching ? .29 * Math.sin(t * 1.53) : .22 * Math.sin(t * .44);
+    const nod = reading ? -6.9 + .55 * Math.cos(t * 1.6) :
+      sketching ? -5.3 - 1.8 * Math.cos(t) : activity === "tea" ? -1 + 3 * Math.sin(t * .75) : -2;
+    core.addParameterValueById("ParamAngleY", nod * weight);
+    core.addParameterValueById("ParamAngleX", (sketching ? -5 + focus * 7 : focus * 9) * weight);
+    if (r21Axes.includes("gaze")) core.setParameterValueById("ParamEyeBallX", focus, weight * .88);
+    if (r21Axes.includes("posture")) {
+      core.addParameterValueById("ParamAngleZ", (sketching ? -4 : 2) * weight);
+      core.addParameterValueById("ParamJadeIdleLean", (.17 + .06 * Math.sin(t * 1.8)) * weight);
+    }
+  }
+
   function beginVoluntary(command, finish) {
     if (!bodyState.visible || !Object.hasOwn(motionDuration, command.value)) return {status:"unavailable"};
+    activity = null;
+    window.JadeRooms?.interrupt?.();
     const old = voluntary.get(command.kind);
     if (old) endVoluntary(old, "interrupted");
     voluntary.set(command.kind, {kind:command.kind, value:command.value, finish,
@@ -377,7 +412,10 @@
       capabilities:Object.freeze(ready ? (palette?.enabled
         ? ["intent","reset",...(arActive ? ["gaze","gesture","posture"] : r21Axes)] : ["reset"]) : [])});
     if (JSON.stringify(next) === JSON.stringify(bodyState)) return;
-    if (!next.visible || next.model !== bodyState.model) cancelVoluntary();
+    if (!next.visible || next.model !== bodyState.model) {
+      activity = null;
+      cancelVoluntary();
+    }
     bodyState = next;
     if (typeof Event === "function") document.dispatchEvent?.(new Event("jade-body-state"));
   }
@@ -804,6 +842,7 @@
       if (details && !r21Reply) details.set(null);
       // Apply after the facial pose and before Cubism's single vertex update.
       if (voluntary.size) applyVoluntary(core, now);
+      else if (activity) idleAttention(core, now);
       core.setParameterValueById("ParamMouthOpenY", opening);
       const prepared = r21Reply?.onPrepared;
       // updateFace runs during the actual model draw. Resolve a Live cue
@@ -1125,7 +1164,12 @@
     setMouth(value) {
       mouth = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
     },
+    setOccupation,
     setSpeaking(value) {
+      if (value && !speaking) {
+        activity = null;
+        window.JadeRooms?.interrupt?.();
+      }
       speaking = Boolean(value);
       if (speaking && r21Reply) r21Reply.heardVoice = true;
       if (!window.JadeARLite?.active && activeProfile?.id !== "next" && !speaking && pendingIntent !== "neutral") returnToIdle();
@@ -1161,6 +1205,8 @@
       returnToIdle();
     },
     setIntent(label, {deferMotion = false, variant, onPrepared} = {}) {
+      activity = null;
+      window.JadeRooms?.interrupt?.();
       pendingIntent = label;
       if (!palette?.enabled) return;
       const key = Object.hasOwn(palette.intents, label) ? label : "neutral";

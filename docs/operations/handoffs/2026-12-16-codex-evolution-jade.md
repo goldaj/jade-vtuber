@@ -146,3 +146,11 @@ Le test HTTP du carnet envoie une requête OPTIONS sans corps. Il attend aussi l
 L’export Windows a signalé WinError 10053 en écrivant les octets de la requête après la fermeture. Le POST accepté contient toujours le document entier. Les réponses 204, 403, 401, 400 et 503 sont vérifiées sans réessai.
 
 Le service du VPS et ses limites restent inchangés.
+
+## Temps libre dans la chambre, le salon et la cuisine
+
+Après 75 secondes de calme, Jade reprend sa lecture, son croquis ou sa pause thé dans la dernière pièce confirmée. L’objet garde sa progression entre les visites. Une conversation l’interrompt et Jade peut dire ce qu’elle faisait, y compris en Live.
+
+18 tests ciblés côté serveur puis 11 sur les interruptions et le cycle du runtime. Six suites mobiles et une ouverture locale avec le SDK Cubism et les trois décors. Le contrôle par horloge simulée vérifie la reprise d’une page après changement de pièce et redémarrage, sans API payante.
+
+Les occupations sont simulées, sans livre réel, génération de dessins ni service en arrière-plan. Les cadeaux, le déplacement d’objets et les accessoires tenus en main restent ouverts.

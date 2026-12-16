@@ -843,6 +843,11 @@ class MobileGateway:
         session = headers.get("x-jade-session", "")
         if body is None:
             presentation = {"hairstyle": actions.hairstyle.current(), "room": actions.room.current()}
+            home = getattr(actions, "home", None)
+            if home is not None:
+                life = home.state()
+                if life and life["status"] == "active" and life["room"] == actions.room.room:
+                    presentation["occupation"] = {"room": life["room"], **life["activity"]}
             if SESSION.fullmatch(session):
                 ticket = actions.phone.heartbeat(session)
                 if ticket:

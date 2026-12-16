@@ -177,6 +177,9 @@ class Runtime:
                     operation=operation, media=media, stream_binding=binding,
                     stream_valid=(lambda: self.stream_sessions.valid(binding)) if binding else None)
         self.queue.put_nowait(item)
+        home = getattr(self.runtime_actions, "home", None)
+        if home is not None and not message.system_initiative and operation is None:
+            home.interact()
         if (self.drop_classic_busy or binding is not None) and operation is None:
             self._classic_reservations[item.interaction.admission_lane] = item
             self._classic_snapshot = frozenset(self._classic_reservations)
@@ -524,6 +527,13 @@ class Runtime:
                 raise TimeoutError("runtime dispatcher did not stop")
             if not worker.cancelled():
                 worker.result()
+            home = getattr(self.runtime_actions, "home", None)
+            remaining = end - asyncio.get_running_loop().time()
+            if graceful and home is not None and remaining > 0:
+                try:
+                    await asyncio.wait_for(home.flush(final=True), min(remaining, 0.5))
+                except TimeoutError:
+                    self.log.warning("Dernière mise à jour des occupations encore en cours")
             self.worker = None
             self.state = "STOPPED"
 

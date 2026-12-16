@@ -1,3 +1,7 @@
+## Temps libre dans la chambre, le salon et la cuisine · 16 décembre 2026
+
+Après 75 secondes de calme, Jade reprend sa lecture, son croquis ou sa pause thé dans la dernière pièce confirmée. L’objet garde sa progression entre les visites. Une conversation l’interrompt et Jade peut dire ce qu’elle faisait, y compris en Live. Les occupations sont simulées, sans livre réel, génération de dessins ni service en arrière-plan. Les cadeaux, le déplacement d’objets et les accessoires tenus en main restent ouverts.
+
 ## Requêtes préparatoires du carnet sur Windows · 16 décembre 2026
 
 Le test HTTP du carnet envoie une requête OPTIONS sans corps. Il attend aussi le refus avant de transférer le corps quand les en-têtes ou la charge suffisent à la décision. Le service du VPS et ses limites restent inchangés.

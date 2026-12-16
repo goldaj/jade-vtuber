@@ -346,6 +346,7 @@
     const hadSession = liveState?.session_id;
     // Pauses in one utterance produce fresh microphone activity without a new
     // turn. Correlated faces follow the server's turn change or interruption.
+    if (value.speech_active) window.JadeRooms?.interrupt?.();
     if (value.speech_active && !liveState?.speech_active && !liveCue?.turnId && !displayedLiveTurn) cancelLiveFace();
     liveState = value;
     liveLoadMessage = "";
@@ -476,6 +477,7 @@
         target.setMouth(level);
         target.setSpeaking(standing ? voicePresent : speaking);
         if (voicePresent) {
+          window.JadeRooms?.interrupt?.();
           lastLiveVoiceAt = performance.now();
         } else if (displayedLiveTurn !== null && lastLiveVoiceAt !== null &&
                    performance.now() - lastLiveVoiceAt >= LIVE_REPLY_GAP_MS) {
@@ -714,8 +716,11 @@
           command = selection.hairstyle;
           handlePhonePosition(selection.position, session);
           playMotionTickets(selection.motions, session);
-          if (window.JadeRooms?.ready())
+          if (window.JadeRooms?.ready()) {
             await window.JadeRooms.sync(selection.room, body => request(body, route), current);
+            if (current()) window.JadeRooms.showOccupation?.(
+              busy || recording || liveState?.speech_active || classicReplyPlaying() ? null : selection.occupation);
+          }
         } else if (avatar().hairstyles?.length) {
           command = await request(); // An older server may only know hairstyles.
         }

@@ -194,6 +194,21 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertLessEqual(turn["native"]["instructions_bytes"], 16384)
         self.assertLessEqual(turn["native"]["input_bytes"], 7900)
 
+    async def test_real_input_pauses_an_occupation_in_live_and_classic(self):
+        now = 1000
+        actions = self.runtime.runtime_actions = RuntimeActions(clock=lambda: now)
+        await actions.room.report({"room": "bedroom"})
+        now += 90
+        self.assertEqual(actions.home.state()["status"], "active")
+        await self.transcript("user", "Tu faisais quoi ?")
+        self.assertEqual(actions.home.state()["recent"]["kind"], "reading")
+        self.assertIn("interrompue", actions.note().catalog())
+        now += 80
+        self.assertEqual(actions.home.state()["status"], "active")
+        item = await self.runtime.submit(Incoming("discord", "Alice", "Jade ?"))
+        self.assertEqual(actions.home.state()["status"], "paused")
+        await item.finished
+
     async def test_native_transcript_replay_and_classic_live_context_round_trip(self):
         self.store.enable(("discord", "123"))
         self.store.put(("discord", "123"), kind="ordinary", scope="discord:100",

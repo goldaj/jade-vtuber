@@ -14,13 +14,14 @@ const settle = () => new Promise(resolve => setImmediate(resolve));
 async function run({startRoom = null, manual = false, storage = new Map()} = {}) {
   const events = {}, requests = [], roomEvents = [];
   const staticImage = {src:""};
+  const caption = {textContent:""}, badge = {hidden:true,dataset:{},querySelector:()=>caption};
   const scene = {querySelector(q){return q === ".room-plane > img" ? staticImage : null;}};
   const room = {dataset:{room:"bedroom"}, dispatchEvent(event){roomEvents.push(event.type);}};
   const chooser = {value:"bedroom", addEventListener(name, fn){events["choose:"+name] = fn;}};
   const document = {
     hidden:false,
     querySelector(q){return q === ".room-art" ? scene : q === ".room" ? room : null;},
-    getElementById(id){return id === "room-selector" ? chooser : null;},
+    getElementById(id){return id === "room-selector" ? chooser : id === "room-occupation" ? badge : null;},
     addEventListener(name, fn){events[name] = fn;},
   };
   class Image {
@@ -33,7 +34,8 @@ async function run({startRoom = null, manual = false, storage = new Map()} = {})
     }
   }
   const location = new URL("https://jade.local/" + (startRoom === null ? "" : "?room=" + startRoom));
-  const window = {location, history:{state:null,replaceState(_a,_b,route){location.href = new URL(route,location).href;}},
+  const window = {location, setTimeout(fn){events.expire=fn;return 1;},clearTimeout(){delete events.expire;},
+    history:{state:null,replaceState(_a,_b,route){location.href = new URL(route,location).href;}},
     localStorage:{getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)}};
   const context = vm.createContext({
     document,window,Image,URL,URLSearchParams,
@@ -42,7 +44,7 @@ async function run({startRoom = null, manual = false, storage = new Map()} = {})
   vm.runInContext(preferencesSource,context,{filename:"preferences.js"});
   vm.runInContext(source,context,{filename:"room-motion.js"});
   await settle();
-  return {staticImage,room,chooser,events,window,document,requests,roomEvents,storage,
+  return {staticImage,room,chooser,events,window,document,requests,roomEvents,storage,badge,caption,
     async change(next){chooser.value=next;events["choose:change"]();await settle();}};
 }
 
@@ -53,6 +55,18 @@ async function run({startRoom = null, manual = false, storage = new Map()} = {})
   const a=await run();
   assert.equal(a.room.dataset.room,"bedroom");
   assert.equal(a.requests.length,0,"bedroom needs no script-selected replacement");
+  const life = await run(), observed=[];
+  life.window.JadeAvatar = {bodyState:{model:"r21",visible:true,phase:"idle"},
+    setOccupation(value){observed.push(value);return true;}};
+  const display=life.window.JadeRooms.showOccupation;
+  const reading={room:"bedroom",kind:"reading",label:"Lecture · tome 1, p. 2"};
+  display({...reading,room:"living"});assert(life.badge.hidden);
+  display(reading);assert(!life.badge.hidden);assert.equal(life.caption.textContent,reading.label);
+  assert.equal(observed.at(-1),"reading");
+  life.events.expire();assert(life.badge.hidden);assert.equal(observed.at(-1),null);
+  life.room.dataset.arActive="true";display(reading);assert(life.badge.hidden);
+  life.room.dataset.arActive="false";display(reading);assert(!life.badge.hidden);
+  life.window.JadeRooms.interrupt();display(reading);assert(life.badge.hidden,"late GET cannot resume after touch");
 
   await a.change("kitchen");
   assert.equal(a.staticImage.src,"/assets/room-kitchen-portrait.avif");
