@@ -1,3 +1,9 @@
+## 2026-12-16 · Notre histoire et les préférences passées
+
+Jade peut consulter les jalons de son histoire commune avec Goldaj, leurs sources et ses anciens goûts. Un classement sur demande pointe vers une mémoire partagée N2 ou N3 existante. Les dates d’événement partielles ou inconnues restent distinctes des dates d’enregistrement. La suppression ou l’expiration de la source retire le jalon de la consultation.
+
+[Guide de la chronologie](../handbook/USER_GUIDE.md#notre-histoire-et-les-changements-davis-de-jade). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Retrouver une réponse mobile après une coupure
 
 Dans Chat, **Dernier échange** consulte le dernier tour mobile enregistré dans les 24 h. Le brouillon et le micro restent inchangés. La lecture indique l’état connu, y compris si la diffusion Live a été interrompue. Elle ne renvoie ni demande, ni voix, ni action.

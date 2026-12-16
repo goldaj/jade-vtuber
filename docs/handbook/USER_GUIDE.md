@@ -114,6 +114,12 @@ Le microphone local et le client Android propriétaire authentifié peuvent retr
 
 Discord vocal et son chat textuel natif partagent le contexte de la même session vérifiée. Une nouvelle session peut avoir une autre clé. Cette continuité de dialogue s’ajoute à la recherche globale de souvenirs par Jade.
 
+### Notre histoire et les changements d’avis de Jade
+
+Tu peux demander « Que sais-tu de nos débuts ? », « Quels jalons concernent tes anciennes versions ? » ou « Tu as toujours aimé le thé ? ». La réponse peut s’appuyer sur les événements classés, les souvenirs encore disponibles ou l’évolution des goûts. Une observation isolée ne suffit pas à prouver un changement durable.
+
+Pour classer un souvenir déjà enregistré, indique à Jade ce qu’il représente et la date si tu la connais. Une année ou un mois suffisent. Elle peut aussi laisser la date inconnue. Distingue un fait, une anecdote et une interprétation. Tu peux demander de retirer le jalon sans effacer le souvenir. Le classement ne prolonge pas la conservation et n’impose aucune Core Memory. Un anniversaire dans la chronologie ne programme aucun rappel.
+
 ## 12. Arbitrage autonome entre tous les canaux
 
 Tous les supports partagent une **file bornée**. Quand plusieurs conversations indépendantes attendent, Jade choisit l'identifiant du prochain tour selon contenu, attente et urgence **sans poids fixe pour Discord/Twitch/mobile/PC**. Elle préserve l'ordre d'un même fil et applique un repli FIFO si le modèle d'arbitrage échoue ou dépasse son délai, ainsi qu'une règle anti-attente trop longue. Cet arbitrage peut entraîner un coût API supplémentaire. Il ne génère pas plusieurs réponses en parallèle : le moteur exécute un tour à la fois et ne coupe pas un tour déjà commencé. La probabilité de réponse sur Discord n'est pas une priorité de service.

@@ -836,6 +836,39 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("phone_position", str(self.model.requests[-1]))
         self.assertEqual(len(self.model.requests), 1)
 
+    async def test_history_is_available_on_both_live_transports_without_creating_a_memory(self):
+        actions = self.runtime.runtime_actions = RuntimeActions(self.store)
+        self.store.put(OWNER, kind="core_relationship", scope="person",
+                       summary="Le premier dessin de Jade.", message_id="11")
+        memory = self.store.search_global(query="dessin")["items"][0]
+
+        async def script(action):
+            result = await action.runtime_action(json.dumps({
+                "operation": "timeline_list", "target": "dessin", "value": "candidats", "offset": 0,
+            }), call_id="history")
+            self.assertEqual(result["items"][0]["id"], memory["id"])
+            self.assertIsNone(result["items"][0]["event_date"])
+            return "[INTENT:neutral] Je me souviens de mon premier dessin."
+
+        self.use_model(ToolModel(script))
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        other = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                     session_id="discord-native-session", generation=2, source=discord)
+        for context in (self.ctx, other):
+            seed = await self.bridge.prepare_context(context["owner"], context["thread_id"],
+                                                     source=context.get("source"))
+            self.assertIn("timeline_list", seed["instructions"])
+            await self.bridge.open_session(context)
+            request = "Qu’est-ce qu’on sait de tes débuts ?"
+            await self.transcript("user", request, 0, 1000, context=context)
+            await self.delegation("timeline-" + context["session_id"], context=context)
+            self.assertIn(request, self.model.requests[-1][-1]["content"])
+            self.assertEqual(self.settlements[-1][-1], "completed")
+        self.assertIn("timeline_list", actions.note().catalog())
+        self.assertEqual(len(self.store.list_for_account(OWNER)), 1)
+
     async def test_live_room_choice_delegates_the_meaning_without_a_command_word(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
 

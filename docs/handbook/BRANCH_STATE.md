@@ -1,3 +1,7 @@
+## Notre histoire et les préférences passées · 16 décembre 2026
+
+Jade peut consulter les jalons de son histoire commune avec Goldaj, leurs sources et ses anciens goûts. Un classement sur demande pointe vers une mémoire partagée N2 ou N3 existante. Les dates d’événement partielles ou inconnues restent distinctes des dates d’enregistrement. La suppression ou l’expiration de la source retire le jalon de la consultation. Aucun souvenir réel classé pendant les tests. Un jalon nécessite une source déjà enregistrée. Les anniversaires sont des repères consultables, sans création automatique de rappel. Pour une observation N2, la confirmation reste soumise aux preuves du moteur de traits. Le classement ne touche pas aux règles supervisées.
+
 ## Retrouver une réponse mobile après une coupure · 16 décembre 2026
 
 Dans Chat, **Dernier échange** consulte le dernier tour mobile enregistré dans les 24 h. Le brouillon et le micro restent inchangés. La lecture indique l’état connu, y compris si la diffusion Live a été interrompue. Elle ne renvoie ni demande, ni voix, ni action. Le téléphone réel reste à vérifier. Les 64 derniers envois texte du processus sont repérés par empreinte. Après redémarrage du serveur, seule la persistance du texte classique est attestée. Les traces Live continuent à utiliser le format et les délais de conservation existants. La relecture est volontaire et nécessite que le serveur soit accessible.

@@ -73,6 +73,72 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         return self.service.command(Incoming("mobile", "Goldaj", "!jade-action confirmer " + code,
                                              channel=channel))
 
+    async def test_shared_timeline_separates_recording_date_from_milestones_and_follows_retention(self):
+        owner = ("microphone", "goldaj")
+        self.assertIn("timeline_mark", self.service.note(self.owner, guide="chronologie"))
+        self.assertIn("timeline_list", self.service.note(self.owner).catalog())
+        self.store.enable(("discord", "42"))
+        self.store.put(("discord", "42"), kind="core_relationship", scope="discord:1",
+                       summary="Autre histoire", message_id="11")
+        self.store.put(owner, kind="ordinary", scope="person", summary="Premier échange.", message_id="12")
+        self.store.put_self_core(owner, summary="Jade tient à son bouquet.", message_id="13")
+        self.store.put(owner, kind="core_relationship", scope="person", summary="Une version.", message_id="14")
+        first = await self.call("timeline_list", target="")
+        self.assertEqual(first["items"], [])
+        candidates = await self.call("timeline_list", target="", value="candidats")
+        ids = {x["kind"]: x["id"] for x in candidates["items"]}
+        self.assertEqual(len(candidates["items"]), 3)
+        ordinary = ids["ordinary"]
+        proposal = json.dumps(dict(date="2024-02-29", nature="fait", theme="anniversaire"))
+        denied = await self.call("timeline_mark", target=ordinary, value=proposal, source=self.other)
+        self.assertEqual(denied["status"], "refusé")
+        for bad in ("2025-02-29", "2024-14", "hier", []):
+            value = json.dumps(dict(date=bad, nature="fait", theme="anniversaire"))
+            self.assertEqual((await self.call("timeline_mark", target=ordinary, value=value))["status"], "refusé")
+        for key, when, theme in (("ordinary", "2024-02-29", "anniversaire"),
+                                 ("core_self", None, "objet"), ("core_relationship", "2024-08", "version")):
+            value = json.dumps(dict(date=when, nature="anecdote", theme=theme))
+            one = await self.call("timeline_mark", target=ids[key], value=value)
+            two = await self.call("timeline_mark", target=ids[key], value=value)
+            self.assertEqual(one, two)
+            self.assertFalse(one["memory_changed"])
+        self.service = RuntimeActions(MemoryStore(self.store.path))
+        read = await self.call("timeline_list", target="", source=self.other)
+        self.assertEqual([x["event_date"] for x in read["items"]], ["2024-08", "2024-02-29", None])
+        self.assertTrue(all(x["recorded_at"] and x["source_platform"] for x in read["items"]))
+        self.assertEqual((await self.call("timeline_list", target="echange",
+                                         value="anniversaire"))["items"][0]["id"], ordinary)
+        removed = await self.call("timeline_mark", target=ids["core_relationship"], value="retirer")
+        self.assertTrue(removed["removed"])
+        self.assertEqual(len((await self.call("timeline_list", target="", value="candidats"))["items"]), 3)
+        self.store.delete_self_core(owner, ids["core_self"])
+        with self.store.transaction() as db:
+            db.execute("UPDATE memories SET expires_at='2001-01-01' WHERE id=?", (ordinary,))
+        self.assertFalse((await self.call("timeline_list", target=""))["items"])
+        self.assertEqual((await self.call("timeline_mark", target=ordinary, value=proposal))["status"],
+                         "indisponible")
+
+    async def test_timeline_traits_recheck_active_support_after_change_and_rollback(self):
+        from src.jade_runtime.cognitive_identity import CognitiveIdentity
+        owner = ("microphone", "goldaj")
+        identity = CognitiveIdentity(self.store, "Jade.")
+        self.store.put_self_core(owner, summary="Jade aime le thé.", message_id="tea")
+        first = identity.snapshot().traits[0][0]
+        self.store.put_self_core(owner, summary="Jade n'aime plus le thé.", message_id="no-tea")
+        for platform in ("console", "mobile", "discord_voice", "discord", "microphone", "local_http", "twitch"):
+            request = Incoming(platform, "Alice", "Tu as changé d’avis ?")
+            items = (await self.call("timeline_list", target="thé", value="traits", source=request))["items"]
+            self.assertEqual([(i["polarity"], i["retained"]) for i in items],
+                             [("negative", True), ("positive", False)])
+        identity.activate_trait(first)
+        after = await self.call("timeline_list", target="the", value="traits")
+        self.assertEqual([r["retained"] for r in after["items"]], [False, True])
+        self.store.put(owner, kind="ordinary", scope="person", summary="Jade aime le café.",
+                       message_id="coffee", trait_reply="J'aime le café.")
+        observation = (await self.call("timeline_list", target="café", value="traits"))["items"][0]
+        self.assertEqual(observation["concordant_observations"], 1)
+        self.assertFalse(observation["retained"])
+
     async def test_predictions_compare_observed_results_without_rewriting_history(self):
         item = {"claim": "Encore 12 jours de soleil", "test": "12 relevés positifs",
                 "horizon": "2032-03-26T17:00:00+02:00", "probability": 80, "sources": ["station locale"]}

@@ -182,3 +182,11 @@ Dans Chat, **Dernier échange** consulte le dernier tour mobile enregistré dans
 Neuf tests Python sur historique, Live, HTTP, WebSocket et horodatage. Scénarios Node Live et Config. Sur Chromium 375 × 760 avec la passerelle locale et une base d’essai, lecture après rechargement, interruption, masquage, brouillon et nouveau fil vérifiés. Aucune émission de message ni écriture de texte dans le stockage web.
 
 Le téléphone réel reste à vérifier. Les 64 derniers envois texte du processus sont repérés par empreinte. Après redémarrage du serveur, seule la persistance du texte classique est attestée. Les traces Live continuent à utiliser le format et les délais de conservation existants. La relecture est volontaire et nécessite que le serveur soit accessible.
+
+## Notre histoire et les préférences passées
+
+Jade peut consulter les jalons de son histoire commune avec Goldaj, leurs sources et ses anciens goûts. Un classement sur demande pointe vers une mémoire partagée N2 ou N3 existante. Les dates d’événement partielles ou inconnues restent distinctes des dates d’enregistrement. La suppression ou l’expiration de la source retire le jalon de la consultation.
+
+Quatre scénarios locaux réussis sur l’historique, les contradictions, les révocations, le retour à une préférence antérieure, les délégations Live mobile et Discord ainsi que les limites d’instructions vocales. Les sept transports sont couverts par la même opération de lecture. Les essais utilisent des souvenirs synthétiques et un modèle simulé, sans appel payant.
+
+Aucun souvenir réel classé pendant les tests. Un jalon nécessite une source déjà enregistrée. Les anniversaires sont des repères consultables, sans création automatique de rappel. Pour une observation N2, la confirmation reste soumise aux preuves du moteur de traits. Le classement ne touche pas aux règles supervisées.
