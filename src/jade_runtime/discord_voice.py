@@ -883,10 +883,10 @@ class DiscordVoiceBridge:
             expected_speaker=source.speaker_id, max_input_bytes=max_input_bytes,
             live_session=live_session)
 
-    def mark_voice_reply_played(self, source):
-        return self.mark_dialogue_played(source, "")
-
     def mark_dialogue_played(self, source, cue):
+        return self.mark_voice_reply_played(source, cue=cue)
+
+    def mark_voice_reply_played(self, source, *, cue=""):
         """Acknowledge a successfully played reply in its still-valid session."""
         if not self.reply_authorized(source):
             return False

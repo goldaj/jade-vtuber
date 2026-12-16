@@ -1,3 +1,9 @@
+## 2026-12-16 · Compatibilité du reçu vocal
+
+Le reçu de lecture Discord garde son point d’entrée historique avec une indication de dialogue facultative. Les lecteurs qui n’en fournissent pas peuvent confirmer la lecture comme auparavant.
+
+DEV-076, REC-068. [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Une réponse courte après une question de Jade
 
 Dans le groupe Discord, Jade reconnaît une réponse directe à sa question livrée, même sans deuxième appel par son nom. Même personne, même salon et tour suivant uniquement. La fenêtre expire après 12 s à l’oral et 45 s à l’écrit. Un aparté ou une intervention d’un tiers la referme. Une résolution sans demande supplémentaire écarte la prise de parole spontanée. Les interventions ambiantes restent à 20 %.

@@ -330,3 +330,11 @@ Dans le groupe Discord, Jade reconnaît une réponse directe à sa question livr
 Classique, synthèse anticipée et GPT-Live confirment la lecture à la fin du son. En texte, seule la dernière partie effectivement envoyée peut ouvrir une question. Le repère mémorisé décrit la forme de réponse attendue. Aucune nouvelle interrogation de modèle. 136 tests ciblés réussis, dont le flux audio GPT-Live fractionné et les messages de groupe. 40 vérifications après ajustement, dont la syntaxe des scripts mobiles. Deux séries synthétiques locales de 32 et 24 dialogues ont fait apparaître six réponses courtes manquées. Après ajustement sur ces mêmes exemples, 27 réponses reconnues sur 27 et 0 fausse adresse sur 29. Ce résultat mesure les exemples de travail uniquement.
 
 Une question ouverte, une transcription absente ou un changement de conversation ambigu conservent l’arbitrage existant. Reste à écouter une discussion réelle et à travailler les réactions silencieuses. La vérification de syntaxe Node peut attendre 30 s au démarrage après un délai de 10 s dépassé sur le runner Windows.
+
+## Compatibilité du reçu vocal
+
+Le reçu de lecture Discord garde son point d’entrée historique avec une indication de dialogue facultative. Les lecteurs qui n’en fournissent pas peuvent confirmer la lecture comme auparavant.
+
+La CI a relevé un appel au nouveau point d’entrée sur deux lecteurs de test qui implémentent uniquement l’ancien contrat. L’extension appelle désormais le reçu historique. Les tests existants restent inchangés.
+
+Seule une lecture confirmée peut ouvrir une réponse attendue.
