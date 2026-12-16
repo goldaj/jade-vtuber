@@ -359,7 +359,7 @@ class DiscordText:
         if remaining:
             parts[-1] = parts[-1][:1775] + " … [suite tronquée]"
         first_sent = False
-        for part in parts:
+        for index, part in enumerate(parts):
             if not first_sent and attachments:
                 if self.document_store is None:
                     return False
@@ -375,8 +375,10 @@ class DiscordText:
                     tuple(attachments), channel, getattr(sent, "id"))
             else:
                 sent = await target.send(part, allowed_mentions=discord.AllowedMentions.none())
-            if not first_sent:
+            if index == len(parts) - 1:
                 self.policy.note_sent(channel, source_message_id=source_message_id,
-                                      sent_message_id=getattr(sent, "id", None))
-                first_sent = True
+                                      sent_message_id=getattr(sent, "id", None), sent_text=part)
+            else:
+                self.policy.note_part(channel, getattr(sent, "id", None))
+            first_sent = True
         return first_sent

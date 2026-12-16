@@ -23,6 +23,7 @@ import time
 from .discord_live_provider import (
     DiscordLiveProvider, PCM48StereoTo24Mono, build_discord_live_config,
 )
+from .group_context import confirm_voice_delivery
 from .live_bridge import LiveConversationBridge
 from .live_provider import LiveProviderError
 from .messages import Incoming, Reply
@@ -166,6 +167,7 @@ class _Conversation:
     accounted: set = field(default_factory=set)
     delivered: set = field(default_factory=set)
     transcript: str = ""
+    spoken_tail: str = field(default="", repr=False)
 
 
 class DiscordLiveAdapter:
@@ -800,6 +802,10 @@ class DiscordLiveAdapter:
                 if kind == "session.input_transcript.delta" and self._stop_requested(state, event):
                     self._task(self._close_session(state, "voice_muted"), "jade-discord-live-muted")
                     return
+                if kind == "session.output_transcript.delta" and state.mode == "group":
+                    delta = event.get("delta")
+                    if isinstance(delta, str):
+                        state.spoken_tail = (state.spoken_tail + delta[-320:])[-320:]
                 # Keep database writes and avatar/transcript observers off the
                 # PCM delivery path. A full queue ends the session safely.
                 control.put_nowait(event)
@@ -860,7 +866,8 @@ class DiscordLiveAdapter:
                 chunks(), state.source, max_input_bytes=int(48_000 * self.config.max_session_seconds),
                 live_session=state.context["session_id"])
             if played and self._valid(state):
-                self.bridge.mark_voice_reply_played(state.source)
+                confirm_voice_delivery(self.bridge, state.source, state.spoken_tail)
+                state.spoken_tail = ""
                 await self.conversation.observe_playback(state.context, {"state": "drained"})
         except asyncio.CancelledError:
             raise

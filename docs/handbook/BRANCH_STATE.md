@@ -1,3 +1,7 @@
+## Une réponse courte après une question de Jade · 16 décembre 2026
+
+Dans le groupe Discord, Jade reconnaît une réponse directe à sa question livrée, même sans deuxième appel par son nom. Même personne, même salon et tour suivant uniquement. La fenêtre expire après 12 s à l’oral et 45 s à l’écrit. Un aparté ou une intervention d’un tiers la referme. Une résolution sans demande supplémentaire écarte la prise de parole spontanée. Les interventions ambiantes restent à 20 %. Une question ouverte, une transcription absente ou un changement de conversation ambigu conservent l’arbitrage existant. Reste à écouter une discussion réelle et à travailler les réactions silencieuses. La vérification de syntaxe Node peut attendre 30 s au démarrage après un délai de 10 s dépassé sur le runner Windows.
+
 ## Saisons et regards dans les trois pièces · 16 décembre 2026
 
 Le salon et la cuisine réutilisent les 96 paysages approuvés. L’image passe derrière les montants des 24 vitres supplémentaires. Lampes, sol et surfaces prennent une lumière distincte. Un repère du décor r21 peut recevoir un regard selon le déplacement et le zoom du modèle. Reste à valider sur téléphone le confort de lecture des décors, les transitions, le coût de rendu, le positionnement du regard en portrait et au zoom. Les repères désignent les objets de l’illustration. Ils ne donnent pas accès à la caméra.

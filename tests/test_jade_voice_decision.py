@@ -80,6 +80,71 @@ class VoiceDecisionTests(unittest.TestCase):
         self.now += 31
         self.assertFalse(self.decide("Et pourquoi ?", participants=2).should_reply)
 
+    def test_answers_require_an_addressed_delivered_adjacent_exchange(self):
+        def ask():
+            first = self.decide("Jade, aide-moi.", participants=3, direct_address=True)
+            self.assertTrue(self.policy.mark_replied(self.session, first.turn_id, cue="time"))
+
+        ask()
+        self.assertEqual(self.decide("Demain à huit heures.", participants=3).reason, "dialogue_answer")
+        self.assertFalse(self.decide("Demain à huit heures.", participants=3).should_reply)
+        ask()
+        self.assertFalse(self.decide("Demain.", participants=3, speaker=2).should_reply)
+        self.assertFalse(self.decide("Demain.", participants=3).should_reply)
+        ask()
+        self.assertFalse(self.decide("Demain.", participants=3, other_address=True).should_reply)
+        self.assertFalse(self.decide("Demain.", participants=3).should_reply)
+        ask()
+        self.now += 13
+        self.assertFalse(self.decide("Demain.", participants=3).should_reply)
+        ask()
+        self.policy.revoke(self.session)
+        self.assertFalse(self.decide("Demain.", participants=3).should_reply)
+        self.policy.group_reply_probability = 1
+        spontaneous = self.decide("Je regarde les options.", participants=3)
+        self.policy.mark_replied(self.session, spontaneous.turn_id, cue="time")
+        self.policy.group_reply_probability = 0
+        self.assertFalse(self.decide("Demain.", participants=3).should_reply)
+
+    def test_completed_questions_and_ordinary_group_participation(self):
+        from unittest.mock import Mock
+        self.policy.group_reply_probability = .20
+        self.policy.rng = Mock()
+        self.policy.rng.random.side_effect = [.19, .20]
+        for text in ("C'est bon, j'ai trouvé !", "On a déjà réglé, merci.", "Problème résolu.",
+                     "Ah merci, j’ai la réponse.", "Laisse tomber."):
+            self.assertEqual(self.decide(text, participants=3).reason, "resolved", text)
+        self.assertTrue(self.decide("C'est résolu !").should_reply)
+        self.assertTrue(self.decide("C'est résolu !", participants=3, direct_address=True).should_reply)
+        self.policy.rng.random.assert_not_called()
+        self.assertTrue(self.decide("J'ai trouvé, mais tu peux vérifier ?", participants=3).should_reply)
+        self.assertFalse(self.decide("Je regarde les options.", participants=3).should_reply)
+
+    def test_answer_shapes_dont_retain_the_text_or_guess_open_questions(self):
+        from src.jade_runtime.group_context import answers_reply, reply_cue
+        for question, answer in (
+            ("Bien sûr ! Pour quand ?", "Demain à huit heures."),
+            ("Quelle heure ?", "Vers 18h30"),
+            ("On y va quand ?", "Vers dix heures trente."),
+            ("Je peux continuer ?", "Je veux bien."),
+            ("Tu t'en charges ?", "Oui"),
+            ("Ça te va ?", "Avec plaisir"),
+            ("On continue ?", "Oui, vas-y !"),
+            ("Combien ?", "Cinq minutes"),
+            ("Tu préfères lequel ?", "Le premier"),
+            ("Quelle option ?", "B"),
+            ("Je préfère le vert.", "Et toi, tu en penses quoi ?"),
+        ):
+            cue = reply_cue(question)
+            self.assertTrue(answers_reply(cue, answer), (cue, answer))
+            self.assertFalse(answers_reply(cue, "J'ai entendu parler de ça."))
+            self.assertFalse(answers_reply(cue, "Oui, Alex, j'arrive !"))
+        self.assertFalse(answers_reply(reply_cue("Tu viens ? Finalement je pars."), "Oui"))
+        self.assertFalse(answers_reply(reply_cue("Qui a dit oui ?"), "Oui"))
+        self.assertFalse(answers_reply(reply_cue("Quel jour ?"), "demain ?"))
+        self.assertFalse(answers_reply(reply_cue("Pour quand ?"), "demain à"))
+        self.assertFalse(answers_reply(reply_cue("Pour quand ?"), "ce"))
+
     def test_session_revoke_expiry_and_capacity_forget_prior_context(self):
         first = self.decide("Tu peux m'aider ?", participants=2, direct_address=True)
         self.assertTrue(self.policy.mark_replied(self.session, first.turn_id))

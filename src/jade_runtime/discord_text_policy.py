@@ -13,18 +13,19 @@ import re
 import time
 
 from .messages import Incoming
-from .group_context import addressed_to_other
+from .group_context import addressed_to_other, answers_reply, conversation_closed, reply_cue
 
 
 @dataclass
 class _Channel:
     touched: float
     recent: deque[str] = field(default_factory=lambda: deque(maxlen=6))
-    pending: OrderedDict[str, int | None] = field(default_factory=OrderedDict)
+    pending: OrderedDict[str, tuple[int | None, bool]] = field(default_factory=OrderedDict)
     sent_ids: deque[int] = field(default_factory=lambda: deque(maxlen=32))
     participants: OrderedDict[str, float] = field(default_factory=OrderedDict)
     last_reply_at: float = float("-inf")
     last_reply_author: int | None = None
+    expected: str = ""
     last_unsolicited_at: float = float("-inf")
 
 
@@ -104,26 +105,33 @@ class DiscordTextPolicy:
                        text, flags=re.IGNORECASE)))
         dm = getattr(message, "guild", None) is None
         direct = bool(ping or reply_to_jade or named or command or dm)
+        other_person = addressed_to_other(
+            message, own_user_id=own_user_id, bot_name=self.bot_name)
+        expected, state.expected = state.expected, ""
+        resolved_turn = not direct and not solo and conversation_closed(text)
+        if (not direct and not other_person and not resolved_turn and not getattr(author, "bot", False)
+                and author_id is not None and author_id == state.last_reply_author
+                and now - state.last_reply_at < min(45, self.followup_seconds)
+                and answers_reply(expected, text)):
+            direct = True
         question = text.rstrip().endswith(("?", "？"))
-        followup = (not getattr(author, "bot", False)
+        followup = (not resolved_turn and not getattr(author, "bot", False)
                     and author_id is not None
                     and state.last_reply_author == author_id
                     and now - state.last_reply_at < self.followup_seconds
                     and (question or text.casefold().startswith(
                         ("et ", "mais ", "donc ", "pourquoi ", "comment ", "sinon "))))
-        unsolicited = (not direct and not followup and not getattr(author, "bot", False)
+        unsolicited = (not direct and not followup and not resolved_turn and not getattr(author, "bot", False)
                        and not text.startswith(("!", "/", "."))
                        and len(text) <= 500
                        and now - state.last_unsolicited_at >= self.cooldown_seconds
                        and self.rng.random() < self.auto_rate)
         # An explicit mention/reply to another human is not Jade's turn.
-        other_person = addressed_to_other(
-            message, own_user_id=own_user_id, bot_name=self.bot_name)
         if other_person and not direct:
             unsolicited = False
             followup = False
             solo = False
-        # In a group, only explicit addressing bypasses the 20% sampling.
+        # Direct addressing includes an immediate answer to a delivered prompt.
         # Contextual follow-ups are still sampled; solo conversations are not.
         selected = direct or solo or (followup and self.rng.random() < self.auto_rate) or unsolicited
         # Do not bill for very long messages, even when someone pings Jade.
@@ -143,20 +151,26 @@ class DiscordTextPolicy:
             # Reserve the cooldown on selection, before a queued response arrives.
             state.last_unsolicited_at = now
         if incoming.message_id:
-            state.pending[incoming.message_id] = author_id
+            state.pending[incoming.message_id] = (author_id, direct)
             if len(state.pending) > 32:
                 state.pending.popitem(last=False)
         return replace(incoming, force_reply=True, direct_request=direct, context=recent)
 
     def note_sent(self, channel: str, *, source_message_id: str = "",
-                  sent_message_id: int | None = None) -> None:
+                  sent_message_id: int | None = None, sent_text: str = "") -> None:
         state = self.channels.get(channel)
         if state is None:
             return
-        author_id = state.pending.pop(source_message_id, None)
+        author_id, direct = state.pending.pop(source_message_id, (None, False))
+        state.expected = reply_cue(sent_text) if direct else ""
         state.last_reply_at = self.clock()
         state.last_reply_author = author_id
         if isinstance(sent_message_id, int):
+            state.sent_ids.append(sent_message_id)
+
+    def note_part(self, channel: str, sent_message_id: int | None) -> None:
+        state = self.channels.get(channel)
+        if state is not None and type(sent_message_id) is int:
             state.sent_ids.append(sent_message_id)
 
     def forget_pending(self, channel: str, message_id: str) -> None:

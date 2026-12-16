@@ -71,6 +71,21 @@ class OpenVoiceTests(unittest.IsolatedAsyncioTestCase):
         await self.utterance(12, "Tu en penses quoi, Jade ?")
         self.runtime.submit.assert_awaited_once()
 
+    async def test_reply_only_after_played_question_in_group(self):
+        from src.jade_runtime.group_context import confirm_voice_delivery
+        self.channel.humans = (12, 14)
+        self.bridge._decider.group_reply_probability = 0
+        await self.utterance(12, "Jade, propose une date.")
+        source = self.runtime.submit.await_args.args[0]
+        await self.utterance(12, "Demain.")
+        self.runtime.submit.assert_awaited_once()
+        self.assertTrue(confirm_voice_delivery(self.bridge, source, "Pour quand ?"))
+        await self.utterance(12, "Demain matin.")
+        self.assertEqual(self.runtime.submit.await_count, 2)
+        self.assertFalse(confirm_voice_delivery(self.bridge, source, "Pour quand ?"))
+        await self.utterance(12, "Demain matin.")
+        self.assertEqual(self.runtime.submit.await_count, 2)
+
     async def test_self_mute_closes_the_current_utterance_once(self):
         speaker = types.SimpleNamespace(id=12, bot=False)
         before = types.SimpleNamespace(channel=self.channel, self_mute=False)

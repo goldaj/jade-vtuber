@@ -433,6 +433,21 @@ class DiscordLiveTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.adapter._current.mode, "group")
         self.runtime.submit.assert_not_awaited()
 
+    async def test_group_answer_admitted_after_live_audio_and_transcript(self):
+        self.group()
+        await self.utterance("Jade, une date ?")
+        await until(lambda: self.provider.sessions and self.provider.sessions[-1].audio)
+        remote = self.provider.sessions[-1]
+        remote.events.put_nowait({"type": "session.output_audio.delta", "pcm": b"\1\0" * 2400})
+        for i, part in enumerate(("Pour ", "quand ?")):
+            remote.events.put_nowait({"type": "session.output_transcript.delta", "event_id": str(i),
+                                      "delta": part, "start_ms": i * 50, "end_ms": (i+1) * 50})
+        await until(lambda: {"state": "drained"} in self.conversation.played, timeout=4)
+        await self.utterance("Demain à 9 h.")
+        await until(lambda: len(self.provider.sessions) == 2, timeout=3)
+        self.assertEqual(len(self.provider.calls), 2)
+        self.runtime.submit.assert_not_awaited()
+
     async def test_policy_classic_preserves_existing_solo_pipeline(self):
         self.policy.allowed = False
         await self.adapter._decision()

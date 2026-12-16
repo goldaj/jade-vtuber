@@ -322,3 +322,11 @@ Le salon et la cuisine réutilisent les 96 paysages approuvés. L’image passe 
 Dans Chromium, 192 sélections contrôlées sur les deux pièces, points transparents sur les traverses et les objets de premier plan, points couverts dans les vitres. Vérification des captures au printemps en journée et en hiver enneigé la nuit. Contrôle du mouvement sous orage, de la préférence de réduction et du passage en AR. Huit suites JavaScript et quatre tests Python passent. Un navigateur séparé a chargé le véritable r21 et confirmé un regard vers la fenêtre, un hochement et une posture, sans entrée audio.
 
 Reste à valider sur téléphone le confort de lecture des décors, les transitions, le coût de rendu, le positionnement du regard en portrait et au zoom. Les repères désignent les objets de l’illustration. Ils ne donnent pas accès à la caméra.
+
+## Une réponse courte après une question de Jade
+
+Dans le groupe Discord, Jade reconnaît une réponse directe à sa question livrée, même sans deuxième appel par son nom. Même personne, même salon et tour suivant uniquement. La fenêtre expire après 12 s à l’oral et 45 s à l’écrit. Un aparté ou une intervention d’un tiers la referme. Une résolution sans demande supplémentaire écarte la prise de parole spontanée. Les interventions ambiantes restent à 20 %.
+
+Classique, synthèse anticipée et GPT-Live confirment la lecture à la fin du son. En texte, seule la dernière partie effectivement envoyée peut ouvrir une question. Le repère mémorisé décrit la forme de réponse attendue. Aucune nouvelle interrogation de modèle. 136 tests ciblés réussis, dont le flux audio GPT-Live fractionné et les messages de groupe. 40 vérifications après ajustement, dont la syntaxe des scripts mobiles. Deux séries synthétiques locales de 32 et 24 dialogues ont fait apparaître six réponses courtes manquées. Après ajustement sur ces mêmes exemples, 27 réponses reconnues sur 27 et 0 fausse adresse sur 29. Ce résultat mesure les exemples de travail uniquement.
+
+Une question ouverte, une transcription absente ou un changement de conversation ambigu conservent l’arbitrage existant. Reste à écouter une discussion réelle et à travailler les réactions silencieuses. La vérification de syntaxe Node peut attendre 30 s au démarrage après un délai de 10 s dépassé sur le runner Windows.

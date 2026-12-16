@@ -12,8 +12,9 @@ import random
 import re
 import secrets
 import time
-import unicodedata
 from typing import Callable
+
+from .group_context import answers_reply, conversation_closed, speech_words as _words
 
 
 @dataclass(frozen=True)
@@ -29,13 +30,9 @@ class _Session:
     muted: bool = False
     last_speaker: int | None = field(default=None, repr=False)
     active_until: float = 0.0
-    pending: OrderedDict[str, tuple[int, float]] = field(default_factory=OrderedDict, repr=False)
-
-
-def _words(text: str) -> str:
-    decomposed = unicodedata.normalize("NFKD", text.casefold())
-    without_marks = "".join(c for c in decomposed if not unicodedata.combining(c))
-    return " ".join(re.findall(r"[^\W_]+", without_marks, flags=re.UNICODE))
+    expected: str = ""
+    expected_until: float = 0.0
+    pending: OrderedDict[str, tuple[int, float, bool]] = field(default_factory=OrderedDict, repr=False)
 
 
 _MUTE = frozenset({"silence", "chut", "stop", "arrete", "tais toi", "arrete de parler",
@@ -102,7 +99,7 @@ class ConversationTurnDecider:
 
     def decide(self, session_id: str, speaker_id: int, text: str, *,
                authorized: bool, consent_confirmed: bool, participant_count: int | None,
-               direct_address: bool = False, is_bot: bool = False) -> TurnDecision:
+               direct_address: bool = False, is_bot: bool = False, other_address: bool = False) -> TurnDecision:
         # Explicit authorization must already have been enforced before STT.
         if authorized is not True or consent_confirmed is not True or is_bot is not False:
             return TurnDecision(False, "not_authorized")
@@ -114,7 +111,8 @@ class ConversationTurnDecider:
                 or type(direct_address) is not bool or not isinstance(text, str) or len(text) > 4000):
             return TurnDecision(False, "invalid_turn")
         normalized = _words(text)
-        if not normalized or normalized in _NOISE or sum(c.isalnum() for c in normalized) < 2:
+        short = len(normalized) < 2
+        if not normalized or normalized in _NOISE or (short and normalized not in "ab0123456789"):
             return TurnDecision(False, "noise_or_fragment")
         now = self.clock()
         state = self._session(session_id, now)
@@ -122,6 +120,14 @@ class ConversationTurnDecider:
             return TurnDecision(False, "session_capacity")
         addressed = participant_count == 1 or direct_address
         contextual_followup = (state.last_speaker == speaker_id and now < state.active_until)
+        # Only the very next substantive turn can answer a delivered question.
+        expected, state.expected = state.expected, ""
+        if other_address and not addressed:
+            return TurnDecision(False, "other")
+        answer = bool(not addressed and contextual_followup and now < state.expected_until
+                      and answers_reply(expected, text))
+        if short and not answer:
+            return TurnDecision(False, "noise_or_fragment")
         if normalized in (_MUTE | _RESUME) and not (addressed or contextual_followup):
             return TurnDecision(False, "ambiguous_group")
         if normalized in _MUTE:
@@ -137,16 +143,18 @@ class ConversationTurnDecider:
             return TurnDecision(False, "muted")
         if normalized in _ASIDE:
             return TurnDecision(False, "aside")
-        if not addressed and self.rng.random() >= self.group_reply_probability:
+        if not addressed and conversation_closed(text):
+            return TurnDecision(False, "resolved")
+        if not addressed and not answer and self.rng.random() >= self.group_reply_probability:
             return TurnDecision(False, "group_sampled_out")
         turn_id = secrets.token_hex(16)
         if len(state.pending) >= 8:
             state.pending.popitem(last=False)
-        state.pending[turn_id] = (speaker_id, now)
+        state.pending[turn_id] = (speaker_id, now, direct_address or answer)
         reason = "solo" if participant_count == 1 else ("direct" if direct_address else "group_sampled")
-        return TurnDecision(True, reason, turn_id)
+        return TurnDecision(True, "dialogue_answer" if answer else reason, turn_id)
 
-    def mark_replied(self, session_id: str, turn_id: str) -> bool:
+    def mark_replied(self, session_id: str, turn_id: str, *, cue: str = "") -> bool:
         """Start a follow-up window only after the application emitted a reply."""
         state = self._sessions.get(session_id)
         now = self.clock()
@@ -162,6 +170,8 @@ class ConversationTurnDecider:
             return False
         state.last_speaker = accepted[0]
         state.active_until = now + self.follow_up_seconds
+        state.expected = cue if accepted[2] else ""
+        state.expected_until = now + min(12, self.follow_up_seconds)
         state.touched = now
         self._sessions.move_to_end(session_id)
         return True

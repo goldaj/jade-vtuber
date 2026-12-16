@@ -146,6 +146,32 @@ class TextPolicyTests(unittest.IsolatedAsyncioTestCase):
         reply = msg("Précise", ident=15, reference=SimpleNamespace(message_id=500, resolved=None))
         self.assertTrue(policy.observe(reply, parse_discord_message(reply), own_user_id=42).force_reply)
 
+    def test_adjacent_answer_and_resolved_question_in_group(self):
+        clock = FakeClock()
+        policy = DiscordTextPolicy(auto_rate=0, clock=clock)
+        prime_group(policy)
+
+        def post(text, ident=11, author_id=7):
+            event = msg(text, ident=ident, author_id=author_id)
+            return policy.observe(event, parse_discord_message(event), own_user_id=42)
+
+        def ask():
+            post("Jade, aide-moi.", ident=10)
+            policy.note_sent("10", source_message_id="10", sent_message_id=500, sent_text="On continue ?")
+
+        ask()
+        self.assertTrue(post("Oui, vas-y !").direct_request)
+        self.assertIsNone(post("Oui, vas-y !"))
+        ask()
+        self.assertIsNone(post("Oui", author_id=8))
+        self.assertIsNone(post("Oui"))
+        ask()
+        clock.now += 46
+        self.assertIsNone(post("Oui"))
+        policy.auto_rate = 1
+        self.assertIsNone(post("Ah, c'est bon j'ai trouvé."))
+        self.assertTrue(post("Jade, j'ai trouvé mais tu peux vérifier ?").direct_request)
+
     def test_random_questions_are_rate_limited_and_bots_cannot_initiate(self):
         clock = FakeClock()
         policy = DiscordTextPolicy(auto_rate=1, cooldown_seconds=180,

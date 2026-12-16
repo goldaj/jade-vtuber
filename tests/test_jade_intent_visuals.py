@@ -67,7 +67,9 @@ class VisualContractTests(unittest.TestCase):
             with self.subTest(name=name):
                 result = subprocess.run(
                     [node, "--check", str(WEB_ROOT / name)],
-                    text=True, capture_output=True, timeout=10)
+                    # Starting node.exe on a cold hosted Windows runner can
+                    # exceed ten seconds before it checks the first file.
+                    text=True, capture_output=True, timeout=30)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_mobile_adapter_reads_shared_palette_not_separate_expressions(self):

@@ -702,8 +702,6 @@ class DiscordVoiceBridge:
                     addressee = "group"
                     if self._open_voice and participant_count != 1:
                         addressee = voice_addressee(value, members, speaker=item.user_id)
-                        if addressee == "other":
-                            continue
                     with self.buffers_lock:
                         if (not self.consent_confirmed or (self._playback_active and not self._open_voice)
                                 or item.generation != self.generation or item.session_id != self.session_id
@@ -712,7 +710,7 @@ class DiscordVoiceBridge:
                         decision = self._decider.decide(
                             item.session_id, item.user_id, value, authorized=True,
                             consent_confirmed=True, participant_count=participant_count,
-                            direct_address=addressee == "jade")
+                            direct_address=addressee == "jade", other_address=addressee == "other")
                     if not decision.should_reply:
                         if decision.reason == 'muted':
                             self._stop_playback(self.connection)
@@ -886,6 +884,9 @@ class DiscordVoiceBridge:
             live_session=live_session)
 
     def mark_voice_reply_played(self, source):
+        return self.mark_dialogue_played(source, "")
+
+    def mark_dialogue_played(self, source, cue):
         """Acknowledge a successfully played reply in its still-valid session."""
         if not self.reply_authorized(source):
             return False
@@ -895,7 +896,7 @@ class DiscordVoiceBridge:
                     or entry[0] != getattr(source, 'voice_session_id', None)
                     or entry[1] != getattr(source, 'speaker_id', None)):
                 return False
-            recorded = self._decider.mark_replied(entry[0], entry[2])
+            recorded = self._decider.mark_replied(entry[0], entry[2], cue=cue)
         # A transport observation happens only after the existing voice
         # acknowledgment succeeds. It never changes its return value.
         if recorded:

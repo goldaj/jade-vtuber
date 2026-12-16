@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
+from .group_context import confirm_voice_delivery
 from .intent_engine import normalize_intent
 from .openai_services import OpenAIServices
 from .pitch_shift import shift_pcm
@@ -103,7 +104,10 @@ class EarlySpeechTurn:
             written = False
             path = output.subtitle_path
 
+            last_spoken = ""
+
             async def unshifted_audio():
+                nonlocal last_spoken
                 sentence = first
                 first_sentence = True
                 while sentence is not None:
@@ -146,6 +150,7 @@ class EarlySpeechTurn:
                         close = getattr(stream, "aclose", None)
                         if callable(close):
                             await close()
+                    last_spoken = sentence
                     sentence = await self._phrases.get()
 
             try:
@@ -175,7 +180,5 @@ class EarlySpeechTurn:
                         path.write_text("", encoding="utf-8")
             if played is True:
                 require_session()
-                mark = getattr(bridge, "mark_voice_reply_played", None)
-                if callable(mark):
-                    mark(source)
+                confirm_voice_delivery(bridge, source, last_spoken)
             return played is True

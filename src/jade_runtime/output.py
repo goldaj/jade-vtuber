@@ -6,6 +6,7 @@ from pathlib import Path
 import tempfile
 
 from .avatar import child_environment
+from .group_context import confirm_voice_delivery
 from .messages import Reply
 from .openai_services import OpenAIServices
 from .provider_contracts import SpeechBackend, checked_speech_result, explicit_pcm_factory
@@ -279,9 +280,7 @@ class SpeechOutput:
                             path.write_text("", encoding="utf-8")
         if discord_voice and played is True:
             require_session()
-            acknowledge = getattr(self.secondary_player, "mark_voice_reply_played", None)
-            if callable(acknowledge):
-                acknowledge(reply.source)
+            confirm_voice_delivery(self.secondary_player, reply.source, reply.text)
         return played is True
 
     async def speak_stream(self, reply: Reply, binding, *, valid, observer=None):
@@ -384,9 +383,7 @@ class SpeechOutput:
             require()
             recorded = False
             if reply.source.platform == "discord_voice":
-                acknowledge = getattr(bridge, "mark_voice_reply_played", None)
-                if callable(acknowledge):
-                    recorded = acknowledge(reply.source) is True
+                recorded = confirm_voice_delivery(bridge, reply.source, spoken_text) is True
             if not recorded:
                 observe_delivery("playback_completed", "discord_voice", proof="discord_audio_consumer")
             return True
@@ -510,7 +507,5 @@ class SpeechOutput:
                 # The session may have been revoked during playback or while
                 # releasing the local audio gate. The bridge checks it again.
                 require_session()
-                acknowledge = getattr(self.secondary_player, "mark_voice_reply_played", None)
-                if callable(acknowledge):
-                    acknowledge(reply.source)
+                confirm_voice_delivery(self.secondary_player, reply.source, spoken_text)
             return discord_played if discord_voice else True
