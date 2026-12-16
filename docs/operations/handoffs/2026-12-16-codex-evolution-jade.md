@@ -248,3 +248,11 @@ Si une connexion tombe pendant le relevé OpenAI, Jade peut relire une fois la m
 Après le passage à seize secondes, le journal a montré une réussite en 13,1 s puis un dépassement sur un autre démarrage, suivi d’un retour automatique en 31 s. Une panne n’est pas une preuve de dépassement du seuil. Deux lectures lentes de suite pouvaient aussi épuiser la marge de 30 secondes si on attendait cinq minutes après la fin de la précédente. 52 tests hors ligne réussis, dont relecture de seconde page avec trois secondes restantes, absence de double comptage, expiration et refus fournisseur.
 
 Le plafond et la fraîcheur exigée restent en vigueur. Si la collecte échoue encore, la voix classique prend le relais. Les erreurs HTTP et les pages invalides ne déclenchent aucune relecture immédiate.
+
+## Compagnon Android de recette
+
+Config → Jade pour Android propose l’APK signé quand le profil privé du poste en contient un. Le client ouvre le salon dans le navigateur habituel et ajoute un widget, des raccourcis et un brouillon depuis le partage Android.
+
+DEV-044. Version 0.1.0, numéro 1. Compilation Java, vérification des destinations, DEX, signature V2 et alignement validés. Le binaire de 33 439 octets reste dans le profil privé du poste. Dans Chromium, la sélection du Chat à l’ouverture, la préservation du brouillon, le collage au toucher, les vues Rappels et Config, la copie de l’adresse et le téléchargement à empreinte identique sont vérifiés. La passerelle refuse un fichier modifié. Quatre suites mobiles passent.
+
+Vérifier l’installation, la reprise et le widget sur le Redmi. Les autorisations audio, le rendu et les notifications restent gérés par le navigateur. Les compléments natifs restent dans DEV-044.

@@ -32,6 +32,7 @@ from .perception import MAX_IMAGE_BODY, private_image
 from .incidents import incident_for_client
 from .session_logging import exception_detail
 from .mobile_access import DEVICE_ROUTE, MobileAccess, device_exchange, valid_header
+from .mobile_android import Companion
 from .intent_visuals import public_visual_contract
 from .world_weather import BEDROOM_EXTERIORS, WorldWeather
 from .mobile_live import LIVE_GET_ROUTES, LIVE_POST_ROUTES, LIVE_SDP_BODY_LIMIT
@@ -212,6 +213,7 @@ class MobileGateway:
         self.public_origin = public_origin
         self.devices = (MobileAccess(device_dir, self.token, self.owner_login, public_origin)
                         if device_dir and self.owner_login and public_origin and not adapter_mode else None)
+        self.companion_dir = device_dir if self.devices else None
         self.notebook_origin = ""
         if notebook_origin and self.owner_login and self.public_origin:
             if re.fullmatch(r"https://[a-z0-9-]+(?:\.[a-z0-9-]+)+\.ts\.net:9443", notebook_origin):
@@ -598,6 +600,10 @@ class MobileGateway:
             return
         if route == "/" and self.devices and await asyncio.to_thread(self.devices.enabled):
             data = data.replace(b'data-auth-device="off"', b'data-auth-device="on"')
+        if route == "/assets/salon.html" and self.companion_dir:
+            companion = await asyncio.to_thread(Companion.current, self.companion_dir)
+            if companion is not None:
+                data = companion.markup(data)
         if route in {"/assets/carnet.html", "/assets/salon.html"}:
             if route == "/assets/carnet.html" and not self.notebook_origin:
                 await self._json(writer, 404, {"error": "notebook disabled"})
@@ -1310,13 +1316,21 @@ class MobileGateway:
                     if not await valid_header(self, headers):
                         await self._json(writer, 401, {"error": "authentication required"})
                         return
-                if route.startswith("/api/documents/"):
+                if route.startswith(("/api/documents/", "/api/android/")):
                     if (not self._origin_allowed(headers) or not headers.get("host")):
                         await self._json(writer, 403, {"error": "invalid origin"})
                         return
                     if not await valid_header(self, headers):
                         await self._json(writer, 401, {"error": "authentication required"})
                         return
+                    if route.startswith("/api/android/"):
+                        package = await asyncio.to_thread(Companion.current, self.companion_dir)
+                        data = await asyncio.to_thread(package.read, route) if package else None
+                        if not data:
+                            return await self._json(writer, 404, {"error": "package_unavailable"})
+                        return await self._send(writer, 200, data, "application/vnd.android.package-archive",
+                            extra_headers=(f'Content-Disposition: attachment; filename="Jade-{package.version}.apk"\r\n'
+                                           ).encode("ascii"), drain_timeout=30)
                     await self._download_document(writer, route)
                     return
                 if route == "/api/duplex":

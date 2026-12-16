@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Jade</string>
+    <string name="share_name">Écrire à Jade</string>
+    <string name="widget_label">Accès à Jade, au chat et aux rappels</string>
+    <style name="JadeTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FAF9F1</item>
+        <item name="android:colorAccent">#2F5D46</item>
+        <item name="android:statusBarColor">#FAF9F1</item>
+        <item name="android:navigationBarColor">#FAF9F1</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="WidgetLabel">
+        <item name="android:gravity">center</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:textColor">#244E3B</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:maxLines">1</item>
+    </style>
+</resources>

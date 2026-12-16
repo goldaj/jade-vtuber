@@ -1,3 +1,9 @@
+## 2026-12-16 · Compagnon Android de recette
+
+Config → Jade pour Android propose l’APK signé quand le profil privé du poste en contient un. Le client ouvre le salon dans le navigateur habituel et ajoute un widget, des raccourcis et un brouillon depuis le partage Android.
+
+[Installation et reconstruction](../../android/jade/README.md). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Relevé des dépenses et continuité Discord
 
 Si une connexion tombe pendant le relevé OpenAI, Jade peut relire une fois la même page dans les 18 secondes prévues pour le rapport. En Live, l’intervalle entre deux contrôles tient compte du temps de lecture.

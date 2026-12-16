@@ -107,6 +107,35 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         return {"Authorization": "Bearer " + "x" * 40,
                 "Content-Type": content_type}
 
+    async def test_android_distribution_is_private_and_bound_to_the_announced_build(self):
+        import hashlib
+        root = self.mobile.companion_dir = Path(self.temp.name)
+        folder = root / "android"
+        folder.mkdir()
+        content = b"demo android file"
+        digest = hashlib.sha256(content).hexdigest()
+        package = folder / f"Jade-{digest}.apk"
+        package.write_bytes(content)
+        route = f"/api/android/{digest}.apk"
+        headers = self.headers("application/json")
+        meta = folder / "jade-android.json"
+        record = {"version": "0.1.0", "sha256": digest, "certificate": "c" * 64, "size": len(content)}
+        meta.write_text(json.dumps(record))
+        status, page, _ = await self.request("GET", "/assets/salon.html", headers=headers)
+        self.assertEqual(status, 200)
+        self.assertIn(f'data-companion="{digest}" data-version="0.1.0"'.encode(), page)
+        self.assertNotIn(digest.encode(), (await self.request("GET", "/"))[1])
+        self.assertEqual((await self.request("GET", route))[0], 401)
+        status, data, raw = await self.request("GET", route, headers=headers)
+        self.assertEqual((status, data), (200, content))
+        self.assertIn(b"application/vnd.android.package-archive", raw)
+        self.assertIn(b"Jade-0.1.0.apk", raw)
+        package.write_bytes(b"X" * len(content))
+        self.assertEqual((await self.request("GET", route, headers=headers))[0], 404)
+        package.write_bytes(content)
+        meta.write_text(json.dumps({**record, "version": "broken"}))
+        self.assertEqual((await self.request("GET", route, headers=headers))[0], 404)
+
     async def test_device_signin_requires_private_origin_and_covers_salon_live_and_revocation(self):
         from unittest.mock import patch
         from src.jade_runtime.mobile_access import MobileAccess, otp, valid_ticket

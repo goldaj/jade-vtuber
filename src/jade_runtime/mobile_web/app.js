@@ -2360,6 +2360,100 @@
       remindersStatus.textContent = "Rappel inaccessible : " + error.message;
     }
   }
+  // Android only hands us a screen name. Read the clipboard on an explicit
+  // second tap and never send a draft or replace an existing message.
+  function offerSharedDraft() {
+    if ($("android-paste")) return;
+    const card = document.createElement("article");
+    card.className = "chat-recovered";
+    const note = document.createElement("p"), paste = document.createElement("button");
+    note.textContent = "Le texte partagé est dans le presse-papiers du téléphone.";
+    paste.type = "button";
+    paste.className = "text-button";
+    paste.id = "android-paste";
+    paste.textContent = "Coller dans le brouillon";
+    paste.addEventListener("click", async () => {
+      const current = token;
+      if (!current) return;
+      paste.disabled = true;
+      try {
+        const text = (await navigator.clipboard.readText()).trim();
+        if (token !== current || !card.isConnected) return;
+        if (!text || text.length > 1200) {
+          note.textContent = "Choisis un texte de 1 à 1 200 caractères.";
+          return;
+        }
+        try { resumeDraft({text}); card.remove(); }
+        catch (error) { note.textContent = error.message; }
+      } catch (_) {
+        note.textContent = "Fais un appui long dans le champ du message, puis touche Coller.";
+      } finally { paste.disabled = false; }
+    });
+    card.append(note, paste);
+    log.append(card);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function openCompanionScreen() {
+    const target = /^#jade-(chat|reminders|profile|paste)$/.exec(window.location.hash);
+    if (!token || !target) return false;
+    const paste = target[1] === "paste";
+    showView(paste ? "chat" : target[1]);
+    if (paste) offerSharedDraft();
+    window.history?.replaceState(null, "", window.location.pathname);
+    return true;
+  }
+
+  function mobilePackage() {
+    const panel = $("android-package");
+    if (!panel?.dataset?.companion) return;
+    const {companion, version} = panel.dataset;
+    const output = $("android-status");
+    const download = $("android-get");
+    download.textContent = "Télécharger Jade " + version + " pour Android";
+    $("android-copy").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.origin);
+        output.textContent = "Adresse copiée. Colle-la dans Jade à la première ouverture.";
+      } catch (_) {
+        output.textContent = "Adresse à copier dans Jade sur Android " + window.location.origin;
+      }
+    });
+    download.addEventListener("click", async () => {
+      const current = token;
+      if (!current || download.disabled) return;
+      download.disabled = true;
+      output.textContent = "Vérification du fichier…";
+      try {
+        const response = await fetch("/api/android/" + companion + ".apk", {
+          method:"GET", mode:"same-origin", credentials:"omit", cache:"no-store",
+          headers:{"Authorization":"Bearer " + current}
+        });
+        if (current !== token) return;
+        if (response.status === 401) { authorizeAgain(); return; }
+        if (!response.ok) throw new Error();
+        const bytes = await response.arrayBuffer();
+        const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+        const digest = Array.from(hash, n => n.toString(16).padStart(2,"0")).join("");
+        if (digest !== companion) throw new Error();
+        if (current !== token) return;
+        const url = URL.createObjectURL(new Blob([bytes], {type:"application/vnd.android.package-archive"}));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "Jade-" + version + ".apk";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        output.textContent = "Fichier vérifié. Ouvre-le dans les téléchargements d’Android.";
+      } catch (_) {
+        output.textContent = "Fichier indisponible ou version remplacée. Rouvre Jade et réessaie.";
+      } finally { download.disabled = false; }
+    });
+  }
+  mobilePackage();
+  window.addEventListener("hashchange", openCompanionScreen);
+
   function openReminderFromHash() {
     const match = /^#reminder-([0-9a-f]{24})$/.exec(window.location.hash);
     if (match) showReminder(match[1]);
@@ -2730,6 +2824,7 @@
       renderLiveAvailability();
       initializeLive();
       // Do not display the Android keyboard on the room-first landing page.
+      if (openCompanionScreen()) return;
       openReminderFromHash();
       if (shell.dataset.view === "reminders") {
         loadReminders();
