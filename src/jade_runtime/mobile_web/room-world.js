@@ -56,14 +56,19 @@
     let holdUntil = 0;
     let reportSequence = 0, reportedAt = 0, lastReport = null;
     const exterior = document.getElementById("bedroom-exterior");
+    const side = document.getElementById("side-exterior");
+    function displayedScene() {
+      if (room.dataset.room === "bedroom") return exterior?.dataset.scene;
+      return side?.dataset.room === room.dataset.room ? side.dataset.scene : null;
+    }
 
     function reportDisplay(visible) {
       visible = visible && room.dataset.arActive !== "true";
       // The weather can arrive before the first illustration, or fail to
       // decode. Only claim an ambience that has actually reached the window.
       const {worldSeason, worldWeather, worldPhase} = room.dataset;
-      const shown = visible && weather && (room.dataset.room !== "bedroom" ||
-        exterior?.dataset.scene === [worldSeason, worldWeather, worldPhase].join("/"));
+      const shown = visible && weather &&
+        displayedScene() === [worldSeason, worldWeather, worldPhase].join("/");
       const snapshot = {
         action:"report", instance, visible, room:room.dataset.room,
         phase:shown ? room.dataset.worldPhase : null,
@@ -115,8 +120,7 @@
         window.JadeBedroomExterior?.sync();
         const message = place.label + " · " + conditions[weather.condition];
         if (source.textContent !== message) source.textContent = message;
-      } else if (now < holdUntil && exterior?.dataset.scene &&
-                 room.dataset.room === "bedroom" && room.dataset.arActive !== "true") {
+      } else if (now < holdUntil && displayedScene() && room.dataset.arActive !== "true") {
         source.textContent = "Actualisation de la météo…";
       } else {
         clearWorld();

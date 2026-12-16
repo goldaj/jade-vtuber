@@ -12,6 +12,17 @@ LOG = logging.getLogger(__name__)
 SCENES = {"bedroom": ("reading", "night-garden", 90, 8, 120),
           "living": ("drawing", "leaf-sketchbook", 240, 3, 150),
           "kitchen": ("tea", "green-teapot", 180, 1, 420)}
+# Coordinates in the original portrait plates, before responsive crop or avatar framing.
+LANDMARKS = {
+    "bedroom": {"window": (.825, .33), "lamp": (.18, .35), "picture": (.38, .31),
+                "bed": (.07, .59), "rug": (.54, .77)},
+    "living": {"window": (.087, .32), "lamp": (.50, .14), "picture": (.375, .30),
+               "moon": (.094, .446), "chess": (.611, .609), "cup": (.88, .509),
+               "plush": (.735, .223), "book": (.417, .49)},
+    "kitchen": {"window": (.087, .325), "lamp": (.531, .15), "cup": (.096, .52),
+                "hydrangea": (.154, .406), "sink": (.35, .45), "stove": (.747, .445),
+                "fridge": (.948, .46)},
+}
 QUIET_SECONDS = 75
 PLACES = {"bedroom": "chambre", "living": "salon", "kitchen": "cuisine"}
 
@@ -70,7 +81,7 @@ class HomeLife:
         if self.room is None:
             return None
         now = self.clock()
-        info = {"room": self.room, "simulated": True}
+        info = {"room": self.room, "simulated": True, "objects": list(LANDMARKS[self.room])}
         if now < self.resume_at:
             return {**info, "status": "paused", "recent": self.interrupted,
                     "resume_in_s": math.ceil(self.resume_at - now)}

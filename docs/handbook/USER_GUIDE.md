@@ -44,6 +44,12 @@ Un son entendu dans un canal privé ne doit pas être lu publiquement sur Discor
 
 Pour éviter les recopies, [associe Authenticator sur le PC](ACCES_MOBILE.md) et coche **Rester connecté sur ce téléphone**. La reconnexion conserve tes préférences et laisse le micro coupé.
 
+Sur **Accueil**, le sélecteur **Décor** et les demandes adressées à Jade permettent de changer de pièce sans couper la conversation. Les trois fenêtres reprennent les mêmes 96 paysages selon la saison, la météo et la lumière du moment. En l’absence d’observation ou si la météo est désactivée, l’illustration d’origine revient. **Animations du décor** suspend les mouvements du paysage sans enlever la météo.
+
+Jade peut orienter le regard du r21 vers des objets de la pièce. Essaie « Regarde par la fenêtre », « Tu vois le jeu d’échecs ? » au salon ou « Regarde les hortensias » en cuisine. Elle connaît la place des objets dessinés. Elle ne les identifie pas à la caméra. Son regard reste une orientation brève qui tient compte du zoom et du déplacement du modèle.
+
+Tu peux aussi lui demander de [tenir le score d’une partie](PARTIES.md), [préparer un trajet, une playlist ou ouvrir la documentation sur le PC](ACCES_MOBILE.md#demandes-sur-le-pc-et-le-téléphone).
+
 La PWA permet :
 - **Texte** : rédiger/envoyer un message et voir la réponse ; session de discussion conservée pendant l'usage de la page.
 - **Voix.** Le Live est sélectionné par défaut. Sur **Accueil** ou en **plein écran**, touche le micro pour l’activer ou le couper. La pastille de la scène est bleu clair quand le micro est coupé, bleu foncé quand Jade attend ta voix et rouge pendant la connexion ou l’échange. Elle affiche aussi « Live » sur Accueil. Dans **Config → Paramètres**, décocher **Mode Live** rétablit l’enregistrement pendant l’appui puis l’envoi au relâchement. Ton choix est enregistré.

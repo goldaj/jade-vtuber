@@ -722,7 +722,7 @@
         finally { clearTimeout(timer); }
       };
       try {
-        const response = avatar().applyBodyCommand?.(ticket.command, {onComplete:report});
+        const response = avatar().applyBodyCommand?.(ticket.command, {onComplete:report, focus:ticket.focus});
         if (response?.status !== "accepted") void report("unavailable");
       } catch (_) { void report("unknown"); }
     }

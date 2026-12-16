@@ -47,6 +47,7 @@
       <div class="room-art" aria-hidden="true">
         <div class="room-plane">
           <img id="portrait-static-room" width="941" height="1672" alt="">
+          <canvas id="side-exterior" width="180" height="568" hidden></canvas>
         </div>
       </div>
       <div class="bedroom-frame" aria-hidden="true">
@@ -131,7 +132,7 @@
           <input type="range" id="voice-boost-level" min="0" max="100" step="1" value="100" aria-describedby="voice-boost-limits">
           <div id="voice-boost-limits" class="voice-boost-limits"><span>Sans forçage</span><span>Maximum</span></div>
         </div>
-        <label class="setting-choice portrait-motion-choice"><input type="checkbox" id="portrait-motion-enabled" checked> Animations de la chambre</label>
+        <label class="setting-choice portrait-motion-choice"><input type="checkbox" id="portrait-motion-enabled" checked> Animations du décor</label>
         <p id="portrait-motion-status" role="status" hidden></p>
         <label class="setting-choice avatar-shake-choice"><input type="checkbox" id="avatar-shake-enabled" aria-describedby="avatar-shake-status" disabled> Réagir aux secousses</label>
         <p id="avatar-shake-status" role="status" hidden></p>

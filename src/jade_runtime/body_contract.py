@@ -257,21 +257,29 @@ class MotionStage:
             # At-most-once claim. A lost HTTP response leaves an unknown
             # result rather than playing a stale second gesture.
             cue["clients"][target] = "accepted"
-            result.append({"id": cue["id"], "command": cue["command"].payload()})
+            item = {"id": cue["id"], "command": cue["command"].payload()}
+            if cue.get("focus"):
+                item["focus"] = cue["focus"]
+            result.append(item)
         return result
 
-    def request(self, incoming, command):
+    def request(self, incoming, command, *, focus=None):
         if command.value not in self.available.get(command.kind, ()):
             return {"status": "indisponible", "reason": "unsupported_motion"}
         targets = {(client, thread): "pending" for client, thread, state in self._active()
                    if (incoming.platform != "mobile" or thread == incoming.channel)
+                   and (not focus or state["model"] == "r21")
                    and command.kind in state.get("capabilities", ())}
         if not targets:
             return {"status": "indisponible", "reason": "no_visible_renderer"}
         cue = {"command": command, "id": secrets.token_hex(16),
                "issued": self.clock(), "clients": targets}
+        response = {"status": "demandé", **command.payload(), "screens": len(targets)}
+        if focus:
+            cue["focus"] = focus
+            response.update(object=focus["object"], room=focus["room"])
         self._tracks[command.kind] = cue
-        return {"status": "demandé", **command.payload(), "screens": len(targets)}
+        return response
 
     def finish(self, client, thread, payload):
         if (not isinstance(payload, dict) or set(payload) != {"id", "status"}
@@ -290,6 +298,8 @@ class MotionStage:
         supported = {kind for _, _, state in self._active() for kind in state.get("capabilities", ())}
         return {"available": {k: list(v) for k, v in self.available.items() if k in supported},
                 "recent": [{**cue["command"].payload(), "results": list(cue["clients"].values()),
+                            **({"object": cue["focus"]["object"], "room": cue["focus"]["room"]}
+                               if cue.get("focus") else {}),
                             "age_seconds": round(self.clock() - cue["issued"], 1)}
                            for cue in self._tracks.values() if self.clock() - cue["issued"] < 90]}
 

@@ -332,13 +332,31 @@
     }
   }
 
-  function beginVoluntary(command, finish) {
+  function focusDirection(focus) {
+    if (!focus || bodyState.model !== "r21" || focus.room !== room?.dataset.room ||
+        room.dataset.arActive === "true" || !standingCamera || !model ||
+        ![focus.x,focus.y].every(n => Number.isFinite(n) && n >= 0 && n <= 1)) return null;
+    const frame = framingLayout();
+    const box = room.querySelector(focus.room === "bedroom" ? ".bedroom-frame" : ".room-plane")?.getBoundingClientRect();
+    if (!frame || !box?.width || !box.height) return null;
+    const x = frame.canvas.left + frame.cssX * model.position.x;
+    const y = frame.canvas.top + frame.cssY * (model.position.y +
+      standingCamera.height * model.scale.y * (R21_EYES.y - .5));
+    const dx = (box.left + box.width * focus.x - x) / box.width;
+    const dy = (y - box.top - box.height * focus.y) / box.height;
+    if (!Number.isFinite(dx + dy)) return null;
+    return {room:focus.room, side:clamp(dx * 3, -1, 1), pitch:clamp(dy * 28, -7, 6)};
+  }
+
+  function beginVoluntary(command, finish, focus) {
+    const point = focus ? focusDirection(focus) : null;
+    if (focus && (!point || command.kind !== "gaze")) return {status:"unavailable"};
     if (!bodyState.visible || !Object.hasOwn(motionDuration, command.value)) return {status:"unavailable"};
     activity = null;
     window.JadeRooms?.interrupt?.();
     const old = voluntary.get(command.kind);
     if (old) endVoluntary(old, "interrupted");
-    voluntary.set(command.kind, {kind:command.kind, value:command.value, finish,
+    voluntary.set(command.kind, {kind:command.kind, value:command.value, finish, point,
       model:bodyState.model, at:performance.now(), frames:0, reached:false});
     return {status:"accepted"};
   }
@@ -348,7 +366,8 @@
     const pose = {yaw:0, pitch:0, roll:0, lean:0, eye:0, focus:0};
     const sampled = [];
     for (const layer of voluntary.values()) {
-      if (layer.model !== renderer || document.hidden || !bodyState.visible) {
+      if (layer.model !== renderer || document.hidden || !bodyState.visible ||
+          (layer.point && layer.point.room !== room?.dataset.room)) {
         endVoluntary(layer, "interrupted");
         continue;
       }
@@ -362,7 +381,8 @@
         easePose(clamp((duration - age) / decay, 0, 1));
       if (layer.kind === "gaze") {
         // Saccade first, head following the gaze with a small delay.
-        const side = layer.value === "left" ? -1 : layer.value === "right" ? 1 : 0;
+        const side = layer.point?.side ?? (layer.value === "left" ? -1 : layer.value === "right" ? 1 : 0);
+        if (layer.point) pose.pitch += layer.point.pitch * envelope(84, 310, 440);
         pose.focus = envelope(0, 155, 310);
         pose.eye = side * .72;
         pose.yaw += side * 7.5 * envelope(84, 310, 440);
@@ -1192,7 +1212,7 @@
       if (!valid) return {status:"refused"};
       if (!bodyState.capabilities.includes(command.kind)) return {status:"unavailable"};
       if (["gaze", "gesture", "posture"].includes(command.kind))
-        return beginVoluntary(command, options.onComplete);
+        return beginVoluntary(command, options.onComplete, options.focus);
       if (command.kind === "reset") {
         cancelVoluntary();
         this.resetIntent();

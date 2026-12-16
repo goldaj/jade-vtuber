@@ -1,5 +1,5 @@
-/* One continuous landscape behind the 19 panes of Jade's bedroom.
- * The portrait renderer drives all movement on its existing clock. */
+/* One continuous landscape per room. Shared seasonal animation for the
+ * bedroom's 19 panes and the 12 panes of each of the other windows. */
 "use strict";
 (() => {
   const LEFT = 590, TOP = 230, W = 270, H = 570;
@@ -29,6 +29,42 @@
     "M677 1021 L752 1017 L783 1093 Q767 1099 753 1122 L751 1176 L767 1170 Q740 1282 734 1321 L677 1321 Z",
     "M677 1348 L728 1348 Q691 1530 677 1623 Z"
   ];
+  // Original AVIF coordinates (941 × 1672), local origin (0,217).
+  // Glass only. The hanging vine, hydrangea, drawn curtain and moon lamp
+  // remain part of the foreground, including when a landscape is moving.
+  const sidePanes = {
+    kitchen: [
+      "M0 56 L11 62 Q0 73 0 94 Z M0 116 Q17 82 28 90 L28 100 Q18 116 5 129 L0 120 Z",
+      "M63 84 L94 99 L94 208 L57 195 Q64 180 49 170 L49 132 L60 142 Q71 120 52 106 L52 88 Q60 93 63 84 Z",
+      "M105 105 L146 126 Q147 184 150 227 L105 212 Z",
+      "M0 121 L4 130 L27 105 L27 165 Q13 162 0 185 Z M0 193 Q2 200 11 193 Q20 177 28 178 L28 215 Q7 207 27 242 L28 290 L0 284 Z",
+      "M50 207 L94 223 L94 305 L50 295 Z",
+      "M105 226 L152 242 Q155 278 157 318 L105 307 Z",
+      "M0 298 L28 304 L28 403 L0 401 Z",
+      "M50 309 L94 319 L94 408 L50 405 Z",
+      "M105 321 L155 331 L155 411 L105 409 Z",
+      "M0 414 L28 416 L28 512 L0 514 Z",
+      "M50 417 L94 418 L94 505 L50 511 Z",
+      "M105 419 L133 420 Q120 420 118 432 Q111 431 108 446 L105 447 Z M105 469 L111 471 L109 487 L120 486 L121 503 L105 505 Z"
+    ],
+    living: [
+      "M0 35 L25 51 L25 160 L0 149 Z",
+      "M46 64 L87 91 L87 188 L46 169 Z",
+      "M100 100 L130 119 L132 206 L100 193 Z",
+      "M0 168 L25 178 L25 275 L0 269 Z",
+      "M46 187 L87 205 L87 290 L46 280 Z",
+      "M100 211 L132 224 L133 302 L100 293 Z",
+      "M0 284 L25 290 L25 386 L0 385 Z",
+      "M46 296 L87 306 L87 387 L46 386 Z",
+      "M100 309 L133 317 L133 390 L100 388 Z",
+      "M0 399 L25 400 L25 495 L0 499 Z",
+      "M46 401 L87 401 L87 475 Q61 475 46 494 Z",
+      "M100 402 L133 403 L133 480 L111 484 L100 478 Z"
+    ],
+  };
+  function sideKey(data) {
+    return Object.hasOwn(sidePanes, data.room) ? windowKey({...data,room:"bedroom"}) : "";
+  }
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
   const tau = Math.PI * 2;
   const mod = (x, n) => ((x % n) + n) % n;
@@ -47,7 +83,7 @@
     return Math.exp(-(((p - 5.3) / .42) ** 2)) + .66 * Math.exp(-(((p - 20) / .76) ** 2));
   }
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = {windowKey, panes, stormPulse};
+    module.exports = {windowKey, panes, stormPulse, sideKey, sidePanes};
     return;
   }
   const room = document.querySelector(".room");
@@ -307,32 +343,42 @@
   const view=surface();
   let active=null, pending=null, fade=null;
 
-  function prepare(image,key) {
+  function prepareSky(image,key) {
     const [season,weather,phase]=key.split("/");
     const scene={season,weather,phase,key};
-    scene.interior=window.JadeBedroomLight?.prepare(backdrop,scene) || backdrop;
-    scene.front=foreground(scene.interior);
     scene.sky=landscape(image,scene);
     scene.tips=tips(scene.sky,season);
     if (["cloud","fog","storm"].includes(weather)) scene.mist=makeMist(scene);
     return scene;
   }
 
+  function prepare(image,key) {
+    const scene=prepareSky(image,key);
+    scene.interior=window.JadeBedroomLight?.prepare(backdrop,scene) || backdrop;
+    scene.front=foreground(scene.interior);
+    return scene;
+  }
+
+  function skyFrame(scene,t,wind,moving) {
+    const {weather,phase}=scene;
+    const flash=moving && weather==="storm" ? stormPulse(t) : 0;
+    view.drawImage(scene.sky,0,0);
+    if (moving) {
+      atmosphere(view,scene,t,wind,flash);
+      if (phase!=="night" && ["cloud","clear"].includes(weather)) flock(view,t);
+      flutter(view,scene,t,wind);
+      seasonDetails(view,scene,t,wind);
+      if (["rain","storm","snow"].includes(weather)) precipitation(view,scene,t,wind);
+    }
+    return flash;
+  }
+
   function paint(t, wind, reduced) {
     if (!active) return 0;
-    const {weather,phase}=active;
     const moving=t!==undefined && !reduced;
     if (!moving && active.still && !fade) return 0;
     active.still=!moving;
-    const flash=moving && weather==="storm" ? stormPulse(t) : 0;
-    view.drawImage(active.sky,0,0);
-    if (moving) {
-      atmosphere(view,active,t,wind,flash);
-      if (phase!=="night" && ["cloud","clear"].includes(weather)) flock(view,t);
-      flutter(view,active,t,wind);
-      seasonDetails(view,active,t,wind);
-      if (["rain","storm","snow"].includes(weather)) precipitation(view,active,t,wind);
-    }
+    const flash=skyFrame(active,t,wind,moving);
     view.drawImage(active.front,0,0);
     if (fade) out.drawImage(active.interior,0,0,layer.width,layer.height);
     out.drawImage(view.canvas,LEFT,TOP);
@@ -372,7 +418,100 @@
     room.dispatchEvent(new Event("jade-exterior-changed"));
   }
 
+  // Both side windows use the bedroom's weather painter. The canvas covers
+  // only the window patch. Freeze it on demand or when the tab is hidden.
+  const patch=document.getElementById("side-exterior");
+  const sideOut=patch?.getContext("2d");
+  const toggle=document.getElementById("portrait-motion-enabled");
+  const staticRoom=document.getElementById("portrait-static-room");
+  const calm=matchMedia("(prefers-reduced-motion: reduce)");
+  let side=null, waiting=null, timer=null, crossfade=null;
+  const mobileMotion=()=>!calm.matches && (toggle?.checked??true);
+  function paintSide() {
+    clearTimeout(timer);
+    timer=null;
+    if (!side || document.hidden || room.dataset.room!==side.room || room.dataset.arActive==="true") return;
+    const moving=mobileMotion();
+    const t=performance.now()/1000;
+    const wind=Math.sin(t*.83)*.6+Math.sin(t*1.77)*.28;
+    const flash=skyFrame(side,t,wind,moving);
+    sideOut.clearRect(0,0,patch.width,patch.height);
+    sideOut.save();
+    sideOut.clip(side.clip);
+    sideOut.drawImage(view.canvas,side.room==="kitchen"?17:28,12,180,548,0,0,180,558);
+    if (moving && crossfade) {
+      const remaining=1-(t-crossfade.at)/.85;
+      if (remaining>0) {
+        sideOut.globalAlpha=remaining;
+        sideOut.drawImage(crossfade.canvas,0,0);
+      } else crossfade=null;
+    } else crossfade=null;
+    sideOut.restore();
+    const next=moving?"on":"off";
+    if (room.dataset.sideMotion!==next) room.dataset.sideMotion=next;
+    const pulse=flash>.02?(flash*.17).toFixed(2):"";
+    if (room.style.getPropertyValue("--side-flash")!==pulse)
+      room.style.setProperty("--side-flash",pulse);
+    if (moving) timer=setTimeout(paintSide,side.weather==="clear"?120:84);
+  }
+  function hideSide() {
+    clearTimeout(timer);
+    side=null; timer=null; crossfade=null;
+    patch.hidden=true;
+    delete patch.dataset.scene;
+    delete patch.dataset.room;
+    delete room.dataset.sideMotion;
+    room.style.removeProperty("--side-flash");
+    room.dispatchEvent(new Event("jade-exterior-changed"));
+  }
+  async function syncSide() {
+    if (!sideOut || !staticRoom) return;
+    const name=room.dataset.room;
+    const key=sideKey(room.dataset);
+    if (waiting && (waiting.key!==key || waiting.room!==name)) {
+      waiting.image.removeAttribute("src");
+      waiting=null;
+    }
+    if (side && (!key || side.room!==name)) hideSide();
+    if (!key || document.hidden || !staticRoom.complete || !staticRoom.naturalWidth) return;
+    if (side?.key===key || waiting) return;
+    const image=new Image();
+    waiting={room:name,image,key};
+    try {
+      image.src="/assets/exterior/"+key+".webp";
+      await image.decode();
+      if (document.hidden || waiting?.image!==image || sideKey(room.dataset)!==key || room.dataset.room!==name) return;
+      if (side && mobileMotion()) {
+        const previous=surface(patch.width,patch.height);
+        previous.drawImage(patch,0,0);
+        crossfade={canvas:previous.canvas,at:performance.now()/1000};
+      }
+      side={...prepareSky(image,key),room:name,clip:new Path2D(sidePanes[name].join(" "))};
+      paintSide();
+      patch.dataset.scene=key;
+      patch.dataset.room=name;
+      patch.hidden=false;
+      room.dispatchEvent(new Event("jade-exterior-changed"));
+    } catch (error) {
+      if (waiting?.image!==image) return;
+      hideSide();
+      console.warn("Room exterior unavailable:",name,key,error);
+    } finally {
+      if (waiting?.image===image) waiting=null;
+    }
+  }
+  if (sideOut && staticRoom) {
+    staticRoom.addEventListener("load",syncSide);
+    toggle?.addEventListener("change",paintSide);
+    calm.addEventListener?.("change",paintSide);
+    document.addEventListener("visibilitychange",()=>{
+      if (!document.hidden) void syncSide();
+      paintSide();
+    });
+  }
+
   async function sync() {
+    void syncSide();
     const key=windowKey(room.dataset);
     if (pending && pending.key!==key) {
       pending.image.removeAttribute("src");

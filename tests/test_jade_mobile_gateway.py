@@ -524,6 +524,16 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
             result = await actions.for_turn(Incoming(platform, "Alice", "Oui ?"))(request)
             self.assertEqual(result["status"], "demandé")
         self.assertEqual(len((await sync())["motions"]), 1)
+        await actions.room.report({"room": "living"})
+        gaze = json.dumps(dict(operation="body_motion", target="look_at", value="chess", offset=0))
+        result = await actions.for_turn(source)(gaze)
+        self.assertEqual(result["object"], "chess")
+        episode = (await sync())["motions"][0]
+        self.assertEqual(episode["command"]["kind"], "gaze")
+        self.assertEqual(episode["focus"]["room"], "living")
+        self.assertIn("chess", actions.home.state()["objects"])
+        await actions.room.report({"room": "kitchen"})
+        self.assertEqual((await actions.for_turn(source)(gaze))["status"], "indisponible")
 
     async def test_device_link_is_returned_once_to_its_target_and_reports_selection(self):
         self.runtime.runtime_actions = actions = RuntimeActions()

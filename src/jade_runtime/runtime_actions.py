@@ -25,6 +25,7 @@ from .intent_engine import INTENT_DISPLAY_NAMES
 from .voice_identity import JADE_VOICE_IDENTITY
 from .phone_position import PhonePosition
 from .device_actions import DeviceActions
+from .home_life import LANDMARKS
 from .action_contracts import RUNTIME_ACTION_SPECS
 from .mission_config import MISSIONS_ENABLED
 from .disclosure import redact_data
@@ -58,6 +59,8 @@ _BODY = (
     "Tu peux choisir un geste pertinent sans attendre de commande ou comprendre une demande indirecte. "
     "Appelle body_motion avec target=gaze et value=left/right/center, gesture et nod/shake_head, "
     "ou posture et rest. Les directions sont celles de l’écran en 2D et du corps en 3D. "
+    "Pour regarder un objet du décor r21, utilise body_motion target=look_at avec value choisi "
+    "dans body_state.home.objects. Le rendu adapte la direction au cadrage. Aucun suivi d’objet physique. "
     "Le geste est bref. Consulte body_state.motion pour distinguer demande, lecture confirmée et interruption. "
     "N’invente pas de mouvement hors du catalogue. Une simple mention ne demande rien. "
     "Tu as deux coiffures sur le r21 mobile, Classique et Carré long fleuri. Comprends les demandes de changement "
@@ -234,7 +237,8 @@ class CapabilityNote(str):
             "Donne âge et précision. Garde les coordonnées en privé. "
             "Ne promets aucune mission suspendue. body_state et voice_identity donnent les états signalés. "
             "Tu peux faire body_motion selon le contexte (target/value gaze/left,right,center ou "
-            "gesture/nod,shake_head ou posture/rest). Vérifie le résultat via body_state. "
+            "gesture/nod,shake_head, posture/rest ou look_at/objet de body_state.home.objects en r21). "
+            "Vérifie le résultat via body_state. "
             "Sur choix autonome ou demande comprise en contexte, hairstyle_set change la coiffure r21 "
             "avec classic ou floral-long-bob, room_set la pièce (bedroom, living, kitchen). "
             "Vérifie le résultat dans body_state avant d'affirmer un changement. "
@@ -842,7 +846,15 @@ class RuntimeActions:
                     if previous is not None:
                         return previous[1] if previous[0] == signature else {"status": "refusé"}
                     # Replay within a turn must never override a newer manual choice.
-                    if op == "body_motion":
+                    if op == "body_motion" and target == "look_at":
+                        name, room = args["value"], self.room.room
+                        xy = LANDMARKS.get(room, {}).get(name)
+                        if not xy or self.room.reported_at is None:
+                            return {"status": "indisponible", "reason": "object_unavailable"}
+                        side = "left" if xy[0] < .4 else "right" if xy[0] > .6 else "center"
+                        result = self.motion.request(incoming, BodyCommand("gaze", side),
+                            focus={"room": room, "object": name, "x": xy[0], "y": xy[1]})
+                    elif op == "body_motion":
                         result = self.motion.request(incoming, BodyCommand(target, args["value"]))
                     elif op == "room_set":
                         self.room.request(args["value"])

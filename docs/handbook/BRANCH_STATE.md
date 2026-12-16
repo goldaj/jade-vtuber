@@ -1,3 +1,7 @@
+## Saisons et regards dans les trois pièces · 16 décembre 2026
+
+Le salon et la cuisine réutilisent les 96 paysages approuvés. L’image passe derrière les montants des 24 vitres supplémentaires. Lampes, sol et surfaces prennent une lumière distincte. Un repère du décor r21 peut recevoir un regard selon le déplacement et le zoom du modèle. Reste à valider sur téléphone le confort de lecture des décors, les transitions, le coût de rendu, le positionnement du regard en portrait et au zoom. Les repères désignent les objets de l’illustration. Ils ne donnent pas accès à la caméra.
+
 ## Parties commentées et repères à revoir · 16 décembre 2026
 
 Le propriétaire peut confier le score à Jade. Les participants consultent le classement, le déroulé et les repères suggérés. Les annonces faites dans les conversations existantes alimentent une feuille commune persistante sans écoute annexe. Le temps est relatif à la réception des annonces. Aucun enregistrement ou déclenchement de diffusion. La liaison avec les événements d’un jeu reste ouverte.

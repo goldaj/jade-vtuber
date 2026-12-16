@@ -314,3 +314,11 @@ Le propriétaire peut confier le score à Jade. Les participants consultent le c
 Six tests Python sur parties, délégation Live, contexte et disponibilité des outils. Simulations de mise à jour concurrente sur deux supports, reprise, refus d’un doublon, résultat final, corrections, égalité, changement de tête, repères, historique et comptes distincts.
 
 Le temps est relatif à la réception des annonces. Aucun enregistrement ou déclenchement de diffusion. La liaison avec les événements d’un jeu reste ouverte.
+
+## Saisons et regards dans les trois pièces
+
+Le salon et la cuisine réutilisent les 96 paysages approuvés. L’image passe derrière les montants des 24 vitres supplémentaires. Lampes, sol et surfaces prennent une lumière distincte. Un repère du décor r21 peut recevoir un regard selon le déplacement et le zoom du modèle.
+
+Dans Chromium, 192 sélections contrôlées sur les deux pièces, points transparents sur les traverses et les objets de premier plan, points couverts dans les vitres. Vérification des captures au printemps en journée et en hiver enneigé la nuit. Contrôle du mouvement sous orage, de la préférence de réduction et du passage en AR. Huit suites JavaScript et quatre tests Python passent. Un navigateur séparé a chargé le véritable r21 et confirmé un regard vers la fenêtre, un hochement et une posture, sans entrée audio.
+
+Reste à valider sur téléphone le confort de lecture des décors, les transitions, le coût de rendu, le positionnement du regard en portrait et au zoom. Les repères désignent les objets de l’illustration. Ils ne donnent pas accès à la caméra.

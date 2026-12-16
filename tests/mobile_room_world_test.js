@@ -27,6 +27,7 @@ function openSalon(storage = new Map(), savedPlace) {
   const room = Object.assign(new EventTarget(), {dataset:{room:"bedroom"}});
   const exterior = {dataset:{}};
   elements.set("bedroom-exterior", exterior);
+  elements.set("side-exterior", {dataset:{}});
   const document = Object.assign(new EventTarget(), {
     hidden:false, querySelector:selector => selector === ".room" ? room : null,
     getElementById:id => elements.get(id)
@@ -169,6 +170,15 @@ test("turn off the rendered effects, remember the switch and restore the selecte
     assert.equal(reopened.room.dataset.worldWeather, "snow");
     assert.equal(reopened.reports.at(-1).room, name);
     assert.equal(reopened.reports.at(-1).visible, true);
+    assert.equal(reopened.reports.at(-1).condition, null, "wait for the actual room and landscape");
+    if (name !== "bedroom") {
+      const side = reopened.document.getElementById("side-exterior");
+      const d = reopened.room.dataset;
+      side.dataset.scene = [d.worldSeason, "snow", d.worldPhase].join("/");
+      side.dataset.room = name;
+      reopened.room.dispatchEvent(new Event("jade-exterior-changed"));
+      assert.equal(reopened.reports.at(-1).condition, "snow");
+    }
   }
   assert.equal(reopened.requests.length, 1, "changing rooms reuses the current observation");
   const again = openSalon(storage);

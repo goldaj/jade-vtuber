@@ -15,6 +15,14 @@ assert.equal(exterior.windowKey({...winter,worldPhase:undefined}),"");
 assert.equal(exterior.windowKey({...winter,room:"kitchen"}),"");
 assert.equal(exterior.windowKey({...winter,arActive:"true"}),"");
 assert.equal(exterior.panes.length,19);
+assert.equal(exterior.sideKey(winter),"");
+for(const room of ["living","kitchen"]){
+  const scene={...winter,room};
+  assert.equal(exterior.sideKey(scene),"winter/clear/day");
+  assert.equal(exterior.sideKey({...scene,arActive:"true"}),"");
+  assert.equal(exterior.sideKey({...scene,worldPhase:"other"}),"");
+  assert.equal(exterior.sidePanes[room].length,12);
+}
 assert.ok(exterior.stormPulse(5.3)>.98 && exterior.stormPulse(8)<.001);
 assert.equal(m.W,864);assert.equal(m.H,1536);
 for(const p of [...m.curtainRegions,...m.blossomRegions,...m.lightRegions,m.birdRegion]){

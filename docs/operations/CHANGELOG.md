@@ -1,3 +1,9 @@
+## 2026-12-16 · Saisons et regards dans les trois pièces
+
+Le salon et la cuisine réutilisent les 96 paysages approuvés. L’image passe derrière les montants des 24 vitres supplémentaires. Lampes, sol et surfaces prennent une lumière distincte. Un repère du décor r21 peut recevoir un regard selon le déplacement et le zoom du modèle.
+
+[REC-071](../backlog/02-RECETTE.md). [Scène mobile](../handbook/USER_GUIDE.md#7-application-android-privée-jade). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Parties commentées et repères à revoir
 
 Le propriétaire peut confier le score à Jade. Les participants consultent le classement, le déroulé et les repères suggérés. Les annonces faites dans les conversations existantes alimentent une feuille commune persistante sans écoute annexe.
