@@ -1,11 +1,13 @@
 # Architecture conversationnelle légère et extensible
 
+**Transferts du 16 décembre.** Les lignes ↪ conservent les critères historiques. Leur suivi est uniquement dans le [backlog](../backlog/README.md). ARC-11 → DEV-110.
+
 **Décision produit actuelle : pas de Luna pour le MVP.** Jade doit mener des conversations simples rapidement. Préparer **les points d'extension** d'un moteur de réflexion avancé sans exécuter, facturer ou imposer son intégration maintenant. L'existant reste opérationnel tant que la refonte n'est pas recettée.
 
 | ID | Priorité / état | Amélioration proposée / condition de réussite |
 | --- | --- | --- |
 | ARC-10 | P3 / D | **Luna ultérieurement** : décision de délégation sur besoin prouvé, travaux parallèles, injection de résultat vérifié, gestion d'attente sans mensonge. Ne pas activer ni optimiser ce composant aujourd'hui. |
-| ARC-11 | P3 / D | **Moteur IA local éventuel** : évaluer selon matériel réel, latence, mémoire, qualité française et coûts avant de changer les services OpenAI ; pas de promesse de compatibilité sans benchmark PC. |
+| ↪ ARC-11 | P3 / D | **Moteur IA local éventuel** : évaluer selon matériel réel, latence, mémoire, qualité française et coûts avant de changer les services OpenAI ; pas de promesse de compatibilité sans benchmark PC. |
 
 
 **Transfert du 25/11, précisé le 26/11 :** ARC-01 et ARC-05 sont reprises dans le [plan Live mobile](../backlog/PLAN-LIVE-MOBILE.md), avec DEV-040 pour la bascule et DEV-046..051 pour le socle, le pont Jade et les contrôles. Le classique est conservé ; aucun moteur écrit Live ni adaptateur Discord n’est engagé. Un paramètre Discord OFF prépare son futur raccordement. Les ID historiques ne sont pas réattribués.

@@ -1,5 +1,7 @@
 # Perception multimodale : images fixes et flux vidéo
 
+**Transferts du 16 décembre.** Les lignes ↪ conservent les critères historiques. Leur suivi est uniquement dans le [backlog](../backlog/README.md). PER-05 → DEV-109, PER-06 → DEV-109, PER-07 → DEV-109, PER-08 → DEV-109, PER-09 → DEV-109.
+
 **Propositions du propriétaire — 18 novembre 2026.** Il s'agit d'**idées à concevoir**, pas de fonctionnalités déclarées présentes dans le code, ni d'une autorisation d'activer la capture ou des API payantes. La perception est une **entrée** pour Jade, distincte de la visibilité de son propre avatar Live2D (voir [04-AVATAR-VISIBILITE.md](04-AVATAR-VISIBILITE.md)).
 
 ## 1. Voir et comprendre les contenus statiques
@@ -23,11 +25,11 @@
 
 | ID | Priorité / nature | Proposition et conditions de réussite |
 | --- | --- | --- |
-| PER-05 | P2 / P | **Entrées vidéo interchangeables** : partage d'écran/jeu consenti, capture d'une fenêtre ou d'une source vidéo autorisée, lecture d'un fichier ou flux accessible, connecteurs compatibles Discord/PC/PWA selon possibilités réelles des API ; ne pas présumer que toute plateforme expose la vidéo. |
-| PER-06 | P2 / P | **Perception temporelle** : analyser des images échantillonnées, leur horodatage, les changements de scène, les mouvements et les événements dans une fenêtre de contexte glissante ; ne pas réduire une vidéo à une seule image isolée. |
-| PER-07 | P2 / P | **Audio et vidéo coordonnés si disponibles** : joindre facultativement STT/sons/événements au flux d'images, synchroniser les horodatages sans perturber la conversation vocale de Jade ; distinguer ce que Jade a effectivement vu ou entendu de ce qu'elle déduit. |
-| PER-08 | P2 / P | **Réactions live pertinentes** : commenter une scène ou une action en jeu, répondre à « qu'est-ce qui vient de se passer ? », gérer la temporalité des interventions et le contexte récent sans monopoliser la voix, le chat ou le moteur d'inférence. |
-| PER-09 | P2 / P | **Budget et adaptation dynamique** : fréquence d'analyse configurable, images clés/détection de changements, cadence réduite en inactivité, backpressure, limites CPU/GPU/bande passante/coût API, mode dégradé et arrêt immédiat lorsque la source cesse ou est révoquée. |
+| ↪ PER-05 | P2 / P | **Entrées vidéo interchangeables** : partage d'écran/jeu consenti, capture d'une fenêtre ou d'une source vidéo autorisée, lecture d'un fichier ou flux accessible, connecteurs compatibles Discord/PC/PWA selon possibilités réelles des API ; ne pas présumer que toute plateforme expose la vidéo. |
+| ↪ PER-06 | P2 / P | **Perception temporelle** : analyser des images échantillonnées, leur horodatage, les changements de scène, les mouvements et les événements dans une fenêtre de contexte glissante ; ne pas réduire une vidéo à une seule image isolée. |
+| ↪ PER-07 | P2 / P | **Audio et vidéo coordonnés si disponibles** : joindre facultativement STT/sons/événements au flux d'images, synchroniser les horodatages sans perturber la conversation vocale de Jade ; distinguer ce que Jade a effectivement vu ou entendu de ce qu'elle déduit. |
+| ↪ PER-08 | P2 / P | **Réactions live pertinentes** : commenter une scène ou une action en jeu, répondre à « qu'est-ce qui vient de se passer ? », gérer la temporalité des interventions et le contexte récent sans monopoliser la voix, le chat ou le moteur d'inférence. |
+| ↪ PER-09 | P2 / P | **Budget et adaptation dynamique** : fréquence d'analyse configurable, images clés/détection de changements, cadence réduite en inactivité, backpressure, limites CPU/GPU/bande passante/coût API, mode dégradé et arrêt immédiat lorsque la source cesse ou est révoquée. |
 | PER-10 | P1 / C | **Sources autorisées et confidentialité** : démarrage/arrêt explicites, indicateur de capture active, restriction à la fenêtre/au flux consenti, respect des droits sur médias et de la vie privée, aucune rediffusion non autorisée des contenus ou des réactions en public. |
 
 ### Scénarios attendus

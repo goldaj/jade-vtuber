@@ -6,6 +6,8 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 ## Missions actuelles
 
+- [Évolution de Jade par lots stables](2026-12-16-codex-evolution-jade.md) · Priorités, continuité Live, voix, mémoire, incarnation et hébergement.
+
 - [Jade 3D · placement au doigt et vue à 360° dans le salon AR](2026-12-11-codex-salon-ar-jade.md) · Intégration du GLB, voix, suivi du sol et recette mobile.
 
 - [Jade 3D · sculpture du profil et peinture des volumes](2026-12-11-codex-jade-3d-profil.md) · Face, profils stricts, rotation de tête et vérification en argile.

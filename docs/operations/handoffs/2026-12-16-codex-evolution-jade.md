@@ -1,0 +1,34 @@
+# Jade · Évolutions du 16 décembre 2026
+
+Codex, mise en œuvre progressive sur `develop`. [Index priorisé](../../backlog/README.md) et [vue DEV](../../backlog/01-DEVELOPPEMENT.md). Le point de retour `main` est le SHA `1e742881247f4425c094109e80891f734f8fe282`, identique à la tête distante de `develop` avant tout changement. Avance rapide vérifiée sur GitHub, sans réécriture. La PR [#79](https://github.com/goldaj/jade-vtuber/pull/79) était séparée et en brouillon au départ.
+
+## Échanges accessibles
+
+Extraits du fil du 16 décembre, par ordre d’intervention. Aucune heure individuelle disponible. Les échanges plus anciens sont indexés [dans le journal](../../history/conversations/INDEX.md). Les transcriptions de Jade, identifiants, secrets et traces brutes sont exclus.
+
+- **Utilisateur** — « Quels seraient les prochains axes d'amélioration du projet complet Jade AI Vtuber ? Je ne parle pas de tests, je parle d'avancées fonctionnelles et techniques. » Le matériel ne permet pas une IA entièrement locale.
+- **Assistant** — Proposition de dix-neuf axes, de la continuité cognitive jusqu’à la perception et aux missions. Les priorités et les apports nouveaux figurent dans le backlog. L’architecture proposée sépare l’orchestration, les modèles distants, le rendu et un éventuel hébergement.
+- **Utilisateur** — « Ok je valide tout. Mets moi tout ça dans la backlog, en évitant les doublons avec l'existant et en repriorisant comme tu le proposes. Puis attaque. » Commencer par le plus facile, aucun budget supplémentaire, protéger le point de retour avant développement et anticiper une interruption.
+- **Assistant** — « Je commence par vérifier les branches et sauvegarder le `develop` actuel sur `main`, avant toute modification. » Questions groupées sur les suspensions, la livraison et le VPS.
+- **Utilisateur** — « Ouvre tout ce dont tu as besoin et que tu trouveras pertinent », « Redémarrer via PyCharm à chaque lot stable » et « Autoriser aussi un service Jade isolé sur le VPS existant, sans modifier ni arrêter les services actuels ».
+
+- **Utilisateur** — « la branch AR on peut la supprimer. Merge ce qu'il y a si quelque chose est intéressant, mais après on la supprime » puis « et tout ce qui est en local ici tu le mets sur le develop ».
+- **Assistant** — Intégration de l’ancrage AR, suppression de la branche devenue redondante, inventaire du code et des documents locaux. Seuls les contenus du projet sont publiés. Les paramètres du poste et l’état utilisateur restent locaux.
+
+## Décisions applicables
+
+L’accord actuel permet les chantiers pertinents dans le budget existant. Les restrictions historiques relatives au VPS ne font plus obstacle à la vérification des ressources et à un service isolé. Aucune location, modification d'un service existant, dépense de test ou publication automatique de messages. Les tâches demandant une capacité absente restent conditionnelles. Les missions qui nécessitent un grand modèle local restent différées. Ne pas cumuler deux instances du bot. Les statuts canoniques restent dans les vues DEV, REC, ART et OPS.
+
+## Reprise après interruption
+
+1. Vérifier la branche et le SHA publiés, le dernier lot ci-dessous, le travail local et la version réellement affichée par le superviseur. La branche AR est intégrée. Préserver tout changement concurrent.
+2. Finir d’abord tout lot testé localement en attente de CI. En cas d’échec conserver la dernière version en service. Les commits de documentation seuls ne demandent aucun changement de processus.
+3. Développer une tranche utilisable, contrôler son fonctionnement hors ligne, mettre à jour les cartes et cette passation. Utiliser une livraison Git sans écrasement puis un seul redémarrage PyCharm du lot fonctionnel stable. Ne pas avancer `main` sans nouvel accord.
+4. Si nécessaire, revenir à la dernière version stable par bascule de version du superviseur en conservant les données. Ne jamais réinitialiser une base pour revenir en arrière.
+
+## Lot initial · dépôt et priorités
+
+- `develop` a rejoint `ad297d0` par avance rapide. Les quatre contrôles de la PR et les deux workflows déclenchés sur la branche sont verts. Les contrôles locaux couvrent le suivi de la pièce, le placement et la rotation. La validation en se déplaçant réellement avec le téléphone reste ouverte dans DEV-100.
+- Le superviseur PyCharm a repris `develop`. Une seule instance, mobile disponible, Live prêt et vocal Discord connecté. Suppression locale et distante de la branche AR après vérification de l’ascendance. `main` conserve le point de retour.
+- Dans les anciens espaces locaux, les différences de météo sont déjà reprises ou remplacées par une version plus récente. Les seuls éléments distincts utiles sont les quatre outils de l’[atlas de novembre](2026-11-20-codex-art003-atlas.md) de `4d866b1` et les deux passations dont le [cadrage des intentions](2026-11-27-astra-dev053-r21.md) de `36dcba2`. Import des deux commandes vérifié avec `--help`. Aucune réintroduction des anciens inventaires ou règles. Le r21 courant ne change pas.
+- Les dix-neuf axes sont associés aux cartes existantes ou à dix-sept compléments distincts. Le [catalogue](../../ameliorations/README.md) conserve les références transférées hors du décompte actif.

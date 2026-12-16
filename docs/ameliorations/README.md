@@ -1,8 +1,10 @@
 # Catalogue des améliorations prospectives de Jade
 
-**Référence :** `goldaj/jade-vtuber`, branche `develop`, état consolidé au **29 novembre 2026**. Ce catalogue contient uniquement des **propositions encore distinctes** ; elles ne constituent pas un ordre de développement, une recette en attente ni une autorisation de coûts API ou de mise en production. Le [backlog opérationnel](../backlog/README.md) est la source de vérité pour les travaux acceptés, les recettes, les OPS et le modèle 2D r21.
+**Référence :** `goldaj/jade-vtuber`, branche `develop`, état consolidé au **16 décembre 2026**. Ce catalogue contient uniquement des **propositions encore distinctes** ; elles ne constituent pas un ordre de développement, une recette en attente ni une autorisation de coûts API ou de mise en production. Le [backlog opérationnel](../backlog/README.md) est la source de vérité pour les travaux acceptés, les recettes, les OPS et le modèle 2D r21.
 
 ## État du catalogue
+
+**16 décembre.** 53 propositions ont rejoint les cartes existantes ou leurs extensions. Les 52 propositions sans flèche restent distinctes. Les mentions ↪ sont des renvois historiques et les totaux datés ci-dessous décrivent les décisions antérieures.
 
 La revue du 22 novembre a retiré les idées déjà livrées ou transférées au backlog. Les décisions et les anciens totaux restent dans la passation d’origine. Le nettoyage du 27 novembre retire MEM-17, couvert par la lecture globale de la mémoire. Les ID retirés se retrouvent dans l’historique Git. [Dédoublonnage du 22 novembre](../operations/handoffs/2026-11-22-catalogue-dedoublonnage.md) · [Mémoire actuelle](../operations/handoffs/2026-11-22-jade-global-memory.md)
 
@@ -16,20 +18,20 @@ La revue du 22 novembre a retiré les idées déjà livrées ou transférées au
 
 | Thème | Document | Propositions actives | Périmètre restant |
 | --- | --- | ---: | --- |
-| Latence, voix | [01-LATENCE-VOIX.md](01-LATENCE-VOIX.md) | 12 | VAD Discord/PC, cache de prompt, qualité TTS, mesures côté lecteur et rapprochement des coûts, moteur vocal alternatif |
-| Mémoire et présence | [02-MEMOIRE-PRESENCE.md](02-MEMOIRE-PRESENCE.md) | 6 | Personnes annoncées, présence serveur à arbitrer, mémoire partagée, curation qualitative et contrôles avancés |
-| Canaux, concurrence | [03-CANAUX-ROUTAGE.md](03-CANAUX-ROUTAGE.md) | 5 | Continuité texte/vocal, confidentialité des logs, extensions Discord et intentions intercanaux avancées |
-| Avatar, visibilité | [04-AVATAR-VISIBILITE.md](04-AVATAR-VISIBILITE.md) | 8 | Rendu conditionnel à la visibilité, filtrage par audience et économies GPU |
-| Architecture IA | [05-ARCHITECTURE-IA.md](05-ARCHITECTURE-IA.md) | 6 | Moteurs/fournisseurs échangeables, contrats de modules, tests et comparaison de modèles |
-| Produit, mobile | [06-PRODUIT-MOBILE.md](06-PRODUIT-MOBILE.md) | 3 | Reconnexion, Authenticator et solde prépayé. UX-14 est suivie en DEV-044 et UX-20 en REC-043. |
-| Qualité, exploitation | [07-QUALITE-EXPLOITATION.md](07-QUALITE-EXPLOITATION.md) | 5 | Protection des anciennes archives, robustesse CI, tableau de supervision, rollback, exploitation Windows |
-| Pilotage volontaire du modèle 2D | [08-MODELE-2D.md](08-MODELE-2D.md) | 1 | Commandes choisies par Jade, connaissance du résultat et arbitrage avec les animations automatiques |
-| Perception multimodale | [09-PERCEPTION-MULTIMODALE.md](09-PERCEPTION-MULTIMODALE.md) | 7 | Consentement des images, sources vidéo, temporalité, réactions live et budgets ; PER-01/02/03 désormais en backlog |
-| Données et normalisation | [10-NORMALISATION-DONNEES-MEMOIRE.md](10-NORMALISATION-DONNEES-MEMOIRE.md) | 4 | Données mémoire structurées, provenance, migrations |
-| Capacités et comportement | [11-CAPACITES-COMPORTEMENT-CONTROLE.md](11-CAPACITES-COMPORTEMENT-CONTROLE.md) | 22 | Sécurité, outils et interactions sociales ; NEW-06/08/18/21/29/37/38 sont en backlog |
-| Personnalisation et histoire commune | [12-PERSONNALISATION-HISTOIRE-COMMUNE.md](12-PERSONNALISATION-HISTOIRE-COMMUNE.md) | 11 | Dix P3 et une P4, arbitrées le 29/11/2026 |
-| Autonomie et incarnation futures | [13-AUTONOMIE-ET-INCARNATION-FUTURES.md](13-AUTONOMIE-ET-INCARNATION-FUTURES.md) | 15 | Neuf P3 et six P4, second arbitrage du 29/11/2026 |
-| **Total** | | **105** | |
+| Latence, voix | [01-LATENCE-VOIX.md](01-LATENCE-VOIX.md) | 2 | Micro PC et destinations audio |
+| Mémoire et présence | [02-MEMOIRE-PRESENCE.md](02-MEMOIRE-PRESENCE.md) | 3 | Présence et édition ciblée |
+| Canaux, concurrence | [03-CANAUX-ROUTAGE.md](03-CANAUX-ROUTAGE.md) | 3 | Extensions Discord et journalisation |
+| Avatar, visibilité | [04-AVATAR-VISIBILITE.md](04-AVATAR-VISIBILITE.md) | 3 | Visibilité OBS, partage Discord et audience |
+| Architecture IA | [05-ARCHITECTURE-IA.md](05-ARCHITECTURE-IA.md) | 5 | Délégation externe et modularité avancée |
+| Produit, mobile | [06-PRODUIT-MOBILE.md](06-PRODUIT-MOBILE.md) | 1 | Crédit prépayé |
+| Qualité, exploitation | [07-QUALITE-EXPLOITATION.md](07-QUALITE-EXPLOITATION.md) | 2 | Sauvegardes et CI |
+| Pilotage volontaire du modèle 2D | [08-MODELE-2D.md](08-MODELE-2D.md) | 0 | Pilotage transféré |
+| Perception multimodale | [09-PERCEPTION-MULTIMODALE.md](09-PERCEPTION-MULTIMODALE.md) | 2 | Consentement et choix des sources |
+| Données et normalisation | [10-NORMALISATION-DONNEES-MEMOIRE.md](10-NORMALISATION-DONNEES-MEMOIRE.md) | 4 | Formats et migrations SQLite |
+| Capacités et comportement | [11-CAPACITES-COMPORTEMENT-CONTROLE.md](11-CAPACITES-COMPORTEMENT-CONTROLE.md) | 12 | Contrôles avancés et environnement expérimental |
+| Personnalisation et histoire commune | [12-PERSONNALISATION-HISTOIRE-COMMUNE.md](12-PERSONNALISATION-HISTOIRE-COMMUNE.md) | 1 | Coécriture continue |
+| Autonomie et incarnation futures | [13-AUTONOMIE-ET-INCARNATION-FUTURES.md](13-AUTONOMIE-ET-INCARNATION-FUTURES.md) | 14 | Nouveaux connecteurs et capacités physiques |
+| **Total** | | **52** | |
 
 **Décision supplémentaire du 22/11/2026 :** NEW-20 est transférée dans [DEV-031](../backlog/01-DEVELOPPEMENT.md) (explications d'indisponibilité), tandis que NEW-25 (proposition multilingue) a été **abandonnée** à la demande du propriétaire. Une recherche sur les 11 thèmes n'a trouvé aucune autre proposition de fonctionnalité multilingue à retirer. Les fonctions et contenus existants ne sont pas modifiés par cette décision.
 

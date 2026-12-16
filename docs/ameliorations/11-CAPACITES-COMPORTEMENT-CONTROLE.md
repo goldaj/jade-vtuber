@@ -1,5 +1,7 @@
 # Nouvelles capacités : contrôle, comportement, autonomie et interactions
 
+**Transferts du 16 décembre.** Les lignes ↪ conservent les critères historiques. Leur suivi est uniquement dans le [backlog](../backlog/README.md). NEW-32 → DEV-097, NEW-13 → DEV-102, NEW-14 → DEV-105, NEW-30 → DEV-105, NEW-33 → DEV-105, NEW-34 → DEV-105, NEW-24 → DEV-097, NEW-26 → DEV-105, NEW-27 → DEV-105, NEW-28 → DEV-101.
+
 **Historique :** 36 propositions NEW-01 à NEW-36 classées le 18/11/2026 ; extensions NEW-37 et NEW-38 ajoutées ensuite. **État historique au 23/11 après transfert NEW-29/38 : 27 idées** : 3 P1 (NEW-04/18/24), 21 P2 et 3 P3 (NEW-34/35/37). Les idées NEW-20 (DEV-031), NEW-12 (déjà réalisée via REC-038), NEW-19 (écartée : une seule personnalité pour Jade) et NEW-25 (multilinguisme écarté) ont été retirées du catalogue. NEW-16 a été transférée à [DEV-036](../backlog/01-DEVELOPPEMENT.md) (rappels/notifications, À qualifier), NEW-30 reste limitée aux sondages Twitch. **NEW-29 → DEV-037 (P2)** et **NEW-38 → DEV-038 (P1)** sont maintenant suivies dans la [backlog DEV](../backlog/01-DEVELOPPEMENT.md) et ne figurent plus parmi les propositions actives.
 
 **Statut : idées restantes à étudier, pas de nouveau code autorisé par ce catalogue.** Les mécanismes existants (files bornées, arrêt de session vocal, opt-in mémoire, contrôles de transport, expressions r20, sous-titres locaux, participation Discord 20 % / Twitch 30 %, etc.) doivent être conservés : les entrées ci-dessous couvrent seulement des extensions **non identifiées comme fonctionnalités complètes dans le code**. Vérifier l'état réel de `develop` lors de chaque prise en charge. Pour respecter l'identité de Jade, les contrôles de sortie publique doivent permettre la personnalité espiègle prévue, pas neutraliser systématiquement sa voix.
@@ -20,34 +22,34 @@
 
 | ID | Priorité / nature | Proposition et critères de réussite |
 | --- | --- | --- |
-| NEW-32 | P2 / P | **Direction vocale expressive affinée** : rythme, pauses, emphase, nuances émotionnelles et prosodie au-delà des neuf intentions, compatibles avec les capacités réelles des différents fournisseurs TTS. |
+| ↪ NEW-32 | P2 / P | **Direction vocale expressive affinée** : rythme, pauses, emphase, nuances émotionnelles et prosodie au-delà des neuf intentions, compatibles avec les capacités réelles des différents fournisseurs TTS. |
 
 ## C. Connaissances, autonomie et tâches
 
 | ID | Priorité / nature | Proposition et critères de réussite |
 | --- | --- | --- |
-| NEW-13 | P2 / P | **Bibliothèque documentaire choisie** : consultation/recherche sur fichiers Markdown, PDF, dépôts ou documents explicitement accessibles, indexation, provenance, contrôle d'accès, données temporaires séparées de la mémoire personnelle. |
+| ↪ NEW-13 | P2 / P | **Bibliothèque documentaire choisie** : consultation/recherche sur fichiers Markdown, PDF, dépôts ou documents explicitement accessibles, indexation, provenance, contrôle d'accès, données temporaires séparées de la mémoire personnelle. |
 | NEW-35 | P3 / D | **Laboratoire d'expérimentation conversationnelle** : scénarios reproductibles et jeux d'évaluation pour comparer prompts, modèles, routage et taux d'intervention, avec mesures de coût, latence, qualité et stabilité. Distinct du banc d'attaques NEW-07. |
 
 ## D. Twitch, Discord, stream et interaction collective
 
 | ID | Priorité / nature | Proposition et critères de réussite |
 | --- | --- | --- |
-| NEW-14 | P2 / P | **Événements Twitch structurés** : ajout facultatif de sources EventSub/API adaptées pour raids, follows, abonnements, points de chaîne ou autres événements effectivement exposés ; événements normalisés, déduplication, authentification et contrôle de participation, en conservant l'IRC existant. |
+| ↪ NEW-14 | P2 / P | **Événements Twitch structurés** : ajout facultatif de sources EventSub/API adaptées pour raids, follows, abonnements, points de chaîne ou autres événements effectivement exposés ; événements normalisés, déduplication, authentification et contrôle de participation, en conservant l'IRC existant. |
 | NEW-15 | P2 / P | **Prise en compte de la modération Discord/Twitch** : traiter des signaux de suppression, timeout et modération lorsqu'ils sont accessibles et autorisés ; éviter de répondre à des contenus modérés, respecter les décisions humaines. Pas de sanctions automatiques par défaut. |
-| NEW-30 | P2 / P | **Sondages Twitch uniquement :** permettre à Jade, à terme, de proposer ou déclencher des sondages sur une chaîne Twitch explicitement autorisée, selon les capacités et permissions de l'API Twitch, puis d'annoncer un résultat réel sans l'inventer. Définir qui peut démarrer/terminer un sondage, limites de fréquence, règles de participation et comportement en cas d'indisponibilité. **Exclure les quiz, devinettes, mini-jeux et sondages Discord** : ces fonctionnalités ne sont pas souhaitées. Aucun développement engagé et Twitch reste soumis à sa suspension actuelle. |
-| NEW-33 | P2 / P | **Pilotage optionnel des scènes OBS** : déclencher changements de scène, cadrages, overlays ou présentations selon événements autorisés, avec permissions, confirmations si nécessaires et retour au mode manuel. Différent de l'observation de visibilité VIS-02. |
-| NEW-34 | P3 / D | **Réalisation autonome d'émissions** : préparer et enchaîner des segments de live, transitions et interventions ; reprendre la main en un geste, planifier sans frais non bornés, conserver validation humaine des actions sensibles. |
+| ↪ NEW-30 | P2 / P | **Sondages Twitch uniquement :** permettre à Jade, à terme, de proposer ou déclencher des sondages sur une chaîne Twitch explicitement autorisée, selon les capacités et permissions de l'API Twitch, puis d'annoncer un résultat réel sans l'inventer. Définir qui peut démarrer/terminer un sondage, limites de fréquence, règles de participation et comportement en cas d'indisponibilité. **Exclure les quiz, devinettes, mini-jeux et sondages Discord** : ces fonctionnalités ne sont pas souhaitées. Aucun développement engagé et Twitch reste soumis à sa suspension actuelle. |
+| ↪ NEW-33 | P2 / P | **Pilotage optionnel des scènes OBS** : déclencher changements de scène, cadrages, overlays ou présentations selon événements autorisés, avec permissions, confirmations si nécessaires et retour au mode manuel. Différent de l'observation de visibilité VIS-02. |
+| ↪ NEW-34 | P3 / D | **Réalisation autonome d'émissions** : préparer et enchaîner des segments de live, transitions et interventions ; reprendre la main en un geste, planifier sans frais non bornés, conserver validation humaine des actions sensibles. |
 
 ## E. Perception, audio, vidéo et expressivité
 
 | ID | Priorité / nature | Proposition et critères de réussite |
 | --- | --- | --- |
 | NEW-23 | P2 / P | **Diarisation sur une source audio partagée** : distinguer plusieurs locuteurs sur un seul microphone ou flux, de manière prudente, sans confondre une identité vocale inférée avec un compte authentifié. Le vocal Discord dispose déjà d'identités de transport distinctes. |
-| NEW-24 | **P1 / P** | **Compréhension des sons non verbaux** : rire, applaudissements, surprise ou événements acoustiques pertinents, avec niveau de confiance et réaction proportionnée ; ne pas déduire une identité ou un état émotionnel certain de simples sons. |
-| NEW-26 | P2 / P | **Télémétrie de jeux structurée** : fournisseurs d'événements de jeu (scores, manches, victoires, etc.) lorsqu'une API ou source locale autorisée existe ; corréler avec le visuel sans supposer l'existence d'une API universelle. |
-| NEW-27 | P2 / P | **Gestion de l'attention multimodale** : arbitrer entre événements vocaux, textuels, visuels et API en temps réel selon importance, coût, latence, consentement et priorité des conversations directes. Complète le TurnArbiter textuel existant et PER-09. |
-| NEW-28 | P2 / P | **Gestuelle contextuelle non émotionnelle** : gestes de présentation, désignation d'éléments, orientation du regard, posture et synchronisation ; extension distincte des dix-huit mouvements associés aux intentions du r21. |
+| ↪ NEW-24 | **P1 / P** | **Compréhension des sons non verbaux** : rire, applaudissements, surprise ou événements acoustiques pertinents, avec niveau de confiance et réaction proportionnée ; ne pas déduire une identité ou un état émotionnel certain de simples sons. |
+| ↪ NEW-26 | P2 / P | **Télémétrie de jeux structurée** : fournisseurs d'événements de jeu (scores, manches, victoires, etc.) lorsqu'une API ou source locale autorisée existe ; corréler avec le visuel sans supposer l'existence d'une API universelle. |
+| ↪ NEW-27 | P2 / P | **Gestion de l'attention multimodale** : arbitrer entre événements vocaux, textuels, visuels et API en temps réel selon importance, coût, latence, consentement et priorité des conversations directes. Complète le TurnArbiter textuel existant et PER-09. |
+| ↪ NEW-28 | P2 / P | **Gestuelle contextuelle non émotionnelle** : gestes de présentation, désignation d'éléments, orientation du regard, posture et synchronisation ; extension distincte des dix-huit mouvements associés aux intentions du r21. |
 | NEW-31 | P2 / P | **Auto-calibration contrôlée** : comparer paramètres de VAD, durée des réponses, fréquence d'analyse et autres réglages sur mesures, proposer des ajustements ; validation humaine et retour arrière avant application. |
 
 ## F. Reproductibilité et qualité produit

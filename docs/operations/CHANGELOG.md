@@ -1,3 +1,7 @@
+## 2026-12-16 · Réunir les contributions locales et le suivi AR
+
+L’ancrage AR a rejoint `develop` après les contrôles de mouvement. Les outils Python d’atlas r21 de `jade-modeling/tools` et leurs notes ont été retrouvés dans les anciens espaces locaux. Les commandes de contrôle et de reconstruction chargent leurs dépendances. Les anciens exports restent hors de la version courante. L’acceptation AR en mouvement reste à réaliser sur téléphone. Voir [passation et retour arrière](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Suivre la pièce quand on s’approche de Jade
 
 Le propriétaire observe que Jade se déplace avec le téléphone. `ar-lite-worker.js` suit les détails du sol et les repères du décor dont il a pu estimer la distance. `ar-lite-core.js` et `ar-lite.js` associent la pose, l’image affichée et le toucher au même instant. Le bandeau indique la distance horizontale estimée jusqu’à Jade. En cas de perte il invite à retrouver le sol. La position et le cap de Jade restent ceux du placement.
