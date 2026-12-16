@@ -219,6 +219,7 @@ class MobileGateway:
         self.model_dir = Path(model_dir or DEFAULT_MODEL)
         # This slot is opt-in. Never search the repository for newer artwork.
         self.second_model_dir = Path(second_model_dir) if second_model_dir else None
+        self._r21_index = None
         self.vendor_dir = Path(vendor_dir) if vendor_dir else None
         self.pending: dict[str, asyncio.Future] = {}
         self.connections: set[asyncio.Task] = set()
@@ -421,7 +422,7 @@ class MobileGateway:
                    and not name.startswith("/")}
         return allowed, json.dumps(model, separators=(",", ":")).encode("utf-8")
 
-    def _second_model_files(self) -> tuple[dict[str, tuple[Path, Path]], dict]:
+    def _second_model_files(self, requested="") -> tuple[dict[str, tuple[Path, Path]], dict]:
         """Validate the local r21 and prepare its web manifest without editing the export."""
         built_in = self.second_model_dir is None
         base = self.second_model_dir or R21_MODEL
@@ -455,10 +456,31 @@ class MobileGateway:
                 raise ValueError("invalid model binary asset")
             return path
 
+        def dependency(name, directory=base):
+            path = local_asset(name, directory)
+            if path.suffix.lower() == ".json" and (path.stat().st_size > 8_000_000 or
+                    not isinstance(json.loads(path.read_text(encoding="utf-8")), dict)):
+                raise ValueError("invalid model JSON asset")
+            return path
+
         manifest = local_asset(manifest_name)
         if manifest.stat().st_size > 1_000_000:
             raise ValueError("oversized model manifest")
-        model = json.loads(manifest.read_text(encoding="utf-8"))
+        raw = manifest.read_text(encoding="utf-8")
+        # A phone fetches motions, textures and individual byte ranges together.
+        # Reuse just the validated inventory, never image bytes. A new catalogue
+        # or manifest request still checks the entire bundle. Each served file
+        # and its path are checked again, even on a hit.
+        cached = self._r21_index
+        if (built_in and requested and requested != "Jade.model3.json" and cached
+                and cached[0] == (manifest, self.web_root, raw) and time.monotonic() < cached[1]):
+            allowed = cached[2]
+            if requested in allowed:
+                path, directory = allowed[requested]
+                dependency(path.relative_to(directory).as_posix(), directory)
+            return allowed, {}
+        self._r21_index = None
+        model = json.loads(raw)
         if not isinstance(model, dict) or model.get("Version") != 3:
             raise ValueError("invalid model manifest")
         refs = model.get("FileReferences")
@@ -469,12 +491,7 @@ class MobileGateway:
         def include(name, suffixes, directory=base):
             if not isinstance(name, str) or PurePosixPath(name).suffix.lower() not in suffixes:
                 raise ValueError("invalid model asset type")
-            path = local_asset(name, directory)
-            if path.suffix.lower() == ".json":
-                if path.stat().st_size > 8_000_000 or not isinstance(
-                        json.loads(path.read_text(encoding="utf-8")), dict):
-                    raise ValueError("invalid model JSON asset")
-            allowed[name] = (path, directory)
+            allowed[name] = (dependency(name, directory), directory)
             if len(allowed) > 256:
                 raise ValueError("too many model assets")
 
@@ -524,6 +541,7 @@ class MobileGateway:
 
             refs["Moc"] = public_alias(refs["Moc"])
             refs["Textures"] = [public_alias(name) for name in textures]
+            self._r21_index = ((manifest, self.web_root, raw), time.monotonic() + 90, allowed)
         return allowed, model
 
     def _avatar_models(self) -> dict:
@@ -595,8 +613,9 @@ class MobileGateway:
                 return
             try:
                 if second:
-                    allowed, model = await asyncio.to_thread(self._second_model_files)
-                    virtual_model = json.dumps(model, separators=(",", ":")).encode("utf-8")
+                    allowed, model = await asyncio.to_thread(self._second_model_files, filename)
+                    if filename == "Jade.model3.json":
+                        virtual_model = json.dumps(model, separators=(",", ":")).encode("utf-8")
                 else:
                     allowed, virtual_model = await asyncio.to_thread(self._model_files)
             except (OSError, ValueError, KeyError, TypeError, RuntimeError):
@@ -828,6 +847,10 @@ class MobileGateway:
                 ticket = actions.phone.heartbeat(session)
                 if ticket:
                     presentation["position"] = ticket
+                if getattr(actions, "motion", None) is not None:
+                    cues = actions.motion.pulse(headers.get("x-jade-body"), session)
+                    if cues:
+                        presentation["motions"] = cues
             await self._json(writer, 200, presentation)
             return
         if headers.get("content-type", "").split(";")[0].strip() != "application/json":
@@ -835,7 +858,11 @@ class MobileGateway:
             return
         try:
             request = json.loads(body)
-            if isinstance(request, dict) and set(request) == {"position"} and SESSION.fullmatch(session):
+            if (isinstance(request, dict) and set(request) == {"motion"} and SESSION.fullmatch(session)
+                    and getattr(actions, "motion", None) is not None):
+                accepted = actions.motion.finish(headers.get("x-jade-body"), session, request["motion"])
+                result = {"status": "accepted" if accepted else "ignored"}
+            elif isinstance(request, dict) and set(request) == {"position"} and SESSION.fullmatch(session):
                 accepted = actions.phone.report(session, request["position"])
                 result = {"status": "accepted" if accepted else "ignored"}
             else:

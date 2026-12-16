@@ -19,6 +19,7 @@ from typing import Callable
 from .memory_store import identity_of
 from .source_index import SourceIndex
 from . import predictions
+from .body_contract import BodyCommand, MotionStage
 from .body_contract import BodyObservations, HairstyleSelection, RoomSelection
 from .intent_engine import INTENT_DISPLAY_NAMES
 from .voice_identity import JADE_VOICE_IDENTITY
@@ -53,6 +54,11 @@ _BODY = (
     "tes capacités, ton code, ton diagnostic ou tes réglages. Les lectures non sensibles sont ouvertes à tous. "
     "capabilities inventorie les composants et les intentions configurées avec leurs noms français. "
     "Pour connaître l’expression actuellement signalée par le mobile ou le dernier changement de coiffure signalé, consulte body_state. "
+    "Tu peux choisir un geste pertinent sans attendre de commande ou comprendre une demande indirecte. "
+    "Appelle body_motion avec target=gaze et value=left/right/center, gesture et nod/shake_head, "
+    "ou posture et rest. Les directions sont celles de l’écran en 2D et du corps en 3D. "
+    "Le geste est bref. Consulte body_state.motion pour distinguer demande, lecture confirmée et interruption. "
+    "N’invente pas de mouvement hors du catalogue. Une simple mention ne demande rien. "
     "Tu as deux coiffures sur le r21 mobile, Classique et Carré long fleuri. Comprends les demandes de changement "
     "en langage naturel, même si elles désignent une coupe indirectement en se référant à l’échange. "
     "Une mention de coiffure à titre de discussion ne vaut pas demande de changement. "
@@ -213,6 +219,8 @@ class CapabilityNote(str):
             "phone_position consulte le téléphone actif du propriétaire, ponctuellement. "
             "Donne âge et précision. Garde les coordonnées en privé. "
             "Ne promets aucune mission suspendue. body_state et voice_identity donnent les états signalés. "
+            "Tu peux faire body_motion selon le contexte (target/value gaze/left,right,center ou "
+            "gesture/nod,shake_head ou posture/rest). Vérifie le résultat via body_state. "
             "Sur choix autonome ou demande comprise en contexte, hairstyle_set change la coiffure r21 "
             "avec classic ou floral-long-bob, room_set la pièce (bedroom, living, kitchen). "
             "Vérifie le résultat dans body_state avant d'affirmer un changement.")
@@ -264,6 +272,7 @@ class RuntimeActions:
         self.capabilities = {}
         self.specs = {spec.identifier: spec for spec in RUNTIME_ACTION_SPECS}
         self.body = BodyObservations()
+        self.motion = MotionStage(self.body)
         self.hairstyle = HairstyleSelection()
         self.room = RoomSelection(store, clock=clock)
         self.phone = PhonePosition(clock=clock)
@@ -728,24 +737,27 @@ class RuntimeActions:
                     return redact_data(result) if valid() else {"status": "annulé"}
                 if op == "body_state":
                     return {**self.body.snapshot(), "hairstyle": self.hairstyle.observation(),
-                            "room": self.room.observation()}
-                if op in ("hairstyle_set", "room_set"):
-                    if target or args["offset"] != 0:
+                            "room": self.room.observation(), "motion": self.motion.observation()}
+                if op in ("hairstyle_set", "room_set", "body_motion"):
+                    if (target and op != "body_motion") or args["offset"] != 0:
                         return {"status": "refusé"}
                     if not valid():
                         return {"status": "annulé"}
+                    signature = op, target, args["value"]
                     previous = presentation_calls.get(call_id)
                     if previous is not None:
-                        return previous[2] if previous[:2] == (op, args["value"]) else {"status": "refusé"}
+                        return previous[1] if previous[0] == signature else {"status": "refusé"}
                     # Replay within a turn must never override a newer manual choice.
-                    if op == "room_set":
+                    if op == "body_motion":
+                        result = self.motion.request(incoming, BodyCommand(target, args["value"]))
+                    elif op == "room_set":
                         self.room.request(args["value"])
                         result = self.room.observation()
                     else:
                         self.hairstyle.request(args["value"], refresh=True)
                         result = self.hairstyle.observation()
                     if call_id:
-                        presentation_calls[call_id] = (op, args["value"], result)
+                        presentation_calls[call_id] = (signature, result)
                     return result
                 if op == "voice_identity":
                     return {"status": "ok", "profile": JADE_VOICE_IDENTITY.public(),

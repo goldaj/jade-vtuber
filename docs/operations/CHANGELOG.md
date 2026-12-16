@@ -1,3 +1,9 @@
+## 2026-12-16 · Regard et gestes volontaires sur r21 et en AR
+
+Jade peut diriger les yeux, acquiescer, secouer la tête ou relâcher les épaules. `body_motion` superpose un regard, un geste de tête et une posture aux intentions et à la voix. Le serveur distingue la demande, le rendu confirmé, une interruption et une livraison incertaine. Les écrans inactifs ne rejouent rien au retour. L’application réduit aussi la cadence au repos et évite de relire toutes les animations à chaque fichier de r21 demandé.
+
+[Protocole des gestes et des rendus](../architecture/JADE_3D_AR_LITE.md#gestes-volontaires-de-jade). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Recherches versionnées et registre des prédictions
 
 Jade peut consulter le code du client, le backlog et les textes versionnés, identifier les ajouts et retraits, conserver des prédictions explicites et réviser un verdict sans effacer l’original. Toutes les actions sont accessibles depuis le registre commun. Jade relit aussi l’origine privée du carnet après un redémarrage dans une fenêtre PyCharm déjà ouverte. REC-063 à REC-065 restent à vérifier en conversation.

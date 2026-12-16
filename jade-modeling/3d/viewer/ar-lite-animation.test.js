@@ -115,3 +115,22 @@ test("a new expression fades only the idle tracks it animates, including on inte
   assert.deepEqual(pose(640), [1, 1, 1]);
   animation.dispose();
 });
+
+test("voluntary head and shoulder offsets return exactly to the mixer pose", () => {
+  const root = new Group();
+  const head = new Group(), chest = new Group();
+  head.name = "head"; chest.name = "chest";
+  chest.add(head); root.add(chest);
+  const animation = createJadeARAnimation(root, [new AnimationClip("Idle", 2, [])]);
+  const neutral = head.quaternion.clone();
+  animation.setState({clip:"Idle", voluntary:{yaw:7, pitch:-5, roll:2, lean:1}});
+  animation.update(0);
+  const tilted = head.quaternion.clone();
+  assert.ok(tilted.angleTo(neutral) > .1 && chest.quaternion.angleTo(neutral) > .025);
+  for (let frame=1; frame<10; frame++) animation.update(frame * 50);
+  assert.ok(head.quaternion.angleTo(tilted) < .000001);
+  animation.setState({clip:"Idle"});
+  animation.update(550);
+  assert.ok(head.quaternion.angleTo(neutral) < .000001 && chest.quaternion.angleTo(neutral) < .000001);
+  animation.dispose();
+});

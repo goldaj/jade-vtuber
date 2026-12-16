@@ -637,8 +637,36 @@
     hairstyleSelector.value = renderer.hairstyle;
   }
 
+  function playMotionTickets(tickets, session) {
+    if (!Array.isArray(tickets) || !token || session !== thread) return;
+    const credential = token;
+    for (const ticket of tickets.slice(0, 3)) {
+      if (!/^[0-9a-f]{32}$/.test(ticket?.id) ||
+          !["gaze", "gesture", "posture"].includes(ticket?.command?.kind)) continue;
+      let done = false;
+      const report = async status => {
+        if (done || credential !== token) return;
+        done = true;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3500);
+        try {
+          await fetch("/api/avatar/presentation", {method:"POST", cache:"no-store",
+            mode:"same-origin", credentials:"omit", keepalive:true, signal:controller.signal,
+            headers:{"Authorization":"Bearer " + credential, "Content-Type":"application/json",
+              "X-Jade-Session":session, "X-Jade-Body":bodyInstance},
+            body:JSON.stringify({motion:{id:ticket.id, status}})});
+        } catch (_) { /* A missing acknowledgement cannot replay a gesture. */ }
+        finally { clearTimeout(timer); }
+      };
+      try {
+        const response = avatar().applyBodyCommand?.(ticket.command, {onComplete:report});
+        if (response?.status !== "accepted") void report("unavailable");
+      } catch (_) { void report("unknown"); }
+    }
+  }
+
   function canSyncHairstyle() {
-    return token && !document.hidden && (avatar().hairstyles?.length || window.JadeRooms?.ready() ||
+    return token && !document.hidden && (avatar().bodyState?.visible || avatar().hairstyles?.length || window.JadeRooms?.ready() ||
       (phoneStatus && navigator.geolocation?.getCurrentPosition));
   }
 
@@ -666,7 +694,10 @@
     const headers = {"Authorization":"Bearer " + token, "Content-Type":"application/json"};
     const current = () => !controller.signal.aborted && canSyncHairstyle();
     async function request(body, url = "/api/avatar/hairstyle") {
-      if (url === "/api/avatar/presentation") headers["X-Jade-Session"] = session;
+      if (url === "/api/avatar/presentation") {
+        headers["X-Jade-Session"] = session;
+        if (avatar().bodyState?.visible) headers["X-Jade-Body"] = bodyInstance;
+      }
       const response = await fetch(url, {
         method:body ? "POST" : "GET", headers, body:body ? JSON.stringify(body) : undefined,
         mode:"same-origin", credentials:"omit", cache:"no-store", signal:controller.signal,
@@ -675,13 +706,14 @@
     }
     try {
       let command;
-      if (!sent && (window.JadeRooms?.ready() || (phoneStatus && navigator.geolocation?.getCurrentPosition))) {
+      if (!sent && (avatar().bodyState?.visible || window.JadeRooms?.ready() || (phoneStatus && navigator.geolocation?.getCurrentPosition))) {
         const route = "/api/avatar/presentation";
         const selection = await request(undefined, route);
         if (!current()) return;
         if (selection) {
           command = selection.hairstyle;
           handlePhonePosition(selection.position, session);
+          playMotionTickets(selection.motions, session);
           if (window.JadeRooms?.ready())
             await window.JadeRooms.sync(selection.room, body => request(body, route), current);
         } else if (avatar().hairstyles?.length) {

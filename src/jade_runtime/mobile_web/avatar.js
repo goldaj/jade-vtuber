@@ -259,7 +259,7 @@
     "ParamAngleX", "ParamAngleY", "ParamAngleZ", "ParamBodyAngleX", "ParamBodyAngleZ",
     "ParamBreath", "ParamEyeBallX", "ParamEyeBallY", "ParamBrowLY", "ParamBrowRY",
     "ParamBrowLAngle", "ParamBrowRAngle", "ParamMouthForm", "ParamJadeEarTwitchL", "ParamJadeEarTwitchR",
-    "ParamJadeIdleLean", "ParamJadeLegRelaxL", "ParamJadeLegRelaxR", "ParamJadeWeightShift",
+    "ParamJadeIdleLean", "ParamJadeLegRelaxL", "ParamJadeLegRelaxR", "ParamJadeWeightShift", "ParamJadeArmFollow",
   ];
   const SHAKE_DURATION = 1.05;
 
@@ -270,6 +270,102 @@
     } catch (_) { return false; /* Optional motion failure must not block chat. */ }
   }
 
+  // Three short voluntary layers can share a frame with speech, expressions,
+  // breathing and tracking. This clock is sampled by the active renderer only.
+  const voluntary = new Map();
+  const lightGraphics = window.navigator?.hardwareConcurrency <= 4 ||
+    window.navigator?.deviceMemory <= 4 || window.navigator?.connection?.saveData === true;
+  // Only constrain the display ticker. Audio/analyser callbacks and the
+  // wall-clock motion envelopes must keep their original time base.
+  function adjustRenderRate() {
+    if (!pixi?.ticker) return;
+    const active = speaking || r21Reply || voluntary.size || shakeImpulse;
+    const fps = lightGraphics ? (active ? 30 : 20) : (active ? 60 : 30);
+    if (pixi.ticker.maxFPS !== fps) pixi.ticker.maxFPS = fps;
+  }
+  let r21Axes = [];
+  const motionDuration = Object.freeze({left:1810, right:1810, center:1150,
+    nod:1040, shake_head:1190, rest:3580});
+  const nodCurve = [[0,0],[.12,1.3],[.315,-8.7],[.52,1.45],[.70,-3.6],[.91,.54],[1.04,0]];
+  const noCurve = [[0,0],[.17,-6],[.42,8.3],[.65,-7],[.85,3.8],[1.03,-.74],[1.19,0]];
+
+  function endVoluntary(layer, status) {
+    if (voluntary.get(layer.kind) !== layer) return;
+    voluntary.delete(layer.kind);
+    try { layer.finish?.(status); } catch (_) { /* A missing observer must not stop rendering. */ }
+  }
+
+  function cancelVoluntary() {
+    for (const layer of voluntary.values()) endVoluntary(layer, "interrupted");
+  }
+
+  function beginVoluntary(command, finish) {
+    if (!bodyState.visible || !Object.hasOwn(motionDuration, command.value)) return {status:"unavailable"};
+    const old = voluntary.get(command.kind);
+    if (old) endVoluntary(old, "interrupted");
+    voluntary.set(command.kind, {kind:command.kind, value:command.value, finish,
+      model:bodyState.model, at:performance.now(), frames:0, reached:false});
+    return {status:"accepted"};
+  }
+
+  function voluntaryPose(now, renderer) {
+    if (!voluntary.size) return null;
+    const pose = {yaw:0, pitch:0, roll:0, lean:0, eye:0, focus:0};
+    const sampled = [];
+    for (const layer of voluntary.values()) {
+      if (layer.model !== renderer || document.hidden || !bodyState.visible) {
+        endVoluntary(layer, "interrupted");
+        continue;
+      }
+      const age = Math.max(0, now - layer.at), duration = motionDuration[layer.value];
+      if (age >= duration) {
+        endVoluntary(layer, layer.reached && layer.frames >= 2 ? "confirmed" : "unknown");
+        continue;
+      }
+      sampled.push(layer);
+      const envelope = (from, rise, decay) => easePose(clamp((age - from) / rise, 0, 1)) *
+        easePose(clamp((duration - age) / decay, 0, 1));
+      if (layer.kind === "gaze") {
+        // Saccade first, head following the gaze with a small delay.
+        const side = layer.value === "left" ? -1 : layer.value === "right" ? 1 : 0;
+        pose.focus = envelope(0, 155, 310);
+        pose.eye = side * .72;
+        pose.yaw += side * 7.5 * envelope(84, 310, 440);
+      } else if (layer.kind === "gesture") {
+        if (layer.value === "nod") pose.pitch += sampleAccentKeys(nodCurve, age / 1000);
+        else pose.yaw += sampleAccentKeys(noCurve, age / 1000);
+      } else {
+        pose.lean = envelope(0, 720, 880);
+        pose.roll += 4.7 * envelope(160, 670, 790);
+        pose.pitch -= 3 * pose.lean;
+      }
+    }
+    if (!sampled.length) return null;
+    pose.applied = () => {
+      for (const layer of sampled) {
+        layer.frames++;
+        if (now - layer.at >= 175 && now - layer.at <= motionDuration[layer.value] * .74)
+          layer.reached = true;
+      }
+    };
+    return pose;
+  }
+
+  function applyVoluntary(core, now) {
+    const pose = voluntaryPose(now, "r21");
+    if (!pose) return;
+    if (pose.focus) core.setParameterValueById("ParamEyeBallX", pose.eye, pose.focus);
+    if (pose.yaw) core.addParameterValueById("ParamAngleX", pose.yaw);
+    if (pose.pitch) core.addParameterValueById("ParamAngleY", pose.pitch);
+    if (pose.roll) core.addParameterValueById("ParamAngleZ", pose.roll);
+    if (pose.lean) {
+      core.addParameterValueById("ParamBodyAngleZ", -2.6 * pose.lean);
+      core.addParameterValueById("ParamJadeIdleLean", .32 * pose.lean);
+      core.addParameterValueById("ParamJadeArmFollow", -.16 * pose.lean);
+    }
+    pose.applied();
+  }
+
   function publishBody(phase = bodyState.phase, intent = bodyState.intent) {
     const arActive = document.querySelector?.(".room")?.dataset?.arActive === "true";
     const ready = arActive ? Boolean(window.JadeARLite?.active)
@@ -278,8 +374,10 @@
       phase:ready ? (phase === "unavailable" ? "idle" : phase) : "unavailable",
       intent:ready && Object.hasOwn(R21_MOTIONS, intent) ? intent : "neutral",
       visible:Boolean(ready && !document.hidden && (arActive ? window.JadeARLite.visible : renderRunning && onScreen && isMounted())),
-      capabilities:Object.freeze(ready ? (palette?.enabled ? ["intent","reset"] : ["reset"]) : [])});
+      capabilities:Object.freeze(ready ? (palette?.enabled
+        ? ["intent","reset",...(arActive ? ["gaze","gesture","posture"] : r21Axes)] : ["reset"]) : [])});
     if (JSON.stringify(next) === JSON.stringify(bodyState)) return;
+    if (!next.visible || next.model !== bodyState.model) cancelVoluntary();
     bodyState = next;
     if (typeof Event === "function") document.dispatchEvent?.(new Event("jade-body-state"));
   }
@@ -518,6 +616,12 @@
     // Older MOCs share this reader. Only bind channels authored into the
     // loaded rig; Cubism can otherwise allocate virtual IDs for absent axes.
     const rawIds = core.getModel?.()?.parameters?.ids ?? [];
+    const wired = (...ids) => ids.every(id => rawIds.includes(id));
+    r21Axes = [];
+    if (wired("ParamAngleX", "ParamEyeBallX")) r21Axes.push("gaze");
+    if (wired("ParamAngleX", "ParamAngleY")) r21Axes.push("gesture");
+    if (wired("ParamAngleZ", "ParamAngleY", "ParamBodyAngleZ", "ParamJadeIdleLean", "ParamJadeArmFollow"))
+      r21Axes.push("posture");
     const nativePairs = Object.entries(NATIVE_FACE_PAIRS).filter(([, ids]) => ids.every(id => rawIds.includes(id)));
     const hasNativeFold = nativePairs.some(([key]) => key === "fold");
     const optional = new Set([...Object.values(NATIVE_FACE_PAIRS).flat(), ...hairAccents]);
@@ -698,6 +802,8 @@
         }
       }
       if (details && !r21Reply) details.set(null);
+      // Apply after the facial pose and before Cubism's single vertex update.
+      if (voluntary.size) applyVoluntary(core, now);
       core.setParameterValueById("ParamMouthOpenY", opening);
       const prepared = r21Reply?.onPrepared;
       // updateFace runs during the actual model draw. Resolve a Live cue
@@ -848,6 +954,7 @@
       if (typeof model.autoUpdate === "boolean") model.autoUpdate = true;
       renderRunning = true;
       hasStartedRendering = true;
+      adjustRenderRate();
       pixi.ticker.start();
       publishBody();
       return;
@@ -911,6 +1018,7 @@
         clip:reply ? reply.group + (reply.index ? "_B" : "_A") : "Idle",
         sequence:reply?.sequence ?? 0, startedAt:reply?.startedAt, returnAt:reply?.fadeAt,
         phase:reply ? (reply.fadeAt === null ? "playing" : "return") : "idle",
+        voluntary:window.JadeARLite?.active ? voluntaryPose(performance.now(), "jade-3d") : null,
         heldFace:reply && R21_HELD_FACE[reply.intent][reply.index], speaking, mouthOpen:mouth,
       };
     },
@@ -1039,7 +1147,10 @@
         : Object.hasOwn(values, command.kind) && values[command.kind].includes(command.value);
       if (!valid) return {status:"refused"};
       if (!bodyState.capabilities.includes(command.kind)) return {status:"unavailable"};
+      if (["gaze", "gesture", "posture"].includes(command.kind))
+        return beginVoluntary(command, options.onComplete);
       if (command.kind === "reset") {
+        cancelVoluntary();
         this.resetIntent();
         return {status:"accepted"};
       }
@@ -1399,6 +1510,7 @@
     }
     attempt(() => releaseMotionBindings?.());
     releaseMotionBindings = null;
+    r21Axes = [];
     r21Hair = null;
     // Hide the old DOM body before any asynchronous replacement begins.
     attempt(() => window.JadeSeatedScene?.deactivate?.());
@@ -1445,14 +1557,15 @@
     if (!PIXI?.Application || !window.Live2DCubismCore || !window.JadeAvatarModelLoader)
       throw new Error("Live2D renderer unavailable");
     pixi = new PIXI.Application({resizeTo:target, autoDensity:true,
-      resolution:Math.min(window.devicePixelRatio || 1, 2),
-      antialias:true, backgroundAlpha:0, transparent:true});
+      resolution:Math.min(window.devicePixelRatio || 1, lightGraphics ? 1.5 : 2),
+      antialias:!lightGraphics, backgroundAlpha:0, transparent:true});
     target.appendChild(pixi.view);
     pixi.ticker.stop();
     // Update the transient transform before Pixi derives world transforms for drawing.
     pixi.ticker.add(updateShakeLayer, undefined, PIXI.UPDATE_PRIORITY?.NORMAL ?? 0);
     // One canvas, observer and ticker for the whole session, never one per choice.
     pixi.ticker.add(() => {
+      adjustRenderRate();
       try {
         // DOM fallback still needs to hide the model's original standing body.
         headIsolation?.sync(isSeated());

@@ -118,3 +118,31 @@ Aucune preuve physique pour Jade 3D ; la V4.2 d'AR Pet n'est pas validée sur ma
 ## 6. Suite / hors périmètre
 
 [US de la branche](../backlog/JADE_3D_AR_LITE_US.md). Les US restent un lot préparatoire dédié, non engagées dans le backlog opérationnel de develop. Avant réalisation, réconcilier avec DEV/ART/REC existants sans doublons, définir la priorité avec le propriétaire, vérifier la base et la version AR Pet. ARCore, Depth, persistance spatiale, navigation autonome, marche/course, saisie d'objets, commandes corporelles LLM nouvelles, avatar 3D hors AR, lunettes AR et multijoueur : hors lot. Ne pas confondre la capacité de regarder un modèle 3D sous un autre angle avec une nouvelle animation de Jade.
+
+## Gestes volontaires de Jade
+
+Le modèle de langage choisit le geste depuis la conversation. Une demande sur Discord peut ainsi agir sur la Jade visible sur le téléphone. Elle ne s'appuie sur aucun mot déclencheur. La réponse de l'outil indique une demande. Seul un retour de rendu permet ensuite de parler d'un geste joué.
+
+| Action de `body_motion` | Valeurs | r21 | AR |
+|---|---|---|---|
+| `gaze` | `left`, `right`, `center` | Yeux | Orientation de la tête |
+| `gesture` | `nod`, `shake_head` | Inclinaison et rotation | Rotation relative de la tête |
+| `posture` | `rest` | Épaules et suivi des bras | Torse |
+
+Une nouvelle demande du même type remplace la précédente. Les autres évoluent en même temps. Le calcul du visage garde la main sur les lèvres. En 3D chaque pose s’applique à la pose de base de l’image, pour éviter de cumuler les rotations.
+
+Les commandes et retours empruntent la synchronisation de présentation existante. Un écran visible renouvelle sa présence pendant six secondes. Il réclame chaque commande une seule fois, puis confirme ou interrompt. Huit secondes après la demande, l’absence de retour vaut résultat inconnu. `body_state` expose les capacités courantes et les résultats des 90 dernières secondes.
+
+Références étudiées avant la modification de r21, [intégration de Cubism Web](https://docs.live2d.com/en/cubism-sdk-manual/use-framework-web/), [ordre de calcul des paramètres](https://docs.live2d.com/en/cubism-sdk-manual/model-param-updater/) et [synchronisation labiale](https://docs.live2d.com/en/cubism-sdk-manual/lipsync/).
+
+## Charge pendant le chargement et l’affichage
+
+L’inventaire des fichiers du r21 intégré est recalculé au catalogue et à la demande du manifeste. Pendant 90 secondes au plus, les téléchargements suivants réutilisent cet inventaire si le manifeste est identique. Chaque fichier demandé est à nouveau validé, y compris son chemin et son empreinte lorsqu’il porte une URL par contenu. Le modèle personnalisé conserve ses contrôles complets. Aucun cache de textures décompressées sur le serveur.
+
+| Affichage | Ordinaire | Appareil limité |
+|---|---|---|
+| 2D au repos | 30 images/s maximum | 20 images/s maximum |
+| 2D pendant parole, intention ou geste | 60 images/s maximum | 30 images/s maximum |
+| 3D pendant la capture | 60 images/s maximum, 960 px | 30 images/s maximum, 720 px |
+
+Le mode allégé s’applique si le navigateur signale quatre processeurs logiques ou moins, au plus 4 Gio de mémoire ou l’économie de données. Le toucher de placement AR donne lieu à un rendu dès l’image suivante. La cadence des capteurs et le temps de l’audio restent indépendants de ces plafonds. Une limite ne garantit pas la fluidité sur un appareil précis.

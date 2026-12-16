@@ -75,6 +75,8 @@ RUNTIME_ACTION_SPECS = (
     ActionSpec("body_state", Risk.READ, "dernier état client rapporté", False, False, 2, False),
     ActionSpec("hairstyle_set", Risk.BODY_PRESENTATION,
                "demander une coiffure prédéfinie au rendu r21 mobile", False, False, 2),
+    ActionSpec("body_motion", Risk.BODY_PRESENTATION,
+               "geste, regard ou pose sur les écrans visibles", False, False, 2),
     ActionSpec("room_set", Risk.BODY_PRESENTATION,
                "choisir la chambre, la cuisine ou le salon sur mobile", False, False, 2),
     ActionSpec("phone_position", Risk.READ, "position ponctuelle du téléphone actif", True, False, 12, False),

@@ -42,7 +42,7 @@ class Display {
   removeChild(child) { this.children=this.children.filter(item=>item!==child);child.parent=null; }
   destroy() { this.parent?.removeChild(this); }
 }
-async function client({enabled=true,nativeFace=false} = {}) {
+async function client({enabled=true,nativeFace=false,voluntary=false} = {}) {
   const target=new Element(), room=new Element(), shell=new Element(), mood=new Element();
   target.clientWidth=393;target.clientHeight=873;
   room.dataset.room="bedroom";shell.dataset.view="home";
@@ -83,6 +83,8 @@ async function client({enabled=true,nativeFace=false} = {}) {
       const parameterIds = ["ParamAngleX", "ParamAngleY", "ParamAngleZ", "ParamBreath",
         "ParamJadeEarFollowL", "ParamJadeEarFollowR"];
       const nativeIds=nativeFace ? ["ParamJadeEarFoldL","ParamJadeEarFoldR","ParamJadeRefusalLidL","ParamJadeRefusalLidR"] : [];
+      if(voluntary)nativeIds.push("ParamAngleX","ParamEyeBallX","ParamAngleY","ParamAngleZ",
+        "ParamBodyAngleZ","ParamJadeIdleLean","ParamJadeArmFollow");
       const core={getDrawableRenderOrders:()=>[0],getParameterValueById:id=>values.get(id)??0,
         getModel:()=>({parameters:{ids:nativeIds}}),
         getParameterIndex:id=>parameterIds.includes(id)?parameterIds.indexOf(id):parameterIds.length,
@@ -373,6 +375,37 @@ async function client({enabled=true,nativeFace=false} = {}) {
   avatar.resetIntent();avatar.setIntent("actually_unknown");await flush();session.advance(200);
   assert.equal(model.frame().ParamMouthForm,.06,"an unknown intention falls back to neutral");
   avatar.resetIntent();
+
+  // A real, complete r21 rig can layer three independent movements, including
+  // an expression mid-sentence. A short frame gap never starts a second clip.
+  const body = await client({nativeFace:true,voluntary:true});
+  const screen = body.avatar, phases = [];
+  const play = (kind,value) => screen.applyBodyCommand({version:1,kind,value},
+    {onComplete:status=>phases.push([kind,status])}).status;
+  assert.equal(screen.bodyCapabilities.join(","),"intent,reset,gaze,gesture,posture");
+  assert.equal(play("gesture","wave"),"unavailable");
+  assert.equal(play("posture","sit"),"unavailable");
+  screen.setSpeaking(true); screen.setMouth(.63);
+  assert.equal(play("gaze","left"),"accepted");
+  assert.equal(play("gesture","nod"),"accepted");
+  assert.equal(play("posture","rest"),"accepted");
+  body.model.frame(); body.advance(310);
+  const mid=body.model.frame();
+  assert(mid.ParamEyeBallX < -.5 && mid.ParamAngleX < -3 && mid.ParamAngleY < -6);
+  assert(mid.ParamJadeIdleLean>0);
+  assert.equal(mid.ParamMouthOpenY,.63);
+  body.advance(820); body.model.frame();
+  assert.deepEqual(phases,[["gesture","confirmed"]]);
+  assert.equal(play("gaze","right"),"accepted");
+  assert.deepEqual(phases.at(-1),["gaze","interrupted"]);
+  body.hide(true);
+  assert.equal(phases.length,4);
+  assert.equal(play("gesture","nod"),"unavailable");
+  body.hide(false); body.advance(4000);
+  assert.equal(body.model.frame().ParamMouthOpenY,.63);
+  assert.equal(play("gesture","shake_head"),"accepted");
+  body.advance(2000); body.model.frame();
+  assert.deepEqual(phases.at(-1),["gesture","unknown"]);
 
   // Portable commands use the same r21 arbiter and reject unknown vocabulary.
   assert.equal(avatar.applyBodyCommand({version:2,kind:"intent",value:"angry"}).status,"refused");

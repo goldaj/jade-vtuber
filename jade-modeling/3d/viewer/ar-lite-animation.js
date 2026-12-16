@@ -225,6 +225,29 @@ export function createJadeARAnimation(root, clips, definitions = []) {
     return {action, overrides};
   });
   const face = createFace(root);
+  // Transient offsets are restored before the mixer, including on paused
+  // clips that leave a bone untouched. No jaw, eyes or ground anchors move.
+  const head = root.getObjectByName("head"), chest = root.getObjectByName("chest");
+  const headBase = head?.quaternion.clone(), chestBase = chest?.quaternion.clone();
+  let applied = false;
+  function restorePose() {
+    if (!applied) return;
+    head.quaternion.copy(headBase);
+    if (chest) chest.quaternion.copy(chestBase);
+    applied = false;
+  }
+  function applyPose(pose) {
+    if (!head || !pose || ![pose.yaw, pose.pitch, pose.roll, pose.lean].every(Number.isFinite)) return;
+    const rad = Math.PI / 180;
+    headBase.copy(head.quaternion);
+    if (chest) chestBase.copy(chest.quaternion);
+    applied = true;
+    if (pose.eye === 0 && pose.focus) head.rotation.y *= 1 - clamp(pose.focus);
+    head.rotateY(clamp(pose.yaw, -16, 16) * rad);
+    head.rotateX(-clamp(pose.pitch, -10, 10) * rad);
+    head.rotateZ(clamp(pose.roll, -6, 6) * rad);
+    if (chest) chest.rotateZ(-2.2 * rad * clamp(pose.lean));
+  }
   let state = {};
   let active = null;
   let outgoing = null;
@@ -276,6 +299,7 @@ export function createJadeARAnimation(root, clips, definitions = []) {
 
   function update(now) {
     firstTime ??= now;
+    restorePose();
     face.restore();
     const clip = state.clip && state.clip !== "Idle" ? byName.get(state.clip) : null;
     if (clip && state.phase !== "idle" && (clip !== selectedClip || state.sequence !== selectedSequence)) {
@@ -315,11 +339,12 @@ export function createJadeARAnimation(root, clips, definitions = []) {
       mouthOpen: state.speaking ? state.mouthOpen ?? 0 : 0,
       mouthForm: state.mouthForm,
     }, elapsed, clamp(leaving + entering));
+    applyPose(state.voluntary);
   }
 
   return {
     update,
     setState(next) { state = next ?? {}; },
-    dispose() { face.restore(); mixer.stopAllAction(); mixer.uncacheRoot(root); },
+    dispose() { restorePose(); face.restore(); mixer.stopAllAction(); mixer.uncacheRoot(root); },
   };
 }

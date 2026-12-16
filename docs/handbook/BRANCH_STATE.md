@@ -1,3 +1,7 @@
+## Regard et gestes volontaires sur r21 et en AR · 16 décembre 2026
+
+Jade peut diriger les yeux, acquiescer, secouer la tête ou relâcher les épaules. `body_motion` superpose un regard, un geste de tête et une posture aux intentions et à la voix. Le serveur distingue la demande, le rendu confirmé, une interruption et une livraison incertaine. Les écrans inactifs ne rejouent rien au retour. L’application réduit aussi la cadence au repos et évite de relire toutes les animations à chaque fichier de r21 demandé. La commande vise les écrans visibles qui annoncent la capacité demandée. Depuis le mobile, elle reste dans le fil de départ. Les articulations des mains et les déplacements libres restent indisponibles. L’amplitude et le naturel sont à juger en situation sur le téléphone.
+
 ## Recherches versionnées et registre des prédictions · 16 décembre 2026
 
 Jade peut consulter le code du client, le backlog et les textes versionnés, identifier les ajouts et retraits, conserver des prédictions explicites et réviser un verdict sans effacer l’original. Toutes les actions sont accessibles depuis le registre commun. REC-063 à REC-065 restent à vérifier en conversation. L’interprétation du contenu reste à juger par l’utilisateur. Les documents des autres projets ne sont consultés que s’ils ont été désignés. Les références Git sont locales.

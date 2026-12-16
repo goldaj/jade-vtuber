@@ -13,6 +13,9 @@
 
   // One exposure in flight, normally every other frame on a 30 Hz camera.
   const MAX_AGE = 310, INTERVAL = 50, VIDEO_GRACE = 200;
+  const lightGraphics = navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4 ||
+    navigator.connection?.saveData === true;
+  const frameMs = 1000 / (lightGraphics ? 30 : 60);
   let session = null, phase = "off", sequence = 0, requiresTap = false, tap = null;
   let lastText = "", visible = false;
   const eligible = () => !document.hidden && (shell.dataset.view === "home" || shell.classList.contains("is-room-only"));
@@ -183,6 +186,7 @@
     const fresh = s.displayed && performance.now() - s.displayed.time <= MAX_AGE;
     if (fresh && s.worker && s.trackingHeight === Number(height.value)) {
       if (!tryPlace(s, s.displayed, x, y)) notify(s, "Vise un sol dégagé à moins de 4 m.");
+      else s.lastDraw = undefined; // Show a deliberate tap on the very next frame.
       return;
     }
     // Only a deliberate touch or Replacer may seed a new reference after loss.
@@ -193,7 +197,8 @@
   }
   function draw(s, now) {
     const rect = canvas.getBoundingClientRect();
-    const scale = Math.min(window.devicePixelRatio || 1, 1.5, 960 / Math.max(1, rect.width, rect.height));
+    const scale = Math.min(window.devicePixelRatio || 1, 1.5,
+      (lightGraphics ? 720 : 960) / Math.max(1, rect.width, rect.height));
     const width = Math.max(1, Math.round(rect.width * scale)), heightPx = Math.max(1, Math.round(rect.height * scale));
     const resized = resize(canvas, width, heightPx);
     const m = s.matched;
@@ -247,7 +252,11 @@
       if (s.pending && now - s.pending.time > 5000) { trackingFailure(s); if (session !== s) return; }
       if (!s.basis && now - s.started > 5000) { stop("Capteurs d’orientation indisponibles sur ce navigateur."); return; }
       if (now - s.lastVideoCallback > 250) capture(s,now);
-      draw(s,now);
+      // Camera timestamps and inertial samples are independent of display FPS.
+      if (s.lastDraw === undefined || now - s.lastDraw >= frameMs - 1) {
+        s.lastDraw = now;
+        draw(s,now);
+      }
     } catch (_) { stop("Rendu AR indisponible. Retour à la chambre."); return; }
     s.raf = requestAnimationFrame(t => tick(s,t));
   }

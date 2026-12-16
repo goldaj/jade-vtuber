@@ -60,7 +60,7 @@ class Container extends DisplayObject {
 }
 
 async function client({hidden = false, reactions = false, random = Math.random, motionLoad,
-  hairstyleParameter = false, preferences = new Map()} = {}) {
+  hairstyleParameter = false, preferences = new Map(), device = {}} = {}) {
   const target = new Element(); target.clientWidth = 390; target.clientHeight = 690;
   const room = new Element(); room.dataset = {room:"bedroom"};
   const shell = new Element(); shell.dataset.view = "profile";
@@ -100,7 +100,7 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   }
   const PIXI = {Application, Container, UPDATE_PRIORITY:{LOW:-50},
     live2d:{CubismMotionQueueManager,Live2DModel:{from(){throw new Error("Use the owned model loader");},fromSync(){throw new Error("Use the owned model loader");}}}};
-  const window = new Element(); Object.assign(window, {PIXI,Live2DCubismCore:{},devicePixelRatio:1,
+  const window = new Element(); Object.assign(window, {PIXI,Live2DCubismCore:{},devicePixelRatio:1,navigator:device,
     JadeModelCatalog:{defaultId:"next",ready:Promise.resolve(profiles),list:()=>profiles,get:id=>profiles.find(profile=>profile.id===id)||null},
     JadePreferences:preferences,
   });
@@ -255,6 +255,14 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   let drawCount = 0;
   const nextDefault = await client({reactions:true, random:() => .01 + .5 * (drawCount++ % 2)});
   assert.equal(nextDefault.avatar.state.modelId,"next");
+  assert.equal(nextDefault.applications[0].ticker.maxFPS,30);
+  const light = await client({device:{hardwareConcurrency:4}});
+  const ticker = light.applications[0].ticker;
+  assert.equal(ticker.maxFPS,20);
+  light.avatar.setSpeaking(true); ticker.callback();
+  assert.equal(ticker.maxFPS,30);
+  light.avatar.setSpeaking(false); ticker.callback();
+  assert.equal(ticker.maxFPS,20);
   assert.deepEqual(nextDefault.events,["load:next","created:next"],"only the default model is allocated");
   const r21 = nextDefault.models[0];
   // Absolute r21 eye centres and spacing for the current portrait camera.

@@ -227,6 +227,7 @@ export function createARView(canvas, {onContextLost, studio = false} = {}) {
     else draw();
     lastTime = time;
     visible = renderer.info.render.triangles > 2;
+    if (visible) latestState?.voluntary?.applied?.();
     canvas.style.visibility = visible ? "visible" : "hidden";
     return visible;
   }

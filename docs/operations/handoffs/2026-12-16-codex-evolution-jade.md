@@ -130,3 +130,11 @@ L’interprétation du contenu reste à juger par l’utilisateur. Les documents
 ## Relecture du carnet au redémarrage PyCharm
 
 Sur 57c4512, le contrôle du service HTTPS réel après la relance a révélé une page de secours à 404. Le parent PyCharm déjà ouvert n’avait pas chargé le nouveau script. Le processus enfant lit désormais le fichier facultatif à chaque démarrage, à côté du dossier de logs du superviseur. Le réglage explicite reste prioritaire. Vérifier la page, le panneau et la politique de connexion sur l’instance après le prochain déploiement.
+
+## Regard et gestes volontaires sur r21 et en AR
+
+Jade peut diriger les yeux, acquiescer, secouer la tête ou relâcher les épaules. `body_motion` superpose un regard, un geste de tête et une posture aux intentions et à la voix. Le serveur distingue la demande, le rendu confirmé, une interruption et une livraison incertaine. Les écrans inactifs ne rejouent rien au retour. L’application réduit aussi la cadence au repos et évite de relire toutes les animations à chaque fichier de r21 demandé.
+
+Tests locaux sous contrainte de charge. Sur 23 contrôles Python, 22 passent et Windows ignore la création de lien symbolique. Les six suites mobiles et les 13 tests du moteur 3D passent, dont dix intentions avec deux variantes, mixage et interruption. Le binaire livré est reconstruit avec les dépendances hors ligne. Sur un serveur de test isolé, Chromium avec le SDK local, le décor complet et le véritable r21 a chargé les textures, accepté trois ordres simultanés d’un interlocuteur Discord simulé et renvoyé exactement trois confirmations. Les requêtes vocales étaient bloquées sur ce banc sans fournisseur. Un essai avec composition graphique logicielle saturée a fourni trois états inconnus. Le second, avec composition du navigateur allégée et le même modèle, a rendu les trois gestes. Ne pas en déduire une performance sur téléphone. Les outils de rendu temporaires ont été fermés.
+
+La commande vise les écrans visibles qui annoncent la capacité demandée. Depuis le mobile, elle reste dans le fil de départ. Les articulations des mains et les déplacements libres restent indisponibles. L’amplitude et le naturel sont à juger en situation sur le téléphone.

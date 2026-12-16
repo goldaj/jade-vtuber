@@ -116,6 +116,29 @@ class MobileModelSlotTests(unittest.IsolatedAsyncioTestCase):
         status, _, _ = await self.request("/models/next/Jade_r21_v45.model3.json")
         self.assertEqual(status, 404)
 
+    async def test_mobile_bundle_reuses_inventory_and_rechecks_selected_file(self):
+        native = bundle(self.r21)
+        manifest = self.r21 / "Jade_r21_mobile.model3.json"
+        manifest.write_text(json.dumps(native), encoding="utf-8")
+        route = "/models/next/"
+        self.assertEqual((await self.request(route + "Jade.model3.json"))[0], 200)
+        # A burst of asset fetches does not read other motions or textures.
+        index = self.gateway._r21_index
+        self.assertIsNotNone(index)
+        texture = self.r21 / "textures/texture.png"
+        texture.write_bytes(b"version https://git-lfs.github.com/spec/v1")
+        self.assertEqual((await self.request(route + "Jade.moc3"))[0], 200)
+        self.assertIs(self.gateway._r21_index, index)
+        self.assertEqual((await self.request(route + "textures/texture.png"))[0], 503)
+        self.assertEqual((await self.request(route + "Jade.model3.json"))[0], 503)
+        texture.write_bytes(b"\x89PNG\r\n\x1a\nversion2")
+        self.assertEqual((await self.request(route + "Jade.model3.json"))[0], 200)
+        (self.r21 / "new.moc3").write_bytes(b"MOC3new")
+        native["FileReferences"]["Moc"] = "new.moc3"
+        manifest.write_text(json.dumps(native), encoding="utf-8")
+        self.assertEqual((await self.request(route + "Jade.moc3"))[0], 404)
+        self.assertEqual((await self.request(route + "new.moc3"))[1], b"MOC3new")
+
     async def test_catalogue_and_r21_keep_existing_owner_boundary(self):
         next_dir = self.root / "next"
         bundle(next_dir)

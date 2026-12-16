@@ -1,8 +1,8 @@
 """Semantic incarnation boundary. The renderer owns timing and physical state.
 
 A body command is not a GPU parameter, animation path or success assertion.
-The r21 mobile and Jade AR renderers implement intent and reset. Other semantic
-commands are contract vocabulary for future adapters.
+The r21 mobile and Jade AR renderers report the commands they can actually
+play. New vocabulary does not advertise an unimplemented capability.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ _VALUES = {
     "posture": frozenset({"sit", "stand", "rest"}),
     "movement": frozenset({"approach", "step_back", "stop"}),
 }
-R21_CAPABILITIES = frozenset({"intent", "reset"})
+R21_CAPABILITIES = frozenset({"intent", "reset", "gesture", "gaze", "posture"})
 _PHASES = frozenset({"idle", "accepted", "started", "not_confirmed", "unavailable"})
 _INSTANCE = re.compile(r"[A-Za-z0-9_-]{12,64}")
 HAIRSTYLES = frozenset({"classic", "floral-long-bob"})
@@ -203,6 +203,90 @@ class RoomSelection:
                 return {"status": "ignored"}
             self.reported_at, self._restored = now, False
             return {"status": "accepted", **self.current()}
+
+
+class MotionStage:
+    """Short-lived cues, claimed by a single browser frame sequence, never replayed."""
+    available = {"gaze": ("left", "right", "center"), "gesture": ("nod", "shake_head"),
+                 "posture": ("rest",)}
+
+    def __init__(self, body, *, clock=time.monotonic):
+        self.body, self.clock = body, clock
+        self._visible = OrderedDict()
+        self._tracks = {}
+
+    def _active(self):
+        now = self.clock()
+        for client, (thread, timestamp) in list(self._visible.items()):
+            entry = self.body.entries.get(client)
+            if not entry or now - timestamp > 6 or not entry[1]["visible"]:
+                self._visible.pop(client, None)
+                continue
+            yield client, thread, entry[1]
+
+    def _expire(self):
+        for cue in self._tracks.values():
+            if self.clock() - cue["issued"] > 8:
+                for recipient, state in cue["clients"].items():
+                    if state in ("pending", "accepted"):
+                        cue["clients"][recipient] = "unknown"
+
+    def pulse(self, client, thread):
+        if not isinstance(client, str) or not _INSTANCE.fullmatch(client) or not thread:
+            return []
+        self._expire()
+        self._visible[client] = (thread, self.clock())
+        self._visible.move_to_end(client)
+        while len(self._visible) > 8:
+            self._visible.popitem(last=False)
+        result = []
+        for cue in self._tracks.values():
+            target = client, thread
+            if cue["clients"].get(target) != "pending":
+                continue
+            entry = self.body.entries.get(client)
+            if (not entry or not entry[1]["visible"] or
+                    cue["command"].kind not in entry[1].get("capabilities", ())):
+                cue["clients"][target] = "unavailable"
+                continue
+            # At-most-once claim. A lost HTTP response leaves an unknown
+            # result rather than playing a stale second gesture.
+            cue["clients"][target] = "accepted"
+            result.append({"id": cue["id"], "command": cue["command"].payload()})
+        return result
+
+    def request(self, incoming, command):
+        if command.value not in self.available.get(command.kind, ()):
+            return {"status": "indisponible", "reason": "unsupported_motion"}
+        targets = {(client, thread): "pending" for client, thread, state in self._active()
+                   if (incoming.platform != "mobile" or thread == incoming.channel)
+                   and command.kind in state.get("capabilities", ())}
+        if not targets:
+            return {"status": "indisponible", "reason": "no_visible_renderer"}
+        cue = {"command": command, "id": secrets.token_hex(16),
+               "issued": self.clock(), "clients": targets}
+        self._tracks[command.kind] = cue
+        return {"status": "demandé", **command.payload(), "screens": len(targets)}
+
+    def finish(self, client, thread, payload):
+        if (not isinstance(payload, dict) or set(payload) != {"id", "status"}
+                or not isinstance(payload["id"], str) or not _REVISION.fullmatch(payload["id"])
+                or payload["status"] not in ("confirmed", "interrupted", "unavailable", "unknown")):
+            raise ValueError("invalid motion result")
+        self._expire()
+        for cue in self._tracks.values():
+            if cue["id"] == payload["id"] and cue["clients"].get((client, thread)) == "accepted":
+                cue["clients"][client, thread] = payload["status"]
+                return True
+        return False
+
+    def observation(self):
+        self._expire()
+        supported = {kind for _, _, state in self._active() for kind in state.get("capabilities", ())}
+        return {"available": {k: list(v) for k, v in self.available.items() if k in supported},
+                "recent": [{**cue["command"].payload(), "results": list(cue["clients"].values()),
+                            "age_seconds": round(self.clock() - cue["issued"], 1)}
+                           for cue in self._tracks.values() if self.clock() - cue["issued"] < 90]}
 
 
 class BodyObservations:

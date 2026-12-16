@@ -371,6 +371,45 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"Cache-Control: no-store", raw)
         lookup.assert_awaited_once_with(json.loads(body))
 
+    async def test_requested_motion_delivers_once_to_visible_screen_and_waits_for_receipt(self):
+        self.runtime.runtime_actions = actions = RuntimeActions()
+        route = "/api/avatar/presentation"
+        headers = self.headers("application/json") | {"X-Jade-Session": "phone_thread",
+                                                       "X-Jade-Body": "body_test_first"}
+        source = Incoming("mobile", "Goldaj", "Fais-moi un petit signe de tête", channel="phone_thread")
+        other = Incoming("mobile", "Goldaj", "Regarde à gauche", channel="other_thread")
+        request = json.dumps(dict(operation="body_motion", target="gesture", value="nod", offset=0))
+        action = actions.for_turn(source)
+        self.assertEqual((await action(request))["status"], "indisponible")
+        body = {"version": 1, "instance": "body_test_first", "sequence": 1,
+                "model": "r21", "phase": "idle", "intent": "neutral", "visible": True,
+                "capabilities": ["gesture", "gaze", "reset", "intent"]}
+        self.assertEqual((await self.request("POST", "/api/body-state", headers=headers,
+                                           body=json.dumps(body).encode()))[0], 200)
+
+        async def sync():
+            return json.loads((await self.request("GET", route, headers=headers))[1])
+
+        self.assertNotIn("motions", await sync())
+        self.assertEqual((await actions.for_turn(other)(request))["status"], "indisponible")
+        self.assertEqual((await action(request, call_id="abc"))["status"], "demandé")
+        cue, = (await sync())["motions"]
+        self.assertEqual(cue["command"], {"kind":"gesture", "value":"nod", "version":1})
+        self.assertEqual((await action(request, call_id="abc"))["status"], "demandé")
+        self.assertNotIn("motions", await sync())
+        receipt = json.dumps({"motion": {"id": cue["id"], "status": "confirmed"}}).encode()
+        wrong = headers | {"X-Jade-Session": "other_thread"}
+        for client, expected in ((wrong,"ignored"), (headers,"accepted"), (headers,"ignored")):
+            response = await self.request("POST", route, headers=client, body=receipt)
+            self.assertEqual(json.loads(response[1])["status"], expected)
+        state = await action(json.dumps(dict(operation="body_state", target="", value="", offset=0)))
+        self.assertEqual(state["motion"]["recent"][0]["results"], ["confirmed"])
+        self.assertNotIn("body_test_first", str(state))
+        for platform in ("microphone","discord_voice","discord","twitch","console","local_http"):
+            result = await actions.for_turn(Incoming(platform, "Alice", "Oui ?"))(request)
+            self.assertEqual(result["status"], "demandé")
+        self.assertEqual(len((await sync())["motions"]), 1)
+
     async def test_phone_position_uses_the_authenticated_conversation_only(self):
         self.runtime.runtime_actions = actions = RuntimeActions()
         route = "/api/avatar/presentation"

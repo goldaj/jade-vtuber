@@ -27,7 +27,7 @@ class IncarnationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await dispatch_body(adapter, BodyCommand("gaze", "left"))).status, "accepted")
         self.assertEqual((await dispatch_body(adapter, BodyCommand("movement", "stop"))).status, "unavailable")
         self.assertEqual(len(adapter.seen), 1)
-        self.assertEqual(R21_CAPABILITIES, {"intent", "reset"})
+        self.assertEqual(R21_CAPABILITIES, {"intent", "reset", "gesture", "gaze", "posture"})
         for intent in INTENTS:
             self.assertEqual(BodyCommand("intent", intent).payload()["value"], intent)
         for args in (("intent", "invented"), ("gaze", "shell"), ("unknown", "neutral")):
@@ -214,7 +214,7 @@ class IncarnationTests(unittest.IsolatedAsyncioTestCase):
         observations = BodyObservations(clock=lambda: 100.0)
         base = {"version": 1, "instance": "body_old_client", "sequence": 1,
                 "model": "r21", "phase": "idle", "intent": "neutral", "visible": True}
-        for caps in (None, ["gaze"], ["intent", "intent"], [["intent"]], "intent"):
+        for caps in (None, ["movement"], ["intent", "intent"], [["intent"]], "intent"):
             with self.assertRaises(ValueError):
                 observations.report({**base, "capabilities": caps})
         with self.assertRaises(ValueError):

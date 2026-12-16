@@ -62,6 +62,10 @@ function tap(x,y){const e={pointerId:1,isPrimary:true,button:0,clientX:x,clientY
   worker.receive({kind:"result",id:first.frame.id,result:{pose:{x:0,z:0,height:1.25},inliers:20,keys:1}});
   orientation();frame();
   assert(worker.messages.some(x=>x.kind==="pin"&&x.id===first.frame.id),"centre placement pins displayed frame");
+  const firstView = views[0];
+  const rendered = firstView.frames.length;
+  frame(6);
+  assert.equal(firstView.frames.length,rendered,"display bursts do not redraw an unchanged frame");
   video.currentTime=2;orientation();frame();
   const second=worker.messages.filter(x=>x.kind==="frame").at(-1);assert.notEqual(first.frame.id,second.frame.id);
   worker.receive({kind:"result",id:second.frame.id,result:{pose:{x:.08,z:0,height:1.25},inliers:18,keys:1}});
