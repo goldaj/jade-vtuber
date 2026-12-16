@@ -290,3 +290,11 @@ Une reprise par canal conserve le dernier échange observé dans les 24 heures e
 La CI de `907cfec` a révélé une date fixe périmée dans trois cas et une association absente en reprise intercanal. Dates relatives pour les échanges récents, attentes du corpus inchangées. Dix tests ciblés passent. Le corpus sélectionne ses 22 éléments attendus sur 24 cas sans erreur. Deux séries distinctes de 14 et 12 demandes retrouvent le sujet ou s’abstiennent sans élément superflu. Aucun appel de modèle.
 
 Un échange de 25 heures enregistré maintenant reste consultable en mémoire, hors de la reprise immédiate. Le corpus synthétique mesure la sélection, la formulation parlée reste à écouter.
+
+## Jade observe ses canaux à la demande
+
+Une question sur la disponibilité des canaux peut déclencher `runtime_health` avec `target=channels`. Les réponses indiquent l’heure, les connexions réelles, la lecture Discord, le choix Live ou classique, les motifs de repli et les états micro et session mobile. Le diagnostic général inclut la même observation.
+
+22 tests ciblés de réglages et de sessions, puis 3 contrôles de disponibilité multicanale dont une répétition. Un serveur HTTP local éphémère a signalé successivement arrêté, ouvert et arrêté à travers la vraie action. Une panne simulée du client texte ne masque pas les autres canaux. Aucun appel de fournisseur.
+
+Une préférence mobile non encore chargée est inconnue. La lecture active, une socket IRC ouverte ou le processus de rendu en cours ne prouvent ni écoute, ni livraison, ni affichage physique.

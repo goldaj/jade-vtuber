@@ -1,3 +1,9 @@
+## 2026-12-16 · Jade observe ses canaux à la demande
+
+Une question sur la disponibilité des canaux peut déclencher `runtime_health` avec `target=channels`. Les réponses indiquent l’heure, les connexions réelles, la lecture Discord, le choix Live ou classique, les motifs de repli et les états micro et session mobile. Le diagnostic général inclut la même observation.
+
+[DEV-038](../backlog/01-DEVELOPPEMENT.md). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Reprise du fil et observations tardives
 
 Une reprise par canal conserve le dernier échange observé dans les 24 heures et jusqu’à deux notes du même interlocuteur. Pour les rattacher, Jade exige une origine de message commune ou deux termes de sujet partagés. Les mentions techniques de diffusion restent visibles sans peser dans le choix du sujet.

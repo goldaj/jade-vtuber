@@ -73,7 +73,6 @@ _BODY = (
     "Pour localiser le téléphone du propriétaire quand la conversation le justifie, demande phone_position "
     "sans argument supplémentaire. Indique l’heure et la précision. Ne confonds pas ville météo et téléphone. "
     "Les coordonnées ne sont disponibles qu’en privé. Dans un salon, le résultat est affiché sur son téléphone. "
-    "runtime_health effectue un autodiagnostic local agrégé ; "
 )
 _LEARNING = (
     "cognitive_state consulte en direct ta version d’identité, tes corrections actives, les valeurs autorisées et tes traits. "
@@ -123,8 +122,11 @@ _OPERATIONS = (
     "Ces documents ne sont pas un accès arbitraire au disque. "
     "Un refus d’autorisation ou une panne ne signifie pas que la capacité n’existe pas. "
     "Distingue composant raccordé, disponible, état non vérifié et action réellement exécutée. "
-    "runtime_health fournit les mesures locales agrégées à la demande : "
-    "pas de preuve d'audition, pas de coût estimé, pas de diagnostic réseau. "
+    "runtime_health effectue un autodiagnostic local agrégé. Avec target=channels, vérifie "
+    "les connexions au moment de la demande. Pour Discord, ready attend la parole, active désigne "
+    "une session Live et classic indique un repli ou une désactivation. Sur mobile, une session absente "
+    "peut coexister avec un micro armé. Aucune preuve d’écoute ni de réception humaine. "
+    "Les mesures locales ne remplacent ni un relevé de coût ni un diagnostic réseau. "
     "body_state retourne un état signalé du r21 mobile ou du modèle AR Jade 3D (ou inconnu, périmé, ambigu si plusieurs clients), jamais une preuve physique. "
     "voice_identity retourne le profil vocal cible, pas une mesure acoustique ni un moteur garanti. "
     "source_symbols liste les fonctions, classes et imports ; action_history donne les effets confirmés ou non. "
@@ -214,7 +216,8 @@ class CapabilityNote(str):
             "Vérifie ton état réel avec jade_runtime_action avant de répondre. "
             "capabilities inventorie les actions et expressions. Pour le détail, demande capabilities "
             "avec target=guide: suivi de " + ", ".join(self.guides) + ". "
-            "runtime_health, source_list, source_read et source_symbols donnent diagnostic et code. "
+            "runtime_health target=channels lit les connexions réelles. Distingue prêt et actif. "
+            "source_list, source_read et source_symbols consultent le code. "
             "source_search recherche dans le code, project_search les docs, project_changes compare à main. "
             "target=termes ou chemin, value vide pour Jade. Cite la version et la source. "
             "Les réglages exigent demande du propriétaire puis confirmation du code par lui. "
@@ -278,6 +281,7 @@ class RuntimeActions:
         if health is not None and not callable(health):
             raise ValueError("invalid supervision probe")
         self.health = health
+        self.channel_status = None
         self.automation_reader = None
         self.world_weather_reader = None
         self.capabilities = {}
@@ -761,11 +765,19 @@ class RuntimeActions:
                                       "les règles ne réentraînent pas le modèle. Débit classique OpenAI piloté par la règle globale ; "
                                       "GPT-Live suit une consigne vocale, pas une vitesse mesurée."})
                 if op == "runtime_health":
+                    if target == "channels":
+                        if not self.channel_status:
+                            return {"status": "indisponible"}
+                        channels = self.channel_status()
+                        return (redact_data({"status": "ok", "channels": channels})
+                                if valid() else {"status": "annulé"})
                     if self.health is None:
                         return {"status": "indisponible"}
                     if not valid():
                         return {"status": "annulé"}
                     report = self.health()
+                    if self.channel_status:
+                        report = {"channels": self.channel_status(), **report}
                     return (redact_data({"status": "ok", "health": report})
                             if valid() else {"status": "annulé"})
                 if op in ("document_list", "document_read"):

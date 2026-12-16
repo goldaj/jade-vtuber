@@ -230,6 +230,7 @@ class MobileGateway:
         self.deliveries = MobileDeliveries()
         self.connections: set[asyncio.Task] = set()
         self.active_connections = 0
+        self.serving = False
         self.max_connections = 10
         self.semaphore = asyncio.Semaphore(2)
         self._classic_sessions = set()
@@ -1442,8 +1443,10 @@ class MobileGateway:
             self._accept, host="127.0.0.1", port=self.port, limit=16384)
         try:
             async with server:
+                self.serving = True
                 await server.serve_forever()
         finally:
+            self.serving = False
             pending = set(self.connections)
             for task in pending:
                 task.cancel()

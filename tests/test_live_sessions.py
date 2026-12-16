@@ -252,7 +252,10 @@ class LiveSessionManagerTests(unittest.IsolatedAsyncioTestCase):
         restarted = LiveSessionManager(self.config, self.provider, self.ledger, clock=self.clock)
         self.managers.append(restarted)
         await restarted.start()
+        from src.jade_runtime.channel_status import _mobile
+        self.assertEqual(_mobile(restarted, owner=OWNER)["mode"], "unknown")
         self.assertEqual(await restarted.preferences(OWNER), {"mode": "classic", "revision": 1})
+        self.assertEqual(_mobile(restarted, owner=OWNER)["mode"], "classic")
         with self.assertRaises(LiveSessionError) as raised:
             await restarted.arm(OWNER, CLIENT, THREAD)
         self.assertEqual(raised.exception.code, "live_mode_off")
@@ -475,6 +478,11 @@ class LiveSessionManagerTests(unittest.IsolatedAsyncioTestCase):
         state = self.manager.snapshot(OWNER)
         self.assertEqual(state["lease_state"], "armed")
         self.assertEqual(state["lease_id"], self.lease_id)
+        from src.jade_runtime.channel_status import _mobile
+        view = _mobile(self.manager, owner=OWNER)
+        self.assertEqual((view["mode"], view["lease"], view["session"]), ("live", "armed", "absent"))
+        self.assertNotIn(self.lease_id, str(view))
+        self.assertNotIn("usage", view)
         await self.create("request_after_idle")
         self.assertEqual(len(self.provider.creations), 2)
         self.assertNotEqual(self.session.provider_id, previous.provider_id)

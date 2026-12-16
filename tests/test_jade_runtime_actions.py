@@ -73,6 +73,37 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         return self.service.command(Incoming("mobile", "Goldaj", "!jade-action confirmer " + code,
                                              channel=channel))
 
+    async def test_real_channel_diagnostics_are_independent_and_do_not_claim_hearing(self):
+        from src.jade_runtime.channel_status import observe_channels
+
+        self.assertEqual((await self.call("runtime_health", target="channels"))["status"], "indisponible")
+        transport = SimpleNamespace(is_connected=lambda: True, is_listening=lambda: True, is_playing=lambda: False)
+        voice = SimpleNamespace(connection=transport, live=SimpleNamespace(mobile_status=lambda: {"state": "ready"}))
+        mobile = SimpleNamespace(serving=True)
+        client = SimpleNamespace(client=SimpleNamespace(is_ready=lambda: False))
+        twitch = SimpleNamespace(writer=SimpleNamespace(is_closing=lambda: True), send_enabled=True)
+        self.service.channel_status = lambda: observe_channels(
+            discord=client, voice=voice, twitch=twitch, mobile=mobile)
+        self.service.health = lambda: {"ticks": 3}
+        channels = (await self.call("runtime_health", target="channels", source=self.other))["channels"]
+        self.assertEqual(channels["discord_text"], {"ready": False})
+        self.assertEqual(channels["discord_voice"],
+                         {"connected": True, "receiver": True, "playing": False, "mode": "ready"})
+        self.assertFalse(channels["twitch"]["socket_open"])
+        self.assertEqual(channels["mobile_live"], {"state": "not_started"})
+        voice.live.mobile_status = lambda: {"state": "classic", "reason": "owner_disabled", "metadata": "PRIVATE"}
+        mobile.serving = False
+        client.client.is_ready = lambda: 1 / 0
+        channels = (await self.call("runtime_health", target="channels"))["channels"]
+        self.assertEqual(channels["discord_text"], {"state": "unknown"})
+        self.assertFalse(channels["mobile_server"]["serving"])
+        self.assertEqual(channels["discord_voice"]["reason"], "owner_disabled")
+        self.assertNotIn("PRIVATE", str(channels))
+        transport.is_connected = lambda: False
+        report = await self.call("runtime_health")
+        self.assertIn("offline", str(report))
+        self.assertIn("ticks", str(report))
+
     async def test_thread_resume_links_people_not_names_and_uses_actual_spoken_dates(self):
         from datetime import datetime, timedelta, timezone
         from src.jade_runtime.conversation_mood import ConversationMood

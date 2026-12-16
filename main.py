@@ -463,6 +463,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             world_weather = WorldWeather()
         if live:
             from src.jade_runtime.runtime_actions import RuntimeActions, Capability, HotSetting
+            from src.jade_runtime.channel_status import observe_channels
             from src.jade_runtime.source_index import SourceIndex
             from src.jade_runtime.trading_status import TradingStatusReader, TradingStatusUnavailable
             trading_reader = None
@@ -478,6 +479,9 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                                                      "contracts": provider_scope.contract_report()},
                                       identity=dialogue.identity, documents=documents,
                                       trading_reader=trading_reader, mood=dialogue.mood)
+            actions.channel_status = lambda: observe_channels(
+                discord=discord_client, voice=discord_voice_bridge, mobile=mobile_gateway,
+                live=live_manager, twitch=twitch_client, avatar=avatar_client)
             actions.register_world_weather_reader(world_weather.consult)
             runtime.runtime_actions = actions
             # Probes describe actual composition, not remote connection health.

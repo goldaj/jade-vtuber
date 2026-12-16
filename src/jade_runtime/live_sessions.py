@@ -369,6 +369,10 @@ class LiveSessionManager:
 
     async def capabilities(self, owner):
         usage = await self.usage_snapshot()
+        return {**self.local_capabilities(owner), "usage": usage}
+
+    def local_capabilities(self, owner):
+        """Same availability as the mobile UI without querying the usage ledger."""
         result = dict(self.config.preflight(api_key_present=self.api_key_present))
         reasons = list(result.get("reasons", []))
         if self._stopped:
@@ -381,9 +385,9 @@ class LiveSessionManager:
         if state["session_state"] == "closing" and state["lease_state"] == "closed":
             reasons.append("previous_session_not_closed")
         result.update(enabled=self.config.enabled, available=not reasons,
+                      mode_observed=owner in self._preferences,
                       visual_intent_sync=bool(getattr(self.bridge, "select_expression", None)),
                       reason=reasons[0] if reasons else "ready", reasons=reasons,
-                      usage=usage,
                       heartbeat_seconds=self.config.heartbeat_seconds,
                       lease_seconds=self.config.lease_seconds,
                       opening_timeout_seconds=self.config.opening_timeout_seconds,
