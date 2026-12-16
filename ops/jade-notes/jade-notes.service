@@ -1,0 +1,28 @@
+[Unit]
+Description=Jade - carnet chiffré du téléphone
+Requires=jade-notes.socket
+After=jade-notes.socket
+
+[Service]
+Type=simple
+Slice=jadenotes.slice
+Nice=19
+IOSchedulingClass=idle
+OOMScoreAdjust=900
+DynamicUser=yes
+StateDirectory=jade-notes
+StateDirectoryMode=0700
+LoadCredential=verifiers:/etc/jade-notes/verifiers
+ExecStart=/usr/bin/python3 -I -B -S /opt/jade-notes/jade_relay.py
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+UMask=0077
+LimitNOFILE=48
+LimitCORE=0
+TimeoutStopSec=5

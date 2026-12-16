@@ -103,3 +103,16 @@ Recette Android en REC-061 et essai de projet dicté en REC-062. La sélection d
 - La demande circule avec le rafraîchissement existant de la présentation. Le contrôle `phone_position` s’adresse au fil mobile demandeur. Pour une autre origine vérifiée, une seule app au premier plan doit répondre. En privé sur mobile ou en message direct Discord, la lecture revient à Jade. Pour le vocal Discord et les canaux partagés, le téléphone affiche le résultat dans Config et retourne uniquement un accusé. L’app efface l’affichage après deux minutes, lors d’un changement de fil, au masquage et lors d’une révocation signalée par le navigateur. Aucun suivi de fond. Les réponses et outils privés relèvent toujours de la conservation habituelle du dialogue.
 - Dicter une idée en plusieurs phrases, corriger une contrainte puis demander un document modifiable. Distinguer les choix acquis des hypothèses et des points à vérifier. Vérifier la réouverture des titres et listes dans Word ou LibreOffice. Les documents temporaires conservent leur durée de 24 h. Aucune écriture externe implicite.
 - Essayer deux questions successives, l’une directe et l’autre demandant de trancher entre deux hypothèses. La réponse doit s’adapter à l’enjeu et citer ses éléments vérifiés. Les doubles de test confirment la transmission du contexte, sans préjuger de la qualité d’une vraie réponse.
+
+## Priorité du VPS partagé
+
+- **Utilisateur** — « fait gaffe au fait que le vps est limité et jade n'est pas prioritaire sur l'utilisation du vps ».
+- **Assistant** — Priorité minimale pour Jade. Service isolé, plafonds communs, arrêt après inactivité et refus temporaire sous pression. Le PC conserve son rôle. Aucun abonnement ni arrêt de service existant.
+
+## Carnet de secours à la demande
+
+DEV-043 avance avec le [carnet de secours](../../../ops/jade-notes/README.md). Activer le secours depuis Config sur le téléphone. Si le PC devient inaccessible, le téléphone peut conserver des brouillons de messages et de rappels via le réseau privé puis les reprendre dans le salon. Un seul moteur répond.
+
+Le premier démarrage a révélé une incompatibilité de création de socket Python. Correction limitée à l’unité du carnet. Essai HTTPS réel avec identité et refus sans preuve, deux sauvegardes identiques et une seule note chiffrée, arrêt du seul interpréteur, relecture après réveil et retrait de la note synthétique. Les routes antérieures sont restées identiques. Quotas vérifiés de 5 % d’un cœur et 80 Mio pour les seules unités de Jade, sans swap. Environ 3,5 Mio au repos et 13,6 Mio au pic de cette passe. Navigateur simulé en 375 × 760 avec la vraie passerelle locale et le relais simulé, mise en cache volontaire, PC indisponible, reprise du texte et du rappel, date et heure conservées. Export isolé et tests de stockage, de pression, de passerelle et du lanceur repassés après indexation des nouveaux fichiers.
+
+Le carnet exige Tailscale et le relais disponible. Conversation, Live, modèle et déclenchement des rappels demandent encore le poste. Recette sur le vrai téléphone ouverte.

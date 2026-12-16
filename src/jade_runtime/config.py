@@ -123,6 +123,7 @@ class Settings:
     mobile_token: str = field(default="", repr=False)
     mobile_owner_login: str = ""
     mobile_public_origin: str = ""
+    notebook_origin: str = ""
     mobile_port: int = 8766
     mobile_vendor_dir: str = ""
     mobile_model_dir: str = ""
@@ -206,6 +207,7 @@ class Settings:
             mobile_token=str(environ("JADE_MOBILE_TOKEN", "")),
             mobile_owner_login=str(environ("JADE_MOBILE_OWNER_LOGIN", "")).strip(),
             mobile_public_origin=str(environ("JADE_MOBILE_PUBLIC_ORIGIN", "")).strip(),
+            notebook_origin=str(environ("JADE_NOTEBOOK_ORIGIN", "")).strip(),
             mobile_port=int(environ("JADE_MOBILE_PORT", "8766")),
             mobile_vendor_dir=str(environ("JADE_MOBILE_VENDOR_DIR", "")),
             mobile_model_dir=str(environ("JADE_MOBILE_MODEL_DIR", "")),

@@ -1,3 +1,7 @@
+## Carnet de secours à la demande · 16 décembre 2026
+
+DEV-043 avance avec le [carnet de secours](../../ops/jade-notes/README.md). Activer le secours depuis Config sur le téléphone. Si le PC devient inaccessible, le téléphone peut conserver des brouillons de messages et de rappels via le réseau privé puis les reprendre dans le salon. Un seul moteur répond. Le carnet exige Tailscale et le relais disponible. Conversation, Live, modèle et déclenchement des rappels demandent encore le poste. Recette sur le vrai téléphone ouverte.
+
 ## Position à la demande et projets dictés · 16 décembre 2026
 
 Jade peut demander une localisation ponctuelle dans le fil mobile. Elle sait aussi reprendre une discussion pour comparer des hypothèses ou rédiger un projet éditable avec titres et listes. La décision appartient au modèle dans le tour existant. Recette Android en REC-061 et essai de projet dicté en REC-062. La sélection du niveau de détail est une consigne au modèle configuré. Elle ne modifie aucun plafond de tokens ni le niveau technique d’effort de l’API.

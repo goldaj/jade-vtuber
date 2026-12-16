@@ -1,0 +1,32 @@
+[Unit]
+Description=Jade - route privée du carnet uniquement
+After=tailscaled.service jade-notes.socket
+Requires=jade-notes.socket
+StartLimitIntervalSec=3600
+StartLimitBurst=3
+
+[Service]
+Type=simple
+Slice=jadenotes.slice
+Nice=19
+IOSchedulingClass=idle
+OOMScoreAdjust=900
+ExecStart=/usr/bin/tailscale serve --https=9443 http://127.0.0.1:19843
+KillSignal=SIGINT
+Restart=on-failure
+RestartSec=180
+TimeoutStopSec=10
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateDevices=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+IPAddressDeny=any
+IPAddressAllow=localhost
+LimitCORE=0
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=multi-user.target

@@ -7,7 +7,7 @@ self.addEventListener("install", () => { self.skipWaiting(); });
 self.addEventListener("activate", event => {
   event.waitUntil(self.clients.claim());
 });
-// Only content-addressed, published avatar binaries can enter these caches.
+// Only content-addressed, published avatar binaries can enter the model caches.
 // The server reserves this namespace and verifies the exact public SHA-256.
 // Everything else, including the catalogue, manifest, salon and API, remains
 // network-only. No private model override or credentials are persisted.
@@ -127,10 +127,42 @@ async function publicAsset(url, match, isAR) {
   }
 }
 
+// The explicit offline option stores only this small static shell. Never
+// replay the salon, API, model, authentication, authored text or notifications.
+const NOTES = "jade-notes-shell-v1";
+const NOTE_FILES = ["/assets/carnet.html", "/assets/carnet.css", "/assets/carnet.js"];
+async function notesOrNetwork(request, page) {
+  const network = () => fetch(request, {cache:"no-store"});
+  let cached;
+  try {
+    if (await caches.has(NOTES)) {
+      cached = await (await caches.open(NOTES)).match(page ? NOTE_FILES[0] : request);
+    }
+  } catch (_) { /* A missing cache does not affect online requests. */ }
+  if (!cached) return network();
+  if (!page) return cached;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 6500);
+  try {
+    const response = await fetch(request, {cache:"no-store", signal:controller.signal});
+    // A real access denial must reach the browser unchanged.
+    if (response.status < 500) return response;
+    await response.body?.cancel().catch(() => {});
+  } catch (_) { /* The computer may be asleep. */ }
+  finally { clearTimeout(timer); }
+  return cached;
+}
+
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  const page = event.request.mode === "navigate" && url.pathname === "/";
+  if ((page || NOTE_FILES.includes(url.pathname)) && !url.search &&
+      !event.request.headers.has("Authorization") && !event.request.headers.has("Range")) {
+    event.respondWith(notesOrNetwork(event.request, page));
+    return;
+  }
   const ar = PUBLIC_AR.exec(url.pathname);
   const match = ar || PUBLIC_R21.exec(url.pathname);
   if (match && !url.search && !url.hash && !event.request.headers.has("Authorization") &&

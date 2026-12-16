@@ -1,0 +1,11 @@
+[Unit]
+Description=Jade - réveil du carnet à la demande
+
+[Socket]
+ListenStream=127.0.0.1:19843
+Backlog=8
+NoDelay=true
+Slice=jadenotes.slice
+
+[Install]
+WantedBy=sockets.target

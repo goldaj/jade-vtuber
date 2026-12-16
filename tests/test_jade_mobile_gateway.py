@@ -272,6 +272,26 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(b'"type":"pcm"', response)
         self.assertEqual(len(self.fake.speeches), 1)
 
+    async def test_optional_private_notebook_keeps_exact_origin_and_no_model_on_fallback(self):
+        route = "/assets/carnet.html"
+        self.assertEqual((await self.request("GET", route))[0], 404)
+        origin = "https://relay.example.ts.net:9443"
+        self.mobile.notebook_origin = origin
+        for route in [route, "/assets/salon.html"]:
+            status, data, raw = await self.request("GET", route, headers=self.headers("application/json"))
+            self.assertEqual(status, 200)
+            self.assertIn(b'data-origin="' + origin.encode() + b'"', data)
+            self.assertIn(b"connect-src 'self' blob: " + origin.encode() + b";", raw)
+            self.assertNotIn(b"x" * 40, raw)
+            if route.endswith("carnet.html"):
+                self.assertNotIn(b"avatar", data)
+                self.assertNotIn(b"app.js", data)
+        unsafe = MobileGateway(self.runtime, self.fake, token="x" * 40,
+                               owner_login="owner@example.invalid",
+                               public_origin="https://phone.example.ts.net",
+                               notebook_origin=origin + "/wrong")
+        self.assertEqual(unsafe.notebook_origin, "")
+
     async def test_salon_document_requires_token_but_login_does_not(self):
         status, body, _ = await self.request("GET", "/")
         self.assertEqual(status, 200)

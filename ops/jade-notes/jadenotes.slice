@@ -1,0 +1,11 @@
+[Unit]
+Description=Jade - budget commun pour le carnet privé
+
+[Slice]
+CPUWeight=1
+CPUQuota=5%
+IOWeight=1
+MemoryHigh=52M
+MemoryMax=80M
+MemorySwapMax=0
+TasksMax=32

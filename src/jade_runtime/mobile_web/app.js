@@ -151,6 +151,7 @@
     resetStreamMode();
     resetHairstyleSync();
     clearPhonePosition();
+    closeNotebook?.();
   }
 
   function authorizeAgain() {
@@ -2522,7 +2523,32 @@
   }
   // Chat is initialized independently of the optional Live2D renderer.
   window.JadeConversation = {stopForModelChange};
+  let closeNotebook = null;
+  function resumeDraft({text, due}) {
+    if (!token || busy || recording || starting)
+      throw new Error("Termine la conversation en cours avant de reprendre cette note.");
+    if (due) {
+      if (reminderTitle.value || reminderDate.value)
+        throw new Error("Termine d’abord le rappel déjà commencé.");
+      const moment = new Date(due);
+      const local = new Date(due - moment.getTimezoneOffset() * 60000);
+      reminderTitle.value = text;
+      reminderDate.value = local.toISOString().slice(0, 16);
+      $("reminder-create-panel").open = true;
+      showView("reminders");
+      reminderTitle.focus();
+    } else {
+      if (input.value || selectedVision)
+        throw new Error("Ton chat contient déjà un brouillon.");
+      input.value = text;
+      showView("chat");
+      input.focus();
+    }
+  }
   window.JadeMobileApp = {
+    notebookReady() {
+      if (!closeNotebook) closeNotebook = window.JadeNotebook?.salon({token:() => token, resume:resumeDraft});
+    },
     worldModuleReady() {
       roomWorld ??= window.JadeRoomWorld?.mount(async (path, body, signal, keepalive = false) => {
         if (!token) return null;

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2f5d45">
+  <link rel="stylesheet" href="/assets/carnet.css">
+  <title>Jade · Carnet de secours</title>
+  <script defer src="/assets/carnet.js"></script>
+</head>
+<body class="notebook-page">
+  <main id="notes-fallback" data-origin="__NOTES_ORIGIN__">
+    <div class="notes-top"><b>Jade</b><a href="/">Réessayer le salon</a></div>
+    <h1>Carnet de secours</h1>
+    <p>Le PC est inaccessible. Prépare un message ou un rappel ici, puis reprends-le dans <strong>Config → Carnet de secours</strong> au retour de Jade.</p>
+    <p>La voix et le modèle sont en pause. Aucun envoi ni aucune alerte depuis le carnet.</p>
+    <form id="notes-auth" autocomplete="off">
+      <label for="notes-credential">Jeton de l’application Jade</label>
+      <input id="notes-credential" autocomplete="off" type="password" minlength="32" maxlength="256" required>
+      <button type="submit">Ouvrir mon carnet</button>
+      <output id="notes-error" role="status"></output>
+    </form>
+    <div id="notes-list"></div>
+  </main>
+</body>
+</html>

@@ -95,6 +95,9 @@ VENDOR_NAMES = frozenset((
 WEB_FILES = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/assets/salon.html": ("salon.html", "text/html; charset=utf-8"),
+    "/assets/carnet.html": ("carnet.html", "text/html; charset=utf-8"),
+    "/assets/carnet.css": ("carnet.css", "text/css; charset=utf-8"),
+    "/assets/carnet.js": ("carnet.js", "text/javascript; charset=utf-8"),
     "/assets/login.css": ("login.css", "text/css; charset=utf-8"),
     "/assets/styles.css": ("styles.css", "text/css; charset=utf-8"),
     "/assets/jade-theme.css": ("jade-theme.css", "text/css; charset=utf-8"),
@@ -174,7 +177,7 @@ class MobileGateway:
                  public_origin: str | None = None,
                  avatar_intent_enabled: bool = True, billing_admin_key: str = "",
                  reminder_service=None, live_manager=None, vision=None, adapter_mode=False,
-                 world_weather=None):
+                 world_weather=None, notebook_origin=""):
         if not isinstance(token, str) or len(token) < 32 or len(token) > 256:
             raise ValueError("JADE_MOBILE_TOKEN must contain 32-256 characters")
         if type(port) is not int or not 1024 <= port <= 65535:
@@ -206,6 +209,12 @@ class MobileGateway:
                     or public_origin.endswith("/")):
                 raise ValueError("invalid Tailscale HTTPS origin")
         self.public_origin = public_origin
+        self.notebook_origin = ""
+        if notebook_origin and self.owner_login and self.public_origin:
+            if re.fullmatch(r"https://[a-z0-9-]+(?:\.[a-z0-9-]+)+\.ts\.net:9443", notebook_origin):
+                self.notebook_origin = notebook_origin
+            else:
+                LOG.warning("Carnet de secours désactivé : origine invalide")
         self.web_root = Path(web_root or WEB_ROOT)
         self.model_dir = Path(model_dir or DEFAULT_MODEL)
         # This slot is opt-in. Never search the repository for newer artwork.
@@ -254,6 +263,9 @@ class MobileGateway:
     async def _send(self, writer, code: int, payload: bytes, content_type="application/json; charset=utf-8",
                     *, extra_headers: bytes = b"", drain_timeout: float = 5):
         headers = self._headers(code, content_type, len(payload))
+        if self.notebook_origin and content_type.startswith("text/html"):
+            headers = headers.replace(b"connect-src 'self' blob:;",
+                                      b"connect-src 'self' blob: " + self.notebook_origin.encode("ascii") + b";")
         if extra_headers:
             headers = headers[:-2] + extra_headers + b"\r\n"
         writer.write(headers)
@@ -634,6 +646,11 @@ class MobileGateway:
                 return
             await self._public_binary(writer, data, mime, range_header)
             return
+        if route in {"/assets/carnet.html", "/assets/salon.html"}:
+            if route == "/assets/carnet.html" and not self.notebook_origin:
+                await self._json(writer, 404, {"error": "notebook disabled"})
+                return
+            data = data.replace(b"__NOTES_ORIGIN__", self.notebook_origin.encode("ascii"))
         await self._send(writer, 200, data, mime)
 
     async def _public_binary(self, writer, data: bytes, mime: str, range_header: str | None):

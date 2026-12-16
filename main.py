@@ -574,6 +574,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 **({"vision": vision} if vision is not None else {}), **options)
             if components.mobile is None:
                 mobile_gateway = build_mobile(MobileGateway, world_weather=world_weather,
+                    notebook_origin=getattr(config, "notebook_origin", ""),
                     **({"adapter_mode": True} if providers is not None else {}))
             else:
                 mobile_gateway = provider_scope.registered("mobile", lambda: build_mobile(components.mobile))

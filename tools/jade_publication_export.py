@@ -32,6 +32,7 @@ PUBLIC_TEST_FIXTURES = frozenset({
     "tests/mobile_live_app_test.js",
     "tests/mobile_config_app_test.js",
     "tests/mobile_preferences_test.js",
+    "tests/mobile_carnet_test.js",
     "tests/mobile_room_world_test.js",
     "tests/mobile_r21_public_assets_test.js",
 })
@@ -40,6 +41,9 @@ PUBLIC_TEST_FIXTURES = frozenset({
 MOBILE_WEB_PUBLIC = frozenset({
     "src/jade_runtime/mobile_web/index.html",
     "src/jade_runtime/mobile_web/salon.html",
+    "src/jade_runtime/mobile_web/carnet.html",
+    "src/jade_runtime/mobile_web/carnet.css",
+    "src/jade_runtime/mobile_web/carnet.js",
     "src/jade_runtime/mobile_web/login.css",
     "src/jade_runtime/mobile_web/styles.css",
     "src/jade_runtime/mobile_web/jade-theme.css",
@@ -97,6 +101,7 @@ PUBLIC_TOOLS = frozenset({
     "tools/jade_ci_preflight.py",
     "tools/jade_twitch_authorize.py",
     "tools/jade_pycharm_runner.py",
+    "tools/jade_relay.py",
 })
 PUBLIC_RUN_CONFIGS = frozenset({
     ".run/Jade - Discord mobile.run.xml",

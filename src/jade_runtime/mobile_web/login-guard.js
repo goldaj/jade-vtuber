@@ -99,6 +99,10 @@
     void loadLive();
     if (optionalStarted) return;
     optionalStarted = true;
+    if (document.getElementById("notes-panel")?.dataset?.origin) {
+      void Promise.all([loadStyle("/assets/carnet.css"), loadScript("/assets/carnet.js", 6000, true)])
+        .then(() => window.JadeMobileApp?.notebookReady?.()).catch(() => {});
+    }
     // Independent of the renderer, the weather provider and the Live client.
     void loadScript("/assets/bedroom-light.js", 8000, true)
       .catch(() => {}) // A window can still be painted over the original room.
