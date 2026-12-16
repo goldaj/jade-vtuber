@@ -9,6 +9,29 @@ def pcm(seconds, amplitude):
 
 
 class SegmentationTests(unittest.TestCase):
+    def test_adaptive_turns_preserve_soft_onset_and_hesitation(self):
+        s = PcmTurnSegmenter(adaptive=True)
+        soft, speech = pcm(.06, 170), pcm(.5, 1800)
+        self.assertEqual(s.feed("a", soft, now=1), [])
+        self.assertEqual(s.feed("a", speech, now=1.04), [])
+        self.assertFalse(s.poll(now=1.40))
+        self.assertEqual(s.poll(now=1.44)[0].pcm, soft + speech)
+        self.assertFalse(s.feed("a", speech + pcm(.3, 0) + speech + pcm(.4, 0), now=2))
+        self.assertEqual(len(s.feed("a", pcm(.10, 0), now=2.1)), 1)
+        self.assertEqual(s.feed("a", soft, now=3), [])
+        s.revoke("a")
+        self.assertEqual(s.feed("a", speech + pcm(.38, 0), now=3.03)[0].pcm, speech + pcm(.38, 0))
+
+    def test_mute_finishes_only_the_right_speaker_once_and_discards_clicks(self):
+        s = PcmTurnSegmenter(adaptive=True)
+        for speaker, seconds in (("a", .5), ("b", .3), ("c", .04)):
+            s.feed(speaker, pcm(seconds, 1200), now=2)
+        self.assertEqual(s.finish_speaker("a")[0].pcm, pcm(.5, 1200))
+        self.assertFalse(s.finish_speaker("a"))
+        self.assertFalse(s.finish_speaker("c"))
+        self.assertEqual(s.active_users, ("b",))
+        self.assertEqual(s.poll(now=2.51)[0].user_id, "b")
+
     def test_short_phrase_flushes_by_timer_without_more_packets(self):
         segmenter = PcmTurnSegmenter()
         phrase = pcm(1.2, 1500)

@@ -1,3 +1,7 @@
+## Fin de phrase et délais vocaux · 16 décembre 2026
+
+Sur Discord classique et avant l’admission Live en groupe, une phrase nette peut se terminer après 380 ms de silence, ou 440 ms sur fond sonore. Une hésitation, une voix faible ou une phrase très courte conservent 500 ms. Jade garde jusqu’à 60 ms de début de syllabe. Couper son micro conclut le tour de la seule personne concernée. Les adresses aux autres participants sont distinguées des appels directs à Jade, les interventions spontanées restent à 20 % par défaut. En cas de panne audio mobile, Jade conserve la réponse déjà produite et indique l’indisponibilité de la voix. REC-060 reste à écouter, DEV-096 et DEV-076 continuent pour les invitations implicites et les phrases interrompues.
+
 ## Règles et mémoire pendant la conversation Live · 16 décembre 2026
 
 Jade peut consulter le registre de style avec un filtre et des pages de huit règles, même quand les consignes vocales sont pleines. Les délégations appliquent les changements sans plafond arbitraire de quatre corrections. Les écritures Live distinguent succès, attente et échec. La délégation suivante relit les souvenirs persistés pendant la session. Une expression exacte passe avant une correspondance partielle plus récente. Le contrat optimiste du mode classique est conservé. Un résultat déjà prononcé ou une trace déjà transmise ne peuvent être retirés de la voix.  À écouter en situation dans REC-058 et REC-059.

@@ -9,6 +9,45 @@ from __future__ import annotations
 import re
 
 
+def voice_addressee(text: str, members=(), *, speaker=None) -> str:
+    """Distinguish a vocative from a mention. Unknown stays in group sampling."""
+    if not isinstance(text, str) or not text.strip():
+        return "group"
+    phrase = text.casefold().strip(" \t\r\n«»\"")
+    # Name at the beginning, after a short greeting or as a detached ending.
+    # Do not mistake "Tu connais Jade ?" for "Tu viens, Jade ?".
+    lead = re.sub(r"^(?:salut|bonjour|coucou|hey|dis|alors|et toi|bonsoir|merci|ok|euh)\b[\s,!:;-]*",
+                  "", phrase, count=1)
+
+    def called(name):
+        if not name or len(name) > 48:
+            return False
+        escaped = re.escape(name)
+        if re.search(r"[,!?:]\s*" + escaped + r"[\s.!?…]*$", phrase):
+            return True
+        if not lead.startswith(name):
+            return False
+        tail = lead[len(name):]
+        if re.match(r"^\s*(?:$|[,!?…:.-])", tail):
+            return True
+        # Preserve direct requests even with an unfamiliar imperative.
+        # A third-person attribution remains eligible for normal sampling.
+        return bool(tail[0].isspace() and not re.match(
+            r"^\s+(?:a|est|avait|était|va|sera|nous a|m['’]a|vient de|elle|lui|"
+            r"pense que|dit que|parle de|ne veut|n['’]est|s['’]est)\b", tail))
+
+    if called("jade"):
+        return "jade"
+    others = members if isinstance(members, (list, tuple)) else ()
+    for member in others:
+        if getattr(member, "id", None) == speaker:
+            continue
+        name = getattr(member, "display_name", None)
+        if isinstance(name, str) and len(name.strip()) >= 3 and called(name.strip().casefold()):
+            return "other"
+    return "group"
+
+
 def addressed_to_other(message, *, own_user_id=None, bot_name="Jade") -> bool:
     text = getattr(message, "content", "")
     if not isinstance(text, str) or not text.strip():

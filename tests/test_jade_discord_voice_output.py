@@ -61,6 +61,24 @@ class DiscordVoiceRoutingTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(policy.stop)
         self.addCleanup(adapter.stop)
 
+    async def test_hung_tts_releases_classic_lane_without_replay(self):
+        services, local = _Services(), _Player()
+        reply = Reply(Incoming("microphone", "test", "question"), "answer")
+        with tempfile.TemporaryDirectory() as directory:
+            output = SpeechOutput(services, local, Path(directory) / "subtitle.txt")
+            with patch.object(services, "synthesize_wav") as synth:
+                async def stalled(_):
+                    await asyncio.Event().wait()
+                synth.side_effect = stalled
+                with patch.object(output, "turn_timeout_seconds", .05):
+                    with self.assertRaises(TimeoutError):
+                        await output.speak(reply)
+                self.assertEqual(synth.await_count, 1)
+            self.assertFalse(output.lock.locked())
+            self.assertEqual(local.played, [])
+            await output.speak(reply)
+            self.assertEqual(len(local.played), 1)
+
     async def test_spoken_twitch_never_broadcasts_into_connected_discord(self):
         with tempfile.TemporaryDirectory() as directory:
             local, discord = _Player(), _Player()

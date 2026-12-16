@@ -568,6 +568,32 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(json.loads(body)["audio_wav_b64"])
         self.assertEqual(len(self.fake.speeches), 1)
 
+    async def test_mobile_deadline_preserves_text_once_for_json_and_stream(self):
+        stopped = []
+        async def stalled(text, *, intent="neutral"):
+            try:
+                await asyncio.Event().wait()
+            finally:
+                stopped.append(True)
+        self.fake.synthesize_speech = stalled
+        self.mobile.request_timeout = 1.5
+        payload = json.dumps({"text": "Bonjour", "session": "proof-deadline", "speak": True}).encode()
+        for streaming in (False, True):
+            headers = self.headers("application/json")
+            if streaming:
+                headers["X-Jade-Stream"] = "1"
+            status, body, _ = await self.request("POST", "/api/chat", body=payload, headers=headers)
+            self.assertEqual(status, 200)
+            if streaming:
+                self.assertEqual(body.count(b'"type":"reply"'), 1)
+                self.assertIn(b'"type":"audio_error"', body)
+                self.assertIn(b'"type":"done"', body)
+            else:
+                self.assertTrue(json.loads(body)["audio_unavailable"])
+                self.assertTrue(json.loads(body)["reply"])
+        self.assertEqual(len(self.fake.prompts), 2)
+        self.assertEqual(len(stopped), 2)
+
     async def test_optional_tts_failure_keeps_answer_and_explains_voice_failure(self):
         async def failed_tts(text, *, intent="neutral"):
             raise ConnectionError("private-user-api-key")

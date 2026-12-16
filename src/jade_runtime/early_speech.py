@@ -13,11 +13,12 @@ import logging
 from .intent_engine import normalize_intent
 from .openai_services import OpenAIServices
 from .pitch_shift import shift_pcm
+from .speech_limits import CLASSIC_TURN_SECONDS
 
 
 class EarlySpeechTurn:
-    def __init__(self, output, source, *, max_seconds=180):
-        if not 1 <= max_seconds <= 180:
+    def __init__(self, output, source, *, max_seconds=CLASSIC_TURN_SECONDS):
+        if not 1 <= max_seconds <= CLASSIC_TURN_SECONDS:
             raise ValueError("invalid early speech deadline")
         self.max_seconds = max_seconds
         self.output = output

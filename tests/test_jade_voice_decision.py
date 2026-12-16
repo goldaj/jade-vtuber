@@ -2,9 +2,21 @@
 import unittest
 
 from src.jade_runtime.voice_decision import ConversationTurnDecider
+from src.jade_runtime.group_context import voice_addressee
 
 
 class VoiceDecisionTests(unittest.TestCase):
+    def test_voice_addressee_and_unknown_remain_distinct(self):
+        from types import SimpleNamespace
+        members = [SimpleNamespace(id=1, display_name="Lou"), SimpleNamespace(id=2, display_name="Alex")]
+        for text, expected in (("Dis Jade tu peux m'aider ?", "jade"),
+                               ("Jade, tu connais Alex ?", "jade"),
+                               ("Alex, tu penses quoi de Jade ?", "other"),
+                               ("Lou, on passe à la suite ?", "group"),
+                               ("Je parle du projet Jade.", "group"),
+                               ("Cette pierre est en jade.", "group")):
+            self.assertEqual(voice_addressee(text, members, speaker=1), expected, text)
+
     def setUp(self):
         self.now = 100.0
         self.policy = ConversationTurnDecider(clock=lambda: self.now, ttl=120,
@@ -62,7 +74,7 @@ class VoiceDecisionTests(unittest.TestCase):
         self.assertTrue(addressed.should_reply)
         self.assertFalse(self.decide("Et pourquoi ?", participants=2).should_reply)
         self.assertTrue(self.policy.mark_replied(self.session, addressed.turn_id))
-        # Context does not bypass the agreed 30% group sampling.
+        # Context does not bypass group sampling (20% in the live application).
         self.assertFalse(self.decide("Et pourquoi ?", participants=2).should_reply)
         self.assertFalse(self.decide("Et pourquoi ?", participants=2, speaker=2).should_reply)
         self.now += 31

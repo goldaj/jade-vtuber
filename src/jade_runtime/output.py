@@ -10,6 +10,7 @@ from .messages import Reply
 from .openai_services import OpenAIServices
 from .provider_contracts import SpeechBackend, checked_speech_result, explicit_pcm_factory
 from .pitch_shift import shift_pcm, shift_wav
+from .speech_limits import CLASSIC_TURN_SECONDS, PLAYBACK_TIMEOUT_SECONDS
 from .turn_logging import observe_delivery
 from .voice_gain import boost_wav
 
@@ -49,7 +50,7 @@ class AudioOutput:
             process = await asyncio.shield(spawn)
             started = True
             self._observe(observer, "start", data)
-            status = await process.wait()
+            status = await asyncio.wait_for(process.wait(), timeout=PLAYBACK_TIMEOUT_SECONDS)
             if status:
                 raise RuntimeError("ffplay could not play the supplied WAV")
             observe_delivery("playback_completed", "local_audio", proof="ffplay_exit_zero")
@@ -88,7 +89,7 @@ class SpeechOutput:
     """Serialize physical voice resources and clear subtitles even on failure."""
     def __init__(self, services: SpeechBackend, player: AudioOutput,
                  subtitle_path: Path, secondary_player=None, audio_gate=None,
-                 secondary_broadcast=False, early_timeout_seconds=180, *, adapter_mode=False,
+                 secondary_broadcast=False, early_timeout_seconds=CLASSIC_TURN_SECONDS, *, adapter_mode=False,
                  strict_routes=False):
         self.services = services
         # The explicit provider seam supports intent-aware adapters; legacy
@@ -103,9 +104,11 @@ class SpeechOutput:
         self.lock = asyncio.Lock()
         self.secondary_player = secondary_player
         self.audio_gate = audio_gate
-        if not 1 <= early_timeout_seconds <= 180:
+        if not 1 <= early_timeout_seconds <= CLASSIC_TURN_SECONDS:
             raise ValueError("invalid early voice deadline")
-        self.early_timeout_seconds = early_timeout_seconds
+        # Keep the existing constructor argument. All classic routes share
+        # the same bound, including the early sentence pipeline.
+        self.turn_timeout_seconds = early_timeout_seconds
         # Kept for older callers. Private and Twitch-local origins remain
         # excluded from Discord regardless of this legacy flag.
         self.secondary_broadcast = True
@@ -195,7 +198,7 @@ class SpeechOutput:
         if not self.adapter_mode and not model.startswith(("gpt-realtime", "gpt-4o-realtime")):
             return None
         from .early_speech import EarlySpeechTurn
-        return EarlySpeechTurn(self, source, max_seconds=self.early_timeout_seconds)
+        return EarlySpeechTurn(self, source, max_seconds=self.turn_timeout_seconds)
 
     async def _speak_progressive(self, reply, context, require_session, *, discord_voice):
         """Use streaming only for Discord with no simultaneous local WAV player.
@@ -312,7 +315,7 @@ class SpeechOutput:
                     task.cancel()
                 await asyncio.gather(task, return_exceptions=True)
 
-        async with self.lock:
+        async with asyncio.timeout(self.turn_timeout_seconds), self.lock:
             require()
             stream = None
             raw_stream = None
@@ -408,7 +411,7 @@ class SpeechOutput:
         return wav, spoken_text
 
     async def speak(self, reply: Reply):
-        async with self.lock:
+        async with asyncio.timeout(self.turn_timeout_seconds), self.lock:
             discord_voice = reply.source.platform == "discord_voice"
             if reply.source.platform == "twitch" and getattr(self.player, "mode", None) != "ffplay":
                 raise RuntimeError("Twitch voice requires local audio output")

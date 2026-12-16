@@ -41,6 +41,7 @@ class _UserAudio:
     continued: bool = False
     peak_rms: float = 0.0
     silent_peak_rms: float = 0.0
+    resumed: bool = False
 
 
 class PcmTurnSegmenter:
@@ -55,7 +56,8 @@ class PcmTurnSegmenter:
     def __init__(self, *, end_silence_s: float = 0.5,
                  min_speech_s: float = 0.12, max_turn_s: float = 12.0,
                  rms_threshold: float = 350.0, max_users: int = 16,
-                 clock: Callable[[], float] = time.monotonic, activity_detector=None) -> None:
+                 clock: Callable[[], float] = time.monotonic, activity_detector=None,
+                 adaptive=False) -> None:
         if not (0.04 <= end_silence_s <= 3.0 and
                 0.04 <= min_speech_s <= max_turn_s and
                 0.5 <= max_turn_s <= 30.0 and
@@ -73,6 +75,8 @@ class PcmTurnSegmenter:
         self._users: dict[str, _UserAudio] = {}
         # Short-lived per-speaker background estimates, never persisted.
         self._ambient: dict[str, tuple[float, float]] = {}
+        self._adaptive = adaptive
+        self._attack: dict[str, tuple[bytes, float]] = {}
 
     @property
     def active_users(self) -> tuple[str, ...]:
@@ -97,10 +101,27 @@ class PcmTurnSegmenter:
                 self._ambient[user_id] = (state.silent_peak_rms, state.last_at + 5.0)
             state.peak_rms = 0.0
             state.silent_peak_rms = 0.0
+            state.resumed = False
         state.continued = partial and bool(result)
         if not state.continued:
             state.silent_bytes = 0
         return result
+
+    def _pause(self, state):
+        # A short or hesitant utterance gets the full configured pause.
+        # Clear speech can finish early, even when Discord stops sending PCM.
+        if (not self._adaptive or state.resumed or state.continued
+                or state.speech_bytes < .4 * _BYTES_PER_SECOND
+                or state.peak_rms < 2 * self._threshold):
+            return self._silence_s
+        noisy = state.silent_peak_rms > .5 * self._threshold
+        return min(self._silence_s, .44 if noisy else .38)
+
+    def finish_speaker(self, user_id: str) -> list[AudioTurn]:
+        """Discord explicitly muted this speaker. Do not flush other people."""
+        self._attack.pop(user_id, None)
+        state = self._users.pop(user_id, None)
+        return self._finish(user_id, state, partial=False) if state else []
 
     def feed(self, user_id: str, pcm: bytes, *, now: float | None = None) -> list[AudioTurn]:
         if not isinstance(user_id, str) or not user_id or len(user_id) > 128:
@@ -111,6 +132,8 @@ class PcmTurnSegmenter:
         if not math.isfinite(at):
             raise ValueError('invalid timestamp')
         self._ambient = {uid: value for uid, value in self._ambient.items() if value[1] > at}
+        if self._attack:
+            self._attack = {uid: value for uid, value in self._attack.items() if value[1] >= at}
         state = self._users.get(user_id)
         if state is not None and at < state.last_at:
             raise ValueError('timestamps must be monotonic per user')
@@ -151,6 +174,12 @@ class PcmTurnSegmenter:
                 self._ambient[user_id] = (ambient[0], at + 5.0)
             offset += n
             if voiced:
+                attack = self._attack.pop(user_id, None)
+                if attack and not state.data and not state.continued:
+                    state.data.extend(attack[0])
+                if (state.silent_bytes >= .16 * _BYTES_PER_SECOND
+                        or (state.speech_bytes and at - state.last_voice_at >= .16)):
+                    state.resumed = True
                 state.data.extend(chunk)
                 state.speech_bytes += n
                 state.silent_bytes = 0
@@ -160,7 +189,15 @@ class PcmTurnSegmenter:
                 state.data.extend(chunk)
                 state.silent_bytes += n
                 state.silent_peak_rms = max(state.silent_peak_rms, level)
-            if state.data and state.silent_bytes >= self._silence_s * _BYTES_PER_SECOND:
+            elif (self._adaptive and .2 * self._threshold <= level < self._threshold
+                  and (user_id in self._attack or len(self._attack) < self._max_users)):
+                # Up to three weak initial frames, only retained for the next
+                # onset. They never qualify as speech or trigger STT alone.
+                prefix = self._attack.get(user_id, (b"", 0))[0]
+                self._attack[user_id] = ((prefix + bytes(chunk))[-3 * _WINDOW_BYTES:], at + .10)
+            else:
+                self._attack.pop(user_id, None)
+            if state.data and state.silent_bytes >= self._pause(state) * _BYTES_PER_SECOND:
                 results.extend(self._finish(user_id, state, partial=False))
             elif state.data and len(state.data) >= self._max_bytes:
                 results.extend(self._finish(user_id, state, partial=True))
@@ -170,7 +207,7 @@ class PcmTurnSegmenter:
         return results
 
     def _expire_user(self, user_id: str, state: _UserAudio, at: float) -> list[AudioTurn]:
-        if (state.data or state.continued) and at - state.last_voice_at >= self._silence_s:
+        if (state.data or state.continued) and at - state.last_voice_at >= self._pause(state):
             return self._finish(user_id, state, partial=False)
         return []
 
@@ -179,6 +216,8 @@ class PcmTurnSegmenter:
         if not math.isfinite(at) or any(at < s.last_at for s in self._users.values()):
             raise ValueError('timestamps must be monotonic')
         results: list[AudioTurn] = []
+        if self._attack:
+            self._attack = {uid: value for uid, value in self._attack.items() if value[1] >= at}
         for user_id, state in list(self._users.items()):
             results.extend(self._expire_user(user_id, state, at))
             if not state.data and not state.continued:
@@ -190,6 +229,8 @@ class PcmTurnSegmenter:
         if user_id is None:
             self._users.clear()
             self._ambient.clear()
+            self._attack.clear()
         else:
             self._users.pop(user_id, None)
             self._ambient.pop(user_id, None)
+            self._attack.pop(user_id, None)

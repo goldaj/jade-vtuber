@@ -43,3 +43,17 @@ Jade peut consulter le registre de style avec un filtre et des pages de huit rè
 Contrôles hors ligne avec le pont réel, SQLite temporaire et un moteur simulé. Dix révisions, effacement total, panne de transmission, lecture mobile et Discord après écriture volontaire de Core, rappel L1/L2, oubli et refus d’une écriture. Deux anciens tests complémentaires ont été alignés sur le schéma SQLite 9 et la différence entre un pseudo et un compte vocal identifié. Aucun appel de test payant.
 
 Le contrat optimiste du mode classique est conservé. Un résultat déjà prononcé ou une trace déjà transmise ne peuvent être retirés de la voix.  À écouter en situation dans REC-058 et REC-059.
+
+### Mise en service des règles et souvenirs
+
+Version `1a2181d` publiée sur `develop`. Les trois workflows ont réussi, y compris les quatre exécutions Linux et Windows avec et sans export. Mise à jour PyCharm et contrôle du SHA actif, du mobile, de la disponibilité Live et de la reconnexion Discord le 16 décembre. Pas d’avertissement ni d’erreur au démarrage observé.
+
+## Fin de phrase et délais vocaux
+
+Sur Discord classique et avant l’admission Live en groupe, une phrase nette peut se terminer après 380 ms de silence, ou 440 ms sur fond sonore. Une hésitation, une voix faible ou une phrase très courte conservent 500 ms. Jade garde jusqu’à 60 ms de début de syllabe. Couper son micro conclut le tour de la seule personne concernée. Les adresses aux autres participants sont distinguées des appels directs à Jade, les interventions spontanées restent à 20 % par défaut.
+
+Inventaire du chemin classique. `JADE_API_TIMEOUT` vaut 20 s par défaut. La TTS Realtime borne l’inactivité par cette valeur et l’ensemble aux capacités de sortie. Au maximum 135 s de PCM et 2 s de fin de filtre. Le lecteur local et la lecture WAV Discord ont 157 s au maximum. Le délai unique de la file, de la synthèse, du traitement et de la lecture vaut le minimum entre 180 s et la somme délai API + 157 s, soit 177 s par défaut, démarrage anticipé inclus. La vidange PCM déjà lancée garde sa limite de 120 s. L’application classique garde 75 s HTTP, dont une seconde au plus réservée au dernier envoi texte ou à la fin de flux. Pas de deuxième TTS en cas d’échec.
+
+L’entrée adaptative s’applique uniquement à la segmentation locale. Le Live solo reste géré par son fournisseur et le préchargement natif. Aucun paramètre fournisseur inventé. Les interruptions explicites et annulations sont conservées. Les mesures sont des seuils locaux, pas des latences réseau mesurées. Tests avec signaux synthétiques, reprise de parole, bruit et silence, commandes muettes, voix en cours et micro coupé. Les trois contrôles de câblage sous charge qui ont dépassé deux ou trois secondes ont été rejoués sans modifier leurs limites.
+
+En cas de panne audio mobile, Jade conserve la réponse déjà produite et indique l’indisponibilité de la voix. REC-060 reste à écouter, DEV-096 et DEV-076 continuent pour les invitations implicites et les phrases interrompues.

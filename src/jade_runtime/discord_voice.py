@@ -6,7 +6,6 @@ bridge retains the historical participant-restricted mode for older callers.
 """
 import asyncio
 import os
-import re
 from dataclasses import dataclass, replace
 from contextvars import copy_context
 from collections.abc import Mapping
@@ -23,10 +22,11 @@ from .messages import Incoming
 from .discord_pcm import DiscordPCMBuffer, make_discord_source
 from .voice_gain import boost_wav
 from .pcm_timing import PCMProgressTiming, active_pcm_timing
-from .speech_limits import MAX_PLAYBACK_PCM_BYTES, PLAYBACK_TIMEOUT_SECONDS
+from .speech_limits import MAX_PLAYBACK_PCM_BYTES, PLAYBACK_TIMEOUT_SECONDS, PCM_DRAIN_SECONDS
 from .orchestrator import Work, BusyTurn
 from .voice_turns import PcmTurnSegmenter
 from .voice_decision import ConversationTurnDecider
+from .group_context import voice_addressee
 from .turn_logging import observe_delivery
 
 PCM_CHUNK_BYTES = 48000 * 2 * 2 * 2  # 2 sec × stereo × signed 16-bit
@@ -117,7 +117,7 @@ class DiscordVoiceBridge:
         self.last_pcm_metrics = None  # Last turn only; numeric, no user/audio data.
         self._audio_epoch = 0
         self._segmenter = PcmTurnSegmenter(max_users=MAX_PENDING_USERS, rms_threshold=threshold,
-                                           activity_detector=activity_detector)
+                                           activity_detector=activity_detector, adaptive=True)
         self._decider = ConversationTurnDecider()
         self._assemblies = {}
         self._playback_turns = set()
@@ -700,6 +700,11 @@ class DiscordVoiceBridge:
                     # conversation. Finish Jade's answer before accepting commands.
                     if during_playback:
                         continue
+                    addressee = "group"
+                    if self._open_voice and participant_count != 1:
+                        addressee = voice_addressee(value, members, speaker=item.user_id)
+                        if addressee == "other":
+                            continue
                     with self.buffers_lock:
                         if (not self.consent_confirmed or (self._playback_active and not self._open_voice)
                                 or item.generation != self.generation or item.session_id != self.session_id
@@ -708,7 +713,7 @@ class DiscordVoiceBridge:
                         decision = self._decider.decide(
                             item.session_id, item.user_id, value, authorized=True,
                             consent_confirmed=True, participant_count=participant_count,
-                            direct_address=(self._open_voice and bool(re.search(r"(?<!\w)jade(?!\w)", value, re.I))))
+                            direct_address=addressee == "jade")
                     if not decision.should_reply:
                         if decision.reason == 'muted':
                             self._stop_playback(self.connection)
@@ -1055,7 +1060,7 @@ class DiscordVoiceBridge:
                 await buffer.feed(chunk)
             await buffer.finish()
             # Only the last queued frames remain here, even for long Live sessions.
-            await asyncio.wait_for(done.wait(), timeout=120)
+            await asyncio.wait_for(done.wait(), timeout=PCM_DRAIN_SECONDS)
             if failure:
                 raise RuntimeError("Discord PCM playback failed")
             await self._require_playback_authorization(connection, generation, session_id)
@@ -1559,6 +1564,18 @@ class OpenVoiceBridge(DiscordVoiceBridge):
     async def voice_state_changed(self, member, before, after, *, own_bot_id=None):
         before_id = getattr(getattr(before, "channel", None), "id", None)
         after_id = getattr(getattr(after, "channel", None), "id", None)
+        speaker = getattr(member, "id", None)
+        if (before_id == after_id == self.channel_id and type(speaker) is int
+                and speaker != own_bot_id and getattr(after, "self_mute", None) is True
+                and getattr(before, "self_mute", None) is False):
+            with self.buffers_lock:
+                turns = self._segmenter.finish_speaker(str(speaker))
+                ready = self._collect_turns_locked(turns, time.monotonic())
+                self._authors.pop(speaker, None)
+                self._playback_turns.discard(speaker)
+            for item in ready:
+                self._accept(item)
+            return
         binding = self.active_stream_binding()
         if (binding is not None and before_id != after_id
                 and binding.discord_channel in (str(before_id), str(after_id))):

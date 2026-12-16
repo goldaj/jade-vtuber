@@ -19,7 +19,7 @@ from src.jade_runtime.turn_logging import enable_console_logs, observe_delivery
 from src.jade_runtime.output_router import OutputRouter
 from src.jade_runtime.session_logging import start_session_logging, event, summary
 from src.jade_runtime.output import AudioOutput, SpeechOutput
-from src.jade_runtime.speech_limits import PLAYBACK_TIMEOUT_SECONDS
+from src.jade_runtime.speech_limits import classic_turn_seconds
 from src.jade_runtime.twitch_token import validate_twitch_token
 from src.jade_runtime.voice_pipeline import VoiceInput
 from src.utility.private_config import environ
@@ -235,7 +235,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         player = AudioOutput(config.audio_output)
         if avatar_client is not None:
             player.playback_observer = avatar_observer
-        speech_timeout = min(180, config.timeout_seconds + PLAYBACK_TIMEOUT_SECONDS)
+        speech_timeout = classic_turn_seconds(config.timeout_seconds)
         speech = (SpeechOutput(voice_services, player,
                                config.subtitle_path, audio_gate=audio_gate, strict_routes=True,
                                early_timeout_seconds=speech_timeout,
@@ -304,8 +304,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             if route.twitch_oral_required:
                 if not route.includes("local_audio") or speech is None or not runtime.current_valid():
                     raise RuntimeError("Twitch oral delivery unavailable")
-                async with asyncio.timeout(speech_timeout):
-                    played = await speech.speak(reply)
+                played = await speech.speak(reply)
                 if played is not True:
                     raise RuntimeError("Twitch oral delivery not confirmed")
             elif route.includes("twitch_text") and twitch_client is not None:
@@ -351,25 +350,21 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                                 render(event, value)
                     except Exception:
                         LOG.warning("Jade optional output failed: stream observer")
-                async with asyncio.timeout(speech_timeout):
-                    await speech.speak_stream(reply, stream_binding,
-                        valid=runtime.current_valid, observer=observer)
+                await speech.speak_stream(reply, stream_binding,
+                    valid=runtime.current_valid, observer=observer)
                 return
             if (speech is not None and not reply.spoken and not route.twitch_oral_required
                     and (route.includes("local_audio") or route.includes("discord_voice"))):
-                # TTS and the ensuing playback share this deadline. The old
-                # 20-second total could cut off an otherwise valid answer.
+                # SpeechOutput owns a single deadline from queue to playback.
                 if route.includes("discord_voice"):
                     # Console diagnostics are not delivery to the voice
                     # interlocutor. An unconfirmed PCM/WAV must not trigger
                     # successful-exchange memory or autonomous curation.
-                    async with asyncio.timeout(speech_timeout):
-                        played = await speech.speak(reply)
+                    played = await speech.speak(reply)
                     if played is not True:
                         raise RuntimeError("Discord voice playback not confirmed")
                 else:
-                    await optional("voice", lambda: speech.speak(reply),
-                                   timeout=speech_timeout)
+                    await optional("voice", lambda: speech.speak(reply), timeout=None)
 
         async def on_incident(incoming, incident):
             # No LLM/TTS call or cross-post. DiscordTextPolicy marked the

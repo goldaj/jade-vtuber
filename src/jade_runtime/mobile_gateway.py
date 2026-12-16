@@ -294,7 +294,7 @@ class MobileGateway:
         writer.write(f"{len(payload):X}\r\n".encode("ascii") + payload + b"\r\n")
         await asyncio.wait_for(writer.drain(), timeout=5)
 
-    async def _stream_reply(self, writer, payload, speak, *, sequence=None):
+    async def _stream_reply(self, writer, payload, speak, *, sequence=None, audio_deadline=None):
         from .mobile_audio_stream import speech_events
         from .pcm_timing import PCMProgressTiming, log_mobile_progress
         headers = self._headers(200, "application/x-ndjson; charset=utf-8", 0)
@@ -311,13 +311,26 @@ class MobileGateway:
             events = speech_events(self.services, payload["reply"], payload["intent"],
                                    timing=timing, adapter_mode=self.adapter_mode)
             try:
-                async for event in events:
+                while True:
+                    try:
+                        if audio_deadline is not None and asyncio.get_running_loop().time() >= audio_deadline:
+                            raise TimeoutError("Mobile audio budget exhausted")
+                        async with asyncio.timeout_at(audio_deadline):
+                            event = await anext(events, None)
+                    except OSError as exc:
+                        # The synthesis failed. Only writer failures mean that
+                        # the phone itself is unreachable.
+                        await self._stream_event(writer, {"type": "audio_error",
+                                                          **incident_for_client(exc)})
+                        break
+                    if event is None:
+                        transfer_completed = True
+                        break
                     await self._stream_event(writer, event)
                     if event["type"] in ("pcm", "wav"):
                         audio_sent = True
                     if event["type"] == "pcm" and first_sent_at is None:
                         first_sent_at = time.monotonic()
-                transfer_completed = True
             except asyncio.CancelledError:
                 raise
             except (ConnectionError, OSError):
@@ -1090,7 +1103,10 @@ class MobileGateway:
                 try:
                     if self.live_manager is not None:
                         await self.live_manager.stop_owner("Goldaj", "text" if modality == "text" else "classic_voice")
-                    async with asyncio.timeout(self.request_timeout):
+                    async with asyncio.timeout(self.request_timeout) as request_budget:
+                        # Reserve a small part of the existing deadline for the
+                        # text answer, even when optional speech times out.
+                        audio_deadline = request_budget.when() - min(1., self.request_timeout / 10)
                         stt_duration_ms = None
                         if modality == "voice":
                             stt_started_at = time.monotonic()
@@ -1117,24 +1133,25 @@ class MobileGateway:
                         speak = source.requested_speech
                         if streaming:
                             stream_started = True
-                            await self._stream_reply(writer, payload, speak,
+                            await self._stream_reply(writer, payload, speak, audio_deadline=audio_deadline,
                                                      sequence=getattr(reply, "diagnostic_sequence", None))
                             return
                         if speak:
                             try:
-                                speech = await self.services.synthesize_speech(
-                                    reply.text, intent=reply.intent)
-                                audio = speech.audio
-                                if not isinstance(audio, bytes) or not 44 <= len(audio) <= MAX_RESPONSE_AUDIO:
-                                    raise ValueError("invalid synthesized WAV")
-                                # Apply the same voice/pitch profile as desktop speech
-                                # when supported. Missing FFmpeg is a neutral fallback.
-                                settings = getattr(self.services, "settings", None)
-                                pitch = getattr(settings, "tts_pitch_semitones", 0)
-                                if pitch:
-                                    from .pitch_shift import shift_wav
-                                    audio = await shift_wav(audio, pitch)
-                                payload["audio_wav_b64"] = base64.b64encode(audio).decode("ascii")
+                                if asyncio.get_running_loop().time() >= audio_deadline:
+                                    raise TimeoutError("Mobile audio budget exhausted")
+                                async with asyncio.timeout_at(audio_deadline):
+                                    speech = await self.services.synthesize_speech(
+                                        reply.text, intent=reply.intent)
+                                    audio = speech.audio
+                                    if not isinstance(audio, bytes) or not 44 <= len(audio) <= MAX_RESPONSE_AUDIO:
+                                        raise ValueError("invalid synthesized WAV")
+                                    settings = getattr(self.services, "settings", None)
+                                    pitch = getattr(settings, "tts_pitch_semitones", 0)
+                                    if pitch:
+                                        from .pitch_shift import shift_wav
+                                        audio = await shift_wav(audio, pitch)
+                                    payload["audio_wav_b64"] = base64.b64encode(audio).decode("ascii")
                             except asyncio.CancelledError:
                                 raise
                             except Exception as exc:

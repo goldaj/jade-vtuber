@@ -62,6 +62,27 @@ class OpenVoiceTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.sleep(.04)
         await self.bridge.pending.join()
 
+    async def test_group_mentions_do_not_automatically_summon_jade(self):
+        self.channel.humans = (12, 14)
+        self.bridge._decider.group_reply_probability = 0
+        await self.utterance(12, "Tu connais Jade ?")
+        await self.utterance(12, "Jade a dit que ça irait.")
+        self.runtime.submit.assert_not_awaited()
+        await self.utterance(12, "Tu en penses quoi, Jade ?")
+        self.runtime.submit.assert_awaited_once()
+
+    async def test_self_mute_closes_the_current_utterance_once(self):
+        speaker = types.SimpleNamespace(id=12, bot=False)
+        before = types.SimpleNamespace(channel=self.channel, self_mute=False)
+        after = types.SimpleNamespace(channel=self.channel, self_mute=True)
+        self.bridge.receive_pcm(12, "Visiteur", pcm(.25, 1800))
+        for _ in range(2):
+            await self.bridge.voice_state_changed(speaker, before, after, own_bot_id=100)
+        await self.bridge.pending.join()
+        self.services.transcribe_wav.assert_awaited_once()
+        self.runtime.submit.assert_awaited_once()
+        self.connection.disconnect.assert_not_awaited()
+
     async def test_overlapping_speech_and_stop_words_do_not_interrupt_playback(self):
         bridge = self.bridge
         bridge._begin_playback(self.connection, bridge.generation, bridge.session_id)
