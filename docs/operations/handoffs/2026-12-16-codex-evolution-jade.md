@@ -282,3 +282,11 @@ Le contrôle lexical hors ligne combinait deux personnes, deux comptes associés
 La recherche de fil travaille sur les 48 derniers échanges du ou des supports retenus des dernières 24 h, par groupes de trois sur le même support et le même salon. Chaque extrait porte sa provenance et son état de diffusion. Le modèle interprète les décisions et les questions. Aucun jugement d’écoute humaine, aucune fusion des comptes.
 
 Le contrôle logiciel de la voix passe en REC-070. Les tests PCM16 confirment les gains sur un signal faible, la limitation douce des crêtes, une durée identique et l’original non amplifié pour les observateurs. Les trois parcours JavaScript vérifient le client Live, la persistance des préférences et la configuration. Les réglages validés restent en place. L’écoute à volume système constant est à faire par le propriétaire.
+
+## Reprise du fil et observations tardives
+
+Une reprise par canal conserve le dernier échange observé dans les 24 heures et jusqu’à deux notes du même interlocuteur. Pour les rattacher, Jade exige une origine de message commune ou deux termes de sujet partagés. Les mentions techniques de diffusion restent visibles sans peser dans le choix du sujet.
+
+La CI de `907cfec` a révélé une date fixe périmée dans trois cas et une association absente en reprise intercanal. Dates relatives pour les échanges récents, attentes du corpus inchangées. Dix tests ciblés passent. Le corpus sélectionne ses 22 éléments attendus sur 24 cas sans erreur. Deux séries distinctes de 14 et 12 demandes retrouvent le sujet ou s’abstiennent sans élément superflu. Aucun appel de modèle.
+
+Un échange de 25 heures enregistré maintenant reste consultable en mémoire, hors de la reprise immédiate. Le corpus synthétique mesure la sélection, la formulation parlée reste à écouter.

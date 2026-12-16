@@ -1,3 +1,7 @@
+## Reprise du fil et observations tardives · 16 décembre 2026
+
+Une reprise par canal conserve le dernier échange observé dans les 24 heures et jusqu’à deux notes du même interlocuteur. Pour les rattacher, Jade exige une origine de message commune ou deux termes de sujet partagés. Les mentions techniques de diffusion restent visibles sans peser dans le choix du sujet. Un échange de 25 heures enregistré maintenant reste consultable en mémoire, hors de la reprise immédiate. Le corpus synthétique mesure la sélection, la formulation parlée reste à écouter.
+
 ## Reprendre un sujet sur le bon support · 16 décembre 2026
 
 Jade peut consulter le fil de son interlocuteur sur le support demandé et retrouver une décision ou une question ouverte, sans recopier une session ni exécuter ses anciennes actions. Le ton peut suivre le dernier échange correspondant tant qu’il reste actif. La recherche française rapproche les accents et écarte les liens fondés sur le seul prénom et le canal. La recherche de fil travaille sur les 48 échanges pertinents les plus récents des dernières 24 h, par groupes de trois sur le même support et le même salon. Chaque extrait porte sa provenance et son état de diffusion. Le modèle interprète les décisions et les questions. Aucun jugement d’écoute humaine, aucune fusion des comptes.

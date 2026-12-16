@@ -22,7 +22,8 @@ def utterance(text, platform):
 def subject_text(item):
     text = str(item.get("summary", ""))
     if item.get("kind") == "conversation" and item.get("source_platform"):
-        text = utterance(text, item["source_platform"])
+        from .conversation_resume import topic_content
+        text = topic_content(utterance(text, item["source_platform"]))
     return text
 
 

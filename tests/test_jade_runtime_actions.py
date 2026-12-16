@@ -96,6 +96,7 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
              "Oui, quel horaire ?" + LIVE_SUFFIX["live_interrupted"], 3)
         keep(account, "discord:7", "discord_voice", "live-a", "Partir à vélo ?", "Trop loin.", 60)
         keep(account, "discord:8", "discord", "c", "Cuisine", "Des carottes.", 2)
+        keep(account, "discord:7", "discord_voice", "old", "Oranger", "Citrons.", 25 * 60)
         keep(("discord", "73"), "discord:7", "discord_voice", "d", "Un homonyme.", "Strasbourg.", 1)
         keep(owner, "person", "mobile", "e", "Jardin", "Les tulipes.", 0)
         self.assertEqual((await self.call("resume_thread", target="", value="discord"))["items"], [])
@@ -108,6 +109,9 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
                          ["Partir à vélo ?", "On prend le train pour Lille ?"])
         self.assertEqual(result["items"][-1]["delivery"], "live_interrupted")
         self.assertIn("Humeur récente", result["recent_tone"])
+        self.assertFalse((await self.call("resume_thread", target="oranger", value="discord"))["items"])
+        self.assertTrue(self.store.search_global(query="Oranger", kind="conversation")["items"])
+        self.assertFalse((await self.call("resume_thread", target="transcript", value="discord"))["items"])
         self.assertNotIn("homonyme", str(result))
         page = await self.call("resume_thread", target="", value="other")
         self.assertEqual([x["person"] for x in page["items"]], ["Cuisine"])
@@ -127,6 +131,13 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(direct), 1)
             self.assertIn(word, direct[0]["summary"])
             self.assertFalse(related)
+        self.store.put(owner, kind="ordinary", scope="person",
+                       summary="Le train pour Lille part à midi.", message_id="n1")
+        self.store.put(("discord", "73"), kind="ordinary", scope="person",
+                       summary="Le train pour Lille part à six heures.", message_id="n2")
+        _, related, _ = retrieve(self.store, "On en était où sur Discord en vocal ?", owner, "person")
+        self.assertEqual([x["summary"] for x in related], ["Le train pour Lille part à midi."])
+        self.assertEqual(related[0]["association"]["status"], "hypothèse")
 
     async def test_shared_timeline_separates_recording_date_from_milestones_and_follows_retention(self):
         owner = ("microphone", "goldaj")

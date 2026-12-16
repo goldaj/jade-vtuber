@@ -26,6 +26,14 @@ def live_history_text(assistant):
     return text + LIVE_SUFFIX[status]
 
 
+def topic_content(text):
+    """Do not match a search to a playback receipt appended by the runtime."""
+    for suffix in LIVE_SUFFIX.values():
+        if text.endswith(suffix):
+            return text.removesuffix(suffix)
+    return text.removesuffix(NO_VOICE)
+
+
 def turn_reference(message_id):
     return hashlib.sha256(message_id.encode("utf-8")).hexdigest()[:24] if message_id else ""
 
@@ -144,7 +152,7 @@ def resume_thread(store, incoming, target, source, offset):
         if not wanted:
             return True
         terms = set(keywords(utterance(row["user_content"], row["source_platform"])))
-        terms.update(keywords(row["assistant_content"]))
+        terms.update(keywords(topic_content(row["assistant_content"])))
         return len(terms & wanted) >= min(2, len(wanted))
 
     start = next((i for i in range(offset, len(rows)) if matches(rows[i])), None)

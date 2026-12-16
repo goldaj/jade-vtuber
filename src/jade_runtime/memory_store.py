@@ -923,10 +923,11 @@ class MemoryStore:
         """Only verified person's bounded recent subjects, for query formulation."""
         records = self.thread_turns(key, scope=None if cross_scope else scope, limit=2)
         from .memory_relevance import utterance
+        from .conversation_resume import topic_content
         fragments = []
         for record in records:
             text = utterance(record["user_content"], record["source_platform"])
-            fragments.extend((text[:500], record["assistant_content"][:500]))
+            fragments.extend((text[:500], topic_content(record["assistant_content"])[:500]))
         return fragments
 
     def relationship_anchors(self, key, *, limit=2) -> list[dict]:

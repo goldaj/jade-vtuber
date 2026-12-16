@@ -148,23 +148,23 @@ def _nearby(a, b):
         return False
 
 
-def expand_associations(store: RecallBackend, seeds, plan, *, limit=4):
+def expand_associations(store: RecallBackend, seeds, plan, *, limit=4, resumed=False):
     if not 0 <= limit <= 4:
         raise ValueError("invalid association limit")
-    if not limit or plan.overview or not plan.query:
+    if not limit or plan.overview or (not plan.query and not resumed):
         return []
     known = {item["id"] for item in seeds}
     query_terms = _query_terms(plan.query)
     scored = {}
     # One hop, at most two seeds and two bounded local lookups per seed.
     for seed in seeds[:2]:
-        if not (_candidate_terms(seed) & query_terms):
+        if not resumed and not (_candidate_terms(seed) & query_terms):
             continue
         surface = keywords(subject_text(seed)[:1000] + " " +
                            str(seed.get("significance", ""))[:280])
         extra = [(key, word) for key, word in surface.items() if key not in query_terms]
         extra.sort(key=lambda pair: (-len(pair[0]), pair[0]))
-        lookup = _query(word for _, word in extra[:3])
+        lookup = _query(surface.values()) if resumed else _query(word for _, word in extra[:3])
         # A summary and its original conversation need not use the same
         # vocabulary. Prefer the actual message link to lexical guesses.
         by_message = getattr(store, "same_source_memories", None)
@@ -182,6 +182,11 @@ def expand_associations(store: RecallBackend, seeds, plan, *, limit=4):
             common = ref is not None and ref == _message_ref(item)
             same_person = bool(seed.get("source_person_id") and
                                seed["source_person_id"] == item.get("source_person_id"))
+            # For a platform-only resumption, recover the original turn plus
+            # strongly linked notes, never guesses based on recency alone.
+            if resumed and (not same_person or item["kind"] == "conversation"
+                            or (not common and len(shared) < 2)):
+                continue
             temporal = same_person and _nearby(seed, item)
             if not (common or (additional and len(shared) >= 2)
                     or (temporal and any(len(x) >= 7 for x in additional))):
@@ -247,7 +252,8 @@ def retrieve(store: RecallBackend, question, key, scope, *, selection=None):
         direct = selection.enrich(direct, plan, question)
     elif hint and selection:
         direct = selection.order(direct, "")
-    related = expand_associations(store, direct, plan, limit=min(4, 8-len(direct)))
+    related = expand_associations(store, direct, plan, resumed=hint is not None,
+                                  limit=2 if hint is not None else min(4, 8-len(direct)))
     autobiography = store.search_global(query="", level="3", kind="core_self", limit=6)["items"]
     # Preserve the accepted relationship anchor on a greeting. Only the
     # verified interlocutor's relationships are seeded this way; the global

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import re
@@ -133,13 +134,15 @@ def seed(store, case):
         else:
             assert store.put(key, kind=kind, scope="person", summary=summary, message_id=label)
         summaries[summary] = label
+    # The allusion cases are recent observations, regardless of the run date.
+    at = datetime.now(timezone.utc) - timedelta(minutes=2)
     for label, account, scope, user, assistant in case.turns:
         key = KEYS[account]
         assert store.append_conversation_turn(
             key, scope, source_platform="mobile" if key == OWNER else "discord",
             message_id=label, user_content=user, assistant_content=assistant,
-            user_observed_at="2026-11-29T11:34:56+00:00",
-            assistant_observed_at="2026-11-29T11:35:01+00:00")
+            user_observed_at=at.isoformat(),
+            assistant_observed_at=(at + timedelta(seconds=5)).isoformat())
         summaries[user + "\nJade: " + assistant] = label
     ids = {summaries[row["summary"]]: row["id"]
            for row in store.search_global(limit=15)["items"]}
