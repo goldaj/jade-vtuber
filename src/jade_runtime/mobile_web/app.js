@@ -1799,6 +1799,34 @@
     discordLiveMinutes.textContent = "—";
     discordLiveStatus.hidden = true;
   }
+  function discordVoiceStatus({enabled, voice}) {
+    if (!enabled) return "GPT-Live désactivé sur Discord.";
+    if (!voice) return "";
+    if (voice.state === "active") return "Session GPT-Live en cours.";
+    if (voice.state === "ready") return "GPT-Live prêt pour le prochain échange.";
+    if (voice.state === "offline") return "Vocal Discord déconnecté.";
+    if (voice.state === "stream") return "GPT-Live en pause pendant le stream.";
+    const reasons = {
+      monthly_threshold_reached:"Seuil mensuel atteint.",
+      live_reservation_insufficient:"Marge mensuelle insuffisante pour ouvrir une session.",
+      live_start_rate_limit:"Ouvertures trop rapprochées.",
+      spend_not_ready:"Vérification des dépenses en cours.",
+      openai_rate_limited:"OpenAI limite temporairement la consultation des dépenses.",
+      openai_access_denied:"Accès au relevé OpenAI refusé.",
+      openai_admin_key_missing:"Accès au relevé OpenAI non configuré.",
+      openai_invalid_report:"Relevé de dépenses OpenAI incomplet ou inattendu.",
+      openai_service_error:"Service de relevé des dépenses OpenAI indisponible.",
+      openai_network:"Impossible de joindre le relevé OpenAI.",
+      previous_close_unconfirmed:"Fermeture de la session précédente à confirmer.",
+    };
+    const source = String(voice.reason || "").split("_")[0];
+    const fallback = source === "openai" ? "Relevé OpenAI indisponible."
+      : source === "fx" ? "Taux de change indisponible."
+      : source === "tavily" ? "Dépenses de recherche indisponibles."
+      : "GPT-Live temporairement indisponible.";
+    const explanation = Object.hasOwn(reasons, voice.reason) ? reasons[voice.reason] : fallback;
+    return "Voix classique. " + explanation;
+  }
   async function refreshDiscordLive(enabled) {
     if (!token || discordLiveRequest || (enabled !== undefined && discordLiveEnabled === null)) return;
     const controller = new AbortController();
@@ -1813,9 +1841,8 @@
       discordLiveEnabled = result.enabled;
       const recorded = Number.isFinite(result.minutes) && result.minutes >= 0;
       discordLiveMinutes.textContent = recorded ? discordMinutesFormat.format(result.minutes) : "—";
-      discordLiveStatus.textContent = recorded
-        ? (result.partial ? "Relevé partiel pour ce mois." : "")
-        : "Relevé indisponible.";
+      const usage = recorded ? (result.partial ? "Relevé partiel pour ce mois." : "") : "Relevé indisponible.";
+      discordLiveStatus.textContent = [discordVoiceStatus(result), usage].filter(Boolean).join(" ");
     } catch (_) {
       if (controller.signal.aborted) return;
       discordLiveStatus.textContent = enabled === undefined

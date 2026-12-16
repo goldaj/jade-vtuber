@@ -1,3 +1,9 @@
+## 2026-12-16 · Humeur du fil, phrasé et suivi du vocal Discord
+
+Les réponses diffusées peuvent nuancer le ton du tour suivant. Friponne reçoit un jeu de voix par intention sans toucher au débit. Config → Suivi Discord distingue la préférence activée, la disponibilité réelle et la raison du repli classique.
+
+[Détails du contexte](../architecture/GESTION_CONTEXTE.md). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Choisir la pièce de Jade
 
 La chambre, le salon et la cuisine sont accessibles par la même décision que la coiffure. Un choix au sélecteur prime sur une réponse réseau antérieure. Le mobile confirme un changement après chargement du décor, sans relancer le micro.

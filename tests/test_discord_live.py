@@ -368,6 +368,14 @@ class DiscordLiveTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(self.adapter._current)
         self.assertEqual(self.provider.calls, [])
 
+    async def test_mobile_status_reports_routing_and_the_real_fallback(self):
+        self.assertEqual(self.adapter.mobile_status(), {"state": "ready"})
+        self.policy.allowed = False
+        await self.adapter._decision()
+        self.assertEqual(self.adapter.mobile_status(), {"state": "classic", "reason": "monthly_limit"})
+        self.bridge.connection = None
+        self.assertEqual(self.adapter.mobile_status(), {"state": "offline"})
+
     async def test_owner_switch_cuts_an_active_session_before_returning_to_classic(self):
         # The owner gate is in the adapter. Recovery tests cover registry I/O.
         self.adapter.registry = None

@@ -251,6 +251,8 @@ class RealtimeTTS:
                         "Do not add, omit, answer, translate, or explain anything. "
                         "Speak natural metropolitan French in a bright, lively "
                         "young-adult feminine manner; never sound childish or shrill. "
+                        "Stress the key word, briefly mark a contrast or punchline when present, "
+                        "then release the ending. Preserve the selected pace and the exact words. "
                         + voice_direction(self.intent)
                     ),
                     "audio": {"input": {"turn_detection": None},

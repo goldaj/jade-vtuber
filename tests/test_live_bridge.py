@@ -440,6 +440,27 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(any(event["type"] == "live_intent" for event in self.published))
         self.assertEqual(self.classic, [])
 
+    async def test_live_mood_uses_audible_output_once_without_claiming_a_drained_transcript(self):
+        key = ("mobile", self.ctx["thread_id"])
+        mood = self.runtime.dialogue.mood
+        await self.transcript("user", "Une surprise ?", 0, 250)
+        await self.transcript("assistant", "[INTENT:playful] Une petite !", 300, 600)
+        self.assertIsNone(mood.current(key))
+        await self.bridge.observe_playback(self.ctx, {"state": "playing"})
+        strength = mood.current(key).strength
+        await self.bridge.observe_playback(self.ctx, {"state": "playing"})
+        self.assertLessEqual(mood.current(key).strength, strength)
+        self.assertEqual(self.published[-1]["segments"][-1]["playback"], "unknown")
+        continuation = await self.bridge.prepare_context("Goldaj", self.ctx["thread_id"])
+        self.assertIn("Humeur récente de Jade", continuation["instructions"])
+        other = await self.bridge.prepare_context("Goldaj", "other_live_01")
+        self.assertNotIn("Humeur récente de Jade", other["instructions"])
+        await self.transcript("user", "Tu es toujours là ?", 700, 1100)
+        await self.transcript("assistant", "[INTENT:serious] Oui.", 1300, 1600)
+        self.assertEqual(mood.current(key).intent, "playful")
+        await self.bridge.observe_playback(self.ctx, {"state": "playing"})
+        self.assertEqual(mood.current(key).intent, "serious")
+
     async def test_friponne_keeps_rapid_delivery_across_delegated_moods(self):
         self.bridge.voice_style = "friponne"
         for index, intent in enumerate(("sad", "surprised", "neutral")):

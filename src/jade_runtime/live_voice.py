@@ -50,6 +50,12 @@ FRIPONNE_SESSION_PROMPT = (
     "vers l’aigu sur le mot qui la surprend et garde sa malice dans la mélodie de la voix."
 )
 
+PHRASING = (
+    "Fais ressortir le mot important, marque un bref appui avant une chute ou un contraste, "
+    "puis relâche les fins de phrase. Évite de marteler chaque mot. Sur une réaction courte, "
+    "une inflexion suffit. Un sourire peut s’entendre sans ajouter de rire."
+)
+
 FRIPONNE_PACE_PROMPT = (
     "Parle le plus vite possible dès le premier mot et jusqu’au dernier. "
     "C’est ton débit habituel à chaque réponse, même pour une salutation, un aparté ou une réponse longue. "
@@ -58,7 +64,7 @@ FRIPONNE_PACE_PROMPT = (
     "Garde cette vitesse sur toutes tes expressions et intentions. "
     "Fais passer l’émotion par le timbre, le volume et la mélodie de la voix. "
     "Quand un fait te surprend, donne un bref élan aigu au mot imprévu et reprends "
-    "aussitôt ton débit rapide, au volume habituel."
+    "aussitôt ton débit rapide, au volume habituel. " + PHRASING
 )
 
 LIVE_VOICE_STYLE_PROMPTS = {
@@ -80,7 +86,7 @@ LIVE_DELIVERY_PROMPT = (
     "puis retrouve ta cadence et ton volume habituels. "
     "Exprime l'émotion de ta réponse : évoquer la tristesse ou la colère de quelqu'un "
     "ne t'impose pas cette émotion ; pour réconforter, garde une intention rassurante. "
-    "Pour les échanges neutres, garde une diction conversationnelle naturelle."
+    "Pour les échanges neutres, garde une diction conversationnelle naturelle. " + PHRASING
 )
 
 

@@ -28,7 +28,7 @@ import os
 from pathlib import Path
 import sqlite3
 import time as monotonic_time
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 import xml.etree.ElementTree as ET
@@ -333,7 +333,14 @@ class GlobalSpendCollector:
             async with asyncio.timeout(20):
                 return await run_blocking_owned(function, now)
         except HTTPError as exc:
-            return {"status": "unknown", "reason": name + ("_access_denied" if exc.code in (401, 403) else "_unavailable")}
+            suffix = {401: "_access_denied", 403: "_access_denied", 429: "_rate_limited"}.get(exc.code)
+            if not suffix:
+                suffix = "_service_error" if 500 <= exc.code < 600 else "_unavailable"
+            return {"status": "unknown", "reason": name + suffix}
+        except (URLError, TimeoutError, ConnectionError):
+            return {"status": "unknown", "reason": name + "_network"}
+        except (ValueError, InvalidOperation):
+            return {"status": "unknown", "reason": name + "_invalid_report"}
         except Exception:
             return {"status": "unknown", "reason": name + "_unavailable"}
 

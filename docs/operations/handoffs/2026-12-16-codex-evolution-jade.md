@@ -80,3 +80,11 @@ DEV-059 et DEV-064 restent ouverts pour les accessoires, tenues et objets. Pour 
 - L’application réutilise la cadence de synchronisation des coiffures. Un seul GET de `/api/avatar/presentation` lit les deux choix. L’ancien trajet coiffure reste compatible. Quand la scène est masquée par la réalité augmentée, aucune pièce n’est confirmée derrière la caméra.
 - Le retour du mobile comprend la révision affichée. Un choix manuel fait autorité. Une ancienne révision, une image indisponible ou une réponse tardive ne remplace pas un choix plus récent. Si une sélection manuelle a eu lieu hors ligne, l’application la présente au retour du réseau.
 - La table `jade_room` conserve une ligne avec la dernière pièce confirmée, sa révision et sa date. Après redémarrage elle vaut comme dernière pièce connue jusqu'au prochain signal. La consultation n’entraîne aucune génération en veille.
+
+## Humeur du fil, phrasé et suivi du vocal Discord
+
+Les réponses diffusées peuvent nuancer le ton du tour suivant. Friponne reçoit un jeu de voix par intention sans toucher au débit. Config → Suivi Discord distingue la préférence activée, la disponibilité réelle et la raison du repli classique.
+
+60 tests Python ciblés sur l’humeur et le phrasé, 50 sur le suivi et le routage, ainsi que la suite JavaScript mobile_config_app, réussis hors ligne. Le lot mémoire et pièces précédent a passé les trois workflows. Redémarrage via PyCharm sur 03adcdc confirmé. L’appli et la route de présentation ont répondu 200. Discord s’est reconnecté, puis a signalé un relevé OpenAI indisponible. Le code antérieur ne séparait pas les motifs réseau et fournisseur.
+
+À écouter avec la voix configurée. L’humeur ne change ni les préférences apprises ni la probabilité de réponse en groupe. Aucun seuil financier modifié.

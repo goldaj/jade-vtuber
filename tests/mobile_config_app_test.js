@@ -92,7 +92,8 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
       else if (url === "/api/discord/live") {
         if (body && discordFailure) return {status:503, ok:false, json:async () => ({error:"unavailable"})};
         if (body) discordEnabled = body.enabled;
-        result = {enabled:discordEnabled, minutes:12.5, month:"2026-11", partial:true};
+        result = {enabled:discordEnabled, minutes:12.5, month:"2026-11", partial:true,
+          voice:{state:"classic",reason:"openai_rate_limited"}};
       }
       return {status:200, ok:true, json:async () => result};
     }};
@@ -233,12 +234,14 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
   assert.equal(discordToggle.disabled, false);
   assert.equal(disabled.element("discord-live-minutes").textContent, "12,5");
   assert.match(disabled.element("discord-live-status").textContent, /partiel/);
+  assert.match(disabled.element("discord-live-status").textContent, /Voix classique.*OpenAI limite/);
 
   await disabled.change("discord-live-enabled", false);
   const discordWrite = disabled.requests.at(-1);
   assert.equal(discordWrite.url, "/api/discord/live");
   assert.equal(discordWrite.request.method, "POST");
   assert.deepEqual(discordWrite.body, {enabled:false});
+  assert.match(disabled.element("discord-live-status").textContent, /désactivé/);
   assert.equal(discordToggle.checked, false);
   assert.equal(disabled.state.mode, "live", "Discord has a separate voice choice from mobile");
   await disabled.login();

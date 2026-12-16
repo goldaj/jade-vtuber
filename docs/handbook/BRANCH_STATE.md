@@ -1,3 +1,7 @@
+## Humeur du fil, phrasé et suivi du vocal Discord · 16 décembre 2026
+
+Les réponses diffusées peuvent nuancer le ton du tour suivant. Friponne reçoit un jeu de voix par intention sans toucher au débit. Config → Suivi Discord distingue la préférence activée, la disponibilité réelle et la raison du repli classique. À écouter avec la voix configurée. L’humeur ne change ni les préférences apprises ni la probabilité de réponse en groupe. Aucun seuil financier modifié.
+
 ## Choisir la pièce de Jade · 16 décembre 2026
 
 La chambre, le salon et la cuisine sont accessibles par la même décision que la coiffure. Un choix au sélecteur prime sur une réponse réseau antérieure. Le mobile confirme un changement après chargement du décor, sans relancer le micro. DEV-059 et DEV-064 restent ouverts pour les accessoires, tenues et objets. Pour essayer, demander « Et si on allait là où tu prépares ton thé ? », puis choisir le salon pendant le chargement. Vérifier la priorité manuelle et la continuité de la conversation.

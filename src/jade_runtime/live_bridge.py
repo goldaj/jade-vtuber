@@ -30,6 +30,7 @@ from .memory_time import history_entry, utc_now
 from .dialogue import REPLY_LENGTH_PROMPT, Dialogue
 from .disclosure import DISCLOSURE_PROMPT, redact_text, redact_data
 from .intent_engine import IntentStreamParser, classify_live_intent
+from .conversation_mood import LiveExpressionEvidence
 from .live_config import LiveConfig, MAX_INSTRUCTION_BYTES
 from .live_provider import LiveProviderError
 from .live_expression import MobileLiveExpression, SPEECH_GAP_MS
@@ -212,7 +213,7 @@ def _bounded_text(text, byte_limit):
     return text.encode("utf-8")[:byte_limit].decode("utf-8", errors="ignore")
 
 
-def _opening_instructions(config, identity, incoming, runtime_note, *, subject="", plan=None):
+def _opening_instructions(config, identity, incoming, runtime_note, *, subject="", plan=None, mood=""):
     """Measure the rendered native prompt, including the actual delivery profile."""
     prefix = identity.prompt + Dialogue.owner_note(incoming) + _LIVE_CONTRACT
     suffix = DISCLOSURE_PROMPT + (_DISCORD_CONTRACT if incoming.platform == "discord_voice" else "")
@@ -266,6 +267,10 @@ def _opening_instructions(config, identity, incoming, runtime_note, *, subject="
         LOG.warning("Live context rejected channel=%s instructions_bytes=%d tool_bytes=%d",
                     incoming.platform, final, len(note.encode()))
         raise ValueError("Live personality exceeds the conservative instruction budget")
+    if mood and final + len(mood.encode()) <= soft:
+        instructions += mood
+        final = len(config.render_instructions(instructions).encode())
+        plan.track("harness", mood, reason="humeur récente de ce fil")
     dropped = len(identity.rules) - len(chosen)
     plan.track("contract", _LIVE_CONTRACT + suffix + config.render_instructions(""),
                reason="contrat et voix Live")
@@ -560,6 +565,7 @@ class _Session:
     trace_text: str = field(default="", repr=False)
     trace_visible: str = field(default="", repr=False)
     visual: MobileLiveExpression | None = None
+    mood_evidence: LiveExpressionEvidence = field(default_factory=LiveExpressionEvidence)
     playback_state: str = "unknown"
     playback_offset: int | None = None
     playback_proof: str = "unknown"
@@ -970,7 +976,8 @@ class LiveConversationBridge:
                                              model=getattr(self.config, "model", ""))
         try:
             instructions, tool_note, revision = _opening_instructions(
-                self.config, identity, incoming, prepared.runtime_note, subject=subject, plan=plan)
+                self.config, identity, incoming, prepared.runtime_note, subject=subject, plan=plan,
+                mood=dialogue.mood.prompt(incoming.history_key))
             budget = _INPUT_BYTES - (len(tool_note.encode()) + 24 if tool_note else 0)
             working = dialogue.working.setdefault(incoming.history_key, WorkingSet())
             parts = working.fragments(history, subject, plan)
@@ -1004,7 +1011,22 @@ class LiveConversationBridge:
     def context_usage(self, key, usage):
         self.runtime.dialogue.context_journal.update_live(key, usage=usage)
 
+    def _observe_mood(self, state):
+        if not state.valid():
+            return
+        evidence = state.mood_evidence
+        turn = state.visual.turn if state.visual else None
+        if turn and turn.heard_output and turn.user_id == evidence.user:
+            evidence.intent = turn.intent
+        intent = evidence.take()
+        if intent:
+            source = state.context.get("source")
+            key = source.history_key if source else ("mobile", state.context["thread_id"])
+            self.runtime.dialogue.mood.expressed(key, intent)
+
     async def _publish(self, state, payload, *, closing=False):
+        if payload.get("type") == "live_intent":
+            self._observe_mood(state)
         if self.publish is None or (not closing and not state.valid()):
             return
         event = {**payload, "session_id": state.context["session_id"],
@@ -1016,6 +1038,12 @@ class LiveConversationBridge:
 
     async def _projection(self, state, *, closing=False, choose_intent=False):
         segments = _segments(state)
+        if segments and not closing:
+            last = segments[-1]
+            if last["role"] == "user":
+                state.mood_evidence.input(last["segment_id"])
+            elif choose_intent:
+                state.mood_evidence.output = True
         projection = {"type": "live_transcript", "replace": True, "revision": state.revision,
                       "segments": [{k: v for k, v in s.items() if k not in ("event_ids", "intent_hint", "observed_at")}
                                    for s in segments]}
@@ -1025,9 +1053,11 @@ class LiveConversationBridge:
             decision = _native_intent(state, segments)
             if decision is not None:
                 intent, origin = decision
+                state.mood_evidence.intent = intent
                 _trace_live_intent(state, intent, origin=origin,
                                    end_ms=state.visual_intent_end_ms)
                 await self._publish(state, {"type": "live_intent", "intent": intent})
+        self._observe_mood(state)
         await self._publish(state, redact_data(projection), closing=closing)
 
     async def handle_event(self, event, context, send):
@@ -1342,6 +1372,10 @@ class LiveConversationBridge:
                 if not ready:
                     return
                 if state.visual is None:
+                    if any(s["segment_id"] == state.mood_evidence.user and
+                           input_events.intersection(s["event_ids"]) for s in _segments(state)):
+                        state.mood_evidence.intent = reply.intent
+                        state.mood_evidence.output = state.mood_evidence.audible = False
                     _trace_live_intent(state, reply.intent, origin="delegated_reply", delegation_id=did)
                 elif reply.text:
                     async with state.lock:
@@ -1416,6 +1450,7 @@ class LiveConversationBridge:
         # A browser's silence/drained notification without a shared timeline
         # cannot prove that previously generated transcript text was played.
         state.playback_state = kind
+        state.mood_evidence.playback(kind)
         if offset is not None:
             if state.playback_offset is None or offset >= state.playback_offset:
                 state.playback_offset = offset

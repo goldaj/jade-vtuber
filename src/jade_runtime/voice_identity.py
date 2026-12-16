@@ -179,11 +179,25 @@ def live_voice(name, custom_id, style, *, identity=JADE_VOICE_IDENTITY):
     return resolve_voice(LiveVoiceAdapter(name, custom_id, style), identity=identity)
 
 
+# These are choices of emphasis, independent of the selected speaking rate.
+_INFLECTION = {
+    "neutral": "",
+    "playful": "Laisse deviner ton sourire et détache juste la chute.",
+    "excited": "Donne de l’élan au début puis fais briller le mot décisif.",
+    "curious": "Laisse la voix monter sur le détail qui t’intrigue.",
+    "tender": "Arrondis les voyelles du passage affectueux puis relâche.",
+    "reassuring": "Pose le premier mot et garde une fin stable, chaleureuse.",
+    "serious": "Marque les faits clés avec netteté et termine sur une note posée.",
+    "sad": "Adoucis l’attaque et fais descendre la fin, sans chuchoter.",
+    "angry": "Accroche les consonnes sur le désaccord puis relâche, sans crier.",
+    "surprised": "Fais un petit bond dans l’aigu sur le mot inattendu puis redescends.",
+}
+
+
 def live_intent_direction(style, label, *, pace=None):
     intent = normalize_intent(label)
     if pace in PACE_SPEEDS:
-        return pace_instruction(pace) + " " + voice_direction(intent)
+        return (pace_instruction(pace) + " " + _INFLECTION[intent]).rstrip()
     if style == "friponne":
-        return FRIPONNE_PACE_PROMPT + (
-            f" Joue l’intention « {intent} » en gardant ce débit." if intent != "neutral" else "")
+        return (FRIPONNE_PACE_PROMPT + " " + _INFLECTION[intent]).rstrip()
     return voice_direction(intent)

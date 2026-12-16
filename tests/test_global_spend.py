@@ -101,6 +101,16 @@ class GlobalSpendTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["last_known_eur"], previous["spent_eur"])
         self.assertNotIn("private body", str(result))
 
+    async def test_cost_lookup_errors_are_distinct_from_thresholds_and_generation_failures(self):
+        from urllib.error import HTTPError
+        collector = self.collector()
+
+        def refused(now):
+            raise HTTPError("https://example.invalid", 429, "private details", None, None)
+
+        result = await collector._source("openai", refused, self.now)
+        self.assertEqual(result, {"status": "unknown", "reason": "openai_rate_limited"})
+
     async def test_fx_failure_and_unknown_currency_are_not_zero(self):
         self.errors.add(ECB_URL)
         result = await self.collector().collect()

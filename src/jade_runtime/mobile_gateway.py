@@ -724,6 +724,11 @@ class MobileGateway:
                     # OFF is already committed and applied. Only the freshly
                     # reported minutes are unavailable for this response.
                     status["partial"] = True
+            inspect_mode = getattr(type(self.discord_live_adapter), "mobile_status", None)
+            if callable(inspect_mode):
+                status = {**status, "voice": self.discord_live_adapter.mobile_status()}
+            elif self.discord_live_adapter is None:
+                status = {**status, "voice": {"state": "offline"}}
         await self._json(writer, 200, status)
 
     async def _stream_settings(self, writer, enabled=None):

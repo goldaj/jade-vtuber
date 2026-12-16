@@ -274,6 +274,16 @@ class DiscordLiveAdapter:
             self._last_diagnostic = diagnostic
         return self._allow_live
 
+    def mobile_status(self):
+        """Read the actual transport decision without starting a session or collecting costs."""
+        if not self._running or self.bridge.connection is None:
+            return {"state": "offline"}
+        if self._stream_blocked():
+            return {"state": "stream"}
+        if self._allow_live:
+            return {"state": "active" if self._current and self._valid(self._current) else "ready"}
+        return {"state": "classic", "reason": self.last_reason}
+
     async def apply_owner_preference(self, enabled):
         # An already-running policy read can finish after the owner's write.
         self._owner_preference_revision += 1

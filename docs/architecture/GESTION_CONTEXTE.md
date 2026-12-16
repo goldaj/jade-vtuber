@@ -117,3 +117,11 @@ Au prochain tour délégué, la sélection recharge les identifiants récents du
 Chaque point de départ autorise une recherche indexée par origine et une recherche lexicale. Le rappel garde au plus quatre associations à un seul saut et huit résultats directs et associés au total. Il revérifie la conservation des deux extrémités avant de livrer une association. Les souvenirs de soi et les repères relationnels gardent leurs budgets séparés.
 
 Pour une préférence contestée, le contexte indique jusqu’aux trois derniers changements de signe observés, datés en UTC. Les signes + et − décrivent les avis consignés. Aucune date ne prouve à elle seule une préférence actuelle. Deux observations de même horodatage empêchent de déduire un ordre. Les mêmes limites de contexte et les mêmes choix d’oubli s’appliquent en classique et en Live.
+
+## Humeur du fil
+
+Une réponse classique remise au transport, ou une diffusion progressive réussie, laisse une nuance dans le fil. En Live, il faut à la fois une intention, une réplique de Jade et un signal de lecture. Un transcript seul ou une expression anticipée sur les mots de l’interlocuteur ne suffit pas. Cet indice n’atteste jamais l’écoute intégrale.
+
+La nuance appartient à la clé de conversation utilisée par le dialogue. Une répétition peut la renforcer, un ton neutre l’amortit et une autre intention la remplace. La demi-vie va de 9 secondes pour la surprise à 100 secondes pour les tons plus durables. La nuance s’efface au plus tard après huit minutes, à l’éviction du fil ou au redémarrage. Le calcul a lieu à la lecture. Il n’existe ni minuteur ni inférence supplémentaire.
+
+En classique et en délégation, la nuance accompagne le prochain tour. À l’ouverture en Live, elle cède sa place aux règles et outils si la réserve manque. La session native en cours poursuit ensuite sa conversation sans ajout d’instructions à chaque inflexion. Le phrasé et les accents dépendent du profil vocal et de l’intention. Le débit supervisé reste prioritaire.
