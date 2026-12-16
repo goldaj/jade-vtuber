@@ -64,6 +64,19 @@ def _validate_key(key: tuple[str, str]) -> None:
         raise ValueError("trusted transport account ID required")
 
 
+# SQLite's built-in lower() only folds ASCII. Expand letters inside a
+# parameterized GLOB, using word tokens only, so the SQL shortlist matches
+# the accent-folded French ranker. No Python callback per stored transcript.
+_FRENCH_GLOB = {char: "[" + group + "]"
+                for group in ("aàâäáÀÂÄÁ", "eéèêëÉÈÊË", "iîïíÎÏÍ", "oôöóÔÖÓ",
+                              "uùûüúÙÛÜÚ", "cçÇ", "yÿŸ")
+                for char in group}
+
+
+def _term_pattern(word):
+    return "*" + "".join(_FRENCH_GLOB.get(c, c) for c in word) + "*"
+
+
 def _fingerprint(text: str) -> str:
     return hashlib.sha256(" ".join(text.strip().casefold().split()).encode("utf-8")).hexdigest()
 
@@ -760,10 +773,9 @@ class MemoryStore:
                 return "", []
             clauses, params = [], []
             for word in terms:
-                escaped = word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-                clauses.append("(" + " OR ".join(
-                    f"LOWER({field}) LIKE ? ESCAPE '\\'" for field in fields) + ")")
-                params.extend(f"%{escaped}%" for _ in fields)
+                pattern = _term_pattern(word)
+                clauses.append("(" + " OR ".join(f"lower({field}) GLOB ?" for field in fields) + ")")
+                params.extend(pattern for _ in fields)
             return " AND (" + " OR ".join(clauses) + ")", params
 
         def requested(number, name):
@@ -834,10 +846,11 @@ class MemoryStore:
         # A precise multi-word cue must beat a newer match on one common
         # word. Rank before pagination and keep the time/id order for ties.
         if len(raw_terms) > 1:
-            hits = " + ".join("(instr(lower(summary), ?) > 0)" for _ in dict.fromkeys(raw_terms))
+            hits = " + ".join("(lower(summary) GLOB ?)" for _ in dict.fromkeys(raw_terms))
             sql = ("SELECT * FROM (" + sql + ") ORDER BY (instr(lower(summary), ?) > 0) DESC, "
                    + "(" + hits + ") DESC, ")
-            params.extend((query.strip().casefold(), *dict.fromkeys(raw_terms)))
+            params.append(query.strip().casefold())
+            params.extend(_term_pattern(term) for term in dict.fromkeys(raw_terms))
         else:
             sql += " ORDER BY "
         sql += "created_at DESC, id DESC LIMIT ? OFFSET ?"
@@ -881,23 +894,40 @@ class MemoryStore:
                                                now=_now().isoformat())
             return result
 
+    def thread_turns(self, key, *, platforms=(), scope=None, limit=48):
+        """Recent observations by the same linked person. Never mix scopes in a reply."""
+        _validate_key(key)
+        if not (1 <= limit <= 48 and len(platforms) <= 5):
+            raise ValueError("invalid thread page")
+        cutoff = (_now() - timedelta(hours=CONVERSATION_RELOAD_HOURS)).isoformat()
+        clauses = ["i.platform=?", "i.account_id=?", "t.created_at>=?",
+                   "COALESCE(t.assistant_observed_at,t.user_observed_at,t.created_at)>=?"]
+        params = [*key, cutoff, cutoff]
+        if scope is not None:
+            clauses.append("t.scope=?")
+            params.append(scope)
+        if platforms:
+            clauses.append("t.source_platform IN (" + ",".join("?" for _ in platforms) + ")")
+            params.extend(platforms)
+        with self._db() as db:
+            rows = db.execute("""
+                SELECT t.id, t.scope, t.source_platform, t.source_message_id, t.source_account_id,
+                       t.user_content, t.assistant_content,
+                       COALESCE(t.assistant_observed_at,t.user_observed_at,t.created_at) AS observed
+                FROM identities i JOIN conversation_turns t ON i.person_id=t.person_id WHERE """
+                + " AND ".join(clauses) + " ORDER BY observed DESC,t.id DESC LIMIT ?",
+                (*params, limit)).fetchall()
+        return [dict(row) for row in rows]
+
     def recent_topic_fragments(self, key, scope, *, cross_scope=False) -> list[str]:
         """Only verified person's bounded recent subjects, for query formulation."""
-        _validate_key(key)
-        cutoff = (_now() - timedelta(hours=CONVERSATION_RELOAD_HOURS)).isoformat()
-        with self._db() as db:
-            row = db.execute("SELECT person_id FROM identities WHERE platform=? AND account_id=?",
-                             key).fetchone()
-            if row is None:
-                return []
-            suffix = "" if cross_scope else " AND scope=?"
-            params = (row["person_id"], cutoff) if cross_scope else (row["person_id"], cutoff, scope)
-            records = db.execute(
-                "SELECT user_content,assistant_content FROM conversation_turns "
-                "WHERE person_id=? AND created_at>=?" + suffix +
-                " ORDER BY created_at DESC,id DESC LIMIT 2", params).fetchall()
-            return [text[:500] for record in records
-                    for text in (record["user_content"], record["assistant_content"])]
+        records = self.thread_turns(key, scope=None if cross_scope else scope, limit=2)
+        from .memory_relevance import utterance
+        fragments = []
+        for record in records:
+            text = utterance(record["user_content"], record["source_platform"])
+            fragments.extend((text[:500], record["assistant_content"][:500]))
+        return fragments
 
     def relationship_anchors(self, key, *, limit=2) -> list[dict]:
         """Personal relationship cues on greeting, not an access gate for recall."""

@@ -477,7 +477,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                                      health=lambda: {**runtime.supervision_status(),
                                                      "contracts": provider_scope.contract_report()},
                                       identity=dialogue.identity, documents=documents,
-                                      trading_reader=trading_reader)
+                                      trading_reader=trading_reader, mood=dialogue.mood)
             actions.register_world_weather_reader(world_weather.consult)
             runtime.runtime_actions = actions
             # Probes describe actual composition, not remote connection health.

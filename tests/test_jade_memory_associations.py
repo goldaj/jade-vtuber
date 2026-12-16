@@ -53,6 +53,22 @@ class AssociationTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(store.delete_memory(OWNER, old["id"]))
             self.assertNotIn("avis consignés", await service.context_for(follow))
 
+    async def test_platform_and_author_do_not_link_unrelated_topics_or_aliases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = MemoryStore(Path(tmp) / "memory.sqlite3")
+            first, second = ("discord", "42"), ("discord", "73")
+            for key, text in ((first, "Héliotrope sur la terrasse"), (second, "Train vers Lille")):
+                store.enable(key)
+                store.append_conversation_turn(key, "discord:7", source_platform="discord_voice",
+                    message_id="turn-" + key[1], user_content="Alice (discord_voice): " + text,
+                    assistant_content="Entendu.")
+            direct, related, _ = retrieve(store, "HELIOTROPE ?", first, "discord:7")
+            self.assertEqual(len(direct), 1)
+            self.assertIn("terrasse", direct[0]["summary"])
+            self.assertFalse(related)
+            store.put(first, kind="ordinary", scope="discord:7", summary="Écureuil à Québec")
+            self.assertTrue(store.search_global(query="ecureuil quebec", level="2")["items"])
+
     async def test_one_hop_association_and_forget(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = MemoryStore(Path(tmp) / "memory.sqlite3")

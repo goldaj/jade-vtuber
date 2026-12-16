@@ -8,6 +8,7 @@ import time
 import uuid
 
 from .memory_associations import keywords
+from .memory_relevance import subject_text
 
 DAY = 86400
 WINDOWS = (1, 7, 30)
@@ -67,7 +68,7 @@ def rank_score(item, subject, windows, *, person=None, now=None):
     """Seven independent signals. Size breaks near ties without erasing a Core."""
     now = now or datetime.now(timezone.utc)
     terms = set(keywords(subject))
-    words = set(keywords(item["summary"] + " " + item.get("significance", "")))
+    words = set(keywords(subject_text(item) + " " + item.get("significance", "")))
     overlap = len(terms & words)
     lexical = min(1., overlap / max(1, min(3, len(terms))) + .15 * bool(overlap))
     similarity = item.get("_similarity", 0)

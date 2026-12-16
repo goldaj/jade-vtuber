@@ -11,6 +11,21 @@ _STOP = {"avec", "pour", "dans", "mais", "elle", "vous", "nous", "avoir",
          "que", "plus", "jade", "goldaj", "sont", "their", "from", "what"}
 
 
+def utterance(text, platform):
+    """The stored speaker and transport label are provenance, not a subject."""
+    prefix = " (" + platform + "): "
+    if prefix in text[:160]:
+        return text.partition(prefix)[2]
+    return text
+
+
+def subject_text(item):
+    text = str(item.get("summary", ""))
+    if item.get("kind") == "conversation" and item.get("source_platform"):
+        text = utterance(text, item["source_platform"])
+    return text
+
+
 def terms(text: str) -> set[str]:
     folded = unicodedata.normalize("NFKD", text.casefold())
     folded = "".join(c for c in folded if not unicodedata.combining(c))
@@ -41,7 +56,7 @@ def rank_memories(candidates: list[dict], question: str, *, limit: int = 8,
     for index, memory in enumerate(candidates):
         if not isinstance(memory, dict):
             continue
-        summary = memory.get("summary", "")
+        summary = subject_text(memory)
         if not isinstance(summary, str):
             continue
         words = terms(summary + " " + (memory.get("significance") or ""))

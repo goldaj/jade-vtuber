@@ -11,7 +11,7 @@ from datetime import datetime
 import re
 import unicodedata
 
-from .memory_relevance import rank_memories
+from .memory_relevance import rank_memories, subject_text
 from .provider_contracts import RecallBackend
 
 _WORD = re.compile(r"[^\W_]{3,}", re.UNICODE)
@@ -38,6 +38,7 @@ _ALLUSION = re.compile(r"\b(?:ce sujet|cette histoire|ce projet|ce truc|"
                       r"la derniere fois|reprenons|reprends|"
                       r"et ensuite|et alors|et lui|et elle|et ca|et depuis|"
                       r"on en (?:est|etait) ou|ou en (?:est|etait)[ -]on|"
+                      r"ou en (?:sommes|etions)[ -]nous|on (?:faisait|disait) quoi(?: deja)?|"
                       r"(?:on|tu) (?:continue|continues|reprend|reprends)(?: la dessus)?|"
                       r"la dessus|ca en est ou|qu en est[ -]il|a ce sujet|"
                       r"tu t en souviens|tu te rappelles)\b")
@@ -87,10 +88,16 @@ def plan_recall(question, fragments=()):
     allusive = bool(_ALLUSION.search(normalized))
     cross_scope = bool(_CROSS.search(normalized))
     words = keywords(question)
+    if allusive:
+        # Keep the original accents in remaining subject terms.
+        subject = keywords(_ALLUSION.sub(" ", normalized))
+        words = {key: value for key, value in words.items() if key in subject}
     # An explicit allusion may reuse the latest verified conversation topic,
     # never arbitrary other-account session history.
     if allusive and len(words) < 3:
-        for fragment in fragments[:4]:
+        for i, fragment in enumerate(fragments[:4]):
+            if i == 2 and words:
+                break
             for key, word in keywords(fragment).items():
                 words.setdefault(key, word)
                 if len(words) >= 8:
@@ -102,7 +109,7 @@ def plan_recall(question, fragments=()):
 
 
 def _candidate_terms(item):
-    return set(keywords(str(item.get("summary", ""))[:1000] + " " +
+    return set(keywords(subject_text(item)[:1000] + " " +
                         str(item.get("significance", ""))[:280]))
 
 
@@ -153,7 +160,7 @@ def expand_associations(store: RecallBackend, seeds, plan, *, limit=4):
     for seed in seeds[:2]:
         if not (_candidate_terms(seed) & query_terms):
             continue
-        surface = keywords(str(seed.get("summary", ""))[:1000] + " " +
+        surface = keywords(subject_text(seed)[:1000] + " " +
                            str(seed.get("significance", ""))[:280])
         extra = [(key, word) for key, word in surface.items() if key not in query_terms]
         extra.sort(key=lambda pair: (-len(pair[0]), pair[0]))
@@ -193,18 +200,53 @@ def expand_associations(store: RecallBackend, seeds, plan, *, limit=4):
             key=lambda item: (item[1][0], item[0]), reverse=True)[:limit]]
 
 
+def _resume_hint(store, key, question, plan):
+    """Prefer one linked turn over incidental occurrences of a platform name."""
+    if not (key and plan.allusive and hasattr(store, "thread_turns")):
+        return None
+    from .conversation_resume import SOURCES
+    source = re.search(r"\b(?:sur|via|depuis|dans)(?: le| mon| notre| la)? "
+                       r"(discord|twitch|mobile|telephone|pc)\b", _fold(question))
+    if not source:
+        return None
+    name = source[1]
+    platforms = SOURCES[{"telephone": "mobile", "pc": "microphone"}.get(name, name)]
+    # An explicit subject wins over a generic continuation request.
+    terms = set(keywords(plan.query)) - {name, "depuis", "via", "notre", "canal",
+                                         "salon", "vocal", "voix", "ecrit", "texte"}
+    if terms:
+        return None
+    if name == "discord":
+        if re.search(r"\b(?:vocal|voix)\b", _fold(question)):
+            platforms = SOURCES["discord_voice"]
+        elif re.search(r"\b(?:texte|ecrit)\b", _fold(question)):
+            platforms = SOURCES["discord_text"]
+    rows = store.thread_turns(key, platforms=platforms, limit=1)
+    if not rows:
+        return []
+    ref = "turn:" + str(rows[0]["id"])
+    return store.search_global(query="", kind="conversation", _context_ids=[ref],
+                               limit=1, include_source_message_id=True)["items"]
+
+
 def retrieve(store: RecallBackend, question, key, scope, *, selection=None):
     """All database work in one bounded worker; no cached links can resurrect data."""
     plan = plan_recall(question)
-    if plan.allusive and key is not None:
+    hint = _resume_hint(store, key, question, plan)
+    if hint is not None:
+        # No such thread means no arbitrary fallback to the current channel.
+        plan = RecallPlan("", allusive=True, cross_scope=True)
+    elif plan.allusive and key is not None:
         fragments = store.recent_topic_fragments(key, scope, cross_scope=plan.cross_scope)
         plan = plan_recall(question, fragments)
     items = (store.search_global(query=plan.query, limit=12,
                                 include_source_message_id=True)["items"]
              if plan.query or plan.overview else [])
-    direct = direct_candidates(items, plan)
-    if selection:
+    direct = hint if hint is not None else direct_candidates(items, plan)
+    if selection and hint is None:
         direct = selection.enrich(direct, plan, question)
+    elif hint and selection:
+        direct = selection.order(direct, "")
     related = expand_associations(store, direct, plan, limit=min(4, 8-len(direct)))
     autobiography = store.search_global(query="", level="3", kind="core_self", limit=6)["items"]
     # Preserve the accepted relationship anchor on a greeting. Only the

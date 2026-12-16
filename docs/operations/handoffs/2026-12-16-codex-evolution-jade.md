@@ -272,3 +272,13 @@ Le Run PyCharm mémorise deux révisions propres de develop après ouverture eff
 30 tests Python et le scénario Config réussis. Une révision réelle a passé le préflight Discord et mobile avec 104 fichiers de modèles reliés sans copie. Sur un dépôt de travail artificiel, un moteur local minimal testé dans un Job Windows a quitté au démarrage. La révision précédente a repris le port, la suivante a corrigé le démarrage et le retour manuel a également réussi.
 
 Les dépendances, les modèles et le schéma mémoire doivent être compatibles. Le contrôle de disponibilité porte sur le salon. Une défaillance distante de Discord ne déclenche pas ce mécanisme.
+
+## Reprendre un sujet sur le bon support
+
+Jade peut consulter le fil de son interlocuteur sur le support demandé et retrouver une décision ou une question ouverte, sans recopier une session ni exécuter ses anciennes actions. Le ton peut suivre le dernier échange correspondant tant qu’il reste actif. La recherche française rapproche les accents et écarte les liens fondés sur le seul prénom et le canal.
+
+Le contrôle lexical hors ligne combinait deux personnes, deux comptes associés pour la première, cinq échanges sur quatre supports, deux souvenirs et des sujets absents. Premier résultat ou abstention attendue sur 6/14 questions avant et 14/14 après. Le total des extraits est passé de 3 425 à environ 1 440 tokens o200k, avec un maximum de 138 contre 432. Sur 12 formulations supplémentaires, les 12 premiers résultats étaient corrects mais deux cas ajoutaient des hypothèses par prénom et plateforme. Les deux associations parasites ont disparu après correction. Le jeu sert au développement et ne prédit pas la qualité en conversation réelle. Aucun service de génération ni d’embeddings distant. Essais de délégation simulée dans les deux Live, de conservation, de révocation, de contrôle de durée et de plafond. Le dernier tour observé reste prioritaire sur une clôture Live tardive.
+
+La recherche de fil travaille sur les 48 derniers échanges du ou des supports retenus des dernières 24 h, par groupes de trois sur le même support et le même salon. Chaque extrait porte sa provenance et son état de diffusion. Le modèle interprète les décisions et les questions. Aucun jugement d’écoute humaine, aucune fusion des comptes.
+
+Le contrôle logiciel de la voix passe en REC-070. Les tests PCM16 confirment les gains sur un signal faible, la limitation douce des crêtes, une durée identique et l’original non amplifié pour les observateurs. Les trois parcours JavaScript vérifient le client Live, la persistance des préférences et la configuration. Les réglages validés restent en place. L’écoute à volume système constant est à faire par le propriétaire.

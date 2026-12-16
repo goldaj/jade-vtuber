@@ -1,3 +1,7 @@
+## Reprendre un sujet sur le bon support · 16 décembre 2026
+
+Jade peut consulter le fil de son interlocuteur sur le support demandé et retrouver une décision ou une question ouverte, sans recopier une session ni exécuter ses anciennes actions. Le ton peut suivre le dernier échange correspondant tant qu’il reste actif. La recherche française rapproche les accents et écarte les liens fondés sur le seul prénom et le canal. La recherche de fil travaille sur les 48 échanges pertinents les plus récents des dernières 24 h, par groupes de trois sur le même support et le même salon. Chaque extrait porte sa provenance et son état de diffusion. Le modèle interprète les décisions et les questions. Aucun jugement d’écoute humaine, aucune fusion des comptes.
+
 ## Revenir à une version de recette qui démarre · 16 décembre 2026
 
 Le Run PyCharm mémorise deux révisions propres de develop après ouverture effective du salon. La configuration mobile et la page de secours proposent de reprendre la précédente. Le moteur de repli utilise un export éphémère, sans changer de branche ni modifier les données. Les dépendances, les modèles et le schéma mémoire doivent être compatibles. Le contrôle de disponibilité porte sur le salon. Une défaillance distante de Discord ne déclenche pas ce mécanisme.

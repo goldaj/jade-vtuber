@@ -73,6 +73,61 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         return self.service.command(Incoming("mobile", "Goldaj", "!jade-action confirmer " + code,
                                              channel=channel))
 
+    async def test_thread_resume_links_people_not_names_and_uses_actual_spoken_dates(self):
+        from datetime import datetime, timedelta, timezone
+        from src.jade_runtime.conversation_mood import ConversationMood
+        from src.jade_runtime.conversation_resume import LIVE_SUFFIX
+        from src.jade_runtime.memory_associations import retrieve
+        owner = ("microphone", "goldaj")
+        account = ("discord", "42")
+        self.store.enable(account)
+        self.store.enable(("discord", "73"))
+        self.assertIn("resume_thread", self.service.note().catalog())
+        self.assertIn("discord_voice", self.service.note(guide="reprise"))
+        self.service.mood = mood = ConversationMood(clock=lambda: self.clock)
+        now = datetime.now(timezone.utc)
+
+        def keep(key, channel, platform, mid, content, answer, elapsed):
+            at = (now - timedelta(minutes=elapsed)).isoformat()
+            self.store.append_conversation_turn(key, channel, source_platform=platform,
+                message_id=mid, user_content=content, assistant_content=answer, assistant_observed_at=at)
+
+        keep(account, "discord:7", "discord_voice", "live-b", "On prend le train pour Lille ?",
+             "Oui, quel horaire ?" + LIVE_SUFFIX["live_interrupted"], 3)
+        keep(account, "discord:7", "discord_voice", "live-a", "Partir à vélo ?", "Trop loin.", 60)
+        keep(account, "discord:8", "discord", "c", "Cuisine", "Des carottes.", 2)
+        keep(("discord", "73"), "discord:7", "discord_voice", "d", "Un homonyme.", "Strasbourg.", 1)
+        keep(owner, "person", "mobile", "e", "Jardin", "Les tulipes.", 0)
+        self.assertEqual((await self.call("resume_thread", target="", value="discord"))["items"], [])
+        self.assertFalse(retrieve(self.store, "On en était où sur Discord ?", owner, "person")[0])
+        self.assertTrue(self.store.complete_link(account, self.store.begin_link(owner, target=account)))
+        voice = Incoming("discord_voice", "Goldaj", "Extrait", channel="7", speaker_id=42, message_id="live-b")
+        mood.expressed(voice.history_key, "curious", source=voice)
+        result = await self.call("resume_thread", target="", value="discord_voice")
+        self.assertEqual([x["person"] for x in result["items"]],
+                         ["Partir à vélo ?", "On prend le train pour Lille ?"])
+        self.assertEqual(result["items"][-1]["delivery"], "live_interrupted")
+        self.assertIn("Humeur récente", result["recent_tone"])
+        self.assertNotIn("homonyme", str(result))
+        page = await self.call("resume_thread", target="", value="other")
+        self.assertEqual([x["person"] for x in page["items"]], ["Cuisine"])
+        self.assertEqual(page["next_offset"], 1)
+        self.assertNotIn("recent_tone", page)
+        self.clock += 600
+        hit = await self.call("resume_thread", target="velo", value="discord")
+        self.assertEqual(len(hit["items"]), 1)
+        self.assertIn("vélo", hit["items"][0]["person"])
+        self.assertNotIn("recent_tone", await self.call("resume_thread", target="", value="discord_voice"))
+        self.assertEqual((await self.call("resume_thread", target="", value="mobile",
+                                          source=voice))["items"][0]["person"], "Jardin")
+        for question, word in (("On en était où sur Discord ?", "Cuisine"),
+                               ("On en était où sur Discord en vocal ?", "Lille"),
+                               ("On en était où sur mon téléphone ?", "Jardin")):
+            direct, related, _ = retrieve(self.store, question, owner, "person")
+            self.assertEqual(len(direct), 1)
+            self.assertIn(word, direct[0]["summary"])
+            self.assertFalse(related)
+
     async def test_shared_timeline_separates_recording_date_from_milestones_and_follows_retention(self):
         owner = ("microphone", "goldaj")
         self.assertIn("timeline_mark", self.service.note(self.owner, guide="chronologie"))

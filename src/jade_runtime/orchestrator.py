@@ -689,7 +689,7 @@ class Runtime:
                 owns_voice = False
             delivered = reply is not None and played and command_reply is None and item.valid()
             if delivered and isinstance(self.dialogue, Dialogue):
-                self.dialogue.mood.expressed(item.message.history_key, reply.intent)
+                self.dialogue.mood.expressed(item.message.history_key, reply.intent, source=item.message)
             if delivered and self.memory_service is not None:
                 await self.memory_service.remember_turn(item.message, reply)
                 if not getattr(memory_action, "used", False):

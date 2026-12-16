@@ -5,11 +5,11 @@ Le propriétaire a validé ces dix-neuf axes. Les cartes des [vues DEV](01-DEVEL
 | Ordre | Résultat pour Jade | Cartes d’origine |
 | --- | --- | --- |
 | P0 · 1 | Consulter ses règles et ses souvenirs tout juste confirmés en Live | REC-058, 059 et DEV-067 |
-| P0 · 2 | Répondre dès la fin d’une phrase et terminer sa propre réponse | REC-060 et DEV-096, 092, 028 |
+| P0 · 2 | Répondre dès la fin d’une phrase et terminer sa propre réponse | REC-060, 070, 068 et DEV-096 |
 | P0 · 3 | Retrouver naturellement les souvenirs liés et pertinents | DEV-070, 071 |
 | P1 · 4 | Développer ses choix, sa personnalité et son histoire | DEV-038, 059, 060, 065, 066 |
 | P1 · 5 | Faire durer une émotion sans la figer | DEV-098 |
-| P1 · 6 | Coordonner voix, regard, corps et intentions | DEV-097, 078, 079, 001, 101 |
+| P1 · 6 | Coordonner voix, regard, corps et intentions | DEV-097, 078, 079, 101 et REC-067 |
 | P1 · 7 | Trouver sa place dans une conversation de groupe | DEV-076, 083 à 088 |
 | P1 · 8 | Rester accessible indépendamment du PC | DEV-043 |
 | P1 · 9 | S’occuper et faire évoluer son lieu de vie | DEV-063, 064 |
@@ -150,8 +150,8 @@ Décision du propriétaire : enchaîner les chantiers conscience/contrôle (DEV-
 
 | Type | Vue | Objet | Nombre actuel |
 | --- | --- | --- | ---: |
-| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 70 |
-| `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 68 |
+| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 69 |
+| `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 69 |
 | `OPS` | [Installation/Ops](03-INSTALLATION-OPS.md) | Préparer PC/Android, dépendances, comptes, sécurité, maintenance Git et passations | 17 |
 | `ART` | [Production 2D](04-PRODUCTION-2D.md) | Finir le dessin/rig/physique/animations/export r21 | 17 |
 | **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **172** |
@@ -191,10 +191,10 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 3 | DEV-071 | Transverse | Utilisation instinctive et naturelle des souvenirs | [DEV](01-DEVELOPPEMENT.md) |
 | 4 | ART-015 | B | Refondre les visages expressifs manga pour chaque intention | [ART](04-PRODUCTION-2D.md#art-015--refonte-des-visages-expressifs-manga-pour-chaque-intention-p0) |
 | 5 | ART-016 | B | Produire les expressions et animations Surprise A/B sur r21 | [ART](04-PRODUCTION-2D.md#art-016--expressions-et-animations-surprise-p0) |
-| 6 | DEV-092 | Transverse | Augmenter fortement le volume de parole de Jade par traitement logiciel | [DEV](01-DEVELOPPEMENT.md) |
-| 7 | REC-058 | Transverse | Permettre à Jade de consulter ses règles de style pendant une session Live active | [REC](02-RECETTE.md) |
-| 8 | REC-059 | Transverse | Rendre les nouvelles mémoires immédiatement accessibles dans la même session GPT-Live | [REC](02-RECETTE.md) |
-| 9 | REC-060 | A | Harmoniser les deadlines TTS, lecture audio et annulation (LAT-10) | [REC](02-RECETTE.md) |
+| 6 | REC-058 | Transverse | Permettre à Jade de consulter ses règles de style pendant une session Live active | [REC](02-RECETTE.md) |
+| 7 | REC-059 | Transverse | Rendre les nouvelles mémoires immédiatement accessibles dans la même session GPT-Live | [REC](02-RECETTE.md) |
+| 8 | REC-060 | A | Harmoniser les deadlines TTS, lecture audio et annulation (LAT-10) | [REC](02-RECETTE.md) |
+| 9 | REC-070 | Transverse | Augmenter fortement le volume de parole de Jade par traitement logiciel | [REC](02-RECETTE.md) |
 | 10 | OPS-005 | A | Préparer la configuration privée de tous les connecteurs | [OPS](03-INSTALLATION-OPS.md) |
 | 11 | OPS-007 | A | Préparer le chemin microphone et lecture audio | [OPS](03-INSTALLATION-OPS.md) |
 | 12 | REC-001 | A | Démarrer Jade entière en une instance | [REC](02-RECETTE.md) |

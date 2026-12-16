@@ -12,6 +12,7 @@ class Tone:
     intent: str
     strength: float
     when: float
+    reference: tuple[str, str, str] | None = None
 
 
 class ConversationMood:
@@ -37,7 +38,14 @@ class ConversationMood:
             return None
         return Tone(value.intent, strength, value.when)
 
-    def expressed(self, key, intent):
+    def for_reference(self, reference):
+        """A last tone follows only the matching exchange and fades normally."""
+        for key, stored in reversed(self._states.items()):
+            if stored.reference == reference:
+                return self.prompt(key)
+        return ""
+
+    def expressed(self, key, intent, *, source=None):
         current = self.current(key)
         label = normalize_intent(intent)
         self.forget(key)
@@ -49,7 +57,13 @@ class ConversationMood:
             strength = .42
             if current and current.intent == label:
                 strength = min(.86, strength + current.strength * .62)
-        self._states[key] = Tone(label, strength, self.clock())
+        reference = None
+        if source and source.message_id:
+            from .memory_store import identity_of
+            identity = identity_of(source)
+            if identity:
+                reference = (source.platform, identity[1], source.message_id)
+        self._states[key] = Tone(label, strength, self.clock(), reference)
         if len(self._states) > self._capacity:
             self._states.popitem(last=False)
 

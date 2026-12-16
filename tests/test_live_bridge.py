@@ -488,6 +488,10 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(mood.current(key).intent, "playful")
         await self.bridge.observe_playback(self.ctx, {"state": "playing"})
         self.assertEqual(mood.current(key).intent, "serious")
+        await self.close_and_flush("offline")
+        row = self.store.thread_turns(OWNER, limit=1)[0]
+        self.assertIn("Humeur récente", mood.for_reference(
+            ("mobile", OWNER[1], row["source_message_id"])))
 
     async def test_friponne_keeps_rapid_delivery_across_delegated_moods(self):
         self.bridge.voice_style = "friponne"
@@ -841,6 +845,10 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.store.put(OWNER, kind="core_relationship", scope="person",
                        summary="Le premier dessin de Jade.", message_id="11")
         memory = self.store.search_global(query="dessin")["items"][0]
+        self.store.enable(("discord", "123"))
+        self.assertTrue(self.store.complete_link(("discord", "123"), self.store.begin_link(OWNER)))
+        self.store.append_conversation_turn(OWNER, "person", source_platform="mobile",
+            message_id="sketch", user_content="Choix du papier", assistant_content="Papier ivoire.")
 
         async def script(action):
             result = await action.runtime_action(json.dumps({
@@ -848,6 +856,10 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             }), call_id="history")
             self.assertEqual(result["items"][0]["id"], memory["id"])
             self.assertIsNone(result["items"][0]["event_date"])
+            thread = await action.runtime_action(json.dumps({
+                "operation": "resume_thread", "target": "papier", "value": "mobile", "offset": 0,
+            }), call_id="previous-thread")
+            self.assertEqual(thread["items"][0]["jade"], "Papier ivoire.")
             return "[INTENT:neutral] Je me souviens de mon premier dessin."
 
         self.use_model(ToolModel(script))
@@ -860,6 +872,7 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             seed = await self.bridge.prepare_context(context["owner"], context["thread_id"],
                                                      source=context.get("source"))
             self.assertIn("timeline_list", seed["instructions"])
+            self.assertIn("resume_thread", seed["instructions"])
             await self.bridge.open_session(context)
             request = "Qu’est-ce qu’on sait de tes débuts ?"
             await self.transcript("user", request, 0, 1000, context=context)
