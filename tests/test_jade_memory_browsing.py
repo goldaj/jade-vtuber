@@ -5,7 +5,7 @@ import sqlite3
 from contextlib import closing
 
 from src.jade_runtime.memory_service import MemoryService
-from src.jade_runtime.memory_store import MemoryStore
+from src.jade_runtime.memory_store import MemoryStore, SCHEMA_VERSION
 from src.jade_runtime.messages import Incoming, Reply
 
 
@@ -106,7 +106,8 @@ def test_anonymous_voice_and_twitch_have_global_read_only_tool(tmp_path):
     async def run():
         try:
             for incoming in (
-                _voice("7777777777"),
+                Incoming("discord_voice", "Anonyme", "Que sais-tu ?", channel=CHANNEL,
+                         input_modality="voice"),
                 Incoming("twitch", "Anonyme", "Que sais-tu ?", channel="live"),
             ):
                 action = await service.prepare_memory_action(incoming)
@@ -121,6 +122,10 @@ def test_anonymous_voice_and_twitch_have_global_read_only_tool(tmp_path):
                 # The global tool, not current-session identity, is decisive;
                 # the relevance hint may be empty for unrelated questions.
                 assert isinstance(context, str)
+            # A real Discord speaker ID is auto-enrolled, unlike a nickname.
+            identified = await service.prepare_memory_action(_voice("7777777777"))
+            assert identified.write_enabled
+            assert store.account(("discord", "7777777777")) is not None
         finally:
             await service.close()
     asyncio.run(run())
@@ -160,7 +165,7 @@ def test_same_global_core_keeps_all_encounter_origins(tmp_path):
         ALICE[1], BOB[1]}
 
 
-def test_legacy_v5_database_is_upgraded_to_v8_without_losing_core(tmp_path):
+def test_legacy_v5_database_is_upgraded_without_losing_core(tmp_path):
     path = tmp_path / "legacy.sqlite3"
     with closing(sqlite3.connect(path)) as db:
         db.execute("""
@@ -180,12 +185,13 @@ def test_legacy_v5_database_is_upgraded_to_v8_without_losing_core(tmp_path):
         db.commit()
     store = MemoryStore(path)
     with closing(sqlite3.connect(path)) as db:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == 8
+        assert db.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         assert db.execute(
             "SELECT source_scope FROM jade_self_core").fetchone()[0] == "legacy_private"
         columns = {row[1] for row in db.execute(
             "PRAGMA table_info(conversation_turns)")}
-        assert {"source_account_id", "source_author_name"} <= columns
+        assert {"source_account_id", "source_author_name",
+                "user_observed_at", "assistant_observed_at"} <= columns
     memories = store.search_global(level="3", query="ancienne")
     assert len(memories["items"]) == 1
 

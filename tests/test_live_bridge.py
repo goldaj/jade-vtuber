@@ -1297,6 +1297,126 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn(values[0], "".join(updates[first_count:]))
         self.assertEqual(self.classic, [])
 
+    async def test_live_rules_beyond_four_changes_and_after_instruction_budget(self):
+        from src.jade_runtime.cognitive_identity import CognitiveIdentity
+        identity = CognitiveIdentity(self.store, "Jade.")
+        self.runtime.dialogue.identity = identity
+        actions = self.runtime.runtime_actions = RuntimeActions(self.store, identity=identity)
+        state = next(iter(self.bridge.sessions.values()))
+        async def run(op, target="", value="", offset=0):
+            incoming = Incoming("mobile", "Goldaj", "Adopte ce comportement durable.",
+                                message_id="registry-" + str(len(self.sent)) + target)
+            return await actions.for_turn(incoming)(json.dumps(dict(
+                operation=op, target=target, value=value, offset=offset)))
+        for i in range(10):
+            value = "Préfère des réponses courtes pour le projet " + str(i) + "."
+            target = f"libre:projet-{i}.global"
+            feedback = await run("feedback_set", target, value)
+            self.assertEqual(feedback["status"], "enregistré")
+            before = len(self.sent)
+            self.assertEqual(await self.bridge._refresh_style(state, self.send, str(i)), (True, ""))
+            self.assertIn(value, "".join(e["content"] for e in self.sent[before:]))
+        self.assertLessEqual(state.append_bytes, 16384)
+        self.assertTrue(all(len(e["content"].encode()) <= 440 for e in self.sent))
+        page = await run("cognitive_state")
+        self.assertEqual(page["total_rules"], 10)
+        end = await run("cognitive_state", offset=page["next_offset"])
+        self.assertIsNone(end["next_offset"])
+        self.assertEqual(len({r["key"] for r in page["rules"] + end["rules"]}), 10)
+        state.append_bytes = 16384
+        await run("feedback_forget", "libre:projet-2.global")
+        before = len(self.sent)
+        ready, note = await self.bridge._refresh_style(state, self.send, "full")
+        self.assertTrue(ready)
+        self.assertIn("cognitive_state", note)
+        self.assertEqual(len(self.sent), before)
+        self.assertEqual((await run("cognitive_state", "projet-2"))["rules"], [])
+        self.assertEqual((await run("cognitive_state", "projet-9"))["matching_rules"], 1)
+
+    async def test_live_committed_recall_mobile_and_discord_without_reopening(self):
+        source = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice", force_reply=True)
+        discord = dict(owner="discord:123", thread_id=source.conversation_id,
+                       session_id="discord-recall", generation=2, source=source)
+        self.store.enable(("discord", "123"))
+        await self.bridge.open_session(discord)
+        writer = object.__new__(ResponsesChat)
+        writer._closing, writer._pending_writes = False, set()
+        self.deferred_writers.append(writer)
+        for context, key, kind, fact in (
+                (self.ctx, OWNER, "core_self", "Jade aime les érables violets."),
+                (discord, ("discord", "123"), "core_relationship", "Alice collectionne les grenats.")):
+            with self.subTest(kind=kind):
+                results = []
+                async def script(action):
+                    if not results:
+                        call = {"type": "function_call", "name": "jade_save_memory",
+                                "call_id": kind, "arguments": json.dumps({
+                                    "kind": kind, "summary": fact, "significance": "Repère personnel."})}
+                        output = await writer._prepare_tool_outputs({"output": [call]}, action)
+                        results.append(json.loads(output[0]["output"]))
+                    else:
+                        results.append(await action.search(json.dumps(dict(
+                            query="", level="3", kind=kind, cursor=0, limit=5))))
+                    return "[INTENT:neutral] Voilà."
+                self.use_model(ToolModel(script))
+                await self.transcript("user", "Je te propose un souvenir important.", context=context)
+                await self.delegation(kind + "-first", context=context)
+                await self.finish_tasks()
+                if writer._pending_writes:
+                    await asyncio.gather(*writer._pending_writes)
+                self.assertIn(results[0]["status"], ("enregistré", "en attente"))
+                await self.transcript("assistant", "Voilà.", 1200, 1800, context=context)
+                await self.transcript("user", "Et ce dernier détail ?", 2100, 3000, context=context)
+                await self.delegation(kind + "-next", offset=3000, context=context)
+                self.assertIn(fact, str(self.model.requests[-1]))
+                row = next(r for r in results[1]["items"] if r["summary"] == fact)
+                self.assertEqual(row["source_platform"], key[0])
+                self.assertTrue(row["created_at"])
+                self.assertEqual(len(self.model.requests), 2)
+        self.assertEqual(self.classic, [])
+        await self.bridge.close_session(discord, "off")
+
+    async def test_live_memory_same_session_persisted_turn_forgetting_and_failure(self):
+        from unittest.mock import patch
+        state = next(iter(self.bridge.sessions.values()))
+        incoming = Incoming("mobile", "Goldaj", "Retiens que mon sac est turquoise.",
+                            message_id="ordinary-live", live_since=state.opened_at)
+        result = await self.memory.command(incoming)
+        self.assertTrue("enregistré" in result.text or "en cours" in result.text)
+        if self.memory._explicit_writes:
+            await asyncio.gather(*self.memory._explicit_writes)
+        self.store.append_conversation_turn(OWNER, "person", source_platform="microphone",
+            message_id="turn-live", user_content="Une ville.", assistant_content="Poitiers.")
+        other = replace(incoming, text="Et le dernier détail ?")
+        fresh = await self.memory.context_for(other)
+        self.assertIn("turquoise", fresh)
+        self.assertIn("Poitiers", fresh)
+        self.assertIn("écriture confirmée", fresh)
+        row = next(r for r in fresh.rows if r["level"] == "2")
+        self.assertTrue(self.store.delete_memory(OWNER, row["id"]))
+        self.assertNotIn("turquoise", await self.memory.context_for(other))
+        with patch.object(self.store, "put_requested_ordinary", return_value="profile_changed"):
+            failed = await self.memory.command(replace(incoming, message_id="failed-live"))
+        self.assertIn("pas pu", failed.text)
+
+    async def test_failed_live_tool_does_not_forward_speculative_confirmation(self):
+        from unittest.mock import AsyncMock
+        writer = object.__new__(ResponsesChat)
+        writer._closing, writer._pending_writes = False, set()
+        writer.settings = SimpleNamespace(model="offline", max_completion_tokens=1024)
+        self.deferred_writers.append(writer)
+        call = {"type": "function_call", "name": "jade_save_memory", "call_id": "write",
+                "arguments": json.dumps({"kind": "ordinary", "summary": "Fait.", "significance": ""})}
+        writer._create = AsyncMock(return_value={"output": [call], "output_text": "C'est enregistré."})
+        async def failed(_):
+            return {"status": "échec"}
+        failed.live_commit = True
+        response = await writer.complete_with_tools([], failed)
+        self.assertIn("pas pu", response)
+        self.assertEqual(writer._create.await_count, 1)
+
     async def test_ambiguous_style_append_not_retried_or_replayed(self):
         from src.jade_runtime.cognitive_identity import CognitiveIdentity
         from src.jade_runtime.live_provider import LiveProviderError
@@ -1311,7 +1431,8 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             raise LiveProviderError("synthetic_style_error", ambiguous=True)
         ready, note = await self.bridge._refresh_style(state, failing_send, "d1")
         self.assertTrue(ready)
-        self.assertIn("prochaine session", note)
+        self.assertIn("cognitive_state", note)
+        self.assertNotIn("prochaine session", note)
         ready, note = await self.bridge._refresh_style(state, failing_send, "d2")
         self.assertTrue(ready)
         self.assertEqual(note, "")

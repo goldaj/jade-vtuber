@@ -1,3 +1,9 @@
+## 2026-12-16 · Règles et mémoire pendant la conversation Live
+
+Jade peut consulter le registre de style avec un filtre et des pages de huit règles, même quand les consignes vocales sont pleines. Les délégations appliquent les changements sans plafond arbitraire de quatre corrections. Les écritures Live distinguent succès, attente et échec. La délégation suivante relit les souvenirs persistés pendant la session. Une expression exacte passe avant une correspondance partielle plus récente.
+
+Fichiers principaux dans `src/jade_runtime` pour le pont Live, les actions, le dialogue et la mémoire. Pas de migration. La taille des consignes reste bornée. [Détails](../architecture/GESTION_CONTEXTE.md). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Réunir les contributions locales et le suivi AR
 
 L’ancrage AR a rejoint `develop` après les contrôles de mouvement. Les outils Python d’atlas r21 de `jade-modeling/tools` et leurs notes ont été retrouvés dans les anciens espaces locaux. Les commandes de contrôle et de reconstruction chargent leurs dépendances. Les anciens exports restent hors de la version courante. L’acceptation AR en mouvement reste à réaliser sur téléphone. Voir [passation et retour arrière](handoffs/2026-12-16-codex-evolution-jade.md).

@@ -15,6 +15,9 @@ Extraits du fil du 16 décembre, par ordre d’intervention. Aucune heure indivi
 - **Utilisateur** — « la branch AR on peut la supprimer. Merge ce qu'il y a si quelque chose est intéressant, mais après on la supprime » puis « et tout ce qui est en local ici tu le mets sur le develop ».
 - **Assistant** — Intégration de l’ancrage AR, suppression de la branche devenue redondante, inventaire du code et des documents locaux. Seuls les contenus du projet sont publiés. Les paramètres du poste et l’état utilisateur restent locaux.
 
+- **Utilisateur** — « assure toi aussi de toujours laisser assez de puissance à mon ordi pour que je puisse continuer à l'utiliser en parallèle de ce que tu fais ».
+- **Assistant** — Priorité minimale et un cœur vérifiés sur les processus de tests. Lancer les calculs locaux en série et confier les suites lourdes à la CI. Mesurer la mémoire et le CPU avant de redémarrer Jade. Conserver de la marge pour l’usage du poste.
+
 ## Décisions applicables
 
 L’accord actuel permet les chantiers pertinents dans le budget existant. Les restrictions historiques relatives au VPS ne font plus obstacle à la vérification des ressources et à un service isolé. Aucune location, modification d'un service existant, dépense de test ou publication automatique de messages. Les tâches demandant une capacité absente restent conditionnelles. Les missions qui nécessitent un grand modèle local restent différées. Ne pas cumuler deux instances du bot. Les statuts canoniques restent dans les vues DEV, REC, ART et OPS.
@@ -32,3 +35,11 @@ L’accord actuel permet les chantiers pertinents dans le budget existant. Les r
 - Le superviseur PyCharm a repris `develop`. Une seule instance, mobile disponible, Live prêt et vocal Discord connecté. Suppression locale et distante de la branche AR après vérification de l’ascendance. `main` conserve le point de retour.
 - Dans les anciens espaces locaux, les différences de météo sont déjà reprises ou remplacées par une version plus récente. Les seuls éléments distincts utiles sont les quatre outils de l’[atlas de novembre](2026-11-20-codex-art003-atlas.md) de `4d866b1` et les deux passations dont le [cadrage des intentions](2026-11-27-astra-dev053-r21.md) de `36dcba2`. Import des deux commandes vérifié avec `--help`. Aucune réintroduction des anciens inventaires ou règles. Le r21 courant ne change pas.
 - Les dix-neuf axes sont associés aux cartes existantes ou à dix-sept compléments distincts. Le [catalogue](../../ameliorations/README.md) conserve les références transférées hors du décompte actif.
+
+## Règles et mémoire pendant la conversation Live
+
+Jade peut consulter le registre de style avec un filtre et des pages de huit règles, même quand les consignes vocales sont pleines. Les délégations appliquent les changements sans plafond arbitraire de quatre corrections. Les écritures Live distinguent succès, attente et échec. La délégation suivante relit les souvenirs persistés pendant la session. Une expression exacte passe avant une correspondance partielle plus récente.
+
+Contrôles hors ligne avec le pont réel, SQLite temporaire et un moteur simulé. Dix révisions, effacement total, panne de transmission, lecture mobile et Discord après écriture volontaire de Core, rappel L1/L2, oubli et refus d’une écriture. Deux anciens tests complémentaires ont été alignés sur le schéma SQLite 9 et la différence entre un pseudo et un compte vocal identifié. Aucun appel de test payant.
+
+Le contrat optimiste du mode classique est conservé. Un résultat déjà prononcé ou une trace déjà transmise ne peuvent être retirés de la voix.  À écouter en situation dans REC-058 et REC-059.

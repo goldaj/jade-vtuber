@@ -14,7 +14,7 @@ from .context_working import WorkingSet
 from .recall_signals import receipt
 from .sentence_stream import SentenceAccumulator
 from .intent_engine import INTENT_PROMPT, IntentStreamParser, parse_reply
-from .memory_actions import MEMORY_PROMPT
+from .memory_actions import LIVE_MEMORY_PROMPT, MEMORY_PROMPT
 from .runtime_actions import RUNTIME_PROMPT
 from .web_search import WEB_PROMPT, ToolActions
 from .documents import DOCUMENT_PROMPT, DOCUMENT_ALLOWED_PROMPT, DOCUMENT_DENIED_PROMPT
@@ -261,7 +261,8 @@ class Dialogue:
                     output_tokens=getattr(settings, "max_completion_tokens", DEFAULT_OUTPUT))
                 scope = CURRENT.set(plan)
                 tool_prompt = (
-                    (MEMORY_PROMPT if can_use_tools and memory_action is not None else "")
+                    ((LIVE_MEMORY_PROMPT if delegated else MEMORY_PROMPT)
+                     if can_use_tools and memory_action is not None else "")
                     + (WEB_PROMPT if can_use_tools and web_action is not None else "")
                     + document_note
                     + (REMINDER_PROMPT + "\nHeure serveur UTC de ce tour : "

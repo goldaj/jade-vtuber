@@ -86,7 +86,7 @@ Les deux tables dérivées `recall_observations` et `recall_vectors` sont créé
 |---|---|
 | Consignes rendues | 16 384 octets UTF-8, voix et contrat du canal inclus |
 | Entrées initiales | 7 900 octets avec une provision de 24 octets par message et 128 messages au plus |
-| Corrections vocales | Préférences complètes sélectionnées lors d’une délégation, jusqu’à quatre révisions bornées par session |
+| Corrections vocales | Sélection de 6 200 octets par délégation au maximum. Remplacement puis différences atomiques, 16 384 octets cumulés de mises à jour, encadrement inclus. Le registre est consultable indépendamment de ce plafond. |
 
 Le profil de voix et les contrôles typés restent prioritaires. Si toutes les préférences tiennent, l’identité de chaque règle est conservée pour permettre son remplacement. Sinon, le pont sélectionne un sous-ensemble pertinent. Une mise à jour longue est encadrée par un début et une fin de révision. Si la place manque, la prochaine ouverture relit le registre.
 
@@ -101,3 +101,11 @@ Les estimations par catégorie portent sur les extraits proposés et retenus. Le
 - [Protocole de recette REC-057](../backlog/02-RECETTE.md#rec-057--contexte-et-rappel-pondéré)
 - [Mesures et réserves du chantier](../operations/handoffs/2026-12-13-codex-contexte.md)
 - [Comparaison locale reproductible](../../tools/jade_context_benchmark.py)
+
+## Relire en Live sans interrompre la conversation
+
+Lors d’une délégation mobile ou Discord, `cognitive_state` interroge la version active du registre. Envoyer `target` vide ou un extrait, `value` vide, `offset` à zéro puis `next_offset` pour parcourir les groupes de huit. Si la révision change pendant la lecture, reprendre au début. Le premier envoi vocal de mise à jour est autonome. Les suivants ne renvoient que les cases modifiées ou supprimées si cela consomme moins de place. Un envoi ambigu ne doit pas être rejoué. Les corrections restent consultables après épuisement de la place des consignes. La limite existante du nombre de délégations demeure.
+
+Une demande explicite L2 et un choix volontaire L2/L3 utilisent la transaction locale existante. En Live, l’attente maximale du résultat direct est de 450 ms. Ensuite le travail continue, avec une réponse « en attente ». Aucun contrôle de sauvegarde par une seconde lecture au même tour. Les autres canaux conservent le contrat optimiste. L’écriture volontaire d’une Core reste à l’initiative de Jade.
+
+Au prochain tour délégué, la sélection recharge les identifiants récents du profil lié depuis l’ouverture, incluant les échanges L1 effectivement conservés. Le contenu est relu à la source, avec date et provenance. La place reste limitée à 2 700 octets pour les indices mémoire. Les autres souvenirs restent accessibles par recherche globale paginée. Les traces vocales encore en cours de restitution ne sont pas déclarées persistées. Les suppressions n’effacent pas rétroactivement les mots déjà entendus par le moteur de voix.

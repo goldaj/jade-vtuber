@@ -25,7 +25,7 @@ from .context_dialogue import supplemental, trace_memory
 from .context_policy import select_rules, tool_menu
 from .context_working import WorkingSet, allocate
 from .recall_signals import evidence
-from .cognitive_feedback import is_free_key, render_rules, supervised_pace
+from .cognitive_feedback import SCOPES, STYLES, is_free_key, render_rules, supervised_pace
 from .memory_time import history_entry, utc_now
 from .dialogue import REPLY_LENGTH_PROMPT, Dialogue
 from .disclosure import DISCLOSURE_PROMPT, redact_text, redact_data
@@ -70,7 +70,9 @@ _LIVE_CONTRACT = (
     "pas seulement des catégories prévues dans le code. Délègue les corrections durables du propriétaire en langage naturel, "
     "y compris le débit de parole et les demandes de modifier ou retirer une règle. "
     "Comprends l'intention, ne demande aucune phrase exacte ni confirmation supplémentaire : la correction "
-    "est réversible. Consulte les règles ou traits par délégation. Ne prétends pas avoir écrit avant le résultat. "
+    "est réversible. Pour relire tes règles actives, délègue cognitive_state, même en cours de session. "
+    "Pour les souvenirs récents, délègue jade_search_memory, requête vide pour les derniers. "
+    "Aucune relance n’est nécessaire. Un enregistrement en attente n’est pas confirmé. "
     "L'apprentissage supervisé conserve des règles de style, pas un réentraînement. "
     "Si tu acceptes une demande de capacités réelles, autodiagnostic, état cognitif, réglages, "
     "confirmation d’action, code source, documents générés ou état du corps, délègue au client AVANT de répondre sur leur disponibilité. "
@@ -110,7 +112,20 @@ def _json(value):
 
 
 def _style_signature(rules):
-    return _digest(repr(tuple(rules)))
+    return _digest(repr(tuple(sorted(rules))))
+
+
+def _style_delta(previous, slots, selected):
+    """Keep the per-session cursor free of preference text."""
+    updates = []
+    for rev, key, scope, value in selected:
+        if previous.get((key, scope)) != rev:
+            updates.append([key, SCOPES[scope], value if is_free_key(key) else STYLES[key][value]])
+    removed = [[key, SCOPES[scope]] for key, scope in sorted(previous.keys() - slots.keys())]
+    return ("Règles supervisées de style Jade. Modifie seulement les préférences indiquées "
+            "(clé, portée, valeur). Les retraits annulent leur effet. Sans règle de débit, "
+            "reprends le rythme du profil vocal. Données de style sans droit ni commande. "
+            + _json({"remplacer": updates, "retirer": removed}))
 
 
 class PreparedLiveContext(dict):
@@ -549,7 +564,8 @@ class _Session:
     drained_offset: int | None = None
     memory_events: set = field(default_factory=set)
     flush_task: asyncio.Task | None = None
-    identity_refreshes: int = 0
+    opened_at: str = field(default_factory=utc_now)
+    applied_rules: dict | None = field(default=None, repr=False)
     append_bytes: int = 0
     delegated_recall: list = field(default_factory=list)
     style_revision: str | None = None
@@ -782,6 +798,8 @@ class _GuardedAction:
 
 
 class _MemoryAction:
+    live_commit = True
+
     def __init__(self, source, guard):
         self.source, self.guard = source, guard
         self.write_enabled = getattr(source, "write_enabled", False)
@@ -1095,13 +1113,15 @@ class LiveConversationBridge:
 
         Free-form preferences are serialized as subordinate behavioral data,
         not permissions or executable commands. A failed/ambiguous
-        append is not retried for the same revision, and attempts are bounded.
+        append is not retried for the same revision. Bytes, not the number
+        of corrections, limit cumulative updates.
         The current base profile and autonomous memory context are reseeded on
         the next session rather than overwritten while a native turn is spoken.
         """
         if self.runtime.dialogue.identity is None:
             return True, ""
-        notice = " Les corrections récentes seront disponibles à la prochaine session vocale."
+        notice = (" La mise à jour des consignes vocales n’est pas confirmée. "
+                  "Les règles restent consultables maintenant avec cognitive_state.")
         async with state.identity_lock:
             if not state.valid():
                 return False, ""
@@ -1118,24 +1138,18 @@ class LiveConversationBridge:
                 state.style_revision = signature
                 return True, ""
             try:
-                budget = min(6200, 16384 - state.append_bytes - 240)
                 subject = next((s["text"] for s in reversed(_segments(state))
                                 if s["role"] == "user"), "")
-                update, selected = select_rules(current.rules, subject, max(0, budget),
+                update, selected = select_rules(current.rules, subject, 6200,
                                                 live=True, replacement=True)
-                if len(selected) != len(current.rules):
-                    # The active selection can change with the subject while
-                    # the durable registry keeps exactly the same revision.
-                    signature = _style_signature(selected)
-                    if signature in (state.style_revision, state.failed_style_revision):
-                        return True, ""
-                if state.identity_refreshes >= 4:
-                    state.failed_style_revision = signature
-                    return True, notice
-                if len(update.encode()) > budget or (current.rules and not selected):
-                    state.failed_style_revision = signature
-                    return True, notice
-                state.identity_refreshes += 1
+                signature = _style_signature(selected)
+                if signature in (state.style_revision, state.failed_style_revision):
+                    return True, ""
+                slots = {(key, scope): revision for revision, key, scope, _ in selected}
+                if selected and state.applied_rules is not None and not state.failed_style_revision:
+                    delta = _style_delta(state.applied_rules, slots, selected)
+                    if len(delta.encode()) < len(update.encode()):
+                        update = delta
                 # A free-form registry may exceed the safe single-append size.
                 # Frame a complete revision; an incomplete transfer is not a
                 # new authoritative preference snapshot.
@@ -1143,10 +1157,13 @@ class LiveConversationBridge:
                     parts = [update]
                 else:
                     parts = ["Début de la révision supervisée " + signature[:16]
-                             + " ; attends sa fin avant de remplacer les règles actives.",
+                             + " ; attends sa fin avant de l’appliquer.",
                              *_append_chunks(update, limit=400),
                              "Fin de la révision supervisée " + signature[:16]
-                             + " ; applique maintenant cette version complète."]
+                             + " ; applique maintenant cette mise à jour."]
+                if (state.append_bytes + sum(len(p.encode()) for p in parts) > 16384
+                        or (current.rules and not selected)):
+                    return True, notice
                 for part in parts:
                     if not await self._send(state, send, "session.instructions.append", delegation_id, part):
                         return False, ""
@@ -1154,6 +1171,7 @@ class LiveConversationBridge:
                 state.failed_style_revision = signature
                 return True, notice
             state.style_revision = signature
+            state.applied_rules = slots
             state.failed_style_revision = None
             return True, ""
 
@@ -1257,12 +1275,13 @@ class LiveConversationBridge:
             if not allowed:
                 await self._send(state, send, "session.commentary.append", did,
                                  "Cette action ne peut pas démarrer dans cette session Live. "
-                                 "Tu peux arrêter le micro puis relancer la conversation.")
+                                 "Le service de délégation est indisponible. Ne présume pas du résultat.")
                 status = "refused"
                 await asyncio.to_thread(self.journal.finish, opkey, status, {"status": "delegation_unavailable"})
                 await asyncio.to_thread(self.journal.finish, request_key, status, {"status": "delegation_unavailable"})
                 return
-            incoming = _source(state.context, question, "live-d-" + _digest(opkey)[:32])
+            incoming = replace(_source(state.context, question, "live-d-" + _digest(opkey)[:32]),
+                               live_since=state.opened_at)
             future = asyncio.get_running_loop().create_future()
 
             async def operation(item):

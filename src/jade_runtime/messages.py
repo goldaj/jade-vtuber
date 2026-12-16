@@ -35,6 +35,8 @@ class Incoming:
     observed_at: str | None = field(default_factory=utc_now, repr=False, compare=False)
     # Assigned only by Runtime after explicit local Stream association.
     stream_session_id: str = field(default="", repr=False)
+    # Internal UTC boundary for delegated turns. Never populated by user text.
+    live_since: str = field(default="", repr=False, compare=False)
 
     def __post_init__(self):
         if (not self.platform.strip() or not self.author.strip()

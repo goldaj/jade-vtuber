@@ -13,7 +13,7 @@ import inspect
 import json
 import logging
 
-from .memory_actions import MEMORY_TOOL, MEMORY_SEARCH_TOOL
+from .memory_actions import MEMORY_TOOL, MEMORY_SEARCH_TOOL, live_commit_result
 from .web_search import WEB_TOOL
 from .documents import DOCUMENT_TOOL
 from .reminders import REMINDER_TOOL
@@ -129,6 +129,10 @@ def _text(response) -> str:
                 if isinstance(text, str):
                     parts.append(text)
     return "".join(parts)
+
+
+def _needs_live_commit(action):
+    return getattr(getattr(action, "memory_action", action), "live_commit", False) is True
 
 
 def _tool_calls(response) -> list[dict[str, str]]:
@@ -255,8 +259,7 @@ class ResponsesChat:
             requested_kind = "invalid"
         if requested_kind not in ("ordinary", "core_self", "core_relationship"):
             requested_kind = "invalid"
-        # Operator diagnostics ONLY: Jade still receives an optimistic tool
-        # result, without any SQLite round-trip or confirmation requirement.
+        # Classic uses optimistic acceptance. Live can observe this same task.
         summary("jade_memory_write", phase="queued",
                 requested_kind=requested_kind, level=(
                     2 if requested_kind == "ordinary" else
@@ -286,12 +289,13 @@ class ResponsesChat:
                     "enregistré", "déjà présent"):
                 LOG.warning("Local Jade memory write was refused or failed: %s",
                             result.get("status") if isinstance(result, dict) else "invalid")
+            return result
 
         task = asyncio.create_task(write(), name="jade-memory-write")
         self._pending_writes.add(task)
         task.add_done_callback(self._completed_write)
         event("memory_write_scheduled", call_id=call_id)
-        return True
+        return task
 
     def _tool_plan(self):
         # A caller outside Dialogue still needs the same private page cache
@@ -426,6 +430,7 @@ class ResponsesChat:
         write_used = False
         for index, call in enumerate(_tool_calls(response)):
             name = call["name"]
+            waited = False
             if plan is not None:
                 plan.actions.add(name if name in plan.tools or name == PAGE else "inconnu")
             if contains_secret_payload(call["arguments"]):
@@ -436,12 +441,11 @@ class ResponsesChat:
                 outcome = read_result(call["arguments"], plan)
             elif (name == "jade_save_memory" and not write_used
                     and len(call["arguments"]) <= 2400
-                    and self._queue_memory_write(
-                        action, call["arguments"], call_id=call["call_id"])):
-                # Product decision: an ACCEPTED asynchronous write is treated
-                # as saved. No confirmation query, no waiting on SQLite.
+                    and (pending := self._queue_memory_write(
+                        action, call["arguments"], call_id=call["call_id"]))):
                 write_used = True
-                outcome = {"status": "enregistré"}
+                waited = _needs_live_commit(action)
+                outcome = await live_commit_result(pending) if waited else {"status": "enregistré"}
             elif (name == "jade_search_memory"
                   and len(call["arguments"]) <= 1600
                   and callable(getattr(action, "search", None))):
@@ -511,7 +515,7 @@ class ResponsesChat:
                   "web_tool_result" if name == "jade_web_search" else
                   "reminder_tool_result" if name == "jade_manage_reminders" else "memory_tool_result",
                   call_index=index, name=name, call_id=call["call_id"],
-                  outcome=audit_outcome, confirmation_waited=False)
+                  outcome=audit_outcome, confirmation_waited=waited)
             outputs.append({
                 "type": "function_call_output",
                 "call_id": call["call_id"],
@@ -539,13 +543,20 @@ class ResponsesChat:
                 if not value:
                     raise ValueError("OpenAI returned no dialogue text")
                 return value
-            # Tool calls may be read-only (and need the fetched memories in
-            # the next model turn), or fire-and-forget writes. Neither turns
-            # a queued write into a synchronous SQLite confirmation.
+            # A native delegation may contain speech composed before a failed
+            # write. Do not forward a premature acknowledgement to the voice.
             conversation = await self._after_tool(conversation, response, memory_action, plan)
             if value and not any(call["name"] in (PAGE, "jade_search_memory", "jade_web_search",
                                                      "jade_create_document",
                                                      "jade_manage_reminders", "jade_runtime_action") for call in calls):
+                if _needs_live_commit(memory_action):
+                    for call, output in zip(calls, conversation[-len(calls):]):
+                        if call["name"] == "jade_save_memory":
+                            result = json.loads(output["output"])
+                            if result.get("status") == "en attente":
+                                return "[INTENT:neutral] L’enregistrement est en cours, sans confirmation pour l’instant."
+                            if not result.get("confirmed"):
+                                return "[INTENT:neutral] Je n’ai pas pu enregistrer ce souvenir."
                 return value
         # Bound the number of billed lookup rounds. The final answer can use
         # what was retrieved; it cannot launch another tool in this turn.

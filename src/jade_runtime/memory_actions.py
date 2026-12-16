@@ -3,6 +3,18 @@
 No additional model or polling: the regular Responses request chooses whether to
 call this function. The server, not user text, supplies identity and scope.
 """
+import asyncio
+
+
+async def live_commit_result(task, *, timeout=.45):
+    """Wait briefly for the existing local transaction, never query or resubmit."""
+    try:
+        result = await asyncio.wait_for(asyncio.shield(task), timeout=timeout)
+    except asyncio.TimeoutError:
+        return {"status": "en attente", "confirmed": False}
+    if not isinstance(result, dict):
+        return {"status": "échec", "confirmed": False}
+    return {**result, "confirmed": result.get("status") in ("enregistré", "déjà présent")}
 
 MEMORY_TOOL = {
     "type": "function",
@@ -140,6 +152,16 @@ MEMORY_PROMPT = (
     "discussion, ni de vérifier ensuite les écritures. "
     "Si tu veux réellement enregistrer une donnée, utilise jade_save_memory "
     "en choisissant toi-même ordinary, core_self ou core_relationship. "
+)
+
+LIVE_MEMORY_PROMPT = MEMORY_PROMPT + (
+    "En Live, confirme uniquement une écriture dont le résultat est confirmé. "
+    "Si elle est en attente ou échoue, indique-le sans la réitérer. "
+    "Au tour suivant, jade_search_memory lit les entrées persistées à jour, "
+    "y compris si la conversation est toujours ouverte. Pas besoin de reconnexion. "
+)
+
+MEMORY_PROMPT += (
     "Si une sauvegarde est acceptée, considère-la comme effectuée "
     "sans attendre SQLite. Ne consulte jamais ta base dans le seul but "
     "de vérifier cette sauvegarde pendant le même tour ; les échecs "

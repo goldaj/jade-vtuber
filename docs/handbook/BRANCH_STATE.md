@@ -1,6 +1,10 @@
+## Règles et mémoire pendant la conversation Live · 16 décembre 2026
+
+Jade peut consulter le registre de style avec un filtre et des pages de huit règles, même quand les consignes vocales sont pleines. Les délégations appliquent les changements sans plafond arbitraire de quatre corrections. Les écritures Live distinguent succès, attente et échec. La délégation suivante relit les souvenirs persistés pendant la session. Une expression exacte passe avant une correspondance partielle plus récente. Le contrat optimiste du mode classique est conservé. Un résultat déjà prononcé ou une trace déjà transmise ne peuvent être retirés de la voix.  À écouter en situation dans REC-058 et REC-059.
+
 ## Placement de Jade dans la pièce · 16 décembre 2026
 
-Après la [PR 78](https://github.com/goldaj/jade-vtuber/pull/78) sur `develop`, la branche `feat/jade-3d-ar-lite` reprend la caméra du salon à partir de `1e74288`. Elle conserve le modèle 3D livré et le placement tactile. Le [contrôle de l’approche, du recul et du tour de Jade](../operations/handoffs/2026-12-16-codex-jade-presence-ar.md) couvre le navigateur et des images enregistrées. La validation sur le Redmi reste ouverte.
+Après la [PR 78](https://github.com/goldaj/jade-vtuber/pull/78) sur `develop`, la suite du suivi AR de la caméra du salon a été intégrée à `develop` en `ad297d0`. La branche de travail a été supprimée. Jade conserve le modèle 3D livré et le placement tactile. Le [contrôle de l’approche, du recul et du tour de Jade](../operations/handoffs/2026-12-16-codex-jade-presence-ar.md) couvre le navigateur et des images enregistrées. La validation sur le Redmi reste ouverte.
 
 ## Réponses courtes ou détaillées · 13 décembre 2026
 

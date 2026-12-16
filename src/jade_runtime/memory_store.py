@@ -591,6 +591,31 @@ class MemoryStore:
                 (memory_id,))
             return deleted.rowcount > 0
 
+    def live_recent_ids(self, key: tuple[str, str], since: str) -> list[str]:
+        """Bounded recent anchors. Resolve their content again at each Live delegation."""
+        with self._db() as db:
+            db.execute("BEGIN")
+            identity = db.execute(
+                "SELECT person_id FROM identities WHERE platform=? AND account_id=?", key).fetchone()
+            if identity is None:
+                return []
+            person = identity["person_id"]
+            return [r["id"] for r in db.execute("""
+                SELECT id FROM (
+                    SELECT id, created_at FROM memories WHERE person_id=? AND created_at>=?
+                        AND (expires_at IS NULL OR expires_at>?)
+                    UNION ALL
+                    SELECT c.id, c.created_at FROM jade_self_core c WHERE c.created_at>=?
+                        AND EXISTS (SELECT 1 FROM jade_self_core_access a
+                            JOIN identities i ON i.platform=a.source_platform
+                                AND i.account_id=a.source_account_id
+                            WHERE a.memory_id=c.id AND i.person_id=?)
+                    UNION ALL
+                    SELECT 'turn:' || id, created_at FROM conversation_turns
+                        WHERE person_id=? AND created_at>=?
+                ) ORDER BY created_at DESC, id DESC LIMIT 6
+                """, (person, since, _now().isoformat(), since, person, person, since))]
+
     def revision(self) -> int:
         """Atomic invalidation stamp shared by all Jade processes/connections."""
         with self._db() as db:
@@ -773,7 +798,16 @@ class MemoryStore:
                 raise ValueError("invalid context lookup")
             sql = "SELECT * FROM (" + sql + ") WHERE id IN (" + ",".join("?" for _ in _context_ids) + ")"
             params.extend(_context_ids)
-        sql += " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?"
+        # A precise multi-word cue must beat a newer match on one common
+        # word. Rank before pagination and keep the time/id order for ties.
+        if len(raw_terms) > 1:
+            hits = " + ".join("(instr(lower(summary), ?) > 0)" for _ in dict.fromkeys(raw_terms))
+            sql = ("SELECT * FROM (" + sql + ") ORDER BY (instr(lower(summary), ?) > 0) DESC, "
+                   + "(" + hits + ") DESC, ")
+            params.extend((query.strip().casefold(), *dict.fromkeys(raw_terms)))
+        else:
+            sql += " ORDER BY "
+        sql += "created_at DESC, id DESC LIMIT ? OFFSET ?"
         with self._db() as db:
             if include_preference_history:
                 db.execute("BEGIN")
