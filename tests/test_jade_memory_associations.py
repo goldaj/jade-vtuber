@@ -12,6 +12,47 @@ from src.jade_runtime.messages import Incoming
 OWNER = ("microphone", "goldaj")
 
 class AssociationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_summary_recovers_original_turn_without_lexical_overlap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = MemoryStore(Path(tmp) / "memory.sqlite3")
+            store.enable(OWNER)
+            store.put(OWNER, kind="ordinary", scope="person",
+                      summary="Héliotrope.", message_id="shared")
+            store.append_conversation_turn(OWNER, "person", source_platform="mobile",
+                message_id="shared", user_content="Nous irons à Kyoto.", assistant_content="Entendu.")
+            store.put(OWNER, kind="ordinary", scope="discord:12",
+                      summary="Ne pas confondre avec Oslo.", message_id="shared")
+            direct, related, _ = retrieve(store, "Héliotrope ?", OWNER, "person")
+            self.assertEqual(len(direct), 1)
+            self.assertEqual(len(related), 1)
+            self.assertIn("Kyoto", related[0]["summary"])
+            self.assertEqual(related[0]["association"]["status"], "origine vérifiée")
+            store.put(OWNER, kind="ordinary", scope="person",
+                      summary="Conifère.", message_id="discord-voice-1")
+            store.put(OWNER, kind="ordinary", scope="person",
+                      summary="Ébauche.", message_id="discord-voice-1")
+            self.assertFalse(retrieve(store, "Conifère ?", OWNER, "person")[1])
+
+    async def test_natural_followup_orders_opinions_but_does_not_decide_for_jade(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            store = MemoryStore(Path(tmp) / "memory.sqlite3")
+            store.enable(OWNER)
+            store.put(OWNER, kind="ordinary", scope="person", summary="Jade aime les pommes.", message_id="a")
+            store.put(OWNER, kind="ordinary", scope="person", summary="Jade déteste les pommes.", message_id="b")
+            store.append_conversation_turn(OWNER, "person", source_platform="mobile",
+                message_id="topic", user_content="Parlons des pommes.", assistant_content="D'accord.")
+            service = MemoryService(store, object())
+            self.addAsyncCleanup(service.close)
+            follow = Incoming("mobile", "Goldaj", "On en est où ?")
+            context = await service.context_for(follow)
+            self.assertIn("avis consignés", context)
+            self.assertIn("versions en conflit", context)
+            self.assertRegex(context, r"\+ → \d{4}-\d\d-\d\d −")
+            self.assertLessEqual(len(context.encode()), 2700)
+            old = next(r for r in context.rows if "aime les pommes" in r["summary"])
+            self.assertTrue(store.delete_memory(OWNER, old["id"]))
+            self.assertNotIn("avis consignés", await service.context_for(follow))
+
     async def test_one_hop_association_and_forget(self):
         with tempfile.TemporaryDirectory() as tmp:
             store = MemoryStore(Path(tmp) / "memory.sqlite3")

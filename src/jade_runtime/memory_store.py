@@ -277,6 +277,9 @@ class MemoryStore:
                 ON memories(created_at DESC,id DESC)""")
             db.execute("""CREATE INDEX IF NOT EXISTS idx_self_core_global_recent
                 ON jade_self_core(created_at DESC,id DESC)""")
+            for table in ("conversation_turns", "memories", "jade_self_core"):
+                db.execute(f"""CREATE INDEX IF NOT EXISTS idx_{table}_origin
+                    ON {table}(source_message_id,source_account_id,source_platform)""")
             db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         # Purge expired rows on open, including DBs created before this policy.
         self.prune_expired()
@@ -684,10 +687,24 @@ class MemoryStore:
         """Explicit recall with bounded indexed history; no new model request."""
         return self.search_global(**kwargs, include_preference_history=True)
 
+    def same_source_memories(self, seed):
+        """Find paraphrases of the same exchange even with no shared words."""
+        message = seed.get("source_message_id")
+        account = seed.get("source_account_id")
+        if not message or not account:
+            return []
+        platform = seed.get("source_platform")
+        variants = {"discord": ("discord", "discord_voice"), "microphone": ("microphone", "mobile")}
+        group = {"discord_voice": "discord", "mobile": "microphone"}.get(platform, platform)
+        channels = variants.get(group, (group, group))
+        return self.search_global(
+            limit=6, include_source_message_id=True,
+            _origin=(message, account, *channels, seed["scope"]))["items"]
+
     def search_global(self, *, query: str = "", level: str = "all",
                       kind: str = "all", cursor: int = 0, limit: int = 10,
                       include_source_message_id: bool = False,
-                      include_preference_history: bool = False, _context_ids=None) -> dict:
+                      include_preference_history: bool = False, _context_ids=None, _origin=None) -> dict:
         """Search ALL retained memories, without identity, room or audience gates.
 
         Every stored level is accessible from every platform. Page size controls
@@ -793,6 +810,10 @@ class MemoryStore:
             return {"status": "ok", "items": [], "next_cursor": None}
 
         sql = " UNION ALL ".join(queries)
+        if _origin is not None:
+            sql = ("SELECT * FROM (" + sql + ") WHERE source_message_id=? AND source_account_id=? "
+                   "AND source_platform IN (?,?) AND scope=?")
+            params.extend(_origin)
         if _context_ids is not None:
             if not 1 <= len(_context_ids) <= 15:
                 raise ValueError("invalid context lookup")

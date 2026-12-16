@@ -99,7 +99,6 @@ class DiscordVoiceBridge:
         self.worker = None
         self.loop = None
         self.connection = None
-        self.seq = 0
         self.generation = 0
         self.authorized_user_ids = frozenset()
         self.consent_confirmed = False
@@ -723,8 +722,9 @@ class DiscordVoiceBridge:
                             with self.buffers_lock:
                                 self._turn_ids.clear()
                         continue
-                    self.seq += 1
-                    message_id = f"discord-voice-{self.seq}"
+                    # Scope SQLite uniqueness and associative recall across
+                    # restarts. A local counter reused IDs after every launch.
+                    message_id = "discord-voice-v2-" + secrets.token_hex(16)
                     with self.buffers_lock:
                         if (not self.consent_confirmed or (self._playback_active and not self._open_voice)
                                 or item.generation != self.generation or item.session_id != self.session_id

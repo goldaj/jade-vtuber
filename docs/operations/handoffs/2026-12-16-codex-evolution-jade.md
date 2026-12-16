@@ -57,3 +57,11 @@ Inventaire du chemin classique. `JADE_API_TIMEOUT` vaut 20 s par défaut. La TTS
 L’entrée adaptative s’applique uniquement à la segmentation locale. Le Live solo reste géré par son fournisseur et le préchargement natif. Aucun paramètre fournisseur inventé. Les interruptions explicites et annulations sont conservées. Les mesures sont des seuils locaux, pas des latences réseau mesurées. Tests avec signaux synthétiques, reprise de parole, bruit et silence, commandes muettes, voix en cours et micro coupé. Les trois contrôles de câblage sous charge qui ont dépassé deux ou trois secondes ont été rejoués sans modifier leurs limites.
 
 En cas de panne audio mobile, Jade conserve la réponse déjà produite et indique l’indisponibilité de la voix. REC-060 reste à écouter, DEV-096 et DEV-076 continuent pour les invitations implicites et les phrases interrompues.
+
+## Rappel par échange et évolution des préférences
+
+Les résumés peuvent retrouver la conversation dont ils proviennent malgré un vocabulaire différent. Une allusion courte peut reprendre le fil précédent. Les avis contradictoires datés restent visibles.
+
+Les 40 tests locaux ciblés couvrent associations, faits, signaux et réception vocale Discord. Ils vérifient notamment deux formulations disjointes, la portée, la suppression d’une source et l’ordre des avis. Les anciens identifiants vocaux numériques restent lisibles. Seuls les nouveaux évitent une collision après redémarrage.
+
+DEV-070 et DEV-071 restent ouverts pour évaluer la pertinence des rappels en conversation libre et enrichir les liens thématiques.

@@ -6,6 +6,7 @@ import time
 
 from .context_budget import fingerprint
 from .memory_associations import keywords, retrieve
+from .memory_time import known_timestamp
 from .recall_signals import rank_score, utility
 
 
@@ -19,6 +20,32 @@ def _conflicts(result):
     return refs
 
 
+def _preference_timelines(result):
+    """Only recorded order, never a guess about when an opinion changed."""
+    notes = {}
+    for group in result.get("structured_preferences", {}).get("groups", ()):
+        history = group.get("indexed_history", {})
+        if history.get("status") != "contested":
+            continue
+        samples = []
+        for item in history.get("observations", ()):
+            when = known_timestamp(item.get("recorded_at"))
+            if when and item.get("polarity") in ("positive", "negative"):
+                samples.append((when, "+" if item["polarity"] == "positive" else "−"))
+        sequence = []
+        for date, sign in sorted(samples):
+            if not sequence or sequence[-1][1] != sign:
+                sequence.append((date, sign))
+        if len(sequence) < 2 or len({date for date, _ in samples}) != len(samples):
+            continue
+        note = "avis consignés " + " → ".join(f"{date[:10]} {sign}" for date, sign in sequence[-3:])
+        if history.get("truncated") or len(sequence) > 3:
+            note += " (extrait)"
+        for item in group["observations"]:
+            notes[item["memory_id"]] = note
+    return notes
+
+
 def lookup(store, ids, *, level="all", kind="all"):
     if not ids:
         return []
@@ -26,9 +53,12 @@ def lookup(store, ids, *, level="all", kind="all"):
                                  limit=15, include_source_message_id=True,
                                  include_preference_history=True)
     contested = _conflicts(result)
+    timelines = _preference_timelines(result)
     for row in result["items"]:
         if row["id"] in contested:
             row["_contested"] = True
+        if row["id"] in timelines:
+            row["_timeline"] = timelines[row["id"]]
     return result["items"]
 
 

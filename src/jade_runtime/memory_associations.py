@@ -36,7 +36,10 @@ _ALLUSION = re.compile(r"\b(?:ce sujet|cette histoire|ce projet|ce truc|"
                       r"ce dont on parlait|ce dont nous parlions|"
                       r"notre (?:derniere )?conversation|"
                       r"la derniere fois|reprenons|reprends|"
-                      r"et ensuite|et alors|et lui|et elle|et ca|"
+                      r"et ensuite|et alors|et lui|et elle|et ca|et depuis|"
+                      r"on en (?:est|etait) ou|ou en (?:est|etait)[ -]on|"
+                      r"(?:on|tu) (?:continue|continues|reprend|reprends)(?: la dessus)?|"
+                      r"la dessus|ca en est ou|qu en est[ -]il|a ce sujet|"
                       r"tu t en souviens|tu te rappelles)\b")
 _CROSS = re.compile(r"\b(?:autre canal|autre salon|sur discord|sur twitch|"
                    r"sur mobile|sur le pc|ailleurs|derniere conversation)\b")
@@ -120,14 +123,13 @@ def direct_candidates(items, plan, *, limit=6):
     return rank_memories(exact, plan.query, limit=limit)
 
 
-def _common_source(a, b):
-    aid, bid = a.get("source_message_id"), b.get("source_message_id")
-    def platform(item):
-        raw = item.get("source_platform")
-        return {"mobile": "microphone", "discord_voice": "discord"}.get(raw, raw)
-    return bool(aid and aid == bid and a.get("source_account_id")
-                and a.get("source_account_id") == b.get("source_account_id")
-                and platform(a) == platform(b))
+def _message_ref(item):
+    mid, account = item.get("source_message_id"), item.get("source_account_id")
+    if not mid or not account or re.fullmatch(r"discord-voice-\d+", str(mid)):
+        return None  # Historical per-process counters are ambiguous.
+    raw = item.get("source_platform")
+    platform = {"mobile": "microphone", "discord_voice": "discord"}.get(raw, raw)
+    return platform, account, item.get("scope"), mid
 
 
 def _nearby(a, b):
@@ -147,7 +149,7 @@ def expand_associations(store: RecallBackend, seeds, plan, *, limit=4):
     known = {item["id"] for item in seeds}
     query_terms = _query_terms(plan.query)
     scored = {}
-    # Exactly one hop, no recursive followup. Two bounded local searches max.
+    # One hop, at most two seeds and two bounded local lookups per seed.
     for seed in seeds[:2]:
         if not (_candidate_terms(seed) & query_terms):
             continue
@@ -156,17 +158,21 @@ def expand_associations(store: RecallBackend, seeds, plan, *, limit=4):
         extra = [(key, word) for key, word in surface.items() if key not in query_terms]
         extra.sort(key=lambda pair: (-len(pair[0]), pair[0]))
         lookup = _query(word for _, word in extra[:3])
-        if not lookup:
-            continue
-        candidates = store.search_global(query=lookup, limit=12,
-                                         include_source_message_id=True)["items"]
+        # A summary and its original conversation need not use the same
+        # vocabulary. Prefer the actual message link to lexical guesses.
+        by_message = getattr(store, "same_source_memories", None)
+        ref = _message_ref(seed)
+        candidates = by_message(seed) if callable(by_message) and ref else []
+        if lookup:
+            candidates.extend(store.search_global(query=lookup, limit=12,
+                                                  include_source_message_id=True)["items"])
         for item in candidates:
             ident = item["id"]
             if ident in known:
                 continue
             shared = _candidate_terms(seed) & _candidate_terms(item)
             additional = shared - query_terms
-            common = _common_source(seed, item)
+            common = ref is not None and ref == _message_ref(item)
             same_person = bool(seed.get("source_person_id") and
                                seed["source_person_id"] == item.get("source_person_id"))
             temporal = same_person and _nearby(seed, item)

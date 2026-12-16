@@ -225,6 +225,8 @@ class MemoryService:
                          f"({link['relation']}; {', '.join(link['terms'])})")
             if memory.get("_contested"):
                 meta += ", versions en conflit à vérifier"
+                if memory.get("_timeline"):
+                    meta += ", " + memory["_timeline"]
             if memory.get("_origin") == "écriture confirmée depuis l’ouverture Live":
                 meta += ", écriture confirmée depuis l’ouverture Live"
             meta += "] "

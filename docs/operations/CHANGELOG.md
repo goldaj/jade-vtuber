@@ -1,3 +1,9 @@
+## 2026-12-16 · Rappel par échange et évolution des préférences
+
+Les résumés peuvent retrouver la conversation dont ils proviennent malgré un vocabulaire différent. Une allusion courte peut reprendre le fil précédent. Les avis contradictoires datés restent visibles.
+
+[Méthode](../architecture/GESTION_CONTEXTE.md). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Fin de phrase et délais vocaux
 
 Sur Discord classique et avant l’admission Live en groupe, une phrase nette peut se terminer après 380 ms de silence, ou 440 ms sur fond sonore. Une hésitation, une voix faible ou une phrase très courte conservent 500 ms. Jade garde jusqu’à 60 ms de début de syllabe. Couper son micro conclut le tour de la seule personne concernée. Les adresses aux autres participants sont distinguées des appels directs à Jade, les interventions spontanées restent à 20 % par défaut.

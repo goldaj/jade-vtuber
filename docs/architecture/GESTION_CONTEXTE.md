@@ -109,3 +109,11 @@ Lors d’une délégation mobile ou Discord, `cognitive_state` interroge la vers
 Une demande explicite L2 et un choix volontaire L2/L3 utilisent la transaction locale existante. En Live, l’attente maximale du résultat direct est de 450 ms. Ensuite le travail continue, avec une réponse « en attente ». Aucun contrôle de sauvegarde par une seconde lecture au même tour. Les autres canaux conservent le contrat optimiste. L’écriture volontaire d’une Core reste à l’initiative de Jade.
 
 Au prochain tour délégué, la sélection recharge les identifiants récents du profil lié depuis l’ouverture, incluant les échanges L1 effectivement conservés. Le contenu est relu à la source, avec date et provenance. La place reste limitée à 2 700 octets pour les indices mémoire. Les autres souvenirs restent accessibles par recherche globale paginée. Les traces vocales encore en cours de restitution ne sont pas déclarées persistées. Les suppressions n’effacent pas rétroactivement les mots déjà entendus par le moteur de voix.
+
+## Retrouver un échange sans répéter ses mots
+
+« On en est où ? » peut reprendre les sujets récents de l’interlocuteur. Pour deux souvenirs directs au maximum, le rappel cherche aussi les traces du même message, même si le résumé et la conversation n’ont aucun mot en commun. La recherche combine le canal normalisé, le compte, la portée et l’identifiant du message. Les anciens compteurs Discord réutilisés à chaque démarrage ne prouvent aucun lien. Chaque nouvelle prise de parole Discord reçoit une référence unique.
+
+Chaque point de départ autorise une recherche indexée par origine et une recherche lexicale. Le rappel garde au plus quatre associations à un seul saut et huit résultats directs et associés au total. Il revérifie la conservation des deux extrémités avant de livrer une association. Les souvenirs de soi et les repères relationnels gardent leurs budgets séparés.
+
+Pour une préférence contestée, le contexte indique jusqu’aux trois derniers changements de signe observés, datés en UTC. Les signes + et − décrivent les avis consignés. Aucune date ne prouve à elle seule une préférence actuelle. Deux observations de même horodatage empêchent de déduire un ordre. Les mêmes limites de contexte et les mêmes choix d’oubli s’appliquent en classique et en Live.
