@@ -46,6 +46,40 @@
     box.append(meter);
     parent.append(box);
   }
+  function measuredUse(usage, turn) {
+    const {events:e, native:n, requests:calls} = turn;
+    if (turn.mode === "live") {
+      if (Number.isFinite(n.active) && Number.isFinite(n.paused)) {
+        line(usage, "Temps actif", number(n.active) + " s");
+        line(usage, "Temps de veille", number(n.paused) + " s");
+      } else {
+        usage.append(el("p", "Répartition entre activité et veille inconnue. Le coût vocal reste à confirmer."));
+      }
+      for (const [field, label] of [
+        ["delegation_dialogue","Délégations confiées au dialogue"],
+        ["delegation_local","Réponses locales sans appel au dialogue"],
+        ["duplicate_delegation","Doublons de délégation écartés"],
+        ["missing_context","Demandes sans contexte suffisant"],
+        ["delegation_declined","Délégations indisponibles"]
+      ]) if (e[field]) line(usage, label, number(e[field]));
+      if (e.delegation_dialogue) usage.append(el("p", "Consulte chaque délégation Live dans la liste des tours pour ses jetons et ses outils."));
+    } else {
+      const known = calls.filter(c => Number.isFinite(c.input) && Number.isFinite(c.output));
+      if (calls.length > known.length) {
+        line(usage, "Appels sans relevé complet", number(calls.length - known.length));
+        if (known.length) line(usage, "Jetons des appels complets", number(known.reduce((sum,c)=>sum+c.input+c.output,0)));
+      }
+    }
+    if (e.tool_requests) line(usage, "Demandes d’outils", number(e.tool_requests));
+    if (e.web_requests) {
+      line(usage, "Recherches envoyées", number(e.web_requests));
+      if (e.web_priced) line(usage, "Crédits web déclarés", e.web_credits.toLocaleString("fr-FR", {maximumFractionDigits:6}));
+      if (e.web_requests > (e.web_priced || 0))
+        line(usage, "Recherches sans coût connu", number(e.web_requests - (e.web_priced || 0)));
+      usage.append(el("p", "Les crédits web viennent du fournisseur de recherche. Ils sont distincts des jetons OpenAI."));
+    }
+    if (e.web_reused) line(usage, "Recherches réutilisées sur ce tour", number(e.web_reused));
+  }
   function totals(view, turn, counter) {
     const live = turn.mode === "live", native = turn.native, calls = turn.requests;
     const box = el("div", undefined, "ctx-overview");
@@ -89,6 +123,7 @@
         line(usage, "Total entrée + sortie", number(calls.reduce((n, c) => n + c.input + c.output, 0)));
       }
     }
+    measuredUse(usage, turn);
     if (Number.isFinite(turn.cost_usd)) {
       line(usage, "Voix Live estimée", turn.cost_usd.toLocaleString("fr-FR", {maximumFractionDigits:6}) + " $US");
       usage.append(el("p", "Durées active et en veille, barème du " + native.rate_date + ". Hors délégations."));

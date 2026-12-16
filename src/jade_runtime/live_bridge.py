@@ -1015,6 +1015,11 @@ class LiveConversationBridge:
     def context_usage(self, key, usage):
         self.runtime.dialogue.context_journal.update_live(key, usage=usage)
 
+    def _count_delegation(self, state, event):
+        key = state.context.get("context_key")
+        if key:
+            self.runtime.dialogue.context_journal.update_live(key, count_event=event)
+
     def _observe_mood(self, state):
         if not state.valid():
             return
@@ -1113,6 +1118,7 @@ class LiveConversationBridge:
                 if did in state.delegations:
                     if state.delegations[did] != event["offset_ms"]:
                         raise LiveJournalConflict("delegation reused with a different offset")
+                    self._count_delegation(state, "duplicate_delegation")
                     return
                 state.delegations[did] = event["offset_ms"]
                 task = asyncio.create_task(self._delegate(state, event, send),
@@ -1270,6 +1276,7 @@ class LiveConversationBridge:
             if claimed != "new":
                 # A replay is never another backend generation, even when a
                 # previous commentary's delivery was not acknowledged.
+                self._count_delegation(state, "duplicate_delegation")
                 await self._publish(state, {"type": "live_delegation", "delegation_id": did,
                                            "status": claimed})
                 if claimed in ("started", "unknown"):
@@ -1282,6 +1289,7 @@ class LiveConversationBridge:
             if not state.valid():
                 return
             if not request:
+                self._count_delegation(state, "missing_context")
                 text = "Peux-tu préciser ta demande ? Je n'ai pas reçu assez de contexte pour agir."
                 await self._send(state, send, "session.commentary.append", did, text)
                 status = "refused"
@@ -1295,6 +1303,7 @@ class LiveConversationBridge:
             requested, previous = await asyncio.to_thread(
                 self.journal.claim, state.context, request_key, "request", _digest(question))
             if requested != "new":
+                self._count_delegation(state, "duplicate_delegation")
                 await asyncio.to_thread(self.journal.finish, opkey,
                     "committed" if requested == "committed" else "unknown",
                     {"status": "deduplicated"}, retain=state.retain)
@@ -1312,6 +1321,7 @@ class LiveConversationBridge:
                 reservation = await _await(self.reserve_delegation(state.context, did))
                 allowed = reservation is not None and reservation is not False
             if not allowed:
+                self._count_delegation(state, "delegation_declined")
                 await self._send(state, send, "session.commentary.append", did,
                                  "Cette action ne peut pas démarrer dans cette session Live. "
                                  "Le service de délégation est indisponible. Ne présume pas du résultat.")
@@ -1341,11 +1351,13 @@ class LiveConversationBridge:
                     prepared.reminder_action = _ReminderAction(prepared.reminder_action, guard)
                 prepared.runtime_action = guard.wrap("runtime_action", prepared.runtime_action)
                 if prepared.command_reply is not None:
+                    self._count_delegation(state, "delegation_local")
                     reply = replace(prepared.command_reply, text=redact_text(prepared.command_reply.text))
                     state.memory_events.update(input_events)
                     await asyncio.to_thread(self.journal.mark_memory_use, state.context, input_events)
                 else:
                     try:
+                        self._count_delegation(state, "delegation_dialogue")
                         reply = await self.runtime.dialogue.respond(
                             incoming, valid=lambda: state.valid() and item.valid(),
                             defer_history=True, max_input_chars=4000,

@@ -125,3 +125,11 @@ Une réponse classique remise au transport, ou une diffusion progressive réussi
 La nuance appartient à la clé de conversation utilisée par le dialogue. Une répétition peut la renforcer, un ton neutre l’amortit et une autre intention la remplace. La demi-vie va de 9 secondes pour la surprise à 100 secondes pour les tons plus durables. La nuance s’efface au plus tard après huit minutes, à l’éviction du fil ou au redémarrage. Le calcul a lieu à la lecture. Il n’existe ni minuteur ni inférence supplémentaire.
 
 En classique et en délégation, la nuance accompagne le prochain tour. À l’ouverture en Live, elle cède sa place aux règles et outils si la réserve manque. La session native en cours poursuit ensuite sa conversation sans ajout d’instructions à chaque inflexion. Le phrasé et les accents dépendent du profil vocal et de l’intention. Le débit supervisé reste prioritaire.
+
+## Lire le coût d’un échange
+
+Dans Config → Suivi du contexte → Mesures et coût, Jade distingue les jetons observés, les relevés incomplets, les demandes d’outils, les recherches envoyées et réutilisées, les crédits web connus, les durées d’activité et de veille du Live et les délégations confiées au dialogue ou écartées.
+
+L’interface sépare les crédits du moteur web des jetons OpenAI. Le coût affiché pour la voix est une estimation à partir des durées cumulées connues. Consulter chaque délégation pour ses propres appels. Quand un relevé manque, le total ne vaut pas zéro. Une recherche réussie au texte identique, aux espaces de bord près, peut être relue dans le même tour avec une nouvelle référence et zéro crédit supplémentaire. Les échecs et les échanges suivants ne réutilisent aucun résultat.
+
+Après une erreur réseau isolée du relevé de dépenses, Discord avance une seule lecture à 30 s, puis reprend l’intervalle habituel. Aucun essai accéléré si un service refuse l’accès ou limite les requêtes. Les seuils de dépense et le mode classique de secours restent en place. La cause précise des coupures observées sur ce poste reste à confirmer par la classe d’erreur désormais journalisée.

@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 
 from src.jade_runtime.discord_live_policy import DiscordLiveSpendPolicy
 
@@ -215,6 +216,30 @@ class DiscordLiveSpendPolicyTests(unittest.IsolatedAsyncioTestCase):
         self.collector.snapshot["sources"]["openai"]["amounts"]["USD"] = "1"
         await self.policy.refresh()
         self.assertEqual((await self.policy.decision())["spent_eur"], "2.050000000000")
+
+    async def test_only_one_early_retry_per_network_outage(self):
+        delays = []
+        snapshots = [("openai_network",), ("openai_network",), ("fx_network",), (),
+                     ("openai_network", "tavily_rate_limited"), ("openai_access_denied",),
+                     ("openai_network",), ()]
+
+        async def collect():
+            issues = snapshots[len(delays)]
+            if not issues:
+                return self.snapshot()
+            return dict(self.snapshot(coverage="unknown"), reason=issues[0], issues=list(issues))
+
+        async def wait(seconds):
+            self.assertEqual(self.policy._decision["allow_live"], not snapshots[len(delays)])
+            delays.append(seconds)
+            if len(delays) == len(snapshots):
+                raise asyncio.CancelledError
+
+        self.collector.collect = collect
+        with patch("src.jade_runtime.discord_live_policy.asyncio.sleep", new=wait):
+            await self.policy._run()
+        normal = self.policy.refresh_seconds
+        self.assertEqual(delays, [30, normal, normal, normal, normal, normal, 30, normal])
 
     async def test_runtime_start_is_nonblocking_and_cleanup_stops_refresh(self):
         await self.policy.start()

@@ -24,6 +24,7 @@ from contextlib import closing
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal, InvalidOperation, ROUND_UP
 import json
+import logging
 import os
 from pathlib import Path
 import sqlite3
@@ -337,7 +338,9 @@ class GlobalSpendCollector:
             if not suffix:
                 suffix = "_service_error" if 500 <= exc.code < 600 else "_unavailable"
             return {"status": "unknown", "reason": name + suffix}
-        except (URLError, TimeoutError, ConnectionError):
+        except (URLError, TimeoutError, ConnectionError) as error:
+            logging.getLogger("jade.spend").warning(
+                "Échec réseau du relevé %s (%s)", name, type(getattr(error, "reason", error)).__name__)
             return {"status": "unknown", "reason": name + "_network"}
         except (ValueError, InvalidOperation):
             return {"status": "unknown", "reason": name + "_invalid_report"}

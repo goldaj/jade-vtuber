@@ -481,7 +481,7 @@ class DiscordVoiceConsentTests(unittest.IsolatedAsyncioTestCase):
         services.transcribe_wav.return_value = "Salut"
         bridge = DiscordVoiceBridge(services, runtime, 45,
                                     authorized_user_ids=[12], consent_confirmed=True)
-        channel = attach_connection(bridge)
+        attach_connection(bridge)
         bridge.loop = asyncio.get_running_loop()
         bridge.worker = asyncio.create_task(bridge._consume())
         callbacks, playing = [], asyncio.Event()

@@ -178,11 +178,25 @@ class DiscordLiveSpendPolicy:
                 self._save_usage(db)
 
     async def _run(self):
+        retried = False
+        network = {"openai_network", "tavily_network", "fx_network"}
         try:
             while not self._closed:
                 await self.refresh()
-                await self.decision()
-                await asyncio.sleep(self.refresh_seconds)
+                decision = await self.decision()
+                # Advance a single report read per outage. Never retry another
+                # provider's rate/access error early or change the Live decision.
+                issues = (self._snapshot or {}).get("issues") or [decision["reason"]]
+                outage = decision["reason"] in network and all(i in network for i in issues)
+                if outage and not retried and self.refresh_seconds > 30:
+                    retried = True
+                    logging.getLogger("jade.discord.live").info(
+                        "Nouveau contrôle du relevé dans 30 s (%s)", decision["reason"])
+                    await asyncio.sleep(30)
+                else:
+                    if not outage:
+                        retried = False
+                    await asyncio.sleep(self.refresh_seconds)
         except asyncio.CancelledError:
             pass
 

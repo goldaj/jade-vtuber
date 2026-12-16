@@ -194,6 +194,19 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertLessEqual(turn["native"]["instructions_bytes"], 16384)
         self.assertLessEqual(turn["native"]["input_bytes"], 7900)
 
+    async def test_live_counters_separate_duplicates_from_delegated_calls(self):
+        seeded = await self.bridge.prepare_context("Goldaj", self.ctx["thread_id"])
+        state = next(iter(self.bridge.sessions.values()))
+        state.context["context_key"] = seeded.context_key
+        await self.transcript("user", "Dis-moi ce que tu fais.")
+        await self.delegation("first")
+        await self.delegation("first")
+        await self.delegation("replayed")
+        turn = self.runtime.dialogue.context_journal.view(key=seeded.context_key)["turn"]
+        self.assertEqual(turn["events"]["delegation_dialogue"], 1)
+        self.assertEqual(turn["events"]["duplicate_delegation"], 2)
+        self.assertEqual(len(self.model.requests), 1)
+
     async def test_real_input_pauses_an_occupation_in_live_and_classic(self):
         now = 1000
         actions = self.runtime.runtime_actions = RuntimeActions(clock=lambda: now)

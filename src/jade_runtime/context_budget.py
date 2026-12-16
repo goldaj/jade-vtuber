@@ -136,7 +136,7 @@ class ContextJournal:
         with self._lock:
             return dict(self._refs.get(key, {}))
 
-    def update_live(self, key, *, usage=None, changes=None):
+    def update_live(self, key, *, usage=None, changes=None, count_event=None):
         if not key:
             return
         with self._lock:
@@ -144,6 +144,9 @@ class ContextJournal:
             if row is None:
                 return
             native = row["native"]
+            if count_event:
+                events = row["events"]
+                events[count_event] = events.get(count_event, 0) + 1
             if changes:
                 native.update(changes)
             if not isinstance(usage, dict):

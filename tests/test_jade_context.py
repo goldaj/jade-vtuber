@@ -273,6 +273,7 @@ class DialogueTests(unittest.IsolatedAsyncioTestCase):
         turn = dialogue.context_journal.view()["turn"]
         self.assertEqual([r["input"] for r in turn["requests"]], [1100, 1200])
         self.assertIn("jade_runtime_action", turn["tools"])
+        self.assertEqual(turn["events"]["tool_requests"], 1)
         self.assertIn("weather_status", str(create.await_args_list[0]))
         guide = await actions.for_turn(msg)(wire({"operation": "capabilities", "target": "guide:meteo",
                                                  "value": "", "offset": 0}))

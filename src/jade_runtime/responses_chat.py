@@ -433,6 +433,7 @@ class ResponsesChat:
             waited = False
             if plan is not None:
                 plan.actions.add(name if name in plan.tools or name == PAGE else "inconnu")
+                plan.events["tool_requests"] += 1
             if contains_secret_payload(call["arguments"]):
                 # Do not schedule a write or external effect, even when the
                 # requested text came from the owner.

@@ -5,9 +5,11 @@ persisted BEFORE the network call; completion/failure is appended afterwards.
 """
 from __future__ import annotations
 
+from .context_budget import CURRENT
 from .disclosure import contains_secret, redact_data
 
 import asyncio
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
@@ -214,6 +216,9 @@ class WebSearchService:
 
     def for_turn(self, incoming, turn: int):
         calls = 0
+        # Scope the result to this turn. Never reuse failures or carry a query
+        # into another speaker's turn, even when the words are identical.
+        completed = {}
 
         async def invoke(arguments: str, *, call_id: str = "") -> dict:
             nonlocal calls
@@ -251,6 +256,15 @@ class WebSearchService:
                 await asyncio.to_thread(self.journal.append, {
                     **base, "status": "rejected", "reason": "secret_detected"})
                 return {"status": "refusé", "reason": "secret_detected", "results": []}
+            plan = CURRENT.get()
+            if query in completed:
+                cached = completed[query]
+                await asyncio.to_thread(self.journal.append, {
+                    **base, "status": "reused", "source_search_id": cached["search_id"],
+                    "reason": reason, "credits": 0})
+                if plan is not None:
+                    plan.events["web_reused"] += 1
+                return {**deepcopy(cached), "search_id": request_id, "credits": 0, "reused": True}
             if calls >= self.max_per_turn:
                 await asyncio.to_thread(self.journal.append, {
                     **base, "status": "rejected", "query": query, "reason": reason,
@@ -261,11 +275,16 @@ class WebSearchService:
             await asyncio.to_thread(self.journal.append, {
                 **base, "status": "started", "query": query, "reason": reason})
             try:
+                if plan is not None:
+                    plan.events["web_requests"] += 1
                 result = await asyncio.wait_for(
                     self.provider.search(query, max_results=5,
                                          timeout=self.timeout_seconds),
                     timeout=self.timeout_seconds + 1)
                 hits = redact_data(validate_search_response(result, max_results=5))
+                if plan is not None and result.credits is not None:
+                    plan.events["web_priced"] += 1
+                    plan.events["web_credits"] += result.credits
                 await asyncio.to_thread(self.journal.append, {
                     **base, "timestamp": datetime.now(timezone.utc).isoformat(),
                     "status": "success", "query": query, "reason": reason,
@@ -274,7 +293,7 @@ class WebSearchService:
                     "provider_request_id": result.provider_request_id,
                     "results": hits,
                 })
-                return {
+                answer = {
                     "status": "ok", "provider": self.provider.name,
                     "search_id": request_id, "query": query,
                     "credits": result.credits,
@@ -285,6 +304,8 @@ class WebSearchService:
                         "published_date": hit["published_date"],
                     } for hit in hits],
                 }
+                completed[query] = deepcopy(answer)
+                return answer
             except asyncio.CancelledError:
                 await asyncio.shield(asyncio.to_thread(self.journal.append, {
                     **base, "status": "cancelled", "query": query, "reason": reason}))

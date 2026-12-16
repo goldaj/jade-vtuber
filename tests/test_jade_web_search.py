@@ -46,6 +46,31 @@ class ToolTests(unittest.IsolatedAsyncioTestCase):
     def entries(self):
         return [json.loads(line) for line in self.path.read_text(encoding="utf-8").splitlines()]
 
+    async def test_identical_success_reused_only_in_the_same_turn_and_counted_once(self):
+        from src.jade_runtime.context_budget import CURRENT, ContextJournal
+        plan = ContextJournal().begin("discord")
+        token = CURRENT.set(plan)
+        args = json.dumps({"query": "Un fait précis", "reason": "Vérifier"})
+        try:
+            search = self.service.for_turn(self.incoming, 11)
+            first = await search(args, call_id="a")
+            first["results"].clear()
+            second = await search(json.dumps({"query": " Un fait précis ", "reason": "Autre motif"}),
+                                  call_id="b")
+        finally:
+            CURRENT.reset(token)
+        self.assertTrue(second["reused"])
+        self.assertTrue(second["results"])
+        self.assertEqual(second["credits"], 0)
+        self.assertNotEqual(second["search_id"], first["search_id"])
+        self.assertEqual([x["status"] for x in self.entries()], ["started", "success", "reused"])
+        self.assertEqual(self.entries()[-1]["source_search_id"], first["search_id"])
+        for event in ("web_requests", "web_priced", "web_credits", "web_reused"):
+            self.assertEqual(plan.events[event], 1, event)
+        self.assertEqual(len(self.provider.queries), 1)
+        await self.service.for_turn(self.incoming, 12)(args, call_id="c")
+        self.assertEqual(len(self.provider.queries), 2)
+
     async def test_success_has_durable_started_and_completed_with_reason(self):
         action = self.service.for_turn(self.incoming, 42)
         result = await action(json.dumps({

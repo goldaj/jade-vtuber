@@ -1,3 +1,9 @@
+## 2026-12-16 · Suivi des outils et des délégations
+
+Dans Config → Suivi du contexte → Mesures et coût, Jade distingue les jetons observés, les relevés incomplets, les demandes d’outils, les recherches envoyées et réutilisées, les crédits web connus, les durées d’activité et de veille du Live et les délégations confiées au dialogue ou écartées. Une recherche déjà réussie dans le même tour peut être relue sans nouvel appel.
+
+[Lecture des mesures](../architecture/GESTION_CONTEXTE.md#lire-le-coût-dun-échange). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Réservations Live concurrentes sur disque occupé
 
 Au moment de la réservation Discord, la transaction SQLite peut attendre une seconde au lieu de 250 ms pour relire la part engagée par une autre session. Un échec journalise le code de la base et maintient le repli classique.

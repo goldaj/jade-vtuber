@@ -162,3 +162,11 @@ Au moment de la réservation Discord, la transaction SQLite peut attendre une se
 Un test Windows isolé a refusé la seconde réservation pour un état indisponible. Un verrou artificiel de 490 ms sur une base temporaire reproduit le même symptôme avec SQLITE_BUSY. Après le changement, le refus indique le solde déjà réservé. Un verrou de 1,6 seconde entraîne toujours le repli classique, sans double réservation. Les 32 tests de décision Discord passent en local.
 
 L’observation reproduit le symptôme. L’ancien journal ne contenait pas le code SQLite qui aurait formellement identifié la cause sur GitHub.
+
+## Suivi des outils et des délégations
+
+Dans Config → Suivi du contexte → Mesures et coût, Jade distingue les jetons observés, les relevés incomplets, les demandes d’outils, les recherches envoyées et réutilisées, les crédits web connus, les durées d’activité et de veille du Live et les délégations confiées au dialogue ou écartées. Une recherche déjà réussie dans le même tour peut être relue sans nouvel appel.
+
+54 tests locaux réussis sur le contexte, la recherche, la délégation et le relevé de dépenses. Essai sur navigateur Chromium en 375 × 760 avec la passerelle locale et deux tours fictifs. L’interface montre la ventilation de 14 s et un crédit fractionnaire. Un appel sans relevé reste signalé. Aucune requête payante pour ces tests.
+
+Après une erreur réseau isolée du relevé de dépenses, Discord avance une seule lecture à 30 s, puis reprend l’intervalle habituel. Aucun essai accéléré si un service refuse l’accès ou limite les requêtes. Les seuils de dépense et le mode classique de secours restent en place. La cause précise des coupures observées sur ce poste reste à confirmer par la classe d’erreur désormais journalisée.
