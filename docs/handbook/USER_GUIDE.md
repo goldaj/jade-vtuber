@@ -64,7 +64,7 @@ Le rythme est approximatif. En Live, le texte doit être disponible pendant la l
 
 Dans **Chat → Dernier échange**, retrouve la dernière question et la réponse mobile enregistrées depuis moins de 24 h. Relire le texte ne lance ni micro ni nouvelle génération. Le brouillon reste en place. **Masquer** referme l’encart. Tu peux reprendre en écrivant ou en parlant comme d’habitude.
 
-Un envoi du serveur ne prouve pas l’écoute sur le téléphone. Si la lecture Live a été interrompue, la transcription peut aller plus loin que ce que tu as entendu. Si le dernier tour est encore en cours d’enregistrement, referme puis rouvre l’encart. Vérifie la date avant de répéter une demande d’action. Cette vue n’affiche ni les pièces jointes ni les discussions d’un autre canal.
+L’encart distingue le texte conservé, son envoi, sa réception par l’application et la fin de lecture signalée par le navigateur. Consulter l’encart de nouveau pour actualiser cette indication. Le téléphone peut être en sourdine. Après un redémarrage de Jade, seule la trace enregistrée reste disponible. Si la lecture Live a été interrompue, la transcription peut aller plus loin que ce que tu as entendu. Si le dernier tour est encore en cours d’enregistrement, referme puis rouvre l’encart. Vérifie la date avant de répéter une demande d’action. Cette vue n’affiche ni les pièces jointes ni les discussions d’un autre canal.
 
 ### Suivi du contexte
 

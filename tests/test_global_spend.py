@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
 from src.jade_runtime.global_spend import (
@@ -90,6 +91,22 @@ class GlobalSpendTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["reason"], "tavily_key_missing")
         self.assertEqual(result["coverage"], "unknown")
         self.assertEqual(Decimal(result["last_known_eur"]), Decimal("10.4"))
+
+    def test_slow_monthly_report_shares_one_budget_across_pages(self):
+        collector = GlobalSpendCollector(admin_key="offline", db_path=self.path)
+        with patch("src.jade_runtime.global_spend.monotonic_time") as clock, \
+             patch("src.jade_runtime.global_spend.build_opener") as opener:
+            read = opener.return_value.open.return_value.__enter__.return_value.read
+            read.side_effect = [b'{"data":[],"has_more":true,"next_page":"page2"}',
+                                b'{"data":[],"has_more":false}']
+            clock.monotonic.side_effect = [0, 0, 11, 11, 14, 14]
+            self.assertEqual(collector._openai(self.now)["status"], "ok")
+            self.assertEqual([call.kwargs["timeout"] for call in opener.return_value.open.call_args_list],
+                             [16, 7])
+            clock.monotonic.side_effect = [0, 0, 19]
+            read.side_effect = [b'{"data":[],"has_more":false}']
+            with self.assertRaises(TimeoutError):
+                collector._openai(self.now)
 
     async def test_provider_failure_keeps_previous_total_but_is_not_permission(self):
         collector = self.collector()

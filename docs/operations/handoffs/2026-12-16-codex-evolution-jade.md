@@ -214,3 +214,13 @@ REC-067 garde le cadrage en fenêtre visible et le vrai passage Wi-Fi vers donn�
 ### Contrôle local Windows
 
 Aux deux profils chargés comme dans PyCharm, `main.py --preflight` renvoie 0 avec le jeu d’options Discord, avatar et mobile ainsi qu’avec `--all-channels`. Les contrôles portent sur les fichiers et les prérequis locaux. Aucun autre connecteur n’a été démarré pour ce contrôle.
+
+## Dernier échange et fin de lecture mobile
+
+La PWA signale la réception du texte et, séparément, la fin de lecture d’une réponse classique. **Chat → Dernier échange** affiche la meilleure preuve connue pour chaque réponse, y compris si elle est déjà visible. Le suivi couvre HTTP JSON, le flux NDJSON et le micro WebSocket.
+
+62 tests Python sur la passerelle, les événements et les preuves de livraison. Trois suites client avec coupure, reprise entre fragments PCM, changement de modèle, annulation d’un WAV et fin de lecture du micro duplex.
+
+La confirmation indique le comportement du lecteur du navigateur. Les niveaux de volume et l’écoute humaine restent inconnus. Le registre de 64 tours est perdu au redémarrage, sans copie des messages ni du son. Live conserve son protocole.
+
+Contrôle sur serveur local éphémère avec voix synthétique hors ligne. Une demande, deux confirmations, fin de lecture visible dans Chromium. Sur la recette PyCharm précédente, deux expirations de relevé à huit secondes ont provoqué environ 5 min 42 s de voix classique. Le Live est revenu automatiquement sur le relevé suivant. La nouvelle durée reste à observer sur les prochains relevés.

@@ -78,3 +78,11 @@ Le socle d'entrée image décrit plus haut est conservé mais **inactif** : `PRI
 ## DEV-086 — corrélation des résultats et destinations
 
 La réponse classique doit correspondre à l'enveloppe canonique avant tout plan/accusé/livraison. Le plan ne peut changer l'origine ; aucune destination dupliquée. Les preuves restent distinctes et ne prouvent pas la réception humaine. Aucun changement de route Stream ni activation d'image/Live Stream.
+
+## Réception du dialogue classique sur téléphone · 16 décembre 2026
+
+Le serveur conserve les 64 derniers envois de réponse du processus en mémoire. Chaque entrée contient les empreintes du message et de la session, le numéro du tour et trois indicateurs. Chaque écriture réseau achevée garde sa preuve `server_write_completed`.
+
+Le navigateur appelle `POST /api/chat/receipt` avec la référence du tour et un événement, dans la session d’origine. La réception du texte inséré dans le fil donne `client_received / pwa_reply_received`. Le serveur accepte ensuite une fin audio uniquement pour un tour dont il a terminé l’envoi audio. Le navigateur attend la fin du flux et la fin naturelle de toutes les sources avant de signaler `playback_completed / web_audio_ended`. Un échec de synthèse, un décodage incomplet, un arrêt manuel ou un changement de conversation ne donnent pas cette preuve.
+
+Ces événements peuvent arriver dans le désordre. Chaque preuve reste unique et la lecture terminée prime dans **Dernier échange**. Une perte de connexion peut laisser une réception inconnue. Aucun renvoi automatique. Live conserve sa propre chronologie. Ces traces ne permettent pas de conclure que quelqu’un a lu ou entendu la réponse.

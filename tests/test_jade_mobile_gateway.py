@@ -240,6 +240,42 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             PrivatePerception(SimpleNamespace(local_only=False, describe_png=AsyncMock()))
 
+    async def test_receipt_requires_same_turn_session_and_finished_audio_no_second_generation(self):
+        route = "/api/chat/receipt"
+        headers = self.headers("application/json")
+        status, _, _ = await self.request("POST", route, body=b"{}")
+        self.assertEqual(status, 401)
+        body = json.dumps({"session": "proof-session", "text": "Question privée", "speak": True}).encode()
+        with patch("src.jade_runtime.turn_logging.summary") as observed:
+            status, data, _ = await self.request("POST", "/api/chat", body=body, headers=headers)
+            self.assertEqual(status, 200)
+            ref = json.loads(data)["turn_ref"]
+
+            async def submit(event, session="proof-session"):
+                status, data, _ = await self.request("POST", route,
+                    body=json.dumps({"event": event, "ref": ref}).encode(),
+                    headers={**headers, "X-Jade-Session": session})
+                return status, json.loads(data).get("status")
+
+            self.assertEqual(await submit("invented"), (400, None))
+            self.assertEqual(await submit("audio_ended", "wrong-thread"), (200, "ignored"))
+            self.assertEqual(await submit("text_received"), (200, "accepted"))
+            self.assertEqual(self.mobile.deliveries.status(ref), "received")
+            self.assertEqual(await submit("audio_ended"), (200, "accepted"))
+            self.assertEqual(await submit("audio_ended"), (200, "ignored"))
+            self.assertEqual(await submit("text_received"), (200, "ignored"))
+            self.assertEqual(self.mobile.deliveries.status(ref), "played")
+            evidence = [c.kwargs for c in observed.call_args_list if c.args == ("delivery_evidence",)]
+        self.assertEqual([x["evidence"] for x in evidence],
+                         ["mobile_writer_drained"] * 2 + ["pwa_reply_received", "web_audio_ended"])
+        self.assertTrue(all(item["turn"] == 1 for item in evidence))
+        self.assertNotIn(ref, str(evidence))
+        self.assertNotIn("Question privée", str(evidence))
+        self.assertEqual(len(self.reply_log), 1)
+        for i in range(64):
+            self.mobile.deliveries.sent_text(str(i), "other-thread", None)
+        self.assertEqual(self.mobile.deliveries.status(ref), "saved")
+
     async def test_http_write_proof_is_correlated_and_never_audition(self):
         with patch("src.jade_runtime.turn_logging.summary") as observed:
             for streaming in (False, True):
@@ -632,7 +668,11 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(turn["delivery"], "sent")
         self.assertEqual(turn["ref"], reply["turn_ref"])
         self.assertEqual((turn["question"], turn["reply"]), (text, reply["reply"]))
-        self.mobile._sent_text.clear()  # no transport proof after a restart
+        self.assertTrue(self.mobile.deliveries.confirm(turn["ref"], "m-123456789012", "text_received"))
+        self.assertEqual((await recent())["delivery"], "received")
+        self.assertFalse(self.mobile.deliveries.confirm(turn["ref"], "m-123456789012", "audio_ended"))
+        from src.jade_runtime.conversation_resume import MobileDeliveries
+        self.mobile.deliveries = MobileDeliveries()  # no client proof after a restart
         self.assertEqual((await recent())["delivery"], "saved")
         for mid, assistant, expected in (
                 ("live-1", {"text": "OK", "playback": "drained"}, "live_drained"),

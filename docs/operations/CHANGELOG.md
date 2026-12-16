@@ -1,3 +1,11 @@
+## 2026-12-16 · Dernier échange et fin de lecture mobile
+
+La PWA signale la réception du texte et, séparément, la fin de lecture d’une réponse classique. **Chat → Dernier échange** affiche la meilleure preuve connue pour chaque réponse, y compris si elle est déjà visible. Le suivi couvre HTTP JSON, le flux NDJSON et le micro WebSocket.
+
+DEV-028, DEV-086 et DEV-107. [Protocole](../architecture/INTERACTION_ROUTING.md). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
+Pour le relevé mensuel OpenAI, le délai réseau passe de 8 à 16 s avec 18 s partagées entre pages, dans la fenêtre de collecte de 20 s. Les autres sources et les critères d’entrée en Live restent inchangés.
+
 ## 2026-12-16 · Même paquet Live2D r21 sur Windows et téléphone
 
 Windows charge les dix paires de mouvements du r21 v50.1 avec le repos natif et la bouche pilotée par l’audio. Le préflight et la PWA partagent la validation des ressources. Le téléphone migre l’ancien choix du modèle une seule fois et peut conserver les cinq fichiers binaires de la livraison publique.

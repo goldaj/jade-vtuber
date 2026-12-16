@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from collections import deque
 from functools import lru_cache
 from io import BytesIO
 import hashlib
@@ -27,10 +26,9 @@ import time
 from .avatar_r21 import (MODEL_FILE, R21_MANIFEST, R21_MODEL, R21_PUBLIC_PREFIX,
                          dependency, inventory, read_manifest)
 from .messages import Incoming
-from .conversation_resume import describe_mobile_turn, turn_reference
+from .conversation_resume import MobileDeliveries, describe_mobile_turn, turn_reference
 from . import perception
 from .perception import MAX_IMAGE_BODY, private_image
-from .turn_logging import observe_correlated_delivery
 from .incidents import incident_for_client
 from .session_logging import exception_detail
 from .intent_visuals import public_visual_contract
@@ -224,7 +222,7 @@ class MobileGateway:
         self._r21_index = None
         self.vendor_dir = Path(vendor_dir) if vendor_dir else None
         self.pending: dict[str, asyncio.Future] = {}
-        self._sent_text = deque(maxlen=64)  # opaque references only, no transcript
+        self.deliveries = MobileDeliveries()
         self.connections: set[asyncio.Task] = set()
         self.active_connections = 0
         self.max_connections = 10
@@ -311,16 +309,14 @@ class MobileGateway:
         writer.write(f"{len(payload):X}\r\n".encode("ascii") + payload + b"\r\n")
         await asyncio.wait_for(writer.drain(), timeout=5)
 
-    async def _stream_reply(self, writer, payload, speak, *, sequence=None, audio_deadline=None):
+    async def _stream_reply(self, writer, payload, speak, *, session, sequence=None, audio_deadline=None):
         from .mobile_audio_stream import speech_events
         from .pcm_timing import PCMProgressTiming, log_mobile_progress
         headers = self._headers(200, "application/x-ndjson; charset=utf-8", 0)
         headers = headers.replace(b"Content-Length: 0\r\n", b"Transfer-Encoding: chunked\r\n")
         writer.write(headers)
         await self._stream_event(writer, {"type": "reply", **payload})
-        if payload.get("turn_ref"):
-            self._sent_text.append(payload["turn_ref"])
-        observe_correlated_delivery(sequence, "server_write_completed", "mobile_text", proof="mobile_writer_drained")
+        self.deliveries.sent_text(payload["turn_ref"], session, sequence)
         audio_sent = False
         transfer_completed = False
         if speak:
@@ -369,7 +365,7 @@ class MobileGateway:
         writer.write(b"0\r\n\r\n")
         await asyncio.wait_for(writer.drain(), timeout=5)
         if audio_sent and transfer_completed:
-            observe_correlated_delivery(sequence, "server_write_completed", "mobile_audio", proof="mobile_writer_drained")
+            self.deliveries.sent_audio(payload["turn_ref"])
 
     def _origin_allowed(self, headers: dict[str, str]) -> bool:
         origin = headers.get("origin")
@@ -840,6 +836,22 @@ class MobileGateway:
             return
         await self._json(writer, 200, result)
 
+    async def _chat_receipt(self, writer, headers, body):
+        session = headers.get("x-jade-session", "")
+        try:
+            if (not SESSION.fullmatch(session) or
+                    headers.get("content-type", "").split(";")[0].strip() != "application/json"):
+                raise ValueError
+            item = json.loads(body)
+            if (not isinstance(item, dict) or set(item) != {"ref", "event"}
+                    or not isinstance(item["ref"], str) or not re.fullmatch("[a-f0-9]{24}", item["ref"])
+                    or item["event"] not in ("text_received", "audio_ended")):
+                raise ValueError
+        except (ValueError, RecursionError):
+            return await self._json(writer, 400, {"error": "invalid receipt"})
+        accepted = self.deliveries.confirm(item["ref"], session, item["event"])
+        await self._json(writer, 200, {"status": "accepted" if accepted else "ignored"})
+
     async def _recent_chat(self, writer, headers, body):
         if (headers.get("content-type", "").split(";")[0].strip() != "application/json"
                 or not re.fullmatch(rb"\s*\{\s*\}\s*", body)):
@@ -851,7 +863,7 @@ class MobileGateway:
             row = await asyncio.to_thread(store.latest_mobile_turn, ("microphone", "goldaj"))
         except (sqlite3.Error, OSError):
             return await self._json(writer, 503, {"error": "Historique mobile momentanément indisponible."})
-        await self._json(writer, 200, describe_mobile_turn(row, self._sent_text))
+        await self._json(writer, 200, describe_mobile_turn(row, self.deliveries))
 
     async def _post(self, writer, route: str, headers: dict, body: bytes, *, streaming=False):
         if route == PRESENTATION_ROUTE:
@@ -1008,6 +1020,8 @@ class MobileGateway:
                 return
             await self._json(writer, 200, {"status": "accepted" if accepted else "ignored"})
             return
+        if route == "/api/chat/receipt":
+            return await self._chat_receipt(writer, headers, body)
         if route == "/api/chat/recent":
             return await self._recent_chat(writer, headers, body)
         if route == "/api/context":
@@ -1171,7 +1185,7 @@ class MobileGateway:
                         speak = source.requested_speech
                         if streaming:
                             stream_started = True
-                            await self._stream_reply(writer, payload, speak, audio_deadline=audio_deadline,
+                            await self._stream_reply(writer, payload, speak, session=session, audio_deadline=audio_deadline,
                                                      sequence=getattr(reply, "diagnostic_sequence", None))
                             return
                         if speak:
@@ -1197,11 +1211,10 @@ class MobileGateway:
                                 payload["audio_unavailable"] = True
                                 payload["audio_unavailable_reason"] = incident_for_client(exc)
                         await self._json(writer, 200, payload)
-                        self._sent_text.append(payload["turn_ref"])
-                        sequence = getattr(reply, "diagnostic_sequence", None)
-                        observe_correlated_delivery(sequence, "server_write_completed", "mobile_text", proof="mobile_writer_drained")
+                        self.deliveries.sent_text(payload["turn_ref"], session,
+                                                  getattr(reply, "diagnostic_sequence", None))
                         if payload["audio_wav_b64"] is not None:
-                            observe_correlated_delivery(sequence, "server_write_completed", "mobile_audio", proof="mobile_writer_drained")
+                            self.deliveries.sent_audio(payload["turn_ref"])
                 except asyncio.TimeoutError as exc:
                     if not stream_started:
                         await self._json(writer, 504, {"error": "Jade n'a pas répondu à temps",
@@ -1312,7 +1325,7 @@ class MobileGateway:
                     return
                 await self._static(writer, route, range_header=headers.get("range"))
                 return
-            if route not in ("/api/chat", "/api/chat/recent", "/api/voice", "/api/link", "/api/billing", "/api/metrics", "/api/context",
+            if route not in ("/api/chat", "/api/chat/recent", "/api/chat/receipt", "/api/voice", "/api/link", "/api/billing", "/api/metrics", "/api/context",
                               "/api/push", "/api/reminders", "/api/auth", "/api/body-state", "/api/perception/image",
                               DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE, PRESENTATION_ROUTE, WORLD_WEATHER_ROUTE
                               ) and route not in LIVE_POST_ROUTES:

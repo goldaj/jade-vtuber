@@ -28,7 +28,7 @@ global.document = {
   hidden:false, getElementById:element,
   querySelector: selector => selector === ".shell" ? Object.assign(element("test-shell"), {dataset:{view:"chat"}}) : null,
   querySelectorAll: () => [],
-  createElement:tag => ({tag, children:[],
+  createElement:tag => ({tag, dataset:{}, children:[],
     append(...children) {this.children.push(...children);}}),
   addEventListener(name, handler) {documentHandlers[name] = handler;},
   documentElement:{}
@@ -90,6 +90,7 @@ function sample(value = 0) {
 }
 const tick = () => new Promise(resolve => setImmediate(resolve));
 const pcmEvent = {type:"pcm", sample_rate:24000, pcm_b64:Buffer.from([0,128,255,127]).toString("base64")};
+const receipts = [];
 let fetchCount = 0, lastSignal, finishLegacyReply, wavRequest, releaseTail;
 global.fetch = async (_path, options) => {
   // The login handshake is independent of paid chat and streaming turns.
@@ -97,6 +98,11 @@ global.fetch = async (_path, options) => {
     assert.equal(options.method, "POST");
     assert.equal(options.headers.Authorization, "Bearer " + "x".repeat(40));
     return {status:200, ok:true, json:async () => ({status:"ok"})};
+  }
+  if (_path === "/api/chat/receipt") {
+    const {ref, event} = JSON.parse(options.body);
+    receipts.push([ref, event, options.headers["X-Jade-Session"]]);
+    return {ok:true};
   }
   lastSignal = options.signal;
   fetchCount++;
@@ -106,13 +112,13 @@ global.fetch = async (_path, options) => {
   }
   if (fetchCount === 3) {
     assert.equal(options.headers["X-Jade-Stream"], undefined);
-    return {status:200, ok:true, json:async () => ({reply:"Ancien navigateur", intent:"curious", audio_wav_b64:"AA=="})};
+    return {status:200, ok:true, json:async () => ({reply:"Ancien navigateur", turn_ref:"b".repeat(24), intent:"curious", audio_wav_b64:"AA=="})};
   }
   if (fetchCount === 4) {
     return {status:200, ok:true, json:() => new Promise(resolve => {finishLegacyReply = resolve;})};
   }
   const serialize = events => Buffer.from(events.map(event => JSON.stringify(event) + "\n").join(""));
-  const initial = serialize([{type:"reply", reply:"Salut, à toi !", intent:"serious"}, pcmEvent]);
+  const initial = serialize([{type:"reply", reply:"Salut, à toi !", intent:"serious", turn_ref:"a".repeat(24)}, pcmEvent]);
   const bytes = Buffer.concat([initial, serialize([pcmEvent, {type:"done"}])]);
   let offset = 0;
   return {status:200, ok:true, body:{getReader(){return {async read() {
@@ -149,6 +155,7 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../src/jade_runtime/mo
     "an empty PCM queue between packets must not end the expression");
   releaseTail();
   await streaming;
+  assert.deepEqual(receipts.map(r => r[1]), ["text_received"], "a network gap or done cannot acknowledge playback");
   assert.equal(played.length, 2);
   assert.equal(played[1].when, clockMs / 1000,"a late packet resumes without an added pause");
   assert.equal(performanceEvents.filter(([event]) => event === "gesture").length, 1,
@@ -160,6 +167,8 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../src/jade_runtime/mo
   played.at(-1).onended();
   assert.deepEqual(performanceEvents.at(-1), ["finish"]);
   assert.equal(performanceEvents.filter(([event]) => event === "finish").length, 1);
+  assert.deepEqual(receipts.map(r => r.slice(0, 2)), [["a".repeat(24), "text_received"], ["a".repeat(24), "audio_ended"]]);
+  assert.match(receipts[0][2], /^m-/);
   let resume = window.JadeConversation.stopForModelChange();
   assert.equal(stopped.length, 0);
   assert.equal(element("mic").disabled, true);
@@ -188,6 +197,7 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../src/jade_runtime/mo
   assert.deepEqual(performanceEvents.at(-1), ["reset"]);
   resume();
   staleWavEnd();
+  assert.deepEqual(receipts.filter(r => r[0] === "b".repeat(24)).map(r => r[1]), ["text_received"]);
   assert.equal(performanceEvents.filter(([event]) => event === "finish").length, finishesBeforeSwitch,
     "a queued callback from the previous model must not close a later pose");
 
@@ -276,11 +286,12 @@ vm.runInThisContext(fs.readFileSync(path.join(__dirname, "../src/jade_runtime/mo
   mic.handlers.click?.({preventDefault(){}});
   assert.equal(finished, 1, "one release ends the utterance once even if it produces a click");
   assert.equal(stops, 4, "release closes the microphone immediately");
-  await emitDuplex({type:"reply", reply:"Je t’écoute", intent:"reassuring"});
+  await emitDuplex({type:"reply", reply:"Je t’écoute", intent:"reassuring", turn_ref:"c".repeat(24)});
   await emitDuplex(pcmEvent);
   await emitDuplex({type:"done"});
   assert.notDeepEqual(performanceEvents.at(-1), ["finish"], "duplex done also waits for playback");
   played.at(-1).onended();
+  assert.deepEqual(receipts.filter(r => r[0] === "c".repeat(24)).map(r => r[1]), ["text_received", "audio_ended"]);
   assert.deepEqual(performanceEvents.at(-1), ["finish"]);
   finishVoice();
   await tick();

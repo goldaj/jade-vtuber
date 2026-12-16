@@ -880,13 +880,26 @@
     return target.setIntent(intent || "neutral", options);
   }
 
-  function setReplyIntent(intent, text) {
+  // Independent of the dialogue. Never retry a turn or change the UI on a
+  // missed receipt. A Web Audio end event cannot attest to human hearing.
+  async function sendReceipt(reply, event) {
+    if (!token || !reply.ref || reply.thread !== thread || !/^[a-f0-9]{24}$/.test(reply.ref)) return;
+    try {
+      await fetch("/api/chat/receipt", {method:"POST", mode:"same-origin", credentials:"omit",
+        cache:"no-store", signal:window.AbortSignal?.timeout?.(5000),
+        headers:{"Authorization":"Bearer " + token, "Content-Type":"application/json", "X-Jade-Session":reply.thread},
+        body:JSON.stringify({ref:reply.ref, event})});
+    } catch (_) { /* Network failure leaves the last known status in place. */ }
+  }
+
+  function setReplyIntent(intent, text, ref) {
     window.JadeCaptions?.begin(text);
     const prepared = applyAvatarIntent(intent, soundEnabled);
     replyPlayback = {
       faceReadyAt:prepared && soundEnabled ? performance.now() + REPLY_FACE_LEAD_MS : 0,
-      started:false, sealed:false,
+      started:false, sealed:false, completed:false, ref, thread,
     };
+    void sendReceipt(replyPlayback, "text_received");
   }
 
   async function makeRequest(path, body, extraHeaders, signal) {
@@ -963,6 +976,7 @@
     if (!replyPlayback?.sealed || audioSources.size) return;
     window.JadeCaptions?.endClassic();
     const hadAudio = replyPlayback.started;
+    if (hadAudio && replyPlayback.completed) void sendReceipt(replyPlayback, "audio_ended");
     replyPlayback = null;
     nextAudioTime = 0;
     if (hadAudio) avatar().setSpeaking(false);
@@ -970,8 +984,9 @@
     if (!busy) setStatus(status.textContent);
   }
 
-  function sealReplyAudio() {
-    if (!replyPlayback) return;
+  function sealReplyAudio(completed = false) {
+    if (!replyPlayback || replyPlayback.sealed) return;
+    replyPlayback.completed = completed;
     replyPlayback.sealed = true;
     finishDrainedReply();
   }
@@ -1152,21 +1167,25 @@
       let audioFailureReason = null;
       const audioTiming = createMobileAudioTiming("http_ndjson");
       async function consume(line) {
+        if (done) throw new Error("Données reçues après la fin de réponse.");
         const event = JSON.parse(line);
         if (event.type === "reply") {
           if (receivedReply) throw new Error("Réponse multiple inattendue.");
           receivedReply = true;
           if (event.transcript) addBubble(event.transcript, "me");
           addJadeReply(String(event.reply || "…"), event.attachments, event.turn_ref);
-          setReplyIntent(event.intent, event.reply);
+          setReplyIntent(event.intent, event.reply, event.turn_ref);
         } else if (event.type === "pcm") {
           if (!receivedReply) throw new Error("Audio reçu avant la réponse.");
           audioTiming.received();
-          try { audioTiming.scheduled(await playPcm(event.pcm_b64, event.sample_rate)); }
-          catch (_) { audioFailed = true; }
+          try {
+            const chunk = await playPcm(event.pcm_b64, event.sample_rate);
+            if (chunk) audioTiming.scheduled(chunk);
+            else audioFailed = true;
+          } catch (_) { audioFailed = true; }
         } else if (event.type === "wav") {
           if (!receivedReply) throw new Error("Audio reçu avant la réponse.");
-          if (soundEnabled && !(await playWav(event.audio_wav_b64))) audioFailed = true;
+          if (!soundEnabled || document.hidden || !(await playWav(event.audio_wav_b64))) audioFailed = true;
         } else if (event.type === "audio_error") {
           audioFailed = true;
           audioFailureReason = event.incident_code || null;
@@ -1175,7 +1194,6 @@
           done = true;
           audioTiming.done();
           if (!audioFailed) window.JadeCaptions?.complete();
-          sealReplyAudio();
         }
         else throw new Error("Réponse audio inattendue.");
       }
@@ -1194,6 +1212,7 @@
       }
       if (!isCurrent()) return;
       if (pending || !done || !receivedReply) throw new Error("Réponse audio interrompue.");
+      sealReplyAudio(!audioFailed);
       setStatus(audioFailed && soundEnabled ? audioUnavailableStatus(audioFailureReason) : "Prête.");
     } finally {
       if (isCurrent()) {
@@ -1236,10 +1255,11 @@
   async function present(result, generation) {
     if (result.transcript) addBubble(result.transcript, "me");
     addJadeReply(String(result.reply || "…"), result.attachments, result.turn_ref);
-    setReplyIntent(result.intent, result.reply);
+    setReplyIntent(result.intent, result.reply, result.turn_ref);
     if (result.audio_wav_b64 && soundEnabled) {
       const played = await playWav(result.audio_wav_b64);
       if (generation !== conversationGeneration) return;
+      sealReplyAudio(played);
       if (!played) {
         setStatus("Réponse écrite reçue, mais la lecture audio a échoué.");
         return;
@@ -1489,20 +1509,22 @@
             if (event.type === "reply") {
               if (event.transcript) addBubble(event.transcript, "me");
               addJadeReply(String(event.reply || "…"), event.attachments, event.turn_ref);
-              setReplyIntent(event.intent, event.reply);
+              setReplyIntent(event.intent, event.reply, event.turn_ref);
             } else if (event.type === "pcm") {
               duplexTiming.received();
-              duplexTiming.scheduled(await playPcm(event.pcm_b64, event.sample_rate));
+              const chunk = await playPcm(event.pcm_b64, event.sample_rate);
+              if (chunk) duplexTiming.scheduled(chunk);
+              else audioIncomplete = true;
             } else if (event.type === "wav") {
-              if (soundEnabled) await playWav(event.audio_wav_b64);
+              if (!soundEnabled || document.hidden || !(await playWav(event.audio_wav_b64))) audioIncomplete = true;
             } else if (event.type === "audio_error") {
               audioIncomplete = true;
               setStatus("Réponse écrite reçue, mais la voix est indisponible.");
             } else if (event.type === "done") {
               duplexTiming.done();
               if (!audioIncomplete) window.JadeCaptions?.complete();
-              sealReplyAudio();
-              setStatus("Prête.");
+              sealReplyAudio(!audioIncomplete);
+              setStatus(audioIncomplete && soundEnabled ? audioUnavailableStatus() : "Prête.");
             }
           }
         };
@@ -2473,6 +2495,8 @@
       const evidence = {
         saved:"Texte enregistré. Réception initiale inconnue.",
         sent:"Texte envoyé par Jade. Réception initiale inconnue.",
+        received:"Texte reçu par l’application.",
+        played:"Fin de lecture audio signalée par l’application.",
         live_drained:"Live · Fin de lecture signalée par le téléphone.",
         live_interrupted:"Live · Lecture interrompue. Le texte peut aller plus loin que l’audio.",
         live_unknown:"Live · Lecture non confirmée.",
@@ -2484,7 +2508,8 @@
         line("p", "Toi · " + turn.question);
         if (turn.reply) line("p", "Jade · " + turn.reply);
       }
-      line("small", shown ? "Réponse déjà affichée dans ce fil." : evidence[turn.delivery] || evidence.saved);
+      const status = evidence[turn.delivery] || evidence.saved;
+      line("small", shown ? "Réponse déjà affichée dans ce fil. " + status : status);
       if (shown) shown.before(card);
     }
     if (!card.isConnected) log.appendChild(card);

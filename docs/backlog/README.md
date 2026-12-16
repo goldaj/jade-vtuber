@@ -150,8 +150,8 @@ Décision du propriétaire : enchaîner les chantiers conscience/contrôle (DEV-
 
 | Type | Vue | Objet | Nombre actuel |
 | --- | --- | --- | ---: |
-| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 72 |
-| `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 66 |
+| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 71 |
+| `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 67 |
 | `OPS` | [Installation/Ops](03-INSTALLATION-OPS.md) | Préparer PC/Android, dépendances, comptes, sécurité, maintenance Git et passations | 17 |
 | `ART` | [Production 2D](04-PRODUCTION-2D.md) | Finir le dessin/rig/physique/animations/export r21 | 17 |
 | **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **172** |
@@ -244,19 +244,19 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 51 | DEV-087 | Transverse | Routeur centralisé des sorties (RTE-01) | [DEV](01-DEVELOPPEMENT.md) |
 | 52 | DEV-089 | Transverse | Mode Stream classique Twitch écrit et Discord vocal | [DEV](01-DEVELOPPEMENT.md) |
 | 53 | ART-012 | B | Importer, calibrer et recetter r21 dans VTube Studio | [ART](04-PRODUCTION-2D.md) |
-| 54 | DEV-028 | Transverse | Tracer séparément destinations prévues, confirmations transport et fins de lecture audio | [DEV](01-DEVELOPPEMENT.md) |
-| 55 | DEV-066 | Transverse | Identité indépendante du LLM | [DEV](01-DEVELOPPEMENT.md) |
-| 56 | DEV-068 | Transverse | Configuration à chaud par Jade | [DEV](01-DEVELOPPEMENT.md) |
-| 57 | DEV-069 | Transverse | Architecture des actions, permissions et approbations (NEW-06/08) | [DEV](01-DEVELOPPEMENT.md) |
-| 58 | DEV-083 | Transverse | Orchestration des tours, diffusion et annulation (RTE-05/08) | [DEV](01-DEVELOPPEMENT.md) |
-| 59 | DEV-085 | Transverse | Ignorer les entrées pendant une réponse classique ; Twitch oral | [DEV](01-DEVELOPPEMENT.md) |
-| 60 | DEV-079 | Transverse | Abstraction de l’identité vocale | [DEV](01-DEVELOPPEMENT.md) |
-| 61 | REC-036 | Transverse | Personnalité évolutive durable et contrôlée | [REC](02-RECETTE.md) |
-| 62 | REC-056 | B | Valider le décor synchronisé sur Android | [REC](02-RECETTE.md#rec-056--ambiances-synchronisées-des-trois-pièces) |
-| 63 | REC-054 | Transverse | Valider le lancement et le pilotage mobile sur toutes les branches origin | [REC](02-RECETTE.md) |
-| 64 | REC-057 | Transverse | Vérifier le contexte et le rappel pondéré sur tous les canaux | [REC](02-RECETTE.md#rec-057--contexte-et-rappel-pondéré) |
-| 65 | REC-061 | A | Donner à Jade accès à la position géographique exacte du téléphone | [REC](02-RECETTE.md) |
-| 66 | REC-067 | B | Raccorder le r21 autonome aux lanceurs Windows et à la PWA | [REC](02-RECETTE.md) |
+| 54 | DEV-066 | Transverse | Identité indépendante du LLM | [DEV](01-DEVELOPPEMENT.md) |
+| 55 | DEV-068 | Transverse | Configuration à chaud par Jade | [DEV](01-DEVELOPPEMENT.md) |
+| 56 | DEV-069 | Transverse | Architecture des actions, permissions et approbations (NEW-06/08) | [DEV](01-DEVELOPPEMENT.md) |
+| 57 | DEV-083 | Transverse | Orchestration des tours, diffusion et annulation (RTE-05/08) | [DEV](01-DEVELOPPEMENT.md) |
+| 58 | DEV-085 | Transverse | Ignorer les entrées pendant une réponse classique ; Twitch oral | [DEV](01-DEVELOPPEMENT.md) |
+| 59 | DEV-079 | Transverse | Abstraction de l’identité vocale | [DEV](01-DEVELOPPEMENT.md) |
+| 60 | REC-036 | Transverse | Personnalité évolutive durable et contrôlée | [REC](02-RECETTE.md) |
+| 61 | REC-056 | B | Valider le décor synchronisé sur Android | [REC](02-RECETTE.md#rec-056--ambiances-synchronisées-des-trois-pièces) |
+| 62 | REC-054 | Transverse | Valider le lancement et le pilotage mobile sur toutes les branches origin | [REC](02-RECETTE.md) |
+| 63 | REC-057 | Transverse | Vérifier le contexte et le rappel pondéré sur tous les canaux | [REC](02-RECETTE.md#rec-057--contexte-et-rappel-pondéré) |
+| 64 | REC-061 | A | Donner à Jade accès à la position géographique exacte du téléphone | [REC](02-RECETTE.md) |
+| 65 | REC-067 | B | Raccorder le r21 autonome aux lanceurs Windows et à la PWA | [REC](02-RECETTE.md) |
+| 66 | REC-068 | Transverse | Tracer séparément destinations prévues, confirmations transport et fins de lecture audio | [REC](02-RECETTE.md) |
 | 67 | DEV-090 | Transverse | Compatibilité du mode Stream avec GPT Live Discord | [DEV](01-DEVELOPPEMENT.md) |
 | 68 | REC-012 | A | Twitch IRC réel | [REC](02-RECETTE.md) |
 | 69 | DEV-006 | A | Décorréler VTS de la voix | [DEV](01-DEVELOPPEMENT.md) |

@@ -157,6 +157,8 @@ _DELIVERY_PROOFS = {
     ("playback_completed", "local_audio"): "ffplay_exit_zero",
     ("server_write_completed", "mobile_text"): "mobile_writer_drained",
     ("server_write_completed", "mobile_audio"): "mobile_writer_drained",
+    ("client_received", "mobile_text"): "pwa_reply_received",
+    ("playback_completed", "mobile_audio"): "web_audio_ended",
     ("server_write_completed", "local_http_text"): "http_writer_drained",
 }
 

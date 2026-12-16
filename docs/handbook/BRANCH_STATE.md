@@ -1,3 +1,7 @@
+## Dernier échange et fin de lecture mobile · 16 décembre 2026
+
+La PWA signale la réception du texte et, séparément, la fin de lecture d’une réponse classique. **Chat → Dernier échange** affiche la meilleure preuve connue pour chaque réponse, y compris si elle est déjà visible. Le suivi couvre HTTP JSON, le flux NDJSON et le micro WebSocket. La confirmation indique le comportement du lecteur du navigateur. Les niveaux de volume et l’écoute humaine restent inconnus. Le registre de 64 tours est perdu au redémarrage, sans copie des messages ni du son. Live conserve son protocole. Les relevés mensuels OpenAI dépassant huit secondes sont chronométrés sans montant ni contenu dans le journal technique.
+
 ## Même paquet Live2D r21 sur Windows et téléphone · 16 décembre 2026
 
 Windows charge les dix paires de mouvements du r21 v50.1 avec le repos natif et la bouche pilotée par l’audio. Le préflight et la PWA partagent la validation des ressources. Le téléphone migre l’ancien choix du modèle une seule fois et peut conserver les cinq fichiers binaires de la livraison publique. REC-067 garde le cadrage en fenêtre visible et le vrai passage Wi-Fi vers données mobiles. Le profil de recette courant continue d’utiliser Discord et la PWA, sans deuxième fenêtre permanente. ART-016 reste ouvert pour le jugement artistique de Surprise.

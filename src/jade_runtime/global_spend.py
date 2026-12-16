@@ -166,13 +166,13 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-def _get(url, key="") -> bytes:
+def _get(url, key="", *, timeout=8) -> bytes:
     """Read-only fixed-provider GET; authorization must never follow redirects."""
     headers = {"Accept": "application/json, application/xml"}
     if key:
         headers["Authorization"] = "Bearer " + key
     request = Request(url, headers=headers, method="GET")
-    with build_opener(_NoRedirect()).open(request, timeout=8) as response:
+    with build_opener(_NoRedirect()).open(request, timeout=timeout) as response:
         data = response.read(1_000_001)
     if len(data) > 1_000_000:
         raise ValueError("spend response too large")
@@ -198,6 +198,8 @@ class GlobalSpendCollector:
         self.store = SpendStore(db_path)
         self._now = now or (lambda: datetime.now(timezone.utc))
         self._get = get or _get
+        # The optional offline adapter keeps its original two-argument API.
+        self._cost_page = _get if get is None else lambda url, key, *, timeout: get(url, key)
         self._lock = asyncio.Lock()
         self._fx_cache = None
 
@@ -208,15 +210,23 @@ class GlobalSpendCollector:
         totals, pages, page = {}, set(), None
         overlap = False
         seen_buckets = set()
-        deadline = monotonic_time.monotonic() + 12
+        started = monotonic_time.monotonic()
+        # The monthly report can take longer than the ordinary 8 s socket
+        # timeout. Share one budget across pages within the 20 s source limit.
+        deadline = started + 18
         for _ in range(20):
-            if monotonic_time.monotonic() > deadline:
-                raise ValueError("OpenAI costs collection deadline")
+            remaining = deadline - monotonic_time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("OpenAI costs collection deadline")
             query = {"start_time": int(start.timestamp()), "end_time": int(now.timestamp()),
                      "bucket_width": "1d", "limit": 35}
             if page:
                 query["page"] = page
-            payload = _json(self._get(OPENAI_COSTS_URL + "?" + urlencode(query), self._admin_key))
+            raw = self._cost_page(OPENAI_COSTS_URL + "?" + urlencode(query), self._admin_key,
+                                  timeout=min(16, remaining))
+            if monotonic_time.monotonic() > deadline:
+                raise TimeoutError("OpenAI costs collection deadline")
+            payload = _json(raw)
             if not isinstance(payload.get("data"), list):
                 raise ValueError("invalid OpenAI costs buckets")
             for bucket in payload["data"]:
@@ -245,6 +255,9 @@ class GlobalSpendCollector:
                         raise ValueError("invalid OpenAI amount")
                     totals[currency] = totals.get(currency, ZERO) + max(ZERO, value)
             if payload.get("has_more") is False:
+                elapsed = monotonic_time.monotonic() - started
+                if elapsed >= 8:
+                    logging.getLogger("jade.spend").info("Relevé OpenAI terminé en %.1f s", elapsed)
                 return {"status": "ok", "scope": "organization_all_api_products_all_channels",
                         "month": month, "amounts": {key: str(value) for key, value in totals.items()},
                         "query_start": start.isoformat(), "query_end": now.isoformat(),

@@ -22,7 +22,6 @@ import wave
 from .messages import Incoming
 from .mobile_audio_stream import speech_events
 from .session_logging import exception_detail
-from .turn_logging import observe_correlated_delivery
 from .conversation_resume import turn_reference
 from .pcm_timing import PCMProgressTiming, log_mobile_progress
 
@@ -241,9 +240,7 @@ async def _answer(gateway, peer, pcm, session, speak):
                 await peer.send({"type": "reply", "transcript": text, "turn_ref": ref,
                                  "reply": reply.text, "intent": reply.intent,
                                  "attachments": [item.public() for item in getattr(reply, "attachments", ())]})
-                gateway._sent_text.append(ref)
-                sequence = getattr(reply, "diagnostic_sequence", None)
-                observe_correlated_delivery(sequence, "server_write_completed", "mobile_text", proof="mobile_writer_drained")
+                gateway.deliveries.sent_text(ref, session, getattr(reply, "diagnostic_sequence", None))
                 audio_sent = False
                 transfer_completed = False
                 if speak:
@@ -273,7 +270,7 @@ async def _answer(gateway, peer, pcm, session, speak):
                                                 transport="websocket")
                 await peer.send({"type": "done"})
                 if audio_sent and transfer_completed:
-                    observe_correlated_delivery(sequence, "server_write_completed", "mobile_audio", proof="mobile_writer_drained")
+                    gateway.deliveries.sent_audio(ref)
     except asyncio.CancelledError:
         raise
     except asyncio.TimeoutError:
