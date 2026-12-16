@@ -8,6 +8,7 @@ Core memories have no TTL; level-1 and level-2 retain their existing TTLs.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import hashlib
 from pathlib import Path
@@ -81,6 +82,17 @@ def _execute_schema(db, script: str) -> None:
             statement = ""
     if statement.strip():
         raise ValueError("incomplete Jade memory schema statement")
+
+
+@dataclass(frozen=True)
+class RecordedTurn:
+    source_platform: str
+    message_id: str
+    user_content: str
+    assistant_content: str
+    source_author_name: str = ""
+    user_observed_at: str | None = None
+    assistant_observed_at: str | None = None
 
 
 class MemoryStore:
@@ -1048,33 +1060,41 @@ class MemoryStore:
         A blank transport message ID is stored as NULL so consecutive local turns
         cannot accidentally overwrite or deduplicate each other.
         """
+        turn = RecordedTurn(source_platform, message_id, user_content, assistant_content,
+                            source_author_name, user_observed_at, assistant_observed_at)
+        return bool(self.append_conversation_turns(key, scope, [turn],
+                                                  expected_person_id=expected_person_id))
+
+    def append_conversation_turns(self, key: tuple[str, str], scope: str, turns: list[RecordedTurn],
+                                  *, expected_person_id: str | None = None) -> int:
+        """Commit a small ordered batch for one verified speaker, or none."""
         _validate_key(key)
-        if (not isinstance(scope, str) or not 1 <= len(scope) <= 256
-                or not isinstance(source_platform, str) or not 1 <= len(source_platform) <= 32
-                or not isinstance(message_id, str) or len(message_id) > 128
-                or not isinstance(user_content, str) or not 1 <= len(user_content) <= 5000
-                or not isinstance(assistant_content, str) or not 1 <= len(assistant_content) <= 5000):
-            raise ValueError("invalid conversation turn")
+        if not isinstance(scope, str) or not 1 <= len(scope) <= 256 or not 1 <= len(turns) <= 16:
+            raise ValueError("invalid conversation batch")
+        for turn in turns:
+            if (not isinstance(turn.source_platform, str) or not 1 <= len(turn.source_platform) <= 32
+                    or not isinstance(turn.message_id, str) or len(turn.message_id) > 128
+                    or not isinstance(turn.user_content, str) or not 1 <= len(turn.user_content) <= 5000
+                    or not isinstance(turn.assistant_content, str) or not 1 <= len(turn.assistant_content) <= 5000):
+                raise ValueError("invalid conversation turn")
         with self._db() as db:
-            # Pin identity/consent and the mutation in one write transaction.
             db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT person_id FROM identities WHERE platform=? AND account_id=?", key
             ).fetchone()
             if row is None or (expected_person_id is not None
                                and row["person_id"] != expected_person_id):
-                return False
-            changed = db.execute("""
+                return 0
+            return db.executemany("""
                 INSERT OR IGNORE INTO conversation_turns
                   (person_id,scope,source_platform,source_message_id,
                    source_account_id,source_author_name,
                    user_content,assistant_content,created_at,user_observed_at,assistant_observed_at)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?)
-            """, (row["person_id"],scope,source_platform,message_id or None,
-                  key[1],source_author_name[:120],
-                  user_content,assistant_content,_now().isoformat(),
-                  known_timestamp(user_observed_at), known_timestamp(assistant_observed_at))).rowcount
-            return bool(changed)
+            """, ((row["person_id"], scope, t.source_platform, t.message_id or None,
+                   key[1], t.source_author_name[:120], t.user_content, t.assistant_content,
+                   _now().isoformat(), known_timestamp(t.user_observed_at), known_timestamp(t.assistant_observed_at))
+                  for t in turns)).rowcount
 
     def latest_mobile_turn(self, owner: tuple[str, str]) -> dict | None:
         """Latest confirmed mobile write within the ordinary history window."""

@@ -1071,6 +1071,28 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(projection["segments"][-1]["text"], "Une phrase sans indice.")
                 self.assertEqual([event["intent"] for event in self.published if event["type"] == "live_intent"][-1], label)
 
+    async def test_close_replays_a_batch_after_memory_commit_without_duplicates(self):
+        from unittest.mock import patch
+        for i in range(3):
+            offset = i * 3000
+            await self.transcript("user", f"Question numéro {i}.", offset, offset + 500)
+            await self.transcript("assistant", f"Réponse numéro {i}.", offset + 550, offset + 1000)
+        state = next(iter(self.bridge.sessions.values()))
+        with patch.object(self.memory, "external_curation_eligible", return_value=True):
+            with patch.object(self.bridge.journal, "commit_pairs", side_effect=sqlite3.OperationalError):
+                with self.assertRaises(sqlite3.OperationalError):
+                    await self.bridge._flush(state)
+            self.assertEqual(self.journal_rows("live_flushes"), [])
+            self.assertEqual(len(self.store.recent_conversation_turns(OWNER, "person")), 6)
+            with patch.object(self.store, "append_conversation_turns",
+                              wraps=self.store.append_conversation_turns) as append:
+                await self.close_and_flush("off")
+                self.assertEqual(append.call_count, 1)
+        self.assertEqual(len(self.journal_rows("live_flushes")), 3)
+        self.assertEqual(len(self.journal_rows("live_curations")), 3)
+        self.assertEqual(len(self.store.recent_conversation_turns(OWNER, "person")), 6)
+        self.assertEqual(self.bridge.journal.pending(), [])
+
     async def test_crash_recovery_keeps_input_and_never_repeats_unknown_effect(self):
         await self.transcript("user", "À conserver après une interruption du serveur.")
         context = next(iter(self.bridge.sessions.values())).context

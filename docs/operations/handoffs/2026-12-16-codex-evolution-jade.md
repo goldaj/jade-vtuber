@@ -256,3 +256,11 @@ Config → Jade pour Android propose l’APK signé quand le profil privé du po
 DEV-044. Version 0.1.0, numéro 1. Compilation Java, vérification des destinations, DEX, signature V2 et alignement validés. Le binaire de 33 439 octets reste dans le profil privé du poste. Dans Chromium, la sélection du Chat à l’ouverture, la préservation du brouillon, le collage au toucher, les vues Rappels et Config, la copie de l’adresse et le téléchargement à empreinte identique sont vérifiés. La passerelle refuse un fichier modifié. Quatre suites mobiles passent.
 
 Vérifier l’installation, la reprise et le widget sur le Redmi. Les autorisations audio, le rendu et les notifications restent gérés par le navigateur. Les compléments natifs restent dans DEV-044.
+
+## Clôture des longues conversations Live
+
+Le mobile et Discord enregistrent les échanges Live par lots ordonnés de 16 au maximum. Chaque lot conserve la même personne et le même fil. Après écriture en mémoire, une transaction du journal confirme les paires et inscrit les éventuels candidats à la curation. Une reprise conserve les identifiants.
+
+La CI Windows avait dépassé le délai de nettoyage de la conversation de dix tours. Après relance, le contrôle est passé avant même cette optimisation. Sur le même PC, dix paires artificielles sont passées de 33 à 6 ouvertures SQLite (3,00 s puis 0,41 s). Un essai avec 17 paires a confirmé deux lots, 17 reçus et aucune session en attente. Sur 26 tests ciblés réussis, une coupure simulée après écriture de trois tours mais avant confirmation a laissé trois paires, trois candidats et aucun doublon après reprise.
+
+Les chronométrages isolés concernent la clôture, dépendent du disque et ne mesurent pas la latence de la voix. Le stockage sans conservation garde son parcours distinct.

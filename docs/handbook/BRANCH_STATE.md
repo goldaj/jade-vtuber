@@ -1,3 +1,7 @@
+## Clôture des longues conversations Live · 16 décembre 2026
+
+Le mobile et Discord enregistrent les échanges Live par lots ordonnés de 16 au maximum. Chaque lot conserve la même personne et le même fil. Après écriture en mémoire, une transaction du journal confirme les paires et inscrit les éventuels candidats à la curation. Une reprise conserve les identifiants. Les chronométrages isolés concernent la clôture, dépendent du disque et ne mesurent pas la latence de la voix. Le stockage sans conservation garde son parcours distinct.
+
 ## Compagnon Android de recette · 16 décembre 2026
 
 Config → Jade pour Android propose l’APK signé quand le profil privé du poste en contient un. Le client ouvre le salon dans le navigateur habituel et ajoute un widget, des raccourcis et un brouillon depuis le partage Android. Vérifier l’installation, la reprise et le widget sur le Redmi. Les autorisations audio, le rendu et les notifications restent gérés par le navigateur. Les compléments natifs restent dans DEV-044.

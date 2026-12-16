@@ -38,7 +38,7 @@ from .live_expression import MobileLiveExpression, SPEECH_GAP_MS
 from .voice_identity import live_intent_direction
 from .messages import Incoming, Reply
 from .interaction_events import NativeLiveEvent
-from .memory_store import identity_of
+from .memory_store import identity_of, RecordedTurn
 from .memory_service import _scope
 from .session_logging import event as log_event, redact as redact_log
 
@@ -495,10 +495,10 @@ class LiveJournal:
                 "SELECT event_id,role,delta,start_ms,end_ms,seq,created_at FROM live_events "
                 "WHERE session_key=? AND role!='' ORDER BY start_ms,seq", (key,))]
 
-    def was_flushed(self, key, pair_id):
+    def flushed_pairs(self, key):
         with self._db() as db:
-            return db.execute("SELECT 1 FROM live_flushes WHERE session_key=? AND pair_id=?",
-                              (key, pair_id)).fetchone() is not None
+            return {row[0] for row in db.execute(
+                "SELECT pair_id FROM live_flushes WHERE session_key=?", (key,))}
 
     def mark_flushed(self, key, pair_id=None):
         with self._db() as db:
@@ -508,14 +508,21 @@ class LiveJournal:
                 db.execute("UPDATE live_sessions SET flushed=1 WHERE session_key=?", (key,))
 
     def queue_curation(self, context, person_id, pair_id, question, answer):
-        source = _json({"thread_id": context["thread_id"], "question": question,
-                        "answer": answer, "message_id": pair_id,
-                        "source": _stored_source(context)})
+        self.commit_pairs(context, person_id, (), [(pair_id, question, answer)])
+
+    def commit_pairs(self, context, person_id, pair_ids, candidates):
+        key = _key(context)
+        rows = [(pair_id, _json({"thread_id": context["thread_id"], "question": question,
+                                "answer": answer, "message_id": pair_id,
+                                "source": _stored_source(context)}), _now(), key, person_id)
+                for pair_id, question, answer in candidates]
         with self._db() as db:
-            db.execute("INSERT OR IGNORE INTO live_curations "
-                       "SELECT ?,session_key,person_id,?,'pending',? FROM live_sessions "
-                       "WHERE session_key=? AND retain=1 AND person_id=?",
-                       (pair_id, source, _now(), _key(context), person_id))
+            db.execute("BEGIN IMMEDIATE")
+            db.executemany("INSERT OR IGNORE INTO live_curations "
+                           "SELECT ?,session_key,person_id,?,'pending',? FROM live_sessions "
+                           "WHERE session_key=? AND retain=1 AND person_id=?", rows)
+            db.executemany("INSERT OR IGNORE INTO live_flushes VALUES(?,?)",
+                           ((key, pair_id) for pair_id in pair_ids))
 
     def pending_curations(self, person_id, limit):
         with self._db() as db:
@@ -1566,6 +1573,16 @@ class LiveConversationBridge:
                     except Exception:
                         pass
 
+    @staticmethod
+    def _persist_turns(store, identity, scope, person, turns):
+        append = getattr(store, "append_conversation_turns", None)
+        if callable(append):
+            append(identity, scope, turns, expected_person_id=person)
+        else:
+            # Providers implementing only the original single-turn contract.
+            for turn in turns:
+                store.append_conversation_turn(identity, scope, **asdict(turn), expected_person_id=person)
+
     async def _flush(self, state):
         segments = _segments(state)
         if not segments:
@@ -1592,11 +1609,29 @@ class LiveConversationBridge:
         if user is not None:
             pairs.append((user, None))
         persisted = False
+        session_key = _key(state.context)
+        done = await asyncio.to_thread(self.journal.flushed_pairs, session_key)
+        turns, candidates = [], []
+
+        async def commit():
+            if not turns:
+                return
+            # One session has one verified routing template. Never hold a
+            # write lock across databases or a call to another coroutine.
+            source = _source(state.context, "Synchronisation Live.")
+            await asyncio.to_thread(self._persist_turns, memory.store, identity_of(source),
+                                    _scope(source), state.person_id, turns)
+            # If the journal commit fails, replay uses the same durable IDs.
+            await asyncio.to_thread(self.journal.commit_pairs, state.context, state.person_id,
+                                    [t.message_id for t in turns], candidates)
+            turns.clear()
+            candidates.clear()
+
         for user, assistant in pairs:
             pair_id = "live-" + _digest(_key(state.context) + ":" +
                 (user["segment_id"] if user else "_") + ":" +
                 (assistant["segment_id"] if assistant else "_"))[:48]
-            if await asyncio.to_thread(self.journal.was_flushed, _key(state.context), pair_id):
+            if pair_id in done:
                 continue
             question = redact_text(user["text"]) if user else "[Suite du dialogue vocal Live]"
             text = live_history_text(assistant)
@@ -1608,15 +1643,11 @@ class LiveConversationBridge:
                     for events, rows in state.delegated_recall:
                         if events.intersection(user["event_ids"]):
                             memory.observe(rows)
-                # Directly use the existing store transaction: False means
-                # duplicate/inactive, an exception must remain retryable.
-                await asyncio.to_thread(memory.store.append_conversation_turn,
-                    identity_of(incoming), _scope(incoming), source_platform=incoming.platform,
+                turns.append(RecordedTurn(source_platform=incoming.platform,
                     message_id=pair_id, user_content=f"{incoming.author} ({incoming.platform}): {question}",
                     assistant_content=text, source_author_name=incoming.author,
-                    expected_person_id=state.person_id,
                     user_observed_at=user.get("observed_at") if user else None,
-                    assistant_observed_at=assistant.get("observed_at") if assistant else None)
+                    assistant_observed_at=assistant.get("observed_at") if assistant else None))
                 persisted = True
             else:
                 await self.runtime.dialogue.observe_external(incoming, [
@@ -1628,9 +1659,12 @@ class LiveConversationBridge:
             # shared ledger/worker, applying the existing single/batch policy.
             if (retain and user and not set(user["event_ids"]).intersection(state.memory_events)
                     and memory.external_curation_eligible(incoming)):
-                await asyncio.to_thread(self.journal.queue_curation, state.context,
-                    state.person_id, pair_id, question, text)
-            await asyncio.to_thread(self.journal.mark_flushed, _key(state.context), pair_id)
+                candidates.append((pair_id, question, text))
+            if not retain:
+                await asyncio.to_thread(self.journal.mark_flushed, session_key, pair_id)
+            elif len(turns) == 16:
+                await commit()
+        await commit()
         if persisted:
             await self.runtime.dialogue.invalidate_history(
                 _source(state.context, "Synchronisation de l'historique Live."))
