@@ -1,3 +1,7 @@
+## Réservations Live concurrentes sur disque occupé · 16 décembre 2026
+
+Au moment de la réservation Discord, la transaction SQLite peut attendre une seconde au lieu de 250 ms pour relire la part engagée par une autre session. Un échec journalise le code de la base et maintient le repli classique. L’observation reproduit le symptôme. L’ancien journal ne contenait pas le code SQLite qui aurait formellement identifié la cause sur GitHub.
+
 ## Temps libre dans la chambre, le salon et la cuisine · 16 décembre 2026
 
 Après 75 secondes de calme, Jade reprend sa lecture, son croquis ou sa pause thé dans la dernière pièce confirmée. L’objet garde sa progression entre les visites. Une conversation l’interrompt et Jade peut dire ce qu’elle faisait, y compris en Live. Les occupations sont simulées, sans livre réel, génération de dessins ni service en arrière-plan. Les cadeaux, le déplacement d’objets et les accessoires tenus en main restent ouverts.

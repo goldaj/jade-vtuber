@@ -14,6 +14,7 @@ from decimal import Decimal
 import hashlib
 import inspect
 import json
+import logging
 import sqlite3
 
 from .global_spend import SpendStore, amount, aware, paris_month, run_blocking_owned
@@ -360,6 +361,11 @@ class DiscordLiveSpendPolicy:
         # BEGIN IMMEDIATE makes read-headroom + insert indivisible across policy
         # instances/processes, not just concurrent coroutines in this runtime.
         with closing(self.store.connect()) as db, db:
+            if specification:
+                # Another instance can be committing a concurrent reservation
+                # on a slow disk. Wait for that writer only during admission.
+                # No replay of a transaction or change to the monetary limit.
+                db.execute("PRAGMA busy_timeout=1000")
             db.execute("BEGIN IMMEDIATE")
             self._load_usage(db)
             if not self._local_unavailable:
@@ -419,7 +425,11 @@ class DiscordLiveSpendPolicy:
         async with self._lock:
             try:
                 result = await run_blocking_owned(self._decide_sync, now, specification)
-            except (OSError, sqlite3.Error, ValueError, KeyError, TypeError):
+            except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as error:
+                logging.getLogger("jade.discord.live").warning(
+                    "Suivi Discord indisponible pendant %s (%s)",
+                    "la réservation" if specification else "la lecture",
+                    getattr(error, "sqlite_errorname", type(error).__name__))
                 result = {"allow_live": False, "mode": "classic", "month": paris_month(now)[0],
                           "reason": "spend_state_unavailable", "coverage": "unknown",
                           "threshold_eur": "40", "spent_eur": None, "latched": False}

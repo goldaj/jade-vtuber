@@ -1,3 +1,9 @@
+## 2026-12-16 · Réservations Live concurrentes sur disque occupé
+
+Au moment de la réservation Discord, la transaction SQLite peut attendre une seconde au lieu de 250 ms pour relire la part engagée par une autre session. Un échec journalise le code de la base et maintient le repli classique.
+
+[Politique Discord](../../src/jade_runtime/discord_live_policy.py). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Temps libre dans la chambre, le salon et la cuisine
 
 Après 75 secondes de calme, Jade reprend sa lecture, son croquis ou sa pause thé dans la dernière pièce confirmée. L’objet garde sa progression entre les visites. Une conversation l’interrompt et Jade peut dire ce qu’elle faisait, y compris en Live.

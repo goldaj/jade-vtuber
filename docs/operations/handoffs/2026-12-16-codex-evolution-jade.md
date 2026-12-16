@@ -154,3 +154,11 @@ Après 75 secondes de calme, Jade reprend sa lecture, son croquis ou sa pause th
 18 tests ciblés côté serveur puis 11 sur les interruptions et le cycle du runtime. Six suites mobiles et une ouverture locale avec le SDK Cubism et les trois décors. Le contrôle par horloge simulée vérifie la reprise d’une page après changement de pièce et redémarrage, sans API payante.
 
 Les occupations sont simulées, sans livre réel, génération de dessins ni service en arrière-plan. Les cadeaux, le déplacement d’objets et les accessoires tenus en main restent ouverts.
+
+## Réservations Live concurrentes sur disque occupé
+
+Au moment de la réservation Discord, la transaction SQLite peut attendre une seconde au lieu de 250 ms pour relire la part engagée par une autre session. Un échec journalise le code de la base et maintient le repli classique.
+
+Un test Windows isolé a refusé la seconde réservation pour un état indisponible. Un verrou artificiel de 490 ms sur une base temporaire reproduit le même symptôme avec SQLITE_BUSY. Après le changement, le refus indique le solde déjà réservé. Un verrou de 1,6 seconde entraîne toujours le repli classique, sans double réservation. Les 32 tests de décision Discord passent en local.
+
+L’observation reproduit le symptôme. L’ancien journal ne contenait pas le code SQLite qui aurait formellement identifié la cause sur GitHub.
