@@ -1,3 +1,9 @@
+## 2026-12-16 · Choisir la pièce de Jade
+
+La chambre, le salon et la cuisine sont accessibles par la même décision que la coiffure. Un choix au sélecteur prime sur une réponse réseau antérieure. Le mobile confirme un changement après chargement du décor, sans relancer le micro.
+
+Le choix passe par `room_set`, l’observation par `body_state`. [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Rappel par échange et évolution des préférences
 
 Les résumés peuvent retrouver la conversation dont ils proviennent malgré un vocabulaire différent. Une allusion courte peut reprendre le fil précédent. Les avis contradictoires datés restent visibles.

@@ -1,3 +1,7 @@
+## Choisir la pièce de Jade · 16 décembre 2026
+
+La chambre, le salon et la cuisine sont accessibles par la même décision que la coiffure. Un choix au sélecteur prime sur une réponse réseau antérieure. Le mobile confirme un changement après chargement du décor, sans relancer le micro. DEV-059 et DEV-064 restent ouverts pour les accessoires, tenues et objets. Pour essayer, demander « Et si on allait là où tu prépares ton thé ? », puis choisir le salon pendant le chargement. Vérifier la priorité manuelle et la continuité de la conversation.
+
 ## Rappel par échange et évolution des préférences · 16 décembre 2026
 
 Les résumés peuvent retrouver la conversation dont ils proviennent malgré un vocabulaire différent. Une allusion courte peut reprendre le fil précédent. Les avis contradictoires datés restent visibles. DEV-070 et DEV-071 restent ouverts pour évaluer la pertinence des rappels en conversation libre et enrichir les liens thématiques.

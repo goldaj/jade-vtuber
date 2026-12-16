@@ -6,6 +6,7 @@ commands are contract vocabulary for future adapters.
 """
 from __future__ import annotations
 
+import asyncio
 from collections import OrderedDict
 from dataclasses import dataclass
 import re
@@ -28,7 +29,7 @@ R21_CAPABILITIES = frozenset({"intent", "reset"})
 _PHASES = frozenset({"idle", "accepted", "started", "not_confirmed", "unavailable"})
 _INSTANCE = re.compile(r"[A-Za-z0-9_-]{12,64}")
 HAIRSTYLES = frozenset({"classic", "floral-long-bob"})
-_HAIRSTYLE_REVISION = re.compile(r"[0-9a-f]{32}")
+_REVISION = re.compile(r"[0-9a-f]{32}")
 
 
 @dataclass(frozen=True)
@@ -121,7 +122,7 @@ class HairstyleSelection:
 
     def acknowledge(self, style, revision):
         if (not isinstance(style, str) or style not in HAIRSTYLES
-                or not isinstance(revision, str) or not _HAIRSTYLE_REVISION.fullmatch(revision)):
+                or not isinstance(revision, str) or not _REVISION.fullmatch(revision)):
             raise ValueError("invalid hairstyle acknowledgment")
         if style != self.style or revision != self.revision:
             return False
@@ -135,6 +136,73 @@ class HairstyleSelection:
             return {"status": "demandé", "style": self.style}
         return {"status": "rapporté", "style": self.style,
                 "age_seconds": round(max(0, self.clock() - self.reported_at))}
+
+
+class RoomSelection:
+    """The last confirmed room survives restarts. A pending request does not."""
+
+    choices = frozenset({"bedroom", "kitchen", "living"})
+
+    def __init__(self, store=None, *, clock=time.time):
+        self.store, self.clock = store, clock
+        self.room = self.revision = self.reported_at = None
+        self._write = asyncio.Lock()
+        self._restored = False
+        if store is not None:
+            with store.transaction() as db:
+                db.execute("""CREATE TABLE IF NOT EXISTS jade_room (
+                    slot INTEGER PRIMARY KEY CHECK(slot=1), room TEXT NOT NULL,
+                    revision TEXT NOT NULL, updated REAL NOT NULL)""")
+                row = db.execute("SELECT room, revision, updated FROM jade_room WHERE slot=1").fetchone()
+            if row and row[0] in self.choices and _REVISION.fullmatch(str(row[1])):
+                self.room, self.revision, self.reported_at = tuple(row)
+                self._restored = True
+
+    def current(self):
+        return {"room": self.room, "revision": self.revision}
+
+    def request(self, room):
+        if not isinstance(room, str) or room not in self.choices:
+            raise ValueError("invalid room")
+        self.room, self.revision = room, secrets.token_hex(16)
+        self.reported_at = None
+        self._restored = False
+        return self.current()
+
+    def observation(self):
+        if self.room is None:
+            return {"status": "inconnu", "room": None}
+        if self.reported_at is None:
+            return {"status": "demandé", "room": self.room}
+        return {"status": "mémorisé" if self._restored else "rapporté", "room": self.room,
+                "age_seconds": round(max(0, self.clock() - self.reported_at))}
+
+    def _save(self, room, revision, now):
+        with self.store.transaction() as db:
+            db.execute("INSERT OR REPLACE INTO jade_room VALUES (1, ?, ?, ?)", (room, revision, now))
+
+    async def report(self, request):
+        """A manual choice supersedes any request. Null revision initializes an empty home."""
+        if not isinstance(request, dict) or set(request) not in ({"room"}, {"room", "revision"}):
+            raise ValueError("invalid room report")
+        room, revision = request["room"], request.get("revision")
+        if not isinstance(room, str) or room not in self.choices:
+            raise ValueError("invalid room")
+        if revision is not None and (not isinstance(revision, str) or not _REVISION.fullmatch(revision)):
+            raise ValueError("invalid room revision")
+        async with self._write:
+            if "revision" not in request or (revision is None and self.revision is None):
+                self.request(room)
+                revision = self.revision
+            elif (room, revision) != (self.room, self.revision):
+                return {"status": "ignored"}
+            now = self.clock()
+            if self.store is not None:
+                await asyncio.to_thread(self._save, room, revision, now)
+            if revision != self.revision:  # Jade has chosen a new room during the write.
+                return {"status": "ignored"}
+            self.reported_at, self._restored = now, False
+            return {"status": "accepted", **self.current()}
 
 
 class BodyObservations:

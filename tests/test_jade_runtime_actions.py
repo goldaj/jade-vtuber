@@ -36,6 +36,29 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         return self.service.command(Incoming("mobile", "Goldaj", "!jade-action confirmer " + code,
                                              channel=channel))
 
+    async def test_room_choice_needs_a_renderer_and_replay_cannot_replace_a_manual_choice(self):
+        for platform in ("console", "microphone", "mobile", "local_http", "discord", "discord_voice", "twitch"):
+            incoming = Incoming(platform, "Alice", "Et si on allait là où tu prends le thé ?")
+            result = await self.call("room_set", source=incoming, target="", value="living")
+            self.assertEqual(result, {"status": "demandé", "room": "living"})
+        action = self.service.for_turn(self.owner)
+        request = json.dumps({"operation": "room_set", "target": "", "offset": 0, "value": "kitchen"})
+        original = await action(request, call_id="abc")
+        self.assertEqual(RuntimeActions(self.store).room.observation()["status"], "inconnu")
+        previous = self.service.room.current()
+        self.assertEqual((await self.service.room.report({"room": "bedroom"}))["status"], "accepted")
+        self.assertEqual(await action(request, call_id="abc"), original)
+        self.assertEqual((await self.service.room.report(previous))["status"], "ignored")
+        self.assertEqual((await self.call("body_state"))["room"]["room"], "bedroom")
+        self.assertEqual((await self.call("room_set", target="", value="terrace"))["status"], "refusé")
+        self.assertEqual((await self.call("room_set", target="", value="living"))["status"], "demandé")
+        self.clock += 15
+        saved = RuntimeActions(self.store, clock=lambda: self.clock).room
+        self.assertEqual(saved.observation(), {"room": "bedroom", "status": "mémorisé", "age_seconds": 15})
+        self.assertEqual((await saved.report(saved.current()))["status"], "accepted")
+        self.assertEqual(saved.observation()["status"], "rapporté")
+        self.assertIn("room_set", self.service.note().catalog())
+
     async def test_hairstyle_command_is_cosmetic_only_on_every_transport(self):
         for platform in ("console", "microphone", "mobile", "local_http", "discord", "discord_voice", "twitch"):
             with self.subTest(platform=platform):

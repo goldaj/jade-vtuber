@@ -65,3 +65,18 @@ Les résumés peuvent retrouver la conversation dont ils proviennent malgré un 
 Les 40 tests locaux ciblés couvrent associations, faits, signaux et réception vocale Discord. Ils vérifient notamment deux formulations disjointes, la portée, la suppression d’une source et l’ordre des avis. Les anciens identifiants vocaux numériques restent lisibles. Seuls les nouveaux évitent une collision après redémarrage.
 
 DEV-070 et DEV-071 restent ouverts pour évaluer la pertinence des rappels en conversation libre et enrichir les liens thématiques.
+
+## Choisir la pièce de Jade
+
+La chambre, le salon et la cuisine sont accessibles par la même décision que la coiffure. Un choix au sélecteur prime sur une réponse réseau antérieure. Le mobile confirme un changement après chargement du décor, sans relancer le micro.
+
+Les 18 tests Python ciblés et les suites JavaScript mobile_room_selection et mobile_live_app passent. Ils simulent les sept transports classiques, la délégation Live mobile et Discord, une image indisponible, la réalité augmentée, une sélection concurrente et la restauration SQLite. Ils ne mesurent pas la compréhension du modèle distant ni le rendu du téléphone. Le lot vocal précédent a passé les trois workflows après relance du seul export Windows. Une interruption de plus de cinq secondes pendant l’initialisation du client simulé lui avait fait perdre son bail. Son redémarrage PyCharm sur 47c4453 a été vérifié avec réponse mobile 200 et connexion Discord Live.
+
+DEV-059 et DEV-064 restent ouverts pour les accessoires, tenues et objets. Pour essayer, demander « Et si on allait là où tu prépares ton thé ? », puis choisir le salon pendant le chargement. Vérifier la priorité manuelle et la continuité de la conversation.
+
+### Contrat de changement de pièce
+
+- Les outils de conversation passent une valeur `bedroom`, `kitchen` ou `living`. Le modèle interprète l’intention du tour. Aucun mot de la transcription ne commande directement la scène.
+- L’application réutilise la cadence de synchronisation des coiffures. Un seul GET de `/api/avatar/presentation` lit les deux choix. L’ancien trajet coiffure reste compatible. Quand la scène est masquée par la réalité augmentée, aucune pièce n’est confirmée derrière la caméra.
+- Le retour du mobile comprend la révision affichée. Un choix manuel fait autorité. Une ancienne révision, une image indisponible ou une réponse tardive ne remplace pas un choix plus récent. Si une sélection manuelle a eu lieu hors ligne, l’application la présente au retour du réseau.
+- La table `jade_room` conserve une ligne avec la dernière pièce confirmée, sa révision et sa date. Après redémarrage elle vaut comme dernière pièce connue jusqu'au prochain signal. La consultation n’entraîne aucune génération en veille.

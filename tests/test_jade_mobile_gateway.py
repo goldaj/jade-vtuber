@@ -351,6 +351,30 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"Cache-Control: no-store", raw)
         lookup.assert_awaited_once_with(json.loads(body))
 
+    async def test_presentation_room_follows_confirmed_manual_changes_and_ignores_stale_reports(self):
+        route = "/api/avatar/presentation"
+        self.runtime.runtime_actions = actions = RuntimeActions()
+        headers = self.headers("application/json")
+
+        async def submit(payload):
+            code, data, _ = await self.request("POST", route, headers=headers, body=json.dumps(payload).encode())
+            return code, json.loads(data)
+
+        self.assertEqual((await self.request("GET", route))[0], 401)
+        self.assertEqual((await submit({"room": "kitchen", "revision": None}))[1]["status"], "accepted")
+        self.assertEqual((await submit({"room": "bedroom", "revision": None}))[1]["status"], "ignored")
+        self.assertEqual(actions.room.observation()["room"], "kitchen")
+        choice = actions.room.request("living")
+        code, data, _ = await self.request("GET", route, headers=headers)
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(data), {"room": choice, "hairstyle": actions.hairstyle.current()})
+        for payload in (None, [], {"room": []}, {"room": "roof"}, {"room": "living", "revision": False}):
+            self.assertEqual((await submit(payload))[0], 400)
+        self.assertEqual((await submit(choice))[1]["status"], "accepted")
+        self.assertEqual((await submit({"room": "bedroom"}))[1]["status"], "accepted")
+        self.assertEqual((await submit(choice))[1]["status"], "ignored")
+        self.assertEqual(actions.room.observation()["room"], "bedroom")
+
     async def test_hairstyle_control_only_acknowledges_current_renderer_revision(self):
         route = "/api/avatar/hairstyle"
         self.runtime.runtime_actions = actions = RuntimeActions()

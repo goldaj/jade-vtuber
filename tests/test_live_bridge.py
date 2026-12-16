@@ -762,6 +762,34 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(spoken, [answer])
         self.assertEqual(queries, ["", ""])
 
+    async def test_live_room_choice_delegates_the_meaning_without_a_command_word(self):
+        actions = self.runtime.runtime_actions = RuntimeActions(self.store)
+
+        async def script(action):
+            result = await action.runtime_action(json.dumps({
+                "operation": "room_set", "target": "", "value": "kitchen", "offset": 0,
+            }), call_id="room")
+            self.assertEqual(result, {"status": "demandé", "room": "kitchen"})
+            return "[INTENT:neutral] J’ai demandé la cuisine."
+
+        self.use_model(ToolModel(script))
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        other = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                     session_id="discord-native-session", generation=2, source=discord)
+        for context in (self.ctx, other):
+            seed = await self.bridge.prepare_context(context["owner"], context["thread_id"],
+                                                     source=context.get("source"))
+            self.assertIn("ta cuisine", seed["instructions"])
+            await self.bridge.open_session(context)
+            request = "On retourne là où tu prépares le petit déjeuner ?"
+            await self.transcript("user", request, 0, 1000, context=context)
+            await self.delegation("room-" + context["session_id"], context=context)
+            self.assertIn(request, self.model.requests[-1][-1]["content"])
+            self.assertEqual(self.settlements[-1][-1], "completed")
+            self.assertEqual(actions.room.current()["room"], "kitchen")
+
     async def test_hairstyle_can_be_requested_during_mobile_and_discord_live_delegations(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
         answer = "J’ai demandé le changement de coiffure sur le mobile."

@@ -37,6 +37,7 @@ LOG = logging.getLogger("jade.mobile")
 DISCORD_LIVE_ROUTE = "/api/discord/live"
 STREAM_ROUTE = "/api/stream"
 HAIRSTYLE_ROUTE = "/api/avatar/hairstyle"
+PRESENTATION_ROUTE = "/api/avatar/presentation"
 WORLD_WEATHER_ROUTE = "/api/world/weather"
 HERE = Path(__file__).resolve().parent
 WEB_ROOT = HERE / "mobile_web"
@@ -793,6 +794,28 @@ class MobileGateway:
                 result.cancel()
             self.release_classic(session)
 
+    async def _presentation(self, writer, headers, body=None):
+        actions = getattr(self.runtime, "runtime_actions", None)
+        if getattr(actions, "room", None) is None:
+            await self._json(writer, 503, {"error": "presentation unavailable"})
+            return
+        if body is None:
+            await self._json(writer, 200, {"hairstyle": actions.hairstyle.current(),
+                                            "room": actions.room.current()})
+            return
+        if headers.get("content-type", "").split(";")[0].strip() != "application/json":
+            await self._json(writer, 400, {"error": "expected JSON"})
+            return
+        try:
+            result = await actions.room.report(json.loads(body))
+        except (ValueError, RecursionError):
+            await self._json(writer, 400, {"error": "invalid room report"})
+            return
+        except (sqlite3.Error, OSError):
+            await self._json(writer, 503, {"error": "room storage unavailable"})
+            return
+        await self._json(writer, 200, result)
+
     async def _hairstyle(self, writer, headers, body=None):
         actions = getattr(self.runtime, "runtime_actions", None)
         selection = getattr(actions, "hairstyle", None)
@@ -822,6 +845,9 @@ class MobileGateway:
         await self._json(writer, 200, result)
 
     async def _post(self, writer, route: str, headers: dict, body: bytes, *, streaming=False):
+        if route == PRESENTATION_ROUTE:
+            await self._presentation(writer, headers, body)
+            return
         if route == HAIRSTYLE_ROUTE:
             await self._hairstyle(writer, headers, body)
             return
@@ -1227,7 +1253,7 @@ class MobileGateway:
                 await self._json(writer, 403, {"error": "private owner required"})
                 return
             if method == "GET":
-                if route in LIVE_GET_ROUTES or route in ("/api/live/control", DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE):
+                if route in LIVE_GET_ROUTES or route in ("/api/live/control", DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE, PRESENTATION_ROUTE):
                     if not self._origin_allowed(headers) or not headers.get("host"):
                         await self._json(writer, 403, {"error": "invalid_origin"})
                         return
@@ -1240,6 +1266,8 @@ class MobileGateway:
                         await self._discord_live_settings(writer)
                     elif route == STREAM_ROUTE:
                         await self._stream_settings(writer)
+                    elif route == PRESENTATION_ROUTE:
+                        await self._presentation(writer, headers)
                     elif route == HAIRSTYLE_ROUTE:
                         await self._hairstyle(writer, headers)
                     else:
@@ -1273,7 +1301,7 @@ class MobileGateway:
                 return
             if route not in ("/api/chat", "/api/voice", "/api/link", "/api/billing", "/api/metrics", "/api/context",
                               "/api/push", "/api/reminders", "/api/auth", "/api/body-state", "/api/perception/image",
-                              DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE, WORLD_WEATHER_ROUTE
+                              DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE, PRESENTATION_ROUTE, WORLD_WEATHER_ROUTE
                               ) and route not in LIVE_POST_ROUTES:
                 await self._json(writer, 404, {"error": "unknown route"})
                 return

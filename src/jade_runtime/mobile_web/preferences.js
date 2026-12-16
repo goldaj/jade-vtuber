@@ -10,6 +10,7 @@
     portraitMotionEnabled: value => typeof value === "boolean",
     worldEnabled: value => typeof value === "boolean",
     avatarShakeEnabled: value => typeof value === "boolean",
+    roomPending: value => typeof value === "boolean",
     room: value => ["bedroom", "kitchen", "living"].includes(value),
     worldPlace: value => value === null || (value && typeof value.label === "string" &&
       value.label.length > 0 && value.label.length <= 200 &&

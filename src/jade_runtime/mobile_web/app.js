@@ -548,7 +548,7 @@
   }
 
   function canSyncHairstyle() {
-    return token && !document.hidden && avatar().hairstyles?.length;
+    return token && !document.hidden && (avatar().hairstyles?.length || window.JadeRooms?.ready());
   }
 
   function resetHairstyleSync() {
@@ -574,20 +574,33 @@
     const sent = pendingHairstyle;
     const headers = {"Authorization":"Bearer " + token, "Content-Type":"application/json"};
     const current = () => !controller.signal.aborted && canSyncHairstyle();
-    async function request(body) {
-      const response = await fetch("/api/avatar/hairstyle", {
+    async function request(body, url = "/api/avatar/hairstyle") {
+      const response = await fetch(url, {
         method:body ? "POST" : "GET", headers, body:body ? JSON.stringify(body) : undefined,
         mode:"same-origin", credentials:"omit", cache:"no-store", signal:controller.signal,
       });
       return response.ok ? response.json() : null;
     }
     try {
-      const command = await request(sent ? {style:sent} : undefined);
+      let command;
+      if (window.JadeRooms?.ready() && !sent) {
+        const route = "/api/avatar/presentation";
+        const selection = await request(undefined, route);
+        if (!current()) return;
+        if (selection) {
+          command = selection.hairstyle;
+          await window.JadeRooms.sync(selection.room, body => request(body, route), current);
+        } else if (avatar().hairstyles?.length) {
+          command = await request(); // An older server may only know hairstyles.
+        }
+      } else if (avatar().hairstyles?.length) {
+        command = await request(sent ? {style:sent} : undefined);
+      }
       // Manual changes take effect immediately. A GET or POST already in
       // flight must never undo a more recent selection.
       if (!current() || pendingHairstyle !== sent || !command ||
           typeof command.revision !== "string" || !/^[a-f0-9]{32}$/.test(command.revision) ||
-          !avatar().hairstyles.some(({id}) => id === command.style) || (sent && command.style !== sent)) return;
+          !avatar().hairstyles?.some(({id}) => id === command.style) || (sent && command.style !== sent)) return;
       pendingHairstyle = null;
       // Keep local preference after reopening, including a manual selection
       // made while offline after this server revision was already handled.
@@ -607,6 +620,7 @@
     }
   }
 
+  document.addEventListener?.("jade-rooms-ready", () => scheduleHairstyleSync());
   hairstyleSelector?.addEventListener("change", () => {
     const requested = hairstyleSelector.value;
     if (avatar().setHairstyle?.(requested)) {

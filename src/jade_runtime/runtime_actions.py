@@ -1,6 +1,6 @@
 """Runtime capability inventory and owner-confirmed, typed local actions.
 
-The model can read or propose; only a verified human command commits a change.
+Jade can choose her presentation. Persistent settings require human confirmation.
 No model-owned permissions, arbitrary file writes, API polling or shell actions.
 """
 from __future__ import annotations
@@ -18,7 +18,7 @@ from typing import Callable
 
 from .memory_store import identity_of
 from .source_index import SourceIndex
-from .body_contract import BodyObservations, HairstyleSelection
+from .body_contract import BodyObservations, HairstyleSelection, RoomSelection
 from .intent_engine import INTENT_DISPLAY_NAMES
 from .voice_identity import JADE_VOICE_IDENTITY
 from .action_contracts import RUNTIME_ACTION_SPECS
@@ -30,7 +30,7 @@ RUNTIME_TOOL = {
     "type": "function",
     "function": {
         "name": "jade_runtime_action",
-        "description": "Vérifier les capacités et le répertoire d’expressions de Jade, le diagnostic, lire le code, choisir la coiffure r21 mobile, consulter la météo et le décor affiché, consulter les règles supervisées ET les enregistrer, annuler ou effacer sur demande du propriétaire vérifié. Réglages globaux uniquement sur demande du propriétaire avec confirmation.",
+        "description": "Vérifier les capacités et le répertoire d’expressions de Jade, le diagnostic, lire le code, choisir la pièce et la coiffure r21 mobiles, consulter la météo et le décor affiché, consulter les règles supervisées ET les enregistrer, annuler ou effacer sur demande du propriétaire vérifié. Réglages globaux uniquement sur demande du propriétaire avec confirmation.",
         "strict": True,
         "parameters": {
             "type": "object",
@@ -38,7 +38,7 @@ RUNTIME_TOOL = {
                 "operation": {"type": "string", "enum": [spec.identifier for spec in RUNTIME_ACTION_SPECS
                                                      if MISSIONS_ENABLED or spec.identifier != "automation_status"]},
                 "target": {"type": "string", "description": "Identifiant de réglage, chemin/filtre, cible de correction (concision.technique ou libre:identifiant.global) ou ville pour weather_status. Chaîne vide sinon."},
-                "value": {"type": "string", "description": "Valeur numérique JSON pour propose_setting ; préférence comportementale libre pour feedback_set libre:..., ou valeur typée si contrôle existant ; classic ou floral-long-bob pour hairstyle_set ; chaîne vide sinon."},
+                "value": {"type": "string", "description": "Valeur numérique JSON pour propose_setting ; préférence comportementale libre pour feedback_set libre:..., ou valeur typée si contrôle existant ; classic ou floral-long-bob pour hairstyle_set, bedroom, kitchen ou living pour room_set. Chaîne vide sinon."},
                 "offset": {"type": "integer", "description": "Pagination du code, des règles et des historiques. 0 puis next_offset."},
             },
             "required": ["operation", "target", "value", "offset"],
@@ -59,6 +59,9 @@ _BODY = (
     "Les suggestions des autres interlocuteurs restent facultatives. Lis le résultat pour savoir quelle coupe "
     "tu viens de demander. Si le résultat est « demandé », tu peux le dire et consulter body_state pour vérifier "
     "ensuite quelle coupe le rendu a signalée comme affichée. "
+    "Tu peux choisir de changer de pièce ou comprendre une demande indirecte. Appelle room_set avec target vide, "
+    "offset=0 et value=bedroom (chambre), living (salon) ou kitchen (cuisine). Une simple mention ne suffit pas. "
+    "Vérifie room via body_state. Distingue la pièce demandée, la dernière mémorisée et celle rapportée par le mobile. "
     "runtime_health effectue un autodiagnostic local agrégé ; "
 )
 _LEARNING = (
@@ -194,7 +197,8 @@ class CapabilityNote(str):
             "Les réglages exigent demande du propriétaire puis confirmation du code par lui. "
             "Ne promets aucune mission suspendue. body_state et voice_identity donnent les états signalés. "
             "Sur choix autonome ou demande comprise en contexte, hairstyle_set change la coiffure r21 "
-            "avec classic ou floral-long-bob. Vérifie le résultat avant d'affirmer un changement.")
+            "avec classic ou floral-long-bob, room_set la pièce (bedroom, living, kitchen). "
+            "Vérifie le résultat dans body_state avant d'affirmer un changement.")
         if "Apprentissage supervisé" in self:
             lines.append(
                 "Comprends les corrections durables du propriétaire vérifié sans commande. "
@@ -241,6 +245,7 @@ class RuntimeActions:
         self.specs = {spec.identifier: spec for spec in RUNTIME_ACTION_SPECS}
         self.body = BodyObservations()
         self.hairstyle = HairstyleSelection()
+        self.room = RoomSelection(store, clock=clock)
         self.settings = {}
         self.load_errors = set()
         if store is not None:
@@ -542,7 +547,7 @@ class RuntimeActions:
         calls = 0
         trading_attempted = False
         trading = None
-        hairstyle_calls = {}
+        presentation_calls = {}
 
         async def invoke(arguments, *, call_id=""):
             nonlocal calls, trading_attempted, trading
@@ -679,21 +684,25 @@ class RuntimeActions:
                         timeout=spec.timeout_seconds)
                     return redact_data(result) if valid() else {"status": "annulé"}
                 if op == "body_state":
-                    return {**self.body.snapshot(), "hairstyle": self.hairstyle.observation()}
-                if op == "hairstyle_set":
+                    return {**self.body.snapshot(), "hairstyle": self.hairstyle.observation(),
+                            "room": self.room.observation()}
+                if op in ("hairstyle_set", "room_set"):
                     if target or args["offset"] != 0:
                         return {"status": "refusé"}
                     if not valid():
                         return {"status": "annulé"}
-                    previous = hairstyle_calls.get(call_id)
+                    previous = presentation_calls.get(call_id)
                     if previous is not None:
-                        return previous if previous["style"] == args["value"] else {"status": "refusé"}
-                    # Each new decision needs a revision, even if a browser
-                    # previously applied that style and chose another offline.
-                    self.hairstyle.request(args["value"], refresh=True)
-                    result = self.hairstyle.observation()
+                        return previous[2] if previous[:2] == (op, args["value"]) else {"status": "refusé"}
+                    # Replay within a turn must never override a newer manual choice.
+                    if op == "room_set":
+                        self.room.request(args["value"])
+                        result = self.room.observation()
+                    else:
+                        self.hairstyle.request(args["value"], refresh=True)
+                        result = self.hairstyle.observation()
                     if call_id:
-                        hairstyle_calls[call_id] = result
+                        presentation_calls[call_id] = (op, args["value"], result)
                     return result
                 if op == "voice_identity":
                     return {"status": "ok", "profile": JADE_VOICE_IDENTITY.public(),

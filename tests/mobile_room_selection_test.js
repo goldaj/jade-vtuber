@@ -94,6 +94,38 @@ async function run({startRoom = null, manual = false, storage = new Map()} = {})
   await settle();
   assert.equal(failed.room.dataset.room,"kitchen","a failed image can be retried");
 
+  const fresh = await run({manual:true});
+  const updates = [], rev = "c".repeat(32);
+  const report = async change => {
+    updates.push({...change});
+    return {room:change.room, status:"accepted", revision:rev};
+  };
+  const selectRemote = (client, next) => client.window.JadeRooms.sync(
+    {room:next, revision:rev}, report, () => true);
+  const slow = selectRemote(fresh,"kitchen");
+  await fresh.change("bedroom");
+  fresh.requests[0].resolve();
+  await slow;
+  assert.equal(updates.length,0,"a stale decode is never acknowledged");
+  await selectRemote(fresh,"kitchen");
+  assert.deepEqual(updates,[{room:"bedroom"}],"manual beats a delayed GET");
+  const remote = await run();
+  remote.room.dataset.arActive = "true";
+  await selectRemote(remote,"living");
+  assert.equal(remote.room.dataset.room,"bedroom","do not change scenery behind AR");
+  remote.room.dataset.arActive = "false";
+  await selectRemote(remote,"living");
+  await selectRemote(remote,"living");
+  assert.deepEqual(updates.slice(1),[{room:"living",revision:rev}]);
+  assert.equal(remote.chooser.value,"living");
+  assert.equal(remote.room.dataset.room,"living");
+  const broken = await run({manual:true});
+  const delayed = selectRemote(broken,"kitchen");
+  broken.requests[0].reject(new Error("offline"));
+  await delayed;
+  assert.equal(updates.length,2,"a failed render is not confirmed");
+  assert.equal(broken.room.dataset.room,"bedroom");
+
   const living=await run({startRoom:"living"});
   assert.equal(living.room.dataset.room,"living","direct salon link works");
   assert.equal(living.staticImage.src,"/assets/room-living-portrait.avif");

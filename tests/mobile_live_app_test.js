@@ -74,6 +74,10 @@ const sandbox = {window, document, navigator:{}, crypto:window.crypto, performan
   async fetch(url, options) {
     requests.push({url, options});
     if (url === "/api/chat") return {status:200, ok:true, json:async () => ({reply:"Réponse classique", intent:"neutral"})};
+    if (url === "/api/avatar/presentation") {
+      assert.equal(options.headers.Authorization, "Bearer in-memory-token");
+      return {ok:true, json:async () => ({hairstyle:hairstyleCommand, room:{room:"living", revision:"c".repeat(32)}})};
+    }
     if (url === "/api/avatar/hairstyle") {
       assert.equal(options.headers.Authorization, "Bearer in-memory-token");
       if (hairstyleFailure) return {status:401, ok:false};
@@ -604,6 +608,14 @@ function expectLiveColor(phase) {
   publishAvatar();
   assert.equal(hairstyleChoice.hidden, true);
   assert.equal(closeTimers.size, 0, "an unavailable renderer is not polled");
+  let roomChoice;
+  window.JadeRooms = {ready:() => true, sync:async command => {roomChoice = command.room;}};
+  documents["jade-rooms-ready"]();
+  await runHairstyleTimer(0);
+  assert.equal(roomChoice, "living", "room selection also works without a hairstyle rig");
+  assert.equal(stops.length, stopsBeforeHair);
+  delete window.JadeRooms;
+  publishAvatar();
   await controlLive();
 
   // Exercise reauthentication with the real Live client. The old instance has
