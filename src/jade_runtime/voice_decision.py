@@ -75,6 +75,10 @@ class ConversationTurnDecider:
     def is_stop_command(text: str) -> bool:
         return isinstance(text, str) and _words(text) in _MUTE
 
+    @staticmethod
+    def is_control_command(text: str) -> bool:
+        return isinstance(text, str) and _words(text) in (_MUTE | _RESUME)
+
     def is_muted(self, session_id: str) -> bool:
         state = self._sessions.get(session_id)
         return bool(state and state.muted)

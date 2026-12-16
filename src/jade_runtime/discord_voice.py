@@ -26,7 +26,7 @@ from .speech_limits import MAX_PLAYBACK_PCM_BYTES, PLAYBACK_TIMEOUT_SECONDS, PCM
 from .orchestrator import Work, BusyTurn
 from .voice_turns import PcmTurnSegmenter
 from .voice_decision import ConversationTurnDecider
-from .group_context import voice_addressee
+from .group_context import speech_words, voice_addressee
 from .turn_logging import observe_delivery
 
 PCM_CHUNK_BYTES = 48000 * 2 * 2 * 2  # 2 sec × stereo × signed 16-bit
@@ -58,6 +58,7 @@ class _VoiceChunk:
     session_id: str
     audio_epoch: int = 0
     during_playback: bool = False
+    finished: float = 0.0
 
 
 @dataclass(frozen=True, repr=False)
@@ -71,13 +72,66 @@ class _DeliveryContext:
 def pcm_48k_stereo_wav(data: bytes) -> bytes:
     if not data or len(data) % 4:
         raise ValueError("invalid 48 kHz stereo PCM")
+    return _wav48(data, 2)
+
+
+def _wav48(data, channels):
     out = BytesIO()
     with wave.open(out, "wb") as wav:
-        wav.setnchannels(2)
+        wav.setnchannels(channels)
         wav.setsampwidth(2)
         wav.setframerate(48000)
         wav.writeframes(data)
     return out.getvalue()
+
+
+def _trim_digital_tail(data: bytes) -> bytes:
+    """Shorten digital silence only, keeping every nonzero sample."""
+    if not data or len(data) % 4:
+        raise ValueError("invalid 48 kHz stereo PCM")
+    # Keep 120 ms of padding and all nonzero samples, including very quiet
+    # final consonants. Round up to a whole pair of 16-bit samples.
+    end = (len(data.rstrip(b"\0")) + 3) & ~3
+    return data[:end + 48_000 * 4 * 120 // 1000]
+
+
+def _speech_upload(data: bytes) -> bytes:
+    """Send an exact dual mono recording once, at the native rate."""
+    data = _trim_digital_tail(data)
+    if data[::4] != data[2::4] or data[1::4] != data[3::4]:
+        return pcm_48k_stereo_wav(data)
+    return _wav48(memoryview(data).cast("h")[::2].tobytes(), 1)
+
+
+def _expects_continuation(text: str) -> bool:
+    """Only strong signs of unfinished syntax, never a complete question."""
+    end = text.rstrip()
+    if not end or len(end) > 2000 or end.endswith(("?", "!", "？")):
+        return False
+    if end.endswith(("…", "...")):
+        return len(speech_words(end[-80:]).split()) >= 3
+    if end.endswith("."):
+        return False
+    words = speech_words(end[-80:])
+    if len(words.split()) < 3:
+        return False
+    return words.endswith((" parce que", " est ce que", " j aimerais que", " je voudrais que",
+                           " en train de", " afin de", " pour que", " ainsi que", " est ce qu",
+                           " si jamais", " a propos de", " est que", " et puis", " qu on",
+                           " a partir de", " si tu", " pour le", " pour la", " sur le", " sur la",
+                           " de la", " dans le", " dans la", " tu peux", " je veux"))
+
+
+def _nearby_suffix(first, second):
+    if (second is None or second.user_id != first.user_id or first.generation != second.generation
+            or second.session_id != first.session_id or first.audio_epoch != second.audio_epoch
+            or first.during_playback or second.during_playback
+            or len(first.pcm) + len(second.pcm) > MAX_TURN_BYTES):
+        return False
+    # The second chunk may itself contain a long phrase. Only the gap
+    # between the end of one buffered chunk and the start of the next matters.
+    gap = second.finished - first.finished
+    return first.finished > 0 and 0 <= gap <= len(second.pcm) / 192_000 + .65
 
 
 class DiscordVoiceBridge:
@@ -105,6 +159,7 @@ class DiscordVoiceBridge:
         self.session_id = None
         self.own_bot_id = None
         self._participants = None
+        self._following_chunk = None
         self._transcribing = None
         self._transcribing_generation = None
         self._transcribing_during_playback = False
@@ -500,7 +555,8 @@ class DiscordVoiceBridge:
                 if data and author:
                     ready.append(_VoiceChunk(uid, author, bytes(data), self.generation,
                                              self.session_id, self._audio_epoch,
-                                             self._playback_active or uid in self._playback_turns))
+                                             self._playback_active or uid in self._playback_turns,
+                                             finished=now))
         for turn in turns:
             uid = int(turn.user_id)
             if (turn.user_id not in self._segmenter.active_users and uid not in self._assemblies
@@ -562,6 +618,10 @@ class DiscordVoiceBridge:
             if self.pending.full():
                 return  # Bound memory; drop overload rather than block receiver.
             self.pending.put_nowait(item)
+            # Keep the first continuation only while the current STT runs.
+            # Do not peek into asyncio's internal queue or wait for more PCM.
+            if self._open_voice and self._transcribing is not None and self.pending.qsize() == 1:
+                self._following_chunk = item
 
     def _accept_scheduled(self, item):
         try:
@@ -633,11 +693,16 @@ class DiscordVoiceBridge:
                                                self._transcribing_during_playback) else item.audio_epoch
         if self._classic_busy() or not self._capture_authorized(item.user_id, item.generation, item.session_id, epoch):
             return None
-        return await self.services.transcribe_wav(pcm_48k_stereo_wav(item.pcm))
+        wav = await asyncio.to_thread(_speech_upload, item.pcm)
+        if self._classic_busy() or not self._capture_authorized(item.user_id, item.generation, item.session_id, epoch):
+            return None
+        return await self.services.transcribe_wav(wav)
 
     async def _consume(self):
+        deferred = None
         while True:
             item = await self.pending.get()
+            preceding, deferred = deferred, None
             try:
                 if item is None:
                     return
@@ -665,6 +730,7 @@ class DiscordVoiceBridge:
                     self._transcribing = None
                     self._transcribing_generation = None
                     self._transcribing_during_playback = False
+                    following, self._following_chunk = self._following_chunk, None
                 epoch = None if during_playback else item.audio_epoch
                 if value and not self._classic_busy() and self._capture_authorized(item.user_id, item.generation, item.session_id, epoch):
                     if self._open_voice:
@@ -702,6 +768,21 @@ class DiscordVoiceBridge:
                     addressee = "group"
                     if self._open_voice and participant_count != 1:
                         addressee = voice_addressee(value, members, speaker=item.user_id)
+                    if self._open_voice and addressee != "other":
+                        if preceding is not None and preceding[0] is item:
+                            _, initial, prefix, previous_address = preceding
+                            # A new command (including a stop) must stand alone.
+                            if (addressee != "jade" and not self._decider.is_control_command(value)
+                                    and len(prefix) + 1 + len(value) <= 4000):
+                                value = prefix.rstrip() + " " + value.lstrip()
+                                item = replace(item, pcm=_trim_digital_tail(initial.pcm) + item.pcm)
+                                addressee = previous_address
+                        elif (not self.pending.empty() and _nearby_suffix(item, following)
+                              and _expects_continuation(value)):
+                            # One adjacent pair at most. Each original fragment
+                            # gets its ordinary STT, with one decision and reply.
+                            deferred = (following, item, value, addressee)
+                            continue
                     with self.buffers_lock:
                         if (not self.consent_confirmed or (self._playback_active and not self._open_voice)
                                 or item.generation != self.generation or item.session_id != self.session_id
@@ -752,6 +833,9 @@ class DiscordVoiceBridge:
                 logging.getLogger("jade.discord.voice").warning(
                     "Discord voice chunk dropped after STT or delivery failure")
             finally:
+                # The worker may sleep on get() for hours. Only an immediately
+                # following fragment should keep its predecessor alive.
+                item = following = preceding = initial = prefix = value = incoming = None
                 self.pending.task_done()
 
     async def submit_admitted_turn(self, incoming, *, generation):

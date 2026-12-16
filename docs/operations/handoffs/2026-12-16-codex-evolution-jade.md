@@ -346,3 +346,11 @@ Le lecteur local estime les couleurs et lit le texte d’une image choisie sur l
 Moteurs français et anglais trouvés sur le PC. Vérifications avec le moteur Windows réel sur une capture synthétique française, environ une seconde pour l’opération seule. 62 tests Python pour le salon, les composants et l’export, 3 suites JavaScript. Chromium de 320 à 430 px avec serveur local, conversion JPEG, texte accentué et heure retrouvés dans le brouillon. Une seule requête image et aucune requête de dialogue. Le rendu de l’avatar est isolé de cet essai.
 
 Le modèle ne voit pas les pixels. Ce lot couvre la lecture dans le Chat du téléphone, sans perception d’objets ni analyse visuelle payante. Reste à essayer une vraie photo du téléphone, notamment une capture dense.
+
+## Réduire le travail audio et relier une phrase interrompue
+
+La retranscription déjà reçue peut raccorder le début de la phrase au segment immédiatement disponible du même intervenant. Deux fragments maximum dans la limite de vingt secondes. Transcription inchangée pour une vraie stéréo, canal mono unique si duplication exacte et réduction du silence numérique final. La conversion GPT-Live conserve le même filtre avec une voie accélérée via NumPy lorsqu’il est présent.
+
+140 tests de voix et de réception, puis 28 contrôles ciblés après raccordement des deux segments au même flux Live. Sur le PC, signal synthétique de trois secondes en trames de 20 ms, temps de traitement cumulé de 568 à 15 ms sur ce passage. Le WAV de trois secondes suivi de 380 ms de silence passe de 649 004 à 299 564 octets. La sortie du filtre est identique octet par octet pour cinq découpages d’un signal aléatoire avec silence. Le chemin de secours sans NumPy est également vérifié.
+
+Il n’y a pas d’attente supplémentaire ni d’inférence spéculative. La reprise concerne Discord classique et l’admission en groupe Live. Elle est conservatrice et ne garantit ni la qualité de la transcription ni le délai réseau. Le Live solo reste direct.

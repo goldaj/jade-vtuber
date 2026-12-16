@@ -448,6 +448,28 @@ class DiscordLiveTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.provider.calls), 2)
         self.runtime.submit.assert_not_awaited()
 
+    async def test_unfinished_group_continuation_reaches_one_live_session_with_both_audio_parts(self):
+        self.group()
+
+        async def transcribe(_wav):
+            if self.services.transcribe_wav.await_count == 1:
+                self.bridge.receive_pcm(12, "Alice", pcm(.25, 3100) + pcm(.8, 0))
+                await asyncio.sleep(.01)
+                return "Jade, je voudrais que"
+            return "tu me donnes un exemple."
+
+        self.services.transcribe_wav.side_effect = transcribe
+        await self.utterance("Jade")
+        await until(lambda: self.provider.sessions and len(self.provider.sessions[0].audio) > 55, timeout=5)
+        self.assertEqual(len(self.provider.calls), 1)
+        self.assertEqual(self.adapter._current.source.text, "Jade, je voudrais que tu me donnes un exemple.")
+        pcm_out = b"".join(self.provider.sessions[0].audio)
+        self.assertIn(struct.pack("<h", 1800) * 50, pcm_out)
+        self.assertIn(struct.pack("<h", 3100) * 50, pcm_out)
+        # 250 ms of speech + 120 ms of padding, then the second phrase.
+        self.assertLess(pcm_out.index(struct.pack("<h", 3100) * 50), 48_000 * .39)
+        self.runtime.submit.assert_not_awaited()
+
     async def test_policy_classic_preserves_existing_solo_pipeline(self):
         self.policy.allowed = False
         await self.adapter._decision()

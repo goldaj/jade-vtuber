@@ -1,3 +1,7 @@
+## Réduire le travail audio et relier une phrase interrompue · 16 décembre 2026
+
+La retranscription déjà reçue peut raccorder le début de la phrase au segment immédiatement disponible du même intervenant. Deux fragments maximum dans la limite de vingt secondes. Transcription inchangée pour une vraie stéréo, canal mono unique si duplication exacte et réduction du silence numérique final. La conversion GPT-Live conserve le même filtre avec une voie accélérée via NumPy lorsqu’il est présent. Il n’y a pas d’attente supplémentaire ni d’inférence spéculative. La reprise concerne Discord classique et l’admission en groupe Live. Elle est conservatrice et ne garantit ni la qualité de la transcription ni le délai réseau. Le Live solo reste direct.
+
 ## Lire une capture sur le PC depuis le Chat · 16 décembre 2026
 
 Le lecteur local estime les couleurs et lit le texte d’une image choisie sur le téléphone. La première lecture ne fait aucun appel au modèle. Une deuxième action prépare un brouillon modifiable avec l’extrait et la question, sans envoi automatique ni écrasement du texte en cours. Le modèle ne voit pas les pixels. Ce lot couvre la lecture dans le Chat du téléphone, sans perception d’objets ni analyse visuelle payante. Reste à essayer une vraie photo du téléphone, notamment une capture dense.

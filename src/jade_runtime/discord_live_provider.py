@@ -21,6 +21,11 @@ import secrets
 import struct
 import time
 
+try:
+    import numpy as _np  # Optional context extra, already used on the Jade PC.
+except (ImportError, OSError):
+    _np = None
+
 from .live_provider import (
     LiveProviderError, MAX_EVENT_BYTES, MAX_SESSION_CONFIG_BYTES, report_live_voice_confirmation,
 )
@@ -138,6 +143,31 @@ class PCM48StereoTo24Mono:
         complete = self._tail + pcm
         length = len(complete) - len(complete) % 4
         self._tail = complete[length:]
+        frames = length // 4
+        if not any(self._history) and not complete[:length].strip(b"\0"):
+            # Once the FIR tail has drained, silence stays silence. Keep
+            # decimation parity and the unaligned input bytes across calls.
+            count, self._phase = divmod(frames + self._phase, 2)
+            return bytes(count * 2)
+        if _np is not None and 128 <= frames <= 4096:
+            # Keep the scalar order of the 31 multiply/adds. A BLAS dot or
+            # np.convolve may round a half-sample differently across chunks.
+            stereo = _np.frombuffer(complete, dtype="<i2", count=2 * frames).reshape(-1, 2)
+            samples = _np.empty(frames + 30, dtype=_np.float64)
+            samples[:30] = tuple(self._history)[1:]
+            _np.add(stereo[:, 0], stereo[:, 1], dtype=_np.float64, out=samples[30:])
+            samples[30:] *= .5
+            first = 1 - self._phase
+            count, self._phase = divmod(frames + self._phase, 2)
+            result = _np.zeros(count, dtype=_np.float64)
+            scratch = _np.empty_like(result)
+            for i, weight in enumerate(self._taps):
+                start = first + i
+                _np.multiply(samples[start:start + 2 * count:2], weight, out=scratch)
+                result += scratch
+            self._history = deque(samples[-31:].tolist(), maxlen=31)
+            _np.rint(result, out=result)
+            return result.clip(-32768, 32767).astype("<i2").tobytes()
         output = bytearray()
         for left, right in struct.iter_unpack("<hh", complete[:length]):
             self._history.append((left + right) / 2)

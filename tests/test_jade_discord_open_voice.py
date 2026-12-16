@@ -62,6 +62,43 @@ class OpenVoiceTests(unittest.IsolatedAsyncioTestCase):
         await asyncio.sleep(.04)
         await self.bridge.pending.join()
 
+    async def test_unfinished_address_and_already_arrived_continuation_use_one_reply(self):
+        self.channel.humans = (12, 14)
+        self.bridge._decider.group_reply_probability = 0
+
+        async def transcribe(_wav):
+            if self.services.transcribe_wav.await_count == 1:
+                self.bridge.receive_pcm(12, "Visiteur", pcm(.25, 1800) + pcm(.8, 0))
+                await asyncio.sleep(.01)
+                return "Jade, est-ce que tu peux"
+            return "comparer les deux versions ?"
+
+        self.services.transcribe_wav.side_effect = transcribe
+        await self.utterance(12)
+        self.assertEqual(self.services.transcribe_wav.await_count, 2)
+        self.runtime.submit.assert_awaited_once()
+        result = self.runtime.submit.await_args.args[0]
+        self.assertEqual(result.text, "Jade, est-ce que tu peux comparer les deux versions ?")
+        self.assertIsNone(self.bridge._following_chunk)
+
+    async def test_two_unrelated_turns_remain_separate_while_stt_is_in_flight(self):
+        self.channel.humans = (12, 14)
+        for previous, uid in (("Qui vient ?", 12), ("Je voudrais que…", 14)):
+            self.services.transcribe_wav.reset_mock()
+            self.runtime.submit.reset_mock()
+
+            async def transcribe(_wav):
+                if self.services.transcribe_wav.await_count == 1:
+                    self.bridge.receive_pcm(uid, "Visiteur", pcm(.25, 1700) + pcm(.8, 0))
+                    await asyncio.sleep(.01)
+                    return previous
+                return "Le prochain train ?"
+
+            self.services.transcribe_wav.side_effect = transcribe
+            await self.utterance(12)
+            self.assertEqual([call.args[0].text for call in self.runtime.submit.await_args_list],
+                             [previous, "Le prochain train ?"])
+
     async def test_group_mentions_do_not_automatically_summon_jade(self):
         self.channel.humans = (12, 14)
         self.bridge._decider.group_reply_probability = 0
