@@ -7,6 +7,7 @@ const vm = require("node:vm");
 const elements = new Map(), windows = {}, documents = {}, requests = [], stops = [], avatarEvents = [];
 let serial = 0, liveOptions, toggles = 0, refreshes = 0, pendingClose = null, holdPreference = true;
 let visionUnavailable = false, holdVision = false, resolveVision;
+let locationTicket = null;
 let hairstyleCommand = {style:null, revision:null}, hairstyleFailure = false, holdHairstyle = false, resolveHairstyle;
 function node(id) {
   const classes = new Set();
@@ -76,7 +77,9 @@ const sandbox = {window, document, navigator:{}, crypto:window.crypto, performan
     if (url === "/api/chat") return {status:200, ok:true, json:async () => ({reply:"Réponse classique", intent:"neutral"})};
     if (url === "/api/avatar/presentation") {
       assert.equal(options.headers.Authorization, "Bearer in-memory-token");
-      return {ok:true, json:async () => ({hairstyle:hairstyleCommand, room:{room:"living", revision:"c".repeat(32)}})};
+      assert.ok(options.headers["X-Jade-Session"]);
+      if (options.body) return {ok:true, json:async () => ({status:"accepted"})};
+      return {ok:true, json:async () => ({position:locationTicket, hairstyle:hairstyleCommand, room:{room:"living", revision:"c".repeat(32)}})};
     }
     if (url === "/api/avatar/hairstyle") {
       assert.equal(options.headers.Authorization, "Bearer in-memory-token");
@@ -614,6 +617,29 @@ function expectLiveColor(phase) {
   await runHairstyleTimer(0);
   assert.equal(roomChoice, "living", "room selection also works without a hairstyle rig");
   assert.equal(stops.length, stopsBeforeHair);
+  let lookups = 0;
+  sandbox.navigator.geolocation = {getCurrentPosition(ok, fail, options) {
+    ++lookups;
+    assert.equal(options.enableHighAccuracy, true);
+    if (lookups === 3) return fail({code:1});
+    ok({coords:{latitude:0.000124,longitude:0.000142,accuracy:6},timestamp:Date.now()});
+  }};
+  const reports = () => requests.filter(r => r.url === "/api/avatar/presentation" && r.options.body)
+    .map(r => JSON.parse(r.options.body).position);
+  locationTicket = {id:"1".repeat(32),display_only:false};
+  await runHairstyleTimer(1500);
+  await runHairstyleTimer(1500);
+  assert.equal(lookups,1,"one measurement per ticket, no background GPS");
+  assert.equal(reports()[0].latitude,0.000124);
+  locationTicket = {id:"2".repeat(32),display_only:true};
+  await runHairstyleTimer(1500);
+  assert.deepEqual(reports()[1],{id:locationTicket.id,status:"displayed"});
+  locationTicket = {id:"3".repeat(32),display_only:false};
+  await runHairstyleTimer(1500);
+  assert.deepEqual(reports()[2],{id:locationTicket.id,status:"denied"});
+  assert.equal(state.active,true);
+  assert.equal(stops.length,stopsBeforeHair);
+  delete sandbox.navigator.geolocation;
   delete window.JadeRooms;
   publishAvatar();
   await controlLive();

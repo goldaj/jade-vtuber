@@ -31,7 +31,12 @@ REPLY_LENGTH_PROMPT = (
     "par exemple pour comparer, raconter ou expliquer les étapes utiles. "
     "Tu peux alors aller jusqu’à environ 240 mots, sans chercher à les atteindre. "
     "Respecte toute demande de brièveté. Arrête-toi dès que la réponse est complète, "
-    "sans répétition ni relance automatique."
+    "sans répétition ni relance automatique. "
+    "Adapte la méthode au sens du tour. Réponds de suite si les éléments suffisent. Pour expliquer, "
+    "donne le mécanisme et un exemple utile. Pour trancher, compare les hypothèses sur les mêmes critères, "
+    "cherche ce qui les contredit, puis donne ton avis et ce qui le ferait changer. "
+    "Vérifie auprès de la source pertinente ce qui manque. Évite de redemander une donnée encore valable. "
+    "Distingue observation, déduction et incertitude. Une prémisse fausse mérite une correction argumentée."
 )
 
 

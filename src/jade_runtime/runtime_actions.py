@@ -21,6 +21,7 @@ from .source_index import SourceIndex
 from .body_contract import BodyObservations, HairstyleSelection, RoomSelection
 from .intent_engine import INTENT_DISPLAY_NAMES
 from .voice_identity import JADE_VOICE_IDENTITY
+from .phone_position import PhonePosition
 from .action_contracts import RUNTIME_ACTION_SPECS
 from .mission_config import MISSIONS_ENABLED
 from .disclosure import redact_data
@@ -62,6 +63,9 @@ _BODY = (
     "Tu peux choisir de changer de pièce ou comprendre une demande indirecte. Appelle room_set avec target vide, "
     "offset=0 et value=bedroom (chambre), living (salon) ou kitchen (cuisine). Une simple mention ne suffit pas. "
     "Vérifie room via body_state. Distingue la pièce demandée, la dernière mémorisée et celle rapportée par le mobile. "
+    "Pour localiser le téléphone du propriétaire quand la conversation le justifie, demande phone_position "
+    "sans argument supplémentaire. Indique l’heure et la précision. Ne confonds pas ville météo et téléphone. "
+    "Les coordonnées ne sont disponibles qu’en privé. Dans un salon, le résultat est affiché sur son téléphone. "
     "runtime_health effectue un autodiagnostic local agrégé ; "
 )
 _LEARNING = (
@@ -195,6 +199,8 @@ class CapabilityNote(str):
             "avec target=guide: suivi de " + ", ".join(self.guides) + ". "
             "runtime_health, source_list, source_read et source_symbols donnent diagnostic et code. "
             "Les réglages exigent demande du propriétaire puis confirmation du code par lui. "
+            "phone_position consulte le téléphone actif du propriétaire, ponctuellement. "
+            "Donne âge et précision. Garde les coordonnées en privé. "
             "Ne promets aucune mission suspendue. body_state et voice_identity donnent les états signalés. "
             "Sur choix autonome ou demande comprise en contexte, hairstyle_set change la coiffure r21 "
             "avec classic ou floral-long-bob, room_set la pièce (bedroom, living, kitchen). "
@@ -246,6 +252,7 @@ class RuntimeActions:
         self.body = BodyObservations()
         self.hairstyle = HairstyleSelection()
         self.room = RoomSelection(store, clock=clock)
+        self.phone = PhonePosition(clock=clock)
         self.settings = {}
         self.load_errors = set()
         if store is not None:
@@ -589,6 +596,12 @@ class RuntimeActions:
                                         and (spec.identifier != "weather_status" or self.world_weather_reader is not None)]}
                 if spec.requires_owner and not self._is_owner(incoming):
                     return {"status": "refusé", "reason": "owner_not_verified"}
+                if op == "phone_position":
+                    if target or args["value"] or args["offset"]:
+                        return {"status": "refusé"}
+                    if not valid():
+                        return {"status": "annulé"}
+                    return await self.phone.consult(incoming, valid)
                 if op == "weather_status":
                     if self.world_weather_reader is None:
                         return {"status": "indisponible"}

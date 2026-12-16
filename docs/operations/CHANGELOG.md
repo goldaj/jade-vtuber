@@ -1,3 +1,9 @@
+## 2026-12-16 · Position à la demande et projets dictés
+
+Jade peut demander une localisation ponctuelle dans le fil mobile. Elle sait aussi reprendre une discussion pour comparer des hypothèses ou rédiger un projet éditable avec titres et listes. La décision appartient au modèle dans le tour existant.
+
+Les données de localisation des essais sont fictives. [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Humeur du fil, phrasé et suivi du vocal Discord
 
 Les réponses diffusées peuvent nuancer le ton du tour suivant. Friponne reçoit un jeu de voix par intention sans toucher au débit. Config → Suivi Discord distingue la préférence activée, la disponibilité réelle et la raison du repli classique.

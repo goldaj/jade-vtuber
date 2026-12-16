@@ -783,6 +783,31 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(spoken, [answer])
         self.assertEqual(queries, ["", ""])
 
+    async def test_mobile_live_can_ask_for_one_position_without_confusing_weather_city(self):
+        actions = self.runtime.runtime_actions = RuntimeActions(self.store)
+        thread = self.ctx["thread_id"]
+
+        async def script(action):
+            raw = json.dumps({"operation": "phone_position", "target": "", "offset": 0, "value": ""})
+            pending = asyncio.create_task(action.runtime_action(raw, call_id="location"))
+            async def mobile():
+                while not (ticket := actions.phone.heartbeat(thread)):
+                    if pending.done():
+                        return
+                    await asyncio.sleep(.005)
+                actions.phone.report(thread, {"id": ticket["id"], "status": "denied"})
+            await asyncio.wait_for(mobile(), 3)
+            self.assertEqual(await pending, {"status": "denied"})
+            return "[INTENT:neutral] Je n’ai pas la position du téléphone."
+
+        self.use_model(ToolModel(script))
+        await self.transcript("user", "Où est mon téléphone maintenant ?")
+        await self.delegation()
+        self.assertEqual(self.settlements[-1][-1], "completed")
+        self.assertIsNone(actions.phone.heartbeat(thread))
+        self.assertIn("phone_position", str(self.model.requests[-1]))
+        self.assertEqual(len(self.model.requests), 1)
+
     async def test_live_room_choice_delegates_the_meaning_without_a_command_word(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
 

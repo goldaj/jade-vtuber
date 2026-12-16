@@ -351,6 +351,23 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"Cache-Control: no-store", raw)
         lookup.assert_awaited_once_with(json.loads(body))
 
+    async def test_phone_position_uses_the_authenticated_conversation_only(self):
+        self.runtime.runtime_actions = actions = RuntimeActions()
+        route = "/api/avatar/presentation"
+        headers = self.headers("application/json")
+        headers["X-Jade-Session"] = "phone_thread"
+        source = Incoming("mobile", "Goldaj", "Où suis-je ?", channel="phone_thread")
+        task = asyncio.create_task(actions.phone.consult(source, lambda: True))
+        await asyncio.sleep(0)
+        self.assertNotIn("position", json.loads((await self.request("GET", route,
+            headers={**headers, "X-Jade-Session": "different_phone"}))[1]))
+        _, body, _ = await self.request("GET", route, headers=headers)
+        ticket = json.loads(body)["position"]
+        self.assertFalse(ticket["display_only"])
+        data = json.dumps({"position": {"id": ticket["id"], "status": "denied"}}).encode()
+        self.assertEqual((await self.request("POST", route, headers=headers, body=data))[0], 200)
+        self.assertEqual(await task, {"status": "denied"})
+
     async def test_presentation_room_follows_confirmed_manual_changes_and_ignores_stale_reports(self):
         route = "/api/avatar/presentation"
         self.runtime.runtime_actions = actions = RuntimeActions()

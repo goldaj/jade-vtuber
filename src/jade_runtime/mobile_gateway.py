@@ -804,17 +804,27 @@ class MobileGateway:
         if getattr(actions, "room", None) is None:
             await self._json(writer, 503, {"error": "presentation unavailable"})
             return
+        session = headers.get("x-jade-session", "")
         if body is None:
-            await self._json(writer, 200, {"hairstyle": actions.hairstyle.current(),
-                                            "room": actions.room.current()})
+            presentation = {"hairstyle": actions.hairstyle.current(), "room": actions.room.current()}
+            if SESSION.fullmatch(session):
+                ticket = actions.phone.heartbeat(session)
+                if ticket:
+                    presentation["position"] = ticket
+            await self._json(writer, 200, presentation)
             return
         if headers.get("content-type", "").split(";")[0].strip() != "application/json":
             await self._json(writer, 400, {"error": "expected JSON"})
             return
         try:
-            result = await actions.room.report(json.loads(body))
+            request = json.loads(body)
+            if isinstance(request, dict) and set(request) == {"position"} and SESSION.fullmatch(session):
+                accepted = actions.phone.report(session, request["position"])
+                result = {"status": "accepted" if accepted else "ignored"}
+            else:
+                result = await actions.room.report(request)
         except (ValueError, RecursionError):
-            await self._json(writer, 400, {"error": "invalid room report"})
+            await self._json(writer, 400, {"error": "invalid presentation report"})
             return
         except (sqlite3.Error, OSError):
             await self._json(writer, 503, {"error": "room storage unavailable"})

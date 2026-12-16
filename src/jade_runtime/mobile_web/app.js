@@ -150,6 +150,7 @@
     resetContextPanel();
     resetStreamMode();
     resetHairstyleSync();
+    clearPhonePosition();
   }
 
   function authorizeAgain() {
@@ -525,6 +526,94 @@
     return liveClient.setMode(mode);
   });
 
+  // A location request is attached to one authenticated conversation. Do not
+  // use the rounded weather position, a chosen city, or continuous GPS.
+  const phoneStatus = $("phone-position-status");
+  let lastPositionId = "", positionRender = 0, positionTimer = null, positionPermission = null;
+  function clearPhonePosition() {
+    ++positionRender;
+    if (positionPermission) positionPermission.onchange = null;
+    positionPermission = null;
+    if (positionTimer !== null) window.clearTimeout(positionTimer);
+    positionTimer = null;
+    if (phoneStatus) { phoneStatus.hidden = true; phoneStatus.textContent = ""; }
+  }
+  function handlePhonePosition(command, session) {
+    if (!command || session !== thread || document.hidden || !token ||
+        typeof command.id !== "string" || !/^[a-f0-9]{32}$/.test(command.id) ||
+        typeof command.display_only !== "boolean" || command.id === lastPositionId) return;
+    clearPhonePosition();
+    lastPositionId = command.id;
+    const generation = positionRender, credential = token;
+    const current = () => generation === positionRender && session === thread &&
+      !document.hidden && token === credential;
+    const show = text => {
+      if (!current() || !phoneStatus) return;
+      phoneStatus.hidden = false;
+      phoneStatus.textContent = text;
+    };
+    let done = false;
+    async function send(position) {
+      if (!current() || done) return;
+      done = true;
+      if (positionTimer !== null) window.clearTimeout(positionTimer);
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 3500);
+      try {
+        const response = await fetch("/api/avatar/presentation", {
+          method:"POST", mode:"same-origin", credentials:"omit", cache:"no-store", signal:controller.signal,
+          headers:{"Authorization":"Bearer " + credential, "Content-Type":"application/json", "X-Jade-Session":session},
+          body:JSON.stringify({position:{id:command.id, ...position}}),
+        });
+        if (!response.ok || (await response.json()).status !== "accepted")
+          show("Position non transmise. La demande a expiré.");
+      } catch (_) {
+        show("Transmission de la position interrompue.");
+      } finally {
+        window.clearTimeout(timeout);
+        if (current()) positionTimer = window.setTimeout(clearPhonePosition, 120000);
+      }
+    }
+    const fail = code => {
+      if (done || !current()) return;
+      show(code === "denied" ? "Localisation refusée sur cet appareil." :
+        code === "stale" ? "Position trop ancienne." : "Position indisponible.");
+      void send({status:code});
+    };
+    const success = ({coords, timestamp}) => {
+      if (done || !current()) return;
+      const age = Date.now() - timestamp;
+      if (!coords || ![coords.latitude,coords.longitude,coords.accuracy,timestamp].every(Number.isFinite) ||
+          Math.abs(coords.latitude)>90 || Math.abs(coords.longitude)>180 || coords.accuracy<0) return fail("unavailable");
+      if (age < -15000 || age > 120000) return fail("stale");
+      show(`Position à ${new Date(timestamp).toLocaleTimeString("fr-FR")} · ${coords.latitude.toFixed(6)}, ${coords.longitude.toFixed(6)} · précision ±${Math.ceil(coords.accuracy)} m`);
+      void send(command.display_only ? {status:"displayed"} :
+        {status:"ok",latitude:coords.latitude,longitude:coords.longitude,accuracy_m:coords.accuracy,timestamp_ms:timestamp});
+    };
+    try {
+      if (!navigator.geolocation?.getCurrentPosition) return fail("unavailable");
+      show("Jade consulte la position du téléphone…");
+      positionTimer = window.setTimeout(() => fail("timeout"), 8000);
+      if (navigator.permissions?.query) {
+        void navigator.permissions.query({name:"geolocation"}).then(status => {
+          if (!current()) return;
+          positionPermission = status;
+          const changed = () => {
+            if (current() && status.state === "denied") {
+              if (done) clearPhonePosition();
+              else fail("denied");
+            }
+          };
+          status.onchange = changed;
+          changed();
+        }).catch(() => {});
+      }
+      navigator.geolocation.getCurrentPosition(success, err =>
+        fail(err.code === 1 ? "denied" : err.code === 3 ? "timeout" : "unavailable"),
+        {enableHighAccuracy:true, timeout:7000, maximumAge:15000});
+    } catch (_) { fail("unavailable"); }
+  }
+
   const hairstyleChoice = $("avatar-hairstyle-choice"), hairstyleSelector = $("avatar-hairstyle-selector");
   const HAIRSTYLE_SYNC_MS = 1500;
   let hairstyleOptions = null, hairstyleTimer = null, hairstyleRequest = null, pendingHairstyle = null;
@@ -548,7 +637,8 @@
   }
 
   function canSyncHairstyle() {
-    return token && !document.hidden && (avatar().hairstyles?.length || window.JadeRooms?.ready());
+    return token && !document.hidden && (avatar().hairstyles?.length || window.JadeRooms?.ready() ||
+      (phoneStatus && navigator.geolocation?.getCurrentPosition));
   }
 
   function resetHairstyleSync() {
@@ -571,10 +661,11 @@
     const controller = new AbortController();
     hairstyleRequest = controller;
     const timeout = window.setTimeout(() => controller.abort(), 4000);
-    const sent = pendingHairstyle;
+    const sent = pendingHairstyle, session = thread;
     const headers = {"Authorization":"Bearer " + token, "Content-Type":"application/json"};
     const current = () => !controller.signal.aborted && canSyncHairstyle();
     async function request(body, url = "/api/avatar/hairstyle") {
+      if (url === "/api/avatar/presentation") headers["X-Jade-Session"] = session;
       const response = await fetch(url, {
         method:body ? "POST" : "GET", headers, body:body ? JSON.stringify(body) : undefined,
         mode:"same-origin", credentials:"omit", cache:"no-store", signal:controller.signal,
@@ -583,13 +674,15 @@
     }
     try {
       let command;
-      if (window.JadeRooms?.ready() && !sent) {
+      if (!sent && (window.JadeRooms?.ready() || (phoneStatus && navigator.geolocation?.getCurrentPosition))) {
         const route = "/api/avatar/presentation";
         const selection = await request(undefined, route);
         if (!current()) return;
         if (selection) {
           command = selection.hairstyle;
-          await window.JadeRooms.sync(selection.room, body => request(body, route), current);
+          handlePhonePosition(selection.position, session);
+          if (window.JadeRooms?.ready())
+            await window.JadeRooms.sync(selection.room, body => request(body, route), current);
         } else if (avatar().hairstyles?.length) {
           command = await request(); // An older server may only know hairstyles.
         }
@@ -2264,6 +2357,7 @@
   document.addEventListener("visibilitychange", () => {
     scheduleHairstyleSync();
     if (document.hidden) {
+      clearPhonePosition();
       const interrupted = Boolean(starting || busy || recording || liveClient?.active);
       cancelConversation("background");
       if (interrupted && !modelChanging) setStatus("Conversation interrompue.");
@@ -2295,6 +2389,7 @@
   newChat.addEventListener("click", () => {
     if (modelChanging || busy || classicReplyPlaying() || recording || starting) return;
     cancelConversation("new_thread");
+    clearPhonePosition();
     thread = newThread();
     stopPlayback();
     log.replaceChildren();

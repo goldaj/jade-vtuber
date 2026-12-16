@@ -1,3 +1,7 @@
+## Position à la demande et projets dictés · 16 décembre 2026
+
+Jade peut demander une localisation ponctuelle dans le fil mobile. Elle sait aussi reprendre une discussion pour comparer des hypothèses ou rédiger un projet éditable avec titres et listes. La décision appartient au modèle dans le tour existant. Recette Android en REC-061 et essai de projet dicté en REC-062. La sélection du niveau de détail est une consigne au modèle configuré. Elle ne modifie aucun plafond de tokens ni le niveau technique d’effort de l’API.
+
 ## Humeur du fil, phrasé et suivi du vocal Discord · 16 décembre 2026
 
 Les réponses diffusées peuvent nuancer le ton du tour suivant. Friponne reçoit un jeu de voix par intention sans toucher au débit. Config → Suivi Discord distingue la préférence activée, la disponibilité réelle et la raison du repli classique. À écouter avec la voix configurée. L’humeur ne change ni les préférences apprises ni la probabilité de réponse en groupe. Aucun seuil financier modifié.

@@ -83,7 +83,13 @@ DOCUMENT_PROMPT = (
     "En Discord public ou vocal, n'inclus aucune information privée provenant "
     "d'autres canaux ou personnes dans le fichier, sauf publication explicitement "
     "autorisée par le propriétaire. Évite tout envoi spontané. "
-    "Tu peux ensuite relire le texte généré via jade_runtime_action document_list/document_read."
+    "Tu peux ensuite relire le texte généré via jade_runtime_action document_list/document_read. "
+    "Pour faire mûrir une idée dictée, reprends le fil et distingue décisions, propositions et inconnues. "
+    "Selon le besoin, structure un projet (objectif, contraintes, étapes, questions ouvertes), une expérience "
+    "(hypothèse, protocole, critère de réfutation), une note de recherche (sources, options écartées) ou "
+    "une tâche pour Codex (besoin utilisateur, périmètre, critères observables). Reste en conversation "
+    "sans demande de fichier. Pour un export éditable demandé, utilise DOCX avec # titre, ## section et "
+    "- pour les listes. Ne prétends pas avoir modifié un dépôt ou transmis quoi que ce soit à un tiers."
 )
 
 DOCUMENT_ALLOWED_PROMPT = (
@@ -115,11 +121,23 @@ class Attachment:
 
 
 def _docx(content: str) -> bytes:
-    paragraphs = "".join(
-        "<w:p><w:r><w:t xml:space=\"preserve\">" + escape(line)
-        + "</w:t></w:r></w:p>"
-        for line in content.splitlines() or [""]
-    )
+    def paragraph(line):
+        match = re.match(r"^(#{1,3}|-) +(.+)$", line)
+        mark, text = match.groups() if match else ("", line)
+        heading = mark.startswith("#")
+        size = {"#": 38, "##": 30, "###": 25}.get(mark, 22)
+        props = ('<w:spacing w:before="220" w:after="100"/>' if heading
+                 else '<w:spacing w:after="90" w:line="288" w:lineRule="auto"/>')
+        if heading:
+            props = "<w:keepNext/>" + props + f'<w:outlineLvl w:val="{len(mark) - 1}"/>'
+        if mark == "-":
+            props += '<w:ind w:left="400" w:hanging="300"/>'
+            text = "•  " + text
+        emph = '<w:b/><w:color w:val="235744"/>' if heading else ""
+        return (f'<w:p><w:pPr>{props}</w:pPr><w:r><w:rPr>{emph}<w:sz w:val="{size}"/></w:rPr>'
+                f'<w:t xml:space="preserve">{escape(text)}</w:t></w:r></w:p>')
+
+    paragraphs = "".join(paragraph(line) for line in content.splitlines() or [""])
     document = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
                 '<w:body>' + paragraphs + '<w:sectPr/></w:body></w:document>')

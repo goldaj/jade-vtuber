@@ -46,6 +46,18 @@ class DocumentTests(unittest.TestCase):
                         with ZipFile(BytesIO(actual)) as archive:
                             self.assertTrue(archive.testzip() is None)
 
+    def test_brief_has_editable_hierarchy_lists_and_literal_user_text(self):
+        from xml.etree import ElementTree
+        with tempfile.TemporaryDirectory() as directory:
+            store = DocumentStore(Path(directory))
+            draft = "# Projet & essai\n## Hypothèse\n- Durée < 1 heure\n## Questions ouvertes\nÀ décider."
+            item = store.create("projet.docx", draft)
+            with ZipFile(BytesIO(store.read(item.id)[1])) as archive:
+                root = ElementTree.fromstring(archive.read("word/document.xml"))
+            self.assertEqual(len(root.findall(".//{*}outlineLvl")), 3)
+            self.assertEqual([x.text for x in root.findall(".//{*}t")],
+                             ["Projet & essai", "Hypothèse", "•  Durée < 1 heure", "Questions ouvertes", "À décider."])
+
     def test_site_zip_rejects_traversal(self):
         with tempfile.TemporaryDirectory() as directory:
             store = DocumentStore(Path(directory))
@@ -258,6 +270,8 @@ class DiscordPromptRegressionTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(reply.attachments[0].name, "jadesite.html")
             self.assertIn("identité Goldaj vérifiée", backend.instructions)
             self.assertIn("Outil jade_create_document disponible", backend.instructions)
+            self.assertIn("critère de réfutation", backend.instructions)
+            self.assertIn("compare les hypothèses", backend.instructions)
 
 
 

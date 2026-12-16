@@ -88,3 +88,18 @@ Les réponses diffusées peuvent nuancer le ton du tour suivant. Friponne reçoi
 60 tests Python ciblés sur l’humeur et le phrasé, 50 sur le suivi et le routage, ainsi que la suite JavaScript mobile_config_app, réussis hors ligne. Le lot mémoire et pièces précédent a passé les trois workflows. Redémarrage via PyCharm sur 03adcdc confirmé. L’appli et la route de présentation ont répondu 200. Discord s’est reconnecté, puis a signalé un relevé OpenAI indisponible. Le code antérieur ne séparait pas les motifs réseau et fournisseur.
 
 À écouter avec la voix configurée. L’humeur ne change ni les préférences apprises ni la probabilité de réponse en groupe. Aucun seuil financier modifié.
+
+## Position à la demande et projets dictés
+
+Jade peut demander une localisation ponctuelle dans le fil mobile. Elle sait aussi reprendre une discussion pour comparer des hypothèses ou rédiger un projet éditable avec titres et listes. La décision appartient au modèle dans le tour existant.
+
+20 tests Python ciblés pour la localisation, le téléphone et les actions, puis 28 sur le dialogue, les documents et la délégation Live, réussis avec appareils et modèles simulés. Les suites mobiles Live, configuration et décors passent. Le lot précédent est actif sur 6648307 via PyCharm après les trois workflows réussis. L’API de suivi Discord indique prêt.
+
+Recette Android en REC-061 et essai de projet dicté en REC-062. La sélection du niveau de détail est une consigne au modèle configuré. Elle ne modifie aucun plafond de tokens ni le niveau technique d’effort de l’API.
+
+### Essai du téléphone et des idées dictées
+
+- Depuis l’app mobile au premier plan, demander « À quelle distance près connais-tu ma position ? ». Accorder ou refuser la permission du système. La mesure ponctuelle comporte son heure et sa précision. Au-delà de 100 mètres elle est marquée approximative. Une mesure de plus de deux minutes ou anormalement future est écartée. Choisir une ville pour la météo ne change jamais cette mesure.
+- La demande circule avec le rafraîchissement existant de la présentation. Le contrôle `phone_position` s’adresse au fil mobile demandeur. Pour une autre origine vérifiée, une seule app au premier plan doit répondre. En privé sur mobile ou en message direct Discord, la lecture revient à Jade. Pour le vocal Discord et les canaux partagés, le téléphone affiche le résultat dans Config et retourne uniquement un accusé. L’app efface l’affichage après deux minutes, lors d’un changement de fil, au masquage et lors d’une révocation signalée par le navigateur. Aucun suivi de fond. Les réponses et outils privés relèvent toujours de la conservation habituelle du dialogue.
+- Dicter une idée en plusieurs phrases, corriger une contrainte puis demander un document modifiable. Distinguer les choix acquis des hypothèses et des points à vérifier. Vérifier la réouverture des titres et listes dans Word ou LibreOffice. Les documents temporaires conservent leur durée de 24 h. Aucune écriture externe implicite.
+- Essayer deux questions successives, l’une directe et l’autre demandant de trancher entre deux hypothèses. La réponse doit s’adapter à l’enjeu et citer ses éléments vérifiés. Les doubles de test confirment la transmission du contexte, sans préjuger de la qualité d’une vraie réponse.
