@@ -102,11 +102,39 @@ class GlobalSpendTests(unittest.IsolatedAsyncioTestCase):
             clock.monotonic.side_effect = [0, 0, 11, 11, 14, 14]
             self.assertEqual(collector._openai(self.now)["status"], "ok")
             self.assertEqual([call.kwargs["timeout"] for call in opener.return_value.open.call_args_list],
-                             [16, 7])
+                             [14, 7])
             clock.monotonic.side_effect = [0, 0, 19]
             read.side_effect = [b'{"data":[],"has_more":false}']
             with self.assertRaises(TimeoutError):
                 collector._openai(self.now)
+
+    def test_interrupted_costs_page_uses_only_remaining_time_and_is_counted_once(self):
+        collector = GlobalSpendCollector(admin_key="offline", db_path=self.path)
+        start = int(self.now.timestamp()) - 86400
+        page = {"start_time": start, "end_time": start + 3600,
+                "results": [{"amount": {"currency": "usd", "value": "3"}}]}
+        first = json.dumps({"data": [page], "has_more": True, "next_page": "p2"}).encode()
+        final = json.dumps({"data": [{**page, "start_time": start + 3600, "end_time": start + 7200}],
+                            "has_more": False}).encode()
+        with patch("src.jade_runtime.global_spend.monotonic_time") as clock, \
+                patch.object(collector, "_cost_page", side_effect=[first, TimeoutError, final]) as fetch:
+            clock.monotonic.side_effect = [0, 0, 1, 1, 15, 17, 17]
+            result = collector._openai(self.now)
+            self.assertEqual(result["amounts"]["USD"], "6")
+            self.assertEqual(fetch.call_args_list[1].args, fetch.call_args_list[2].args)
+            self.assertEqual([x.kwargs["timeout"] for x in fetch.call_args_list], [14, 14, 3])
+
+    def test_no_retry_after_refusal_timeout_budget_or_second_interruption(self):
+        from urllib.error import HTTPError, URLError
+        collector = GlobalSpendCollector(admin_key="offline", db_path=self.path)
+        for error, elapsed, calls in ((HTTPError("https://example.invalid", 429, "", None, None), 1, 1),
+                                       (TimeoutError(), 17.5, 1), (URLError(TimeoutError()), 14, 2)):
+            with patch("src.jade_runtime.global_spend.monotonic_time") as clock, \
+                    patch.object(collector, "_cost_page", side_effect=error) as fetch:
+                clock.monotonic.side_effect = [0, 0, elapsed]
+                with self.assertRaises((TimeoutError, URLError)):
+                    collector._openai(self.now)
+                self.assertEqual(fetch.call_count, calls)
 
     async def test_provider_failure_keeps_previous_total_but_is_not_permission(self):
         collector = self.collector()

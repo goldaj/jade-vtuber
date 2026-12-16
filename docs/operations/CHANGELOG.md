@@ -1,3 +1,9 @@
+## 2026-12-16 · Relevé des dépenses et continuité Discord
+
+Si une connexion tombe pendant le relevé OpenAI, Jade peut relire une fois la même page dans les 18 secondes prévues pour le rapport. En Live, l’intervalle entre deux contrôles tient compte du temps de lecture.
+
+[DEV-104](../backlog/01-DEVELOPPEMENT.md). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Reconnexion avec Authenticator
 
 La première association se fait sur le PC. Un code à six chiffres ouvre ensuite le salon sur un autre navigateur personnel. La reconnexion est facultative. Le téléphone et le PC peuvent révoquer les accès associés.

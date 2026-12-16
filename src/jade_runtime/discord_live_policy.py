@@ -182,6 +182,7 @@ class DiscordLiveSpendPolicy:
         network = {"openai_network", "tavily_network", "fx_network"}
         try:
             while not self._closed:
+                started = aware(self._now())
                 await self.refresh()
                 decision = await self.decision()
                 # Advance a single report read per outage. Never retry another
@@ -196,7 +197,12 @@ class DiscordLiveSpendPolicy:
                 else:
                     if not outage:
                         retried = False
-                    await asyncio.sleep(self.refresh_seconds)
+                    # Reports are dated at collection start. Two slow results
+                    # in succession must not spend the entire freshness margin.
+                    elapsed = max(0, (aware(self._now()) - started).total_seconds())
+                    delay = (max(30, self.refresh_seconds - elapsed)
+                             if decision["allow_live"] else self.refresh_seconds)
+                    await asyncio.sleep(delay)
         except asyncio.CancelledError:
             pass
 

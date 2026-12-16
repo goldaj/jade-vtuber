@@ -240,3 +240,11 @@ La première association se fait sur le PC. Un code à six chiffres ouvre ensuit
 DEV-103 → REC-069. Les 80 tests existants du salon, des deux transports audio et du contrôleur passent. Huit vérifications ciblées couvrent le format standard, deux validations simultanées, le verrouillage, la durée de vie, la récupération et les interfaces HTTP. Cinq suites JavaScript passent. Dans Chromium avec un profil isolé, le passage entre les trois méthodes, la réouverture sans ressaisie et l’oubli du navigateur ont fonctionné. Le QR de test a été généré dans une fenêtre Tk masquée, sans fichier à l’annulation. Le changement de longueur du champ est corrigé lors du passage de six chiffres au jeton.
 
 Aucune association réelle effectuée. Recetter la première association puis la reconnexion sur téléphone. Le [carnet](../../handbook/ACCES_MOBILE.md) demande toujours le jeton manuel pour son propre chiffrement.
+
+## Relevé des dépenses et continuité Discord
+
+Si une connexion tombe pendant le relevé OpenAI, Jade peut relire une fois la même page dans les 18 secondes prévues pour le rapport. En Live, l’intervalle entre deux contrôles tient compte du temps de lecture.
+
+Après le passage à seize secondes, le journal a montré une réussite en 13,1 s puis un dépassement sur un autre démarrage, suivi d’un retour automatique en 31 s. Une panne n’est pas une preuve de dépassement du seuil. Deux lectures lentes de suite pouvaient aussi épuiser la marge de 30 secondes si on attendait cinq minutes après la fin de la précédente. 52 tests hors ligne réussis, dont relecture de seconde page avec trois secondes restantes, absence de double comptage, expiration et refus fournisseur.
+
+Le plafond et la fraîcheur exigée restent en vigueur. Si la collecte échoue encore, la voix classique prend le relais. Les erreurs HTTP et les pages invalides ne déclenchent aucune relecture immédiate.

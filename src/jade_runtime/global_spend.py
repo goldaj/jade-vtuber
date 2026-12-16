@@ -214,6 +214,7 @@ class GlobalSpendCollector:
         # The monthly report can take longer than the ordinary 8 s socket
         # timeout. Share one budget across pages within the 20 s source limit.
         deadline = started + 18
+        retried = False
         for _ in range(20):
             remaining = deadline - monotonic_time.monotonic()
             if remaining <= 0:
@@ -222,8 +223,24 @@ class GlobalSpendCollector:
                      "bucket_width": "1d", "limit": 35}
             if page:
                 query["page"] = page
-            raw = self._cost_page(OPENAI_COSTS_URL + "?" + urlencode(query), self._admin_key,
-                                  timeout=min(16, remaining))
+            url = OPENAI_COSTS_URL + "?" + urlencode(query)
+            try:
+                # One interrupted GET can be resumed from the same cursor.
+                # Budget for a slow first page and a short second connection.
+                raw = self._cost_page(url, self._admin_key, timeout=min(14, remaining))
+            except (TimeoutError, ConnectionError, URLError) as exc:
+                cause = getattr(exc, "reason", exc)
+                if (retried or isinstance(exc, HTTPError)
+                        or not isinstance(cause, (TimeoutError, ConnectionError))):
+                    raise
+                remaining = deadline - monotonic_time.monotonic()
+                if remaining < 1:
+                    raise
+                retried = True
+                logging.getLogger("jade.spend").info(
+                    "Relecture de la page OpenAI %d après %.1f s (%s)",
+                    len(pages) + 1, 18 - remaining, type(cause).__name__)
+                raw = self._cost_page(url, self._admin_key, timeout=min(14, remaining))
             if monotonic_time.monotonic() > deadline:
                 raise TimeoutError("OpenAI costs collection deadline")
             payload = _json(raw)

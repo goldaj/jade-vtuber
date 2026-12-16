@@ -241,6 +241,20 @@ class DiscordLiveSpendPolicyTests(unittest.IsolatedAsyncioTestCase):
         normal = self.policy.refresh_seconds
         self.assertEqual(delays, [30, normal, normal, normal, normal, normal, 30, normal])
 
+    async def test_slow_reports_keep_their_start_to_start_cadence(self):
+        async def collect():
+            snapshot = self.snapshot()
+            self.now += timedelta(seconds=16)
+            return snapshot
+
+        async def wait(seconds):
+            self.assertEqual(seconds, self.policy.refresh_seconds - 16)
+            raise asyncio.CancelledError
+
+        self.collector.collect = collect
+        with patch("src.jade_runtime.discord_live_policy.asyncio.sleep", new=wait):
+            await self.policy._run()
+
     async def test_runtime_start_is_nonblocking_and_cleanup_stops_refresh(self):
         await self.policy.start()
         await asyncio.sleep(.02)
