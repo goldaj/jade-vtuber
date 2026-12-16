@@ -121,6 +121,15 @@ function expectLiveColor(phase) {
 
 (async () => {
   window.JadeMobileApp.login("in-memory-token"); await tick();
+  const installed = window.JadeMobileApp.androidControls();
+  assert.equal(installed.signedIn, true);
+  await installed.speak("tap");
+  assert.equal(toggles, 0, "Android waits for the same Live selection as the salon");
+  installed.setDraft("Brouillon Android");
+  assert.equal(installed.draft, "Brouillon Android");
+  assert.equal(installed.send("x".repeat(1201)), false);
+  assert.equal(installed.draft, "Brouillon Android", "rejected submissions preserve shared drafts");
+  installed.setDraft("");
   assert.equal(element("mic").disabled, true, "no classic capture while the default Live module is loading");
   await press(); assert.equal(toggles, 0);
   assert.equal(element("message").disabled, false, "voice initialization never blocks written chat");
@@ -168,6 +177,11 @@ function expectLiveColor(phase) {
     expectLiveColor("standby");
   }
   const stopCount = stops.length;
+  assert.equal(installed.live, true);
+  installed.show("chat");
+  installed.show("reminders");
+  assert.equal(state.active, true, "Android tabs retain the same Live call");
+  installed.show("home");
   for (const value of navigation) value.handlers.click();
   await controlLive();
   assert.equal(toggles, 1, "Live voice is controlled from the stage");

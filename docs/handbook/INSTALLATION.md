@@ -127,9 +127,9 @@ poetry run python main.py --preflight --all-channels
 
 Le préflight ne fait **aucune connexion OpenAI/Discord/Twitch**, ne capte pas le micro et ne démontre pas l'accessibilité réelle de la PWA ; il contrôle les prérequis logiciels et la validité statique. **Si un composant obligatoire échoue, réparer la configuration au lieu de retirer sa présence du lancement global.**
 
-Après accord explicite pour les appels API potentiellement facturés : lancer `D:\Jade\launcher\Lancer-Jade.cmd` et sélectionner `develop`. Sur Android, avec Tailscale actif, ouvrir l'URL HTTPS Serve réelle dans Chrome, saisir le jeton mobile dans l'interface puis menu `⋮` → « Installer l'application » / « Ajouter à l'écran d'accueil ». Une icône est créée ; **aucun APK nécessaire**. Le jeton manuel reste en mémoire pendant la page courante. [Authenticator](ACCES_MOBILE.md) permet une reconnexion sans ressaisie. Le [compagnon Android de recette](../../android/jade/README.md) s’installe depuis Config pour ajouter les raccourcis et le partage.
+Pour la recette sur `develop`, lancer Jade depuis le profil PyCharm du PC. Sur le téléphone connecté à Tailscale, ouvrir le salon HTTPS, se connecter et choisir **Config → Jade pour Android → Télécharger Jade**. Ouvrir le fichier APK pour installer ou mettre à jour [Jade pour Android](../../android/jade/README.md). Lancer Jade directement après installation. Garder [Authenticator](ACCES_MOBILE.md) si le téléphone est associé. Les appels aux fournisseurs peuvent être facturés.
 
-Tester la conversation écrite et vocale, le Live par appui sur le micro, la voix classique par maintien, le rendu r21 et la reprise réseau sur Wi-Fi et données mobiles. Le navigateur Android peut demander la permission du microphone. La PWA dépend du PC Windows où Jade tourne.
+Tester la conversation écrite et vocale, le Live par appui sur le micro, la voix classique par maintien, le rendu r21 et la reprise réseau sur Wi-Fi et données mobiles. Android demande l’autorisation du micro à la première utilisation. Le client et le salon web utilisent le même PC Windows.
 
 ## 6. Dépannage et déploiement fiable
 

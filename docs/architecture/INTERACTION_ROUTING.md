@@ -97,3 +97,7 @@ Ces événements peuvent arriver dans le désordre. Chaque preuve reste unique e
 | Demander à Jade un bilan ou son avancement | `report_run` ou `report_read` depuis le dialogue ou une délégation Live | L’échange conserve le canal d’origine. Un autre canal associé peut retrouver l’état enregistré. |
 
 Le lecteur Windows est distinct du fournisseur de vision générale, toujours désactivé. L’[orchestration des bilans](ORCHESTRATION_CONCURRENT.md#bilans-du-pc-sur-demande) n’active ni le calendrier ni les routines.
+
+## Application Android · DEV-044
+
+Les onglets d’Android et le salon web utilisent la même source mobile. Les boutons natifs pilotent une seule instance du salon via un port de messages. Le partage Android prépare un brouillon. Le geste d’envoi passe dans le même parcours que le texte web. Les actions sur le micro vont au mode actif, classique ou Live. Le widget et les notifications ouvrent un écran sans produire de tour de dialogue. Les reçus d’affichage Android ne valent pas confirmation de lecture du rappel. [Détails du client](../../android/jade/README.md).

@@ -10,7 +10,7 @@ L’[architecture actuelle](docs/handbook/TECHNICAL.md) décrit le moteur, la m�
 
 **Travaux opérationnels et recettes en attente :** [backlog priorisé et file de reprise](docs/backlog/README.md) · [Definition of Done officielle](docs/backlog/DEFINITION_OF_DONE.md). Les agents y retrouvent les tâches réalisables et les validations réelles à effectuer.
 
-**Pour découvrir les nouveautés sur `develop`**, ouvre le [guide du salon mobile](docs/handbook/USER_GUIDE.md#7-application-android-privée-jade). Tu peux reprendre un dialogue sur un autre canal, demander à Jade de regarder un objet de la pièce et vérifier ses composants dans **Config → Bilans du PC**. Le [compagnon Android](android/jade/README.md) et le [carnet de secours chiffré](ops/jade-notes/README.md) sont facultatifs. Les [19 axes et leurs priorités](docs/backlog/README.md) distinguent les fonctionnalités intégrées des validations encore attendues.
+**Pour découvrir les nouveautés sur `develop`**, ouvre le [guide du salon mobile](docs/handbook/USER_GUIDE.md#7-application-android-privée-jade). Tu peux reprendre un dialogue sur un autre canal, demander à Jade de regarder un objet de la pièce et vérifier ses composants dans **Config → Bilans du PC**. Sur téléphone, [installe Jade pour Android](android/jade/README.md) depuis le salon. Le [carnet de secours chiffré](ops/jade-notes/README.md) reste facultatif. Les [19 axes et leurs priorités](docs/backlog/README.md) distinguent les fonctionnalités intégrées des validations encore attendues.
 
 Le [catalogue des améliorations](docs/ameliorations/README.md) recense les idées à étudier.
 

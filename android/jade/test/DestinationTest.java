@@ -21,6 +21,12 @@ public final class DestinationTest {
             expect(base + "/#jade-" + screen, Destination.url(base, screen));
         }
         expect(base + "/", Destination.url(base, "a message"));
+        if (!Destination.home(base, base + "/#jade-profile") || !Destination.trusted(base, base + "/assets/a.js"))
+            throw new AssertionError("Trusted destination missing");
+        for (String invalid : new String[]{null, "", base + "/control", base + "/?token=value",
+                base + ".evil.example/", base + "@example.org", "file:///local", "javascript:void(0)",
+                "https://other.example.ts.net", base + ":8443", "http://jade.example.ts.net"})
+            if (Destination.home(base, invalid)) throw new AssertionError("Unexpected private view");
         System.out.println("Jade Android destinations OK");
     }
 }

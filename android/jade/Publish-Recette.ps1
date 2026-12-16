@@ -6,6 +6,7 @@ param(
     [string] $Profile = 'D:\Jade\control\control.json',
     [string] $Work = 'D:\Codex\tmp',
     [string] $Python = 'python',
+    [string] $Salon = '',
     [switch] $Initialize
 )
 $ErrorActionPreference = 'Stop'
@@ -24,6 +25,7 @@ foreach ($folder in @($private, $output, $Work)) {
 $secret = Join-Path $private 'recette.dpapi'
 $store = Join-Path $private 'recette.p12'
 $options = @()
+if ($Salon) { $options += @('--salon', $Salon) }
 if ($Initialize) {
     if ((Test-Path -LiteralPath $store) -or (Test-Path -LiteralPath (Join-Path $output 'jade-android.json'))) {
         throw 'Une signature existe deja. Conserver la cle et utiliser la mise a jour normale.'

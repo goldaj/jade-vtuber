@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Passage du compagnon à l’application Android](../../operations/handoffs/2026-12-16-codex-android-jade.md#échanges-accessibles) · demande du 16 décembre.
+
 Le [chantier d’évolution du 16 décembre](../../operations/handoffs/2026-12-16-codex-evolution-jade.md#échanges-accessibles) retrace l’accord sur les dix-neuf axes, la livraison progressive et les limites de budget et d’hébergement.
 
 Le [signalement sur la présence de Jade dans la pièce](../../operations/handoffs/2026-12-16-codex-jade-presence-ar.md#échanges-accessibles) retrace la comparaison avec Moka et la reprise du suivi au repos, en approche et en rotation.

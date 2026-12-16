@@ -102,7 +102,7 @@
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    if (view === "reminders" && token) loadReminders();
+    if (view === "reminders" && token && !window.JadeAndroid) loadReminders();
     if (view === "profile" && token) {
       refreshNotificationChoice();
       liveClient?.refresh();
@@ -219,7 +219,12 @@
             headers:{"Authorization":"Bearer " + token}});
           if (response.status === 401) { authorizeAgain(); return; }
           if (!response.ok) throw new Error("Pièce jointe expirée ou indisponible.");
-          const url = URL.createObjectURL(await response.blob());
+          const file = await response.blob();
+          if (window.JadeAndroid?.save) {
+            await window.JadeAndroid.save(file, item.name);
+            return;
+          }
+          const url = URL.createObjectURL(file);
           const link = document.createElement("a");
           link.href = url;
           link.download = item.name;
@@ -2389,7 +2394,7 @@
   }
   // Refresh only while the reminders tab is actually open. No background PWA polling.
   setInterval(() => {
-    if (token && !document.hidden && shell.dataset.view === "reminders")
+    if (token && !window.JadeAndroid && !document.hidden && shell.dataset.view === "reminders")
       loadReminders();
   }, 30000);
   reminderForm.addEventListener("submit", async event => {
@@ -2440,7 +2445,7 @@
   showNotificationChoice(confirmedNotificationChoice);
   // Refresh from browser state. Never prompt for permission while rendering the page.
   async function refreshNotificationChoice() {
-    if (!token || notificationBusy) return;
+    if (!token || notificationBusy || window.JadeAndroid) return;
     const version = ++notificationReadVersion;
     try {
       const registration = await registrationForPush();
@@ -2570,6 +2575,16 @@
   }
 
   function openCompanionScreen() {
+    if (token && window.location.hash === "#jade-install") {
+      showView("profile");
+      const panel = $("android-package");
+      if (panel && !panel.hidden) {
+        panel.open = true;
+        requestAnimationFrame(() => panel.scrollIntoView({block:"center"}));
+      } else setStatus("Aucune version Android n’est disponible sur ce PC.");
+      window.history?.replaceState(null, "", window.location.pathname);
+      return true;
+    }
     const target = /^#jade-(chat|reminders|profile|paste)$/.exec(window.location.hash);
     if (!token || !target) return false;
     const paste = target[1] === "paste";
@@ -2612,7 +2627,13 @@
         const digest = Array.from(hash, n => n.toString(16).padStart(2,"0")).join("");
         if (digest !== companion) throw new Error();
         if (current !== token) return;
-        const url = URL.createObjectURL(new Blob([bytes], {type:"application/vnd.android.package-archive"}));
+        const file = new Blob([bytes], {type:"application/vnd.android.package-archive"});
+        if (window.JadeAndroid?.save) {
+          await window.JadeAndroid.save(file, "Jade-" + version + ".apk");
+          output.textContent = "Enregistre le fichier, puis ouvre-le dans les téléchargements.";
+          return;
+        }
+        const url = URL.createObjectURL(file);
         const link = document.createElement("a");
         link.href = url;
         link.download = "Jade-" + version + ".apk";
@@ -2713,7 +2734,7 @@
       if (interrupted && !modelChanging) setStatus("Conversation interrompue.");
     } else {
       scheduleLiveCloseCheck();
-      if (token && shell.dataset.view === "reminders") loadReminders();
+      if (token && !window.JadeAndroid && shell.dataset.view === "reminders") loadReminders();
       if (token && shell.dataset.view === "profile") refreshStreamMode();
     }
   });
@@ -2964,7 +2985,53 @@
       input.focus();
     }
   }
+  // Controls used by the installed Android client. The shared session remains
+  // the single owner of the media tracks, Live lease, presentation and receipts.
+  function androidControls() {
+    return {
+      get signedIn() { return Boolean(token); },
+      get live() { return liveClient?.mode === "live"; },
+      get image() { return Boolean(selectedVision); },
+      get draft() { return input.value; },
+      show:showView,
+      fullscreen:setRoomFullscreen,
+      async schedule() {
+        const data = await makeRequest("/api/reminders", JSON.stringify({action:"android_schedule"}), reminderHeaders);
+        return data.items;
+      },
+      async posted(id, due_at) {
+        const result = await makeRequest("/api/reminders", JSON.stringify({action:"android_posted",id,due_at}), reminderHeaders);
+        return result.posted;
+      },
+      async reminders(action, id, title, due) {
+        if (!["list","create","ack","update","cancel"].includes(action)) return;
+        return reminderRequest(action, id || null, title || null, due || null);
+      },
+      speak(action) {
+        if (action === "cancel" || action === "release") return finishMicPress(action === "release");
+        if (mic.disabled) return;
+        if (action === "tap" && liveClient?.mode === "live") {
+          if (liveState?.waiting_for_close && !liveState.active) return retryLiveAvailability();
+          return liveClient.toggleMicrophone();
+        }
+        if (action === "press" && liveClient?.mode !== "live") return startRecording({android:true});
+      },
+      send(text) {
+        if (!token || busy || recording || starting || modelChanging || classicReplyPlaying() ||
+            typeof text !== "string" || text.length > 1200 || (!selectedVision && !text.trim())) return false;
+        input.value = text;
+        void submitText({preventDefault() {}});
+        return true;
+      },
+      setDraft(text) { if (typeof text === "string" && text.length <= 1200) input.value = text; },
+      stop() {
+        window.JadeARLite?.stop?.();
+        if (micPress || starting || voicePending || recording || liveClient?.active) cancelConversation("background");
+      }
+    };
+  }
   window.JadeMobileApp = {
+    androidControls,
     notebookReady() {
       if (!closeNotebook) closeNotebook = window.JadeNotebook?.salon({token:() => token, resume:resumeDraft});
     },

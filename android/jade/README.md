@@ -1,42 +1,48 @@
-# Jade sur Android · recette privée
+# Jade pour Android
 
-## Installer sur le téléphone
+## Installer ou mettre à jour
 
-1. Garde Tailscale actif. Ouvre l’application web de Jade et connecte-toi comme d’habitude.
-2. Dans **Config → Jade pour Android**, touche **Télécharger Jade pour Android**. Ouvre dans les téléchargements le fichier dont le nom contient la version annoncée. L’installation se fait avec l’installateur Android.
-3. Reviens dans **Config → Jade pour Android → Copier l’adresse du salon**. Dans la nouvelle application **Jade**, colle l’adresse et touche **Enregistrer et ouvrir**. Seule l’adresse privée en HTTPS est attendue. N’ajoute ni code ni jeton à l’adresse.
-4. Si le navigateur te le demande, ouvre le salon avec [Authenticator](../../docs/handbook/ACCES_MOBILE.md) ou le jeton du PC. Garde le même navigateur par défaut pour retrouver la connexion mémorisée.
-5. Pour installer une mise à jour, télécharge la nouvelle version au même endroit et ouvre-la. Garde l’application installée et ses réglages. La signature de recette et le nom de paquet restent identiques.
+1. Démarre Jade sur le PC avec le canal mobile, puis connecte le téléphone au même réseau Tailscale.
+2. Sur le téléphone, ouvre le lien privé du salon terminé par `/#jade-install`. Connecte-toi si nécessaire. Le lien ouvre **Config → Jade pour Android**. Appuie sur **Télécharger Jade**.
+3. Ouvre le fichier APK dans les téléchargements d’Android. Si Android le demande, autorise cette source pour l’installation. Choisis **Installer** ou **Mettre à jour**. Garde le compagnon 0.1.0 installé pendant la mise à jour.
+4. Lance **Jade** depuis l’icône à la fleur. La version personnelle connaît l’adresse du PC. Après une première installation, identifie-toi dans l’application. Le navigateur et Jade conservent leurs connexions séparément. L’option **Rester connecté sur ce téléphone** évite la ressaisie.
+5. Quand la scène et la conversation fonctionnent, tu peux retirer l’ancien raccourci web ou désinstaller l’ancienne application web. Garde l’application Android qui indique sa version en bas de **Config**.
 
-L’application web reste utilisable seule. Si le téléchargement n’est pas proposé, le poste n’a pas encore publié de version privée à cet emplacement. Une page déjà ouverte peut avoir besoin d’être rechargée.
+Tu n’as besoin que de Jade pour les échanges. Le PC sert la scène, le modèle et la voix. Tailscale doit rester connecté. Les mises à jour suivantes sont accessibles en bas de **Config**. En cas de déménagement du serveur, utilise **Adresse du salon**. Le paquet générique demande cette adresse au premier lancement.
 
-## Raccourcis, partage et limites
+## Utilisation
 
-- **Accueil** ouvre le salon. **Écrire un message**, **Mes rappels** et **Configuration** ouvrent directement la bonne vue après connexion.
-- **Widget**. Maintiens le doigt sur le fond d’écran Android, choisis les widgets et ajoute **Jade**. Les trois raccourcis ne font aucun travail périodique.
-- **Partager**. Dans une autre application, sélectionne un texte ou un lien et choisis **Partager → Jade**. Relis le brouillon, puis touche **Copier et ouvrir Chat**. Dans le salon, **Coller dans le brouillon** demande l’accès au presse-papiers uniquement à cet instant. Si le navigateur refuse, utilise le collage manuel. Tu valides toi-même l’envoi. Un message déjà commencé est préservé. Le chat accepte 1 200 caractères.
-- **Réseau et voix**. Le PC sert la conversation et l’avatar. Le navigateur conserve le micro, les autorisations, les notifications web et les capacités de rendu déjà disponibles. Le test d’Android doit couvrir les raccourcis, la mise à jour, le changement de réseau, les rappels, l’audio Bluetooth et la mise en veille sur le Redmi. Les appels en arrière-plan et les notifications interactives natives restent ouverts.
+- **Accueil** affiche Jade. Change de décor, recentre-la ou ouvre le plein écran. Maintiens le micro pour parler en mode classique. En Live, appuie une fois pour ouvrir le micro et une seconde pour le couper. Android demande la permission du micro au premier usage. L’appui long est à refaire après cette première autorisation.
+- **Chat** propose la saisie, le micro, les images et les fichiers. Depuis une autre application, **Partager → Écrire à Jade** prépare ton texte. Il attend ton envoi. Un widget facultatif ouvre l’accueil, le chat ou les rappels.
+- **Rappels** permet de créer, reporter, annuler ou confirmer un rappel. Dans **Config**, active **Rappels sur ce téléphone** pour les notifications Android. Toucher une notification ouvre le rappel. Confirmer sa lecture reste une action séparée.
+- **Config** regroupe la voix, le Live, le modèle, la coiffure et les réglages habituels du salon. Les panneaux disponibles dépendent des services activés sur le PC. Les fonctions de caméra et de position demandent les autorisations d’Android quand elles en ont besoin.
 
-## Construction
+Les échanges vocaux se font au premier plan. Changer d’onglet dans Jade garde la session. Quitter Jade ou verrouiller le téléphone arrête la capture. L’APK ne fournit ni modèle d’inférence local, ni conversation autonome hors ligne.
 
-Le compagnon de recette cible Android 35 à partir de l’API 26. Il utilise les [onglets personnalisés du navigateur](https://developer.android.com/develop/ui/views/layout/webapps/overview-of-android-custom-tabs) avec ouverture HTTPS normale si le navigateur n’en propose pas. Le [partage Android](https://developer.android.com/training/sharing/receive) reçoit du texte brut, le [widget](https://developer.android.com/develop/ui/views/appwidgets) utilise les actions du système. L’APK ne contient ni adresse privée, ni SDK Cubism, ni modèle, ni permission de capture. Le projet web reste l’implémentation unique du salon.
+## Implémentation
 
-Avec le JDK 17, la plateforme Android 35 et les Build Tools 35.0.0 installés, définir `JAVA_HOME` et `ANDROID_SDK_ROOT`. Depuis le dépôt sur Windows, lancer la vérification hors ligne suivante.
+L’application Java cible Android 35 à partir de l’API 26. Une seule activité gère la connexion, la navigation, les commandes, la liste de messages, l’édition des rappels, les réglages, le partage et les sélecteurs de fichiers. Le paquet et le certificat restent ceux du compagnon. Le [widget](https://developer.android.com/develop/ui/views/appwidgets) et le [partage Android](https://developer.android.com/training/sharing/receive) reviennent dans cette même activité.
+
+La [WebView système](https://developer.android.com/develop/ui/views/layout/webapps/webview) conserve une scène, une session audio WebRTC et les panneaux spécialisés du salon, sans onglet externe. Garder Android System WebView à jour. Le port [WebMessagePort](https://developer.android.com/reference/android/webkit/WebMessagePort) relie les vues natives aux opérations du salon. Les permissions passent par [WebChromeClient](https://developer.android.com/reference/android/webkit/WebChromeClient). Les ressources Cubism et la configuration serveur restent sur le PC. Une version personnelle peut embarquer l’origine HTTPS, jamais le jeton. L’accès par jeton mémorisé utilise [Android Keystore](https://developer.android.com/privacy-and-security/keystore). La connexion Authenticator garde le mécanisme de confiance du salon.
+
+Les notifications s’appuient sur les échéances mobiles synchronisées au premier plan, y compris les dernières 24 heures pour le rattrapage. La copie locale conserve les identifiants et les dates. [AlarmManager](https://developer.android.com/develop/background-work/services/alarms/schedule) programme la prochaine échéance sans exiger d’alarme exacte. Avec un jeton mémorisé, un travail périodique vérifie aussi le PC en arrière-plan. Android choisit le moment effectif. En connexion temporaire ou par Authenticator, rouvrir Jade pour récupérer les modifications faites ailleurs. La batterie et le réseau peuvent retarder une alerte.
+
+## Construire
+
+Avec le JDK 17, Android SDK 35 et les Build Tools 35.0.0, définir `JAVA_HOME` et `ANDROID_SDK_ROOT`. Depuis le dépôt sur Windows, lancer la vérification hors ligne.
 
 ```powershell
 py -3.11 android/jade/build.py --sdk $env:ANDROID_SDK_ROOT --java-home $env:JAVA_HOME --work D:\Codex\tmp
 ```
 
-Le script compile les ressources et le Java, lance les tests de destinations et vérifie le DEX, le manifeste et l’alignement. Aucun émulateur ni téléchargement Gradle requis. [Commandes Android](https://developer.android.com/tools/aapt2) et [signature APK](https://developer.android.com/tools/apksigner).
+Le script compile les ressources et le Java, inclut `assets/session.js`, lance les tests de destinations et vérifie le DEX, le manifeste et l’alignement. Voir les [commandes Android](https://developer.android.com/tools/aapt2) et la [signature APK](https://developer.android.com/tools/apksigner).
 
 ## Publier une mise à jour privée
 
-Le premier paquet de recette existe déjà sur le poste du propriétaire. **Ne pas réinitialiser sa signature.** Pour une mise à jour, augmenter `versionCode` et modifier `versionName` dans le manifeste, puis lancer depuis PowerShell sur le même compte Windows.
+Incrémenter `versionCode` et modifier `versionName` dans le manifeste. Depuis le compte Windows du propriétaire, renseigner l’origine HTTPS du salon dans la variable PowerShell `$salon`, sans chemin ni jeton, puis lancer la commande suivante.
 
 ```powershell
-.\android\jade\Publish-Recette.ps1 -Sdk $env:ANDROID_SDK_ROOT -JavaHome $env:JAVA_HOME -Python (Get-Command python.exe).Source
+.\android\jade\Publish-Recette.ps1 -Sdk $env:ANDROID_SDK_ROOT -JavaHome $env:JAVA_HOME -Python (Get-Command python.exe).Source -Salon $salon
 ```
 
-Le mode `-Initialize` est réservé à la toute première installation d’une nouvelle lignée de signature. Le magasin et le mot de passe protégé par Windows restent dans le dossier privé de signature, à conserver ensemble avec leur profil Windows. Le module refuse de publier avec une signature différente ou un numéro déjà utilisé. L’APK signé et son descripteur sont placés sous `android` dans le profil privé de Jade. Le nouveau descripteur remplace l’ancien une fois la signature, l’alignement et la copie vérifiés. Pour revenir au code d’une version précédente sur un téléphone déjà mis à jour, le reconstruire avec un numéro supérieur.
-
-La passerelle vérifie l’empreinte au téléchargement et le salon la contrôle avant de proposer le fichier. Les paquets privés restent hors du dépôt public. L’APK n’embarque pas de clé de signature privée.
+Conserver le magasin de signature et le mot de passe protégé par Windows dans le dossier privé. Ne jamais réinitialiser cette lignée. Le module refuse de publier avec une signature différente ou un numéro déjà utilisé. L’APK signé et son descripteur sont placés sous `android` dans le profil privé de Jade. Le nouveau descripteur remplace l’ancien après contrôle de la signature, de l’alignement et de la copie. Le serveur et le salon vérifient le SHA-256 du paquet. Pour revenir au code d’une version précédente sur un téléphone déjà mis à jour, le reconstruire avec un numéro supérieur. Les paquets signés restent hors du dépôt public.

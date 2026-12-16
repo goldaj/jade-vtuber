@@ -1,9 +1,10 @@
-"""Build the private Jade Android companion with an installed JDK 17 and Android SDK 35."""
+"""Build the private Jade Android application with an installed JDK 17 and Android SDK 35."""
 from __future__ import annotations
 
 import argparse
 import getpass
 import hashlib
+from urllib.parse import urlsplit
 import json
 import os
 from pathlib import Path
@@ -57,12 +58,21 @@ def build(args, work):
     for folder in (classes, generated, dex, checks):
         folder.mkdir()
     shutil.copytree(HERE / "res", resources)
+    # Only the private build knows the salon address. Neither a login nor a provider
+    # credential is part of the application. An unconfigured build asks once.
+    origin = (args.salon or "").rstrip("/")
+    if origin and (not re.fullmatch(r"https://[a-z0-9-]+(?:\.[a-z0-9-]+)+\.ts\.net(?::[0-9]{1,5})?", origin)
+                   or (urlsplit(origin).port or 0) > 65535):
+        raise SystemExit("Adresse HTTPS du salon Tailscale attendue.")
+    (generated / "Installation.java").write_text(
+        'package fr.goldaj.jade; final class Installation { static final String SALON="'
+        + origin + '"; static final String VERSION="' + version + '"; }', encoding="utf-8")
     icon = REPO / "src/jade_runtime/mobile_web/icon-source-96.png"
     shutil.copyfile(icon, resources / "drawable/jade.png")
     run(tools / "aapt2", "compile", "--dir", resources, "-o", work / "res.zip")
     base = work / "base.apk"
     run(tools / "aapt2", "link", "-o", base, "-I", android, "--manifest", manifest,
-        "--java", generated, work / "res.zip")
+        "--java", generated, "-A", HERE / "assets", work / "res.zip")
     javac = [jdk / "javac", *["-J" + option for option in JAVA], "-encoding", "UTF-8"]
     run(*javac, "-source", "8", "-target", "8", "-bootclasspath",
         os.pathsep.join(map(str, (tools / "core-lambda-stubs.jar", android))),
@@ -82,8 +92,14 @@ def build(args, work):
                      "targetSdkVersion:'35'", "launchable-activity: name='fr.goldaj.jade.JadeActivity'"):
         if expected not in details:
             raise SystemExit("Manifeste Android inattendu : " + expected)
-    if "uses-permission:" in details:
-        raise SystemExit("Le compagnon n’a besoin d’aucune permission Android.")
+    permissions = set(re.findall(r"uses-permission: name='android.permission.([A-Z_]+)'", details))
+    required = {"INTERNET", "ACCESS_NETWORK_STATE", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA",
+                "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED"}
+    if permissions != required:
+        raise SystemExit("Permissions Android inattendues : " + str(permissions ^ required))
+    with zipfile.ZipFile(aligned) as apk:
+        if not apk.read("assets/session.js") or apk.testzip():
+            raise SystemExit("Application incomplète.")
     if not args.keystore:
         print(f"Jade {version} · code {code} · compilation et manifeste validés sans signature.")
         return
@@ -135,6 +151,7 @@ def main():
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--java-home", type=Path, required=True)
     parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--salon", default="", help="Optional private HTTPS address, no path or credentials.")
     parser.add_argument("--keystore", type=Path)
     parser.add_argument("--create-key", action="store_true")
     parser.add_argument("--publish", type=Path, help="Private android directory served by Jade.")

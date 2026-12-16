@@ -52,6 +52,31 @@ class MobileReminderHTTPTests(unittest.IsolatedAsyncioTestCase):
         header, body = response.split(b"\r\n\r\n", 1)
         return int(header.split(b" ", 2)[1]), json.loads(body)
 
+    async def test_native_notification_matches_due_time_and_requires_separate_confirmation(self):
+        endpoint = "/api/reminders"
+        store = self.mobile.reminders.store
+        due = (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat()
+        item = store.create("Téléphone", due, "mobile")
+        discord = store.create("Discord", due, "discord", "1" * 17)
+        request = {"action": "android_schedule"}
+        self.assertEqual((await self.request(endpoint, request, authenticated=False))[0], 401)
+        self.assertEqual([x["id"] for x in (await self.request(endpoint, request))[1]["items"]], [item["id"]])
+        receipt = {"action": "android_posted", "id": item["id"], "due_at": item["due_at"]}
+        self.assertFalse((await self.request(endpoint, receipt))[1]["posted"])
+        now = int(datetime.now(timezone.utc).timestamp()) - 2
+        with closing(sqlite3.connect(store.path)) as db:
+            db.execute("UPDATE reminders SET due_at=?, state='retry'", (now,))
+            db.commit()
+        self.assertFalse((await self.request(endpoint, {**receipt, "due_at": now - 1}))[1]["posted"])
+        self.assertFalse((await self.request(endpoint, {**receipt, "due_at": now, "id": discord["id"]}))[1]["posted"])
+        receipt["due_at"] = now
+        for _ in range(2):
+            self.assertTrue((await self.request(endpoint, receipt))[1]["posted"])
+        self.assertEqual(store.get(item["id"])["state"], "sent")
+        store.acknowledge(item["id"])
+        self.assertFalse((await self.request(endpoint, receipt))[1]["posted"])
+        self.assertEqual((await self.request(endpoint, request))[1]["items"], [])
+
     async def test_owner_can_create_open_update_cancel_and_list(self):
         stamp = (datetime.now(timezone.utc) + timedelta(minutes=15)).isoformat()
         request = {"action": "create", "id": None, "title": "Un rappel privé",

@@ -248,6 +248,35 @@ class ReminderStore:
                 (reminder_id,)).fetchone()
         return dict(updated)
 
+    def android_schedule(self):
+        """Phone delivery window, including due items when Web Push is unavailable."""
+        now = int(time.time())
+        with self._db() as db:
+            rows = db.execute("""
+                SELECT id,title,due_at,destination,state,sent_at FROM reminders
+                WHERE destination='mobile' AND due_at>=?
+                    AND state IN ('pending','retry','sending','sent','failed')
+                ORDER BY due_at,id LIMIT 200
+            """, (now - 86400,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def android_posted(self, identifier, due):
+        """The handset posted a notification. User confirmation is still separate."""
+        if (not isinstance(identifier, str) or not _ID.fullmatch(identifier)
+                or type(due) is not int or not 0 < due <= int(time.time())):
+            return False
+        with self._db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("""SELECT state FROM reminders
+                WHERE destination='mobile' AND id=? AND due_at=?""", (identifier, due)).fetchone()
+            if row is None or row["state"] in ("cancelled", "acknowledged"):
+                return False
+            if row["state"] != "sent":
+                now = int(time.time())
+                db.execute("""UPDATE reminders SET state='sent', sent_at=?, updated_at=?,
+                    next_attempt=0 WHERE id=?""", (now, now, identifier))
+        return True
+
     def acknowledge(self, reminder_id: str) -> dict:
         """Only a sent reminder can be dismissed by an explicit user OK."""
         if not isinstance(reminder_id, str) or not _ID.fullmatch(reminder_id):

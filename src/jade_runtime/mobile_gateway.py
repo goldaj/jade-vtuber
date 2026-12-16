@@ -986,6 +986,15 @@ class MobileGateway:
                 await self._json(writer, 200, {"status": "ok"})
                 return
             action = request["action"]
+            if action == "android_schedule" and set(request) == {"action"}:
+                items = await asyncio.to_thread(self.reminders.store.android_schedule)
+                await self._json(writer, 200, {"status": "ok", "items": items})
+                return
+            if action == "android_posted" and set(request) == {"action", "id", "due_at"}:
+                posted = await asyncio.to_thread(
+                    self.reminders.store.android_posted, request["id"], request["due_at"])
+                await self._json(writer, 200, {"posted": posted})
+                return
             if action == "get" and set(request) == {"action", "id"}:
                 try:
                     item = await asyncio.to_thread(

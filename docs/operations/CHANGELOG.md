@@ -1,3 +1,7 @@
+## 2026-12-16 · Jade pour Android 1.0.0
+
+Un seul [APK privé](../../android/jade/README.md) pour le salon, le micro, les rappels, les pièces jointes, le widget et les réglages. La version 1.0.0 met à jour le compagnon 0.1.0. La scène et les échanges restent ouverts dans Jade pendant la navigation. [Décisions et vérifications](handoffs/2026-12-16-codex-android-jade.md).
+
 ## 2026-12-16 · Bilans locaux à la demande
 
 Dans Config ou par la conversation, le propriétaire peut lancer un diagnostic des composants et un inventaire de la mémoire et du code. Les bilans se consultent sur les canaux associés, avec étapes confirmées, pause, reprise et annulation. Aucun appel IA pour exécuter un bilan.

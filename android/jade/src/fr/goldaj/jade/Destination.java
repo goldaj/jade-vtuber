@@ -32,6 +32,23 @@ public final class Destination {
         }
     }
 
+    public static boolean trusted(String base, String location) {
+        try {
+            URI uri = URI.create(location);
+            if (uri.getScheme() == null || uri.getRawAuthority() == null) return false;
+            String address = origin(uri.getScheme() + "://" + uri.getRawAuthority());
+            return !address.isEmpty() && address.equals(base);
+        } catch (IllegalArgumentException | NullPointerException ex) {
+            return false;
+        }
+    }
+
+    public static boolean home(String base, String location) {
+        if (!trusted(base, location)) return false;
+        URI uri = URI.create(location);
+        return (uri.getRawPath().isEmpty() || "/".equals(uri.getRawPath())) && uri.getRawQuery() == null;
+    }
+
     public static String url(String base, String screen) {
         String address = origin(base);
         if (address.isEmpty()) return "";

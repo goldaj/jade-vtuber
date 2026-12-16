@@ -1,5 +1,9 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
+## Client Android installé · 16 décembre 2026
+
+[Construction et distribution](../../android/jade/README.md). `JadeActivity` gère les vues Android et `JadeSession` garde une surface graphique et vocale sur l’origine privée du PC. Le canal `assets/session.js` dialogue avec `androidControls()` pour réutiliser les mêmes actions et le même fil. Le téléchargement de l’APK vérifie l’empreinte sur le serveur et le client. Les actions authentifiées `android_schedule` et `android_posted` sur `/api/reminders` synchronisent les échéances mobiles et leurs notifications. Le reçu vérifie l’identifiant et la date avant de passer au statut envoyé. Seul un geste du propriétaire confirme le rappel.
+
 ## Contexte partagé et mémoire · 13 décembre 2026
 
 [Gestion du contexte](../architecture/GESTION_CONTEXTE.md) décrit les parts de départ, la réserve de sortie, les seuils locaux du pont vocal et la lecture paginée. Les usages et les votes sur les extraits retenus sont disponibles via `POST /api/context` dans la passerelle mobile authentifiée. La requête vide retourne le tour le plus récent. Une clé de tour sélectionne une autre préparation. La même clé, une référence de souvenir et un avis dans `-1, 0, 1` modifient uniquement le poids futur de ce souvenir.
