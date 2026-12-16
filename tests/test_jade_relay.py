@@ -73,18 +73,25 @@ class NotebookTests(unittest.TestCase):
         self.addCleanup(thread.join, 2)
         self.addCleanup(server.shutdown)
 
-        def post(method="POST", **headers):
+        body = b'{"action":"list"}'
+
+        def post(method="POST", *, send_body=False, **headers):
             settings = {"Origin": origin, "Tailscale-User-Login": owner,
                         "Authorization": proof, "Content-Type": "application/json"}
+            # OPTIONS carries no entity. For early rejections, wait for the
+            # response after headers: an overloaded relay must not read the
+            # payload. A late write after close races the Windows TCP stack.
+            if method == "POST":
+                settings["Content-Length"] = str(len(body))
             conn = http.client.HTTPConnection(*server.server_address, timeout=2)
             try:
-                conn.request(method, "/v1/notes", b'{"action":"list"}', settings | headers)
+                conn.request(method, "/v1/notes", body if send_body else None, settings | headers)
                 result = conn.getresponse()
                 return result.status, result.headers.get("Access-Control-Allow-Origin"), result.read()
             finally:
                 conn.close()
 
-        self.assertEqual(post(), (200, origin, b'{"notes":[]}'))
+        self.assertEqual(post(send_body=True), (200, origin, b'{"notes":[]}'))
         self.assertEqual(post("OPTIONS", Authorization="")[:2], (204, origin))
         self.assertEqual(post(Origin="https://elsewhere.invalid")[:2], (403, None))
         self.assertEqual(post(**{"Tailscale-User-Login":""})[0], 403)

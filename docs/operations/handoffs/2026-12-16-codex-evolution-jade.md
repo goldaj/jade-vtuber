@@ -138,3 +138,11 @@ Jade peut diriger les yeux, acquiescer, secouer la tête ou relâcher les épaul
 Tests locaux sous contrainte de charge. Sur 23 contrôles Python, 22 passent et Windows ignore la création de lien symbolique. Les six suites mobiles et les 13 tests du moteur 3D passent, dont dix intentions avec deux variantes, mixage et interruption. Le binaire livré est reconstruit avec les dépendances hors ligne. Sur un serveur de test isolé, Chromium avec le SDK local, le décor complet et le véritable r21 a chargé les textures, accepté trois ordres simultanés d’un interlocuteur Discord simulé et renvoyé exactement trois confirmations. Les requêtes vocales étaient bloquées sur ce banc sans fournisseur. Un essai avec composition graphique logicielle saturée a fourni trois états inconnus. Le second, avec composition du navigateur allégée et le même modèle, a rendu les trois gestes. Ne pas en déduire une performance sur téléphone. Les outils de rendu temporaires ont été fermés.
 
 La commande vise les écrans visibles qui annoncent la capacité demandée. Depuis le mobile, elle reste dans le fil de départ. Les articulations des mains et les déplacements libres restent indisponibles. L’amplitude et le naturel sont à juger en situation sur le téléphone.
+
+## Requêtes préparatoires du carnet sur Windows
+
+Le test HTTP du carnet envoie une requête OPTIONS sans corps. Il attend aussi le refus avant de transférer le corps quand les en-têtes ou la charge suffisent à la décision.
+
+L’export Windows a signalé WinError 10053 en écrivant les octets de la requête après la fermeture. Le POST accepté contient toujours le document entier. Les réponses 204, 403, 401, 400 et 503 sont vérifiées sans réessai.
+
+Le service du VPS et ses limites restent inchangés.

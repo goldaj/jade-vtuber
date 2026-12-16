@@ -1,3 +1,7 @@
+## Requêtes préparatoires du carnet sur Windows · 16 décembre 2026
+
+Le test HTTP du carnet envoie une requête OPTIONS sans corps. Il attend aussi le refus avant de transférer le corps quand les en-têtes ou la charge suffisent à la décision. Le service du VPS et ses limites restent inchangés.
+
 ## Regard et gestes volontaires sur r21 et en AR · 16 décembre 2026
 
 Jade peut diriger les yeux, acquiescer, secouer la tête ou relâcher les épaules. `body_motion` superpose un regard, un geste de tête et une posture aux intentions et à la voix. Le serveur distingue la demande, le rendu confirmé, une interruption et une livraison incertaine. Les écrans inactifs ne rejouent rien au retour. L’application réduit aussi la cadence au repos et évite de relire toutes les animations à chaque fichier de r21 demandé. La commande vise les écrans visibles qui annoncent la capacité demandée. Depuis le mobile, elle reste dans le fil de départ. Les articulations des mains et les déplacements libres restent indisponibles. L’amplitude et le naturel sont à juger en situation sur le téléphone.
