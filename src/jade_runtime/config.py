@@ -18,20 +18,25 @@ def _default_memory_db_path() -> str:
     return str(Path.home() / ".jade" / "jade-memory.sqlite3")
 
 
-def _notebook_origin() -> str:
-    """The long-lived PyCharm parent does not reload environment defaults on update."""
-    explicit = str(environ("JADE_NOTEBOOK_ORIGIN", "")).strip()
-    if explicit:
-        return explicit
+def mobile_private_dir() -> Path | None:
+    """Recover the private profile even for a long-running PyCharm parent."""
     private = os.environ.get("JADE_PYCHARM_PRIVATE_DIR", "")
     stop_file = os.environ.get("JADE_RUNNER_STOP_FILE", "")
     if not private and stop_file:
         logs = Path(stop_file).parent
         if logs.name == "logs" and logs.is_absolute():
             private = str(logs.parent)
-    if private and Path(private).is_absolute():
+    return Path(private) if private and Path(private).is_absolute() else None
+
+
+def _notebook_origin() -> str:
+    explicit = str(environ("JADE_NOTEBOOK_ORIGIN", "")).strip()
+    if explicit:
+        return explicit
+    private = mobile_private_dir()
+    if private:
         try:
-            return (Path(private) / "notebook-origin.txt").read_text(encoding="utf-8-sig").strip()
+            return (private / "notebook-origin.txt").read_text(encoding="utf-8-sig").strip()
         except (OSError, UnicodeError):
             pass
     return ""

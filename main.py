@@ -550,6 +550,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
         if mobile:
             from src.jade_runtime.mobile_gateway import MobileGateway
             from src.jade_runtime.live_runtime import create_mobile_live
+            from src.jade_runtime.config import mobile_private_dir
             if providers is None:
                 live_manager = await create_mobile_live(runtime, config)
             elif providers.mobile_live is not None:
@@ -576,6 +577,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
             if components.mobile is None:
                 mobile_gateway = build_mobile(MobileGateway, world_weather=world_weather,
                     notebook_origin=getattr(config, "notebook_origin", ""),
+                    device_dir=mobile_private_dir() if providers is None else None,
                     **({"adapter_mode": True} if providers is not None else {}))
             else:
                 mobile_gateway = provider_scope.registered("mobile", lambda: build_mobile(components.mobile))

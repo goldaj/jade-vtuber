@@ -1,3 +1,7 @@
+## Reconnexion avec Authenticator · 16 décembre 2026
+
+La première association se fait sur le PC. Un code à six chiffres ouvre ensuite le salon sur un autre navigateur personnel. La reconnexion est facultative. Le téléphone et le PC peuvent révoquer les accès associés. Aucune association réelle effectuée. Recetter la première association puis la reconnexion sur téléphone. Le [carnet](ACCES_MOBILE.md) demande toujours le jeton manuel pour son propre chiffrement.
+
 ## Regard et éclairage de la Jade 3D · 16 décembre 2026
 
 En AR, le regard suit le téléphone de face, la tête accompagne la parole et le modèle reprend la lumière de la pièce. Deux ombres de contact relient ses pieds au sol. Le cap, la position et les gestes choisis restent prioritaires. Vérifier sur Redmi en traversant une zone ombragée, en parlant de côté et en passant derrière Jade. La profondeur, l’assise et les déplacements restent ouverts.

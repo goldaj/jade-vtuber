@@ -232,3 +232,11 @@ En AR, le regard suit le téléphone de face, la tête accompagne la parole et l
 DEV-100. Les quinze tests du moteur 3D passent, avec le module mobile reconstruit. Les trois suites mobiles couvrent le cycle de vie, la lumière, le suivi et le tour complet simulé en 91 poses. L’écart maximal sur cette orbite est de 3,6 cm. La visée au-dessus de l’horizon reste plus fragile (11,6 cm dans le scénario difficile). Dans Chromium, le vrai GLB a chargé ses 21 animations et rendu 24 images avec trois situations simulées (clair, ombre, approche de côté), sans appareil ni accès réseau. Le modèle et les données de caméra restent locaux.
 
 Vérifier sur Redmi en traversant une zone ombragée, en parlant de côté et en passant derrière Jade. La profondeur, l’assise et les déplacements restent ouverts.
+
+## Reconnexion avec Authenticator
+
+La première association se fait sur le PC. Un code à six chiffres ouvre ensuite le salon sur un autre navigateur personnel. La reconnexion est facultative. Le téléphone et le PC peuvent révoquer les accès associés.
+
+DEV-103 → REC-069. Les 80 tests existants du salon, des deux transports audio et du contrôleur passent. Huit vérifications ciblées couvrent le format standard, deux validations simultanées, le verrouillage, la durée de vie, la récupération et les interfaces HTTP. Cinq suites JavaScript passent. Dans Chromium avec un profil isolé, le passage entre les trois méthodes, la réouverture sans ressaisie et l’oubli du navigateur ont fonctionné. Le QR de test a été généré dans une fenêtre Tk masquée, sans fichier à l’annulation. Le changement de longueur du champ est corrigé lors du passage de six chiffres au jeton.
+
+Aucune association réelle effectuée. Recetter la première association puis la reconnexion sur téléphone. Le [carnet](../../handbook/ACCES_MOBILE.md) demande toujours le jeton manuel pour son propre chiffrement.

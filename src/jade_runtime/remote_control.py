@@ -13,13 +13,13 @@ import json
 import logging
 from pathlib import Path
 import os
-import subprocess
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener, ProxyHandler
 
 from src.jade_runtime.remote_pycharm import branch_catalog
 from src.jade_runtime.session_logging import redact
+from src.jade_runtime.mobile_access import MobileAccess, authorized
 from src.utility.private_config import environ
 
 HERE = Path(__file__).resolve().parent
@@ -50,6 +50,7 @@ class ControlService:
         self.origin = origin
         self.mobile_token, self.ipc_token = mobile_token, ipc_token
         self.log_dir = log_dir.resolve()
+        self.devices = MobileAccess(self.log_dir.parent, mobile_token, self.owner, origin)
         self.port, self.runner_port = port, runner_port
         if not (1024 <= port <= 65535 and 1024 <= runner_port <= 65535
                 and port != runner_port):
@@ -122,9 +123,8 @@ class ControlService:
                     service.owner)
 
             def _authorized(self):
-                return hmac.compare_digest(
-                    self.headers.get("Authorization", ""),
-                    "Bearer " + service.mobile_token)
+                auth = self.headers.get("Authorization", "")
+                return auth.startswith("Bearer ") and authorized(service.mobile_token, service.devices, auth[7:])
 
             def _origin_ok(self):
                 return self.headers.get("Origin", "") == service.origin

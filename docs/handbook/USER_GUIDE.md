@@ -42,6 +42,8 @@ Un son entendu dans un canal privé ne doit pas être lu publiquement sur Discor
 
 **Pas d'APK.** Installer Tailscale sur Android, rejoindre le même tailnet privé que le PC. Sur le PC, Codex doit configurer Tailscale Serve HTTPS vers le service mobile `127.0.0.1:8766`, l'identité propriétaire `JADE_MOBILE_OWNER_LOGIN`, l'origine HTTPS `JADE_MOBILE_PUBLIC_ORIGIN` et le token différent `JADE_MOBILE_TOKEN` (32-256 caractères). Ouvrir l'adresse Serve **réellement affichée** dans Chrome, saisir le jeton dans l'écran d'accès, menu `⋮` → **Installer l'application** ou **Ajouter à l'écran d'accueil**. Le jeton n'est pas conservé après rechargement complet. Il ne doit pas figurer dans l'URL.
 
+Pour éviter les recopies, [associe Authenticator sur le PC](ACCES_MOBILE.md) et coche **Rester connecté sur ce téléphone**. La reconnexion conserve tes préférences et laisse le micro coupé.
+
 La PWA permet :
 - **Texte** : rédiger/envoyer un message et voir la réponse ; session de discussion conservée pendant l'usage de la page.
 - **Voix.** Le Live est sélectionné par défaut. Sur **Accueil** ou en **plein écran**, touche le micro pour l’activer ou le couper. La pastille de la scène est bleu clair quand le micro est coupé, bleu foncé quand Jade attend ta voix et rouge pendant la connexion ou l’échange. Elle affiche aussi « Live » sur Accueil. Dans **Config → Paramètres**, décocher **Mode Live** rétablit l’enregistrement pendant l’appui puis l’envoi au relâchement. Ton choix est enregistré.
@@ -50,7 +52,7 @@ La PWA permet :
 - **Réglages** : modèle, décor, voix, animations, secousses, notifications et filtre des logs sont sauvegardés automatiquement sur ce téléphone. Le choix Live est conservé par Jade. Rouvrir l’application ne réactive jamais le micro. Le bouton Décor et Recentrer occupent un bandeau au-dessus de la scène de l’Accueil.
 - **Avatar.** Jade r21 s’affiche par défaut, debout en Chambre, Cuisine et Salon. Les décors Cuisine et Salon sont statiques. Le SDK Web compatible et les assets Git LFS permettent le rendu Live2D. Si le modèle ne charge pas, la conversation reste utilisable.
 - **Nouveau fil / plein écran** : nouveau contexte de dialogue mobile ou affichage agrandi.
-- **Sécurité** : réseau privé Tailscale, identité utilisateur vérifiée et jeton Bearer ; sans ces deux éléments, refus 403/401. Ne pas activer Funnel ni modifier le VPS Hyperliquid.
+- **Sécurité** : réseau privé Tailscale, identité utilisateur vérifiée et ticket temporaire ou jeton Bearer. Ne pas activer Funnel ni modifier le VPS Hyperliquid.
 
 **La conversation nécessite le PC et Jade en marche.** Pour préparer un message ou un rappel pendant une coupure, active d’abord **Config → Carnet de secours** sur ce téléphone. Le [carnet chiffré](../../ops/jade-notes/README.md) fonctionne sur le VPS existant. Au retour du PC, ouvre le brouillon, relis-le et valide l’envoi ou le rappel.
 

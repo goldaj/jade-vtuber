@@ -31,6 +31,7 @@ from . import perception
 from .perception import MAX_IMAGE_BODY, private_image
 from .incidents import incident_for_client
 from .session_logging import exception_detail
+from .mobile_access import DEVICE_ROUTE, MobileAccess, device_exchange, valid_header
 from .intent_visuals import public_visual_contract
 from .world_weather import BEDROOM_EXTERIORS, WorldWeather
 from .mobile_live import LIVE_GET_ROUTES, LIVE_POST_ROUTES, LIVE_SDP_BODY_LIMIT
@@ -177,7 +178,7 @@ class MobileGateway:
                  public_origin: str | None = None,
                  avatar_intent_enabled: bool = True, billing_admin_key: str = "",
                  reminder_service=None, live_manager=None, vision=None, adapter_mode=False,
-                 world_weather=None, notebook_origin=""):
+                 world_weather=None, notebook_origin="", device_dir=None):
         if not isinstance(token, str) or len(token) < 32 or len(token) > 256:
             raise ValueError("JADE_MOBILE_TOKEN must contain 32-256 characters")
         if type(port) is not int or not 1024 <= port <= 65535:
@@ -209,6 +210,8 @@ class MobileGateway:
                     or public_origin.endswith("/")):
                 raise ValueError("invalid Tailscale HTTPS origin")
         self.public_origin = public_origin
+        self.devices = (MobileAccess(device_dir, self.token, self.owner_login, public_origin)
+                        if device_dir and self.owner_login and public_origin and not adapter_mode else None)
         self.notebook_origin = ""
         if notebook_origin and self.owner_login and self.public_origin:
             if re.fullmatch(r"https://[a-z0-9-]+(?:\.[a-z0-9-]+)+\.ts\.net:9443", notebook_origin):
@@ -593,6 +596,8 @@ class MobileGateway:
                 return
             await self._public_binary(writer, data, mime, range_header)
             return
+        if route == "/" and self.devices and await asyncio.to_thread(self.devices.enabled):
+            data = data.replace(b'data-auth-device="off"', b'data-auth-device="on"')
         if route in {"/assets/carnet.html", "/assets/salon.html"}:
             if route == "/assets/carnet.html" and not self.notebook_origin:
                 await self._json(writer, 404, {"error": "notebook disabled"})
@@ -1286,7 +1291,7 @@ class MobileGateway:
                     if route == "/api/live/control":
                         from .mobile_live import live_control
                         await live_control(self, reader, writer, headers)
-                    elif not hmac.compare_digest(headers.get("authorization", ""), "Bearer " + self.token):
+                    elif not await valid_header(self, headers):
                         await self._json(writer, 401, {"error": "authentication_required"})
                     elif route == DISCORD_LIVE_ROUTE:
                         await self._discord_live_settings(writer)
@@ -1302,16 +1307,14 @@ class MobileGateway:
                     return
                 if route == "/assets/salon.html":
                     # Only deliver the salon document after token validation.
-                    if not hmac.compare_digest(
-                            headers.get("authorization", ""), "Bearer " + self.token):
+                    if not await valid_header(self, headers):
                         await self._json(writer, 401, {"error": "authentication required"})
                         return
                 if route.startswith("/api/documents/"):
                     if (not self._origin_allowed(headers) or not headers.get("host")):
                         await self._json(writer, 403, {"error": "invalid origin"})
                         return
-                    if not hmac.compare_digest(
-                            headers.get("authorization", ""), "Bearer " + self.token):
+                    if not await valid_header(self, headers):
                         await self._json(writer, 401, {"error": "authentication required"})
                         return
                     await self._download_document(writer, route)
@@ -1325,7 +1328,7 @@ class MobileGateway:
                     return
                 await self._static(writer, route, range_header=headers.get("range"))
                 return
-            if route not in ("/api/chat", "/api/chat/recent", "/api/chat/receipt", "/api/voice", "/api/link", "/api/billing", "/api/metrics", "/api/context",
+            if route not in (DEVICE_ROUTE, "/api/chat", "/api/chat/recent", "/api/chat/receipt", "/api/voice", "/api/link", "/api/billing", "/api/metrics", "/api/context",
                               "/api/push", "/api/reminders", "/api/auth", "/api/body-state", "/api/perception/image",
                               DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE, PRESENTATION_ROUTE, WORLD_WEATHER_ROUTE
                               ) and route not in LIVE_POST_ROUTES:
@@ -1335,8 +1338,12 @@ class MobileGateway:
                     or headers.get("host", "") == ""):
                 await self._json(writer, 403, {"error": "request not permitted"})
                 return
-            if not hmac.compare_digest(
-                    headers.get("authorization", ""), "Bearer " + self.token):
+            if route == DEVICE_ROUTE:
+                if (not self.devices or headers.get("origin") != self.public_origin
+                        or headers.get("content-type", "").split(";")[0].strip() != "application/json"):
+                    await self._json(writer, 403, {"error": "private_origin_required"})
+                    return
+            elif not await valid_header(self, headers):
                 await self._json(writer, 401, {"error": "authentication required"})
                 return
             # Reject the paused image route after authentication and before
@@ -1358,6 +1365,9 @@ class MobileGateway:
                 await self._json(writer, 413, {"error": "request too large"})
                 return
             body = await asyncio.wait_for(reader.readexactly(size), timeout=10)
+            if route == DEVICE_ROUTE:
+                await device_exchange(self, headers, body, writer)
+                return
             streaming = headers.get("x-jade-stream") == "1" and route in ("/api/chat", "/api/voice")
             if route not in ("/api/chat", "/api/voice", "/api/perception/image"):
                 await self._post(writer, route, headers, body)

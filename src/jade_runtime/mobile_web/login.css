@@ -34,3 +34,16 @@ button:focus-visible,input:focus-visible{outline:3px solid #e9b943;outline-offse
 @media(min-width:820px){.auth-layer{background-size:contain}.jade-launch-splash img{object-fit:contain}}
 @media(max-height:520px){.auth-layer{overflow-y:auto}.auth-card{transform:none;margin:auto}}
 @media(prefers-reduced-motion:reduce){.jade-launch-splash.is-dismissed{transition:none}}
+
+.auth-card [hidden]{display:none!important}
+.auth-card[data-auth-device=on]{max-height:calc(100dvh - 40px);overflow-y:auto;transform:none}
+#auth-token[inputmode=numeric]{font-variant-numeric:tabular-nums;letter-spacing:.45em;font-size:1.28rem;text-align:center}
+#auth-token::placeholder{letter-spacing:normal;font-size:1rem}
+#auth-keep{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-weight:400}
+#auth-remember{width:18px;height:18px;min-height:0;margin:0;padding:0;accent-color:#2f5d45}
+#auth-methods{display:flex;justify-content:space-between;gap:6px;margin-top:6px}
+#auth-methods button{border:0;background:transparent;color:#2f5d45;font-size:.88rem;min-height:40px;padding:4px 2px;text-decoration:underline;text-underline-offset:3px}
+#auth-recovery-warning{font-size:.86rem;color:#873520;margin:10px 0 0}
+@media(min-height:660px) and (orientation:portrait){
+  .auth-card[data-auth-device=on]{transform:translateY(min(17dvh,calc(50dvh - 220px)));max-height:420px}
+}

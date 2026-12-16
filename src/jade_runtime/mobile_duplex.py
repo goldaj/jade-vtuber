@@ -9,7 +9,6 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
-import hmac
 from io import BytesIO
 import json
 import logging
@@ -20,6 +19,7 @@ import time
 import wave
 
 from .messages import Incoming
+from .mobile_access import valid_ticket
 from .mobile_audio_stream import speech_events
 from .session_logging import exception_detail
 from .conversation_resume import turn_reference
@@ -128,7 +128,7 @@ async def duplex_session(gateway, reader, writer, headers):
         auth = await asyncio.wait_for(peer.receive(), timeout=8)
         if (not isinstance(auth, dict) or auth.get("type") != "auth"
                 or not isinstance(auth.get("token"), str)
-                or not hmac.compare_digest(auth["token"], gateway.token)
+                or not await valid_ticket(gateway, auth["token"])
                 or not isinstance(auth.get("session"), str)
                 or not _SESSION.fullmatch(auth["session"])):
             await peer.send({"type": "error", "error": "authentication required"})
@@ -146,6 +146,9 @@ async def duplex_session(gateway, reader, writer, headers):
                     raise ValueError("unexpected or oversized audio")
                 pcm.extend(frame)
                 continue
+            if not await valid_ticket(gateway, auth["token"]):
+                await peer.send({"type": "error", "error": "authentication required"})
+                return
             cmd = frame.get("type")
             if cmd == "cancel":
                 pcm.clear()

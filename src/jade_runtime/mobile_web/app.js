@@ -167,7 +167,7 @@
     modal.classList.remove("hidden");
     connection.classList.remove("online");
     connection.textContent = "Hors connexion";
-    setStatus("Accès expiré : ressaisis ton jeton.");
+    setStatus("Accès expiré. Reconnecte-toi au salon.");
     window.JadeLogin?.show();
   }
 

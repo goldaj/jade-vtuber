@@ -20,14 +20,21 @@
   </div>
 
   <div id="auth-modal" class="auth-layer" role="dialog" aria-modal="true" aria-labelledby="auth-title">
-    <form id="auth-form" class="auth-card" novalidate>
+    <form id="auth-form" class="auth-card" data-auth-device="off" novalidate>
       <div class="auth-heading">
         <img class="auth-icon" src="/icon.svg" width="44" height="44" alt="">
         <h1 id="auth-title">Espace privé de Jade</h1>
       </div>
-      <label for="auth-token">Jeton d'accès</label>
+      <label id="auth-label" for="auth-token">Jeton d'accès</label>
       <input id="auth-token" type="password" required minlength="32" maxlength="256" autocomplete="off" spellcheck="false">
+      <label id="auth-keep" hidden><input type="checkbox" id="auth-remember" checked> Rester connecté sur ce téléphone</label>
+      <p id="auth-recovery-warning" hidden>Ce code révoque les anciens accès. Tu auras 30 minutes pour utiliser Jade avant une nouvelle association sur le PC.</p>
       <button class="unlock" type="submit">Entrer dans le salon</button>
+      <div id="auth-methods" hidden>
+        <button type="button" data-kind="otp">Authenticator</button>
+        <button type="button" data-kind="token">Jeton du PC</button>
+        <button type="button" data-kind="recovery">Code de secours</button>
+      </div>
       <output id="auth-feedback" role="status" aria-live="polite"></output>
     </form>
   </div>

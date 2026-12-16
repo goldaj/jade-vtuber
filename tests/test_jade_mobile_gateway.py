@@ -107,6 +107,43 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         return {"Authorization": "Bearer " + "x" * 40,
                 "Content-Type": content_type}
 
+    async def test_device_signin_requires_private_origin_and_covers_salon_live_and_revocation(self):
+        from unittest.mock import patch
+        from src.jade_runtime.mobile_access import MobileAccess, otp, valid_ticket
+
+        self.mobile.owner_login = "owner"
+        origin = self.mobile.public_origin = "https://jade.example.ts.net"
+        devices = self.mobile.devices = MobileAccess(self.temp.name, self.mobile.token, "owner", origin)
+        headers = {"Tailscale-User-Login":"owner", "Content-Type":"application/json", "Origin":origin}
+        now = 1714143000
+        salt, _, recovery = devices.prepare()
+        step = now // 30
+        with patch("src.jade_runtime.mobile_access.time.time", return_value=now - 30):
+            self.assertTrue(devices.enroll(salt, recovery, otp(devices.seed(salt), step - 1)))
+        with patch("src.jade_runtime.mobile_access.time.time", return_value=now):
+            route = "/api/auth/device"
+            body = json.dumps({"action": "unlock", "code": otp(devices.seed(salt), step),
+                               "remember": True}).encode()
+            self.assertIn(b'data-auth-device="on"', (await self.request("GET", "/", headers=headers))[1])
+            for bad in ({"Origin":""}, {"Origin":"https://other.example.ts.net"},
+                        {"Tailscale-User-Login":"other"}):
+                result = await self.request("POST", route, headers={**headers, **bad}, body=body)
+                self.assertEqual(result[0], 403)
+            status, data, raw = await self.request("POST", route, headers=headers, body=body)
+            self.assertEqual(status, 200)
+            self.assertIn(b"Set-Cookie: __Host-JadeDevice=", raw)
+            access = json.loads(data)["access"]
+            self.assertNotEqual(access, self.mobile.token)
+            self.assertTrue(await valid_ticket(self.mobile, access))
+            approved = {**headers, "Authorization": "Bearer " + access}
+            for path in ("/assets/salon.html", "/api/live/capabilities"):
+                self.assertEqual((await self.request("GET", path, headers=approved))[0], 200)
+            self.assertEqual((await self.request("POST", "/api/auth", headers=approved, body=b"{}"))[0], 200)
+            devices.revoke()
+            self.assertFalse(await valid_ticket(self.mobile, access))
+            self.assertEqual((await self.request("GET", "/assets/salon.html", headers=approved))[0], 401)
+            self.assertTrue(await valid_ticket(self.mobile, self.mobile.token))
+
     async def test_context_dashboard_is_authenticated_and_follows_real_dialogue(self):
         route = "/api/context"
         headers = self.headers("application/json")

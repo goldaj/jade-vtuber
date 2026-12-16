@@ -133,6 +133,11 @@
         <label class="setting-choice notification-choice"><input type="checkbox" id="notifications-enabled" aria-describedby="notification-status" disabled> Recevoir les rappels sur ce téléphone</label>
         <p id="notification-status" role="status" hidden></p>
         <p id="phone-position-status" role="status" hidden></p>
+        <details class="billing-panel" id="device-panel" hidden>
+          <summary>Accès sur ce téléphone</summary>
+          <p id="device-status" role="status"></p>
+          <button type="button" id="device-forget">Déconnecter et oublier ce navigateur</button>
+        </details>
         <details class="billing-panel" id="notes-panel" data-origin="__NOTES_ORIGIN__" hidden>
           <summary>Carnet de secours</summary>
           <p>Prépare un message ou un rappel même si le PC s’éteint. Les brouillons sont chiffrés sur ton téléphone puis conservés sur le serveur privé. Aucun envoi ni alerte avant ta confirmation dans Jade.</p>

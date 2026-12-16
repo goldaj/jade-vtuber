@@ -5,12 +5,12 @@ import asyncio
 import base64
 from collections import deque
 import hashlib
-import hmac
 import json
 import time
 
 from .live_sessions import LiveSessionError
 from .mobile_duplex import WebSocketPeer
+from .mobile_access import valid_ticket
 
 OWNER = "Goldaj"
 LIVE_GET_ROUTES = frozenset(("/api/live/capabilities", "/api/voice/preferences"))
@@ -128,7 +128,7 @@ async def live_control(gateway, reader, writer, headers):
                 or set(auth) != {"type", "token", "client_id", "thread_id", "lease_id"}
                 or not isinstance(auth.get("token"), str)
                 or not auth["token"].isascii() or len(auth["token"]) > 4096
-                or not hmac.compare_digest(auth["token"], gateway.token)):
+                or not await valid_ticket(gateway, auth["token"])):
             raise LiveSessionError("authentication_required", 401)
         client_id, lease_id = auth["client_id"], auth["lease_id"]
         lease = manager._lease(OWNER, client_id, lease_id)
@@ -150,7 +150,7 @@ async def live_control(gateway, reader, writer, headers):
                 if len(timestamps) >= 20 or not isinstance(frame, dict):
                     raise LiveSessionError("live_control_rate_limit", 429)
                 timestamps.append(now)
-                if not hmac.compare_digest(auth["token"], gateway.token):
+                if not await valid_ticket(gateway, auth["token"]):
                     raise LiveSessionError("authentication_revoked", 401)
                 kind = frame.get("type")
                 if kind == "heartbeat":

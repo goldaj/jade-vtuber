@@ -1,4 +1,4 @@
-/* Only the token form starts before authentication; no tokens are persisted. */
+/* Load the salon only after owner authentication. Access tickets live in memory. */
 "use strict";
 (() => {
   const form = document.getElementById("auth-form");
@@ -155,39 +155,129 @@
     })();
   }
 
-  window.JadeLogin = {retryLive:loadLive, show() {
-    modal.classList.remove("hidden");
-    feedback.textContent = "";
-    input.focus();
-  }};
+  const device = form.dataset?.authDevice === "on";
+  const methods = document.getElementById("auth-methods");
+  const remember = document.getElementById("auth-remember");
+  const label = document.getElementById("auth-label");
+  let method = "token";
+  let activeAccess = "";
+  let canResume = false;
 
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
+  function select(kind) {
+    if (!device || pending) return;
+    method = kind;
+    const otp = method === "otp", rescue = method === "recovery";
+    label.textContent = otp ? "Code Authenticator" : rescue ? "Code de secours à usage unique" : "Jeton d’accès";
+    input.value = "";
+    // Remove the previous upper bound before switching from six digits to a longer value.
+    input.removeAttribute("maxlength");
+    input.minLength = otp ? 6 : 32;
+    input.maxLength = otp ? 6 : rescue ? 48 : 256;
+    input.autocomplete = otp ? "one-time-code" : "off";
+    input.inputMode = otp ? "numeric" : "text";
+    input.type = otp ? "text" : "password";
+    input.placeholder = otp ? "6 chiffres" : "";
+    remember.parentElement.hidden = !otp;
+    for (const button of methods.querySelectorAll("button")) button.hidden = button.dataset.kind === method;
+    document.getElementById("auth-recovery-warning").hidden = !rescue;
+    feedback.textContent = "";
+  }
+
+  async function exchange(data, signal, auth = "") {
+    const headers = {"Content-Type":"application/json"};
+    if (auth) headers.Authorization = "Bearer " + auth;
+    const response = await fetch("/api/auth/device", {
+      method:"POST",mode:"same-origin",credentials:"same-origin",cache:"no-store",
+      headers,body:JSON.stringify(data),signal
+    });
+    if (response.status === 401 && data.action === "resume") return null;
+    if (response.status === 401) throw new Error("Code expiré, déjà utilisé ou incorrect. Vérifie l’heure et réessaie.");
+    if (response.status === 429) throw new Error("Trop d’essais. Attends cinq minutes ou utilise le jeton du PC.");
+    if (response.status === 403) throw new Error("Vérifie Tailscale et le compte autorisé.");
+    if (!response.ok) throw new Error("Accès temporairement indisponible.");
+    const result = await response.json();
+    if (result.status !== "ok" || (data.action !== "forget" && !/^jdt1\.[\w-]{43}$/.test(result.access)))
+      throw new Error("Réponse de connexion inattendue.");
+    return result;
+  }
+
+  async function forget() {
+    const button = document.getElementById("device-forget");
+    const status = document.getElementById("device-status");
+    button.disabled = true;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 8000);
+    try {
+      await exchange({action:"forget"}, controller.signal, activeAccess);
+      activeAccess = "";
+      canResume = false;
+      window.location.reload();
+    } catch (_) {
+      status.textContent = "Déconnexion non confirmée. Réessaie ou révoque les accès depuis le PC.";
+      button.disabled = false;
+    } finally { window.clearTimeout(timeout); }
+  }
+
+  function showSession(info) {
+    activeAccess = info?.access || "";
+    canResume = Boolean(info?.remembered);
+    const panel = document.getElementById("device-panel");
+    if (!panel) return;
+    panel.hidden = !info;
+    if (!info) return;
+    document.getElementById("device-status").textContent = info.recovery
+      ? "Secours pour 30 min. Les anciens accès ont été révoqués. Associe à nouveau Authenticator sur le PC."
+      : canResume ? "Ce navigateur pourra se reconnecter automatiquement."
+      : "Connexion temporaire. Un code sera demandé à la prochaine ouverture.";
+    document.getElementById("device-forget").onclick = forget;
+  }
+
+  async function enter(resume = false) {
     if (pending) return;
     const value = input.value;
-    if (value.length < 32 || value.length > 256) {
+    if (!resume && method === "token" && (value.length < 32 || value.length > 256)) {
       feedback.textContent = "Le jeton doit contenir entre 32 et 256 caractères.";
+      input.focus();
+      return;
+    }
+    if (!resume && method === "otp" && !/^[0-9]{6}$/.test(value)) {
+      feedback.textContent = "Saisis les six chiffres de l’application Authenticator.";
+      input.focus();
+      return;
+    }
+    if (!resume && method === "recovery" && !/^[A-F0-9]{32}$/i.test(value.replace(/[- ]/g, ""))) {
+      feedback.textContent = "Saisis le code de secours reçu lors de l’association.";
       input.focus();
       return;
     }
     pending = true;
     submit.disabled = true;
-    feedback.textContent = "Vérification du jeton auprès de Jade…";
+    feedback.textContent = resume ? "Reconnexion…" : "Vérification auprès de Jade…";
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 8000);
     try {
-      const response = await fetch("/api/auth", {
-        method:"POST",mode:"same-origin",credentials:"omit",cache:"no-store",
-        headers:{"Authorization":"Bearer " + value, "Content-Type":"application/json"},
-        body:"{}",signal:controller.signal
-      });
-      if (response.status === 401) throw new Error("Jeton refusé. Vérifie celui configuré sur le PC.");
-      if (response.status === 403) throw new Error("Accès privé refusé. Vérifie Tailscale et le compte autorisé.");
-      if (!response.ok) throw new Error("Connexion refusée par Jade (HTTP " + response.status + ").");
-      if ((await response.json()).status !== "ok") throw new Error("Réponse de connexion inattendue.");
+      let info = null;
+      if (resume || method !== "token") {
+        if (!resume) input.value = "";
+        info = await exchange(resume ? {action:"resume"} :
+          {action:"unlock",code:value,remember:method === "otp" && remember.checked}, controller.signal);
+        if (!info) { feedback.textContent = ""; return; }
+      } else {
+        const response = await fetch("/api/auth", {
+          method:"POST",mode:"same-origin",credentials:"omit",cache:"no-store",
+          headers:{"Authorization":"Bearer " + value, "Content-Type":"application/json"},
+          body:"{}",signal:controller.signal
+        });
+        if (response.status === 401) throw new Error("Jeton refusé. Vérifie celui configuré sur le PC.");
+        if (response.status === 403) throw new Error("Accès privé refusé. Vérifie Tailscale et le compte autorisé.");
+        if (!response.ok) throw new Error("Connexion refusée par Jade (HTTP " + response.status + ").");
+        if ((await response.json()).status !== "ok") throw new Error("Réponse de connexion inattendue.");
+      }
+      const credential = info?.access || value;
       feedback.textContent = "Connexion vérifiée. Ouverture du salon…";
-      await loadCore(value);
-      window.JadeMobileApp.login(value);
+      await loadCore(credential);
+      showSession(info);
+      window.JadeMobileApp.login(credential);
       loadOptionalAfterLogin();
     } catch (error) {
       feedback.textContent = error.name === "AbortError"
@@ -200,5 +290,26 @@
       pending = false;
       submit.disabled = false;
     }
-  });
+  }
+
+  window.JadeLogin = {retryLive:loadLive, show() {
+    modal.classList.remove("hidden");
+    feedback.textContent = "";
+    const resume = canResume;
+    activeAccess = "";
+    canResume = false;
+    if (device) select("otp");
+    if (resume) void enter(true);
+    else input.focus();
+  }};
+
+  form.addEventListener("submit", event => { event.preventDefault(); return enter(); });
+  if (device) {
+    methods.hidden = false;
+    for (const button of methods.querySelectorAll("button")) {
+      button.addEventListener("click", () => { select(button.dataset.kind); input.focus(); });
+    }
+    select("otp");
+    void enter(true);
+  }
 })();

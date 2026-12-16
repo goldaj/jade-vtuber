@@ -185,7 +185,40 @@
       if (!panel.open || !token()) return;
       const current = () => version === epoch && Boolean(token());
       try {
-        const link = await connect(panel.dataset.origin, token());
+        const credential = token();
+        if (credential.startsWith("jdt1.")) {
+          // The offline vault predates device login. Its encryption key
+          // remains independent of short-lived salon tickets.
+          const form = document.createElement("form");
+          const input = document.createElement("input"), submit = document.createElement("button");
+          const label = document.createElement("label");
+          label.textContent = "Le carnet chiffré utilise encore le jeton du PC.";
+          input.type = "password"; input.autocomplete = "off"; input.required = true;
+          input.minLength = 32; input.maxLength = 256;
+          label.append(input);
+          submit.type = "submit"; submit.textContent = "Ouvrir le carnet";
+          form.append(label, submit);
+          host.append(form);
+          form.addEventListener("submit", async event => {
+            event.preventDefault();
+            if (!current() || submit.disabled) return;
+            submit.disabled = true;
+            const key = input.value;
+            input.value = "";
+            try {
+              const link = await connect(panel.dataset.origin, key);
+              const data = await link.call({action:"list"});
+              if (current()) await build(host, link, resume, current)(data);
+            } catch (_) {
+              if (current()) {
+                submit.textContent = "Vérifie le jeton et réessaie";
+                submit.disabled = false;
+              }
+            }
+          });
+          return;
+        }
+        const link = await connect(panel.dataset.origin, credential);
         if (current()) await build(host, link, resume, current)();
       } catch (_) { if (current()) host.textContent = "Carnet indisponible sur cet appareil."; }
     }

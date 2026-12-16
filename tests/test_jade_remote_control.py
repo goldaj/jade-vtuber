@@ -268,6 +268,18 @@ class ControlTests(unittest.TestCase):
                  patch.object(service, "runner_request", return_value=(202, {"accepted": True})) as ipc:
                 self.assertEqual(request("GET", "branches", override={"Authorization":"bad"})[0], 401)
                 branches.assert_not_called()
+                from src.jade_runtime.mobile_access import MobileAccess, otp
+                service.devices = paired = MobileAccess(Path(folder), service.mobile_token, service.owner, service.origin)
+                salt, _, recovery = paired.prepare()
+                seed = paired.seed(salt)
+                with patch("src.jade_runtime.mobile_access.time.time", return_value=29970):
+                    paired.enroll(salt, recovery, otp(seed, 999))
+                with patch("src.jade_runtime.mobile_access.time.time", return_value=30000):
+                    _, data, _ = paired.exchange({"action": "unlock", "code": otp(seed, 1000), "remember": False}, {})
+                    temporary = {"Authorization": "Bearer " + data["access"]}
+                    self.assertEqual(request("GET", "branches", override=temporary)[0], 200)
+                    paired.revoke()
+                    self.assertEqual(request("GET", "branches", override=temporary)[0], 401)
                 self.assertEqual(request("GET", "branches"), (200, {"branches":["chantier/test", "develop"], "source":"origin"}))
                 self.assertEqual(request("POST", "update", {"confirm":True, "branch":"chantier/test"},
                                          {"Origin":"https://evil.example"})[0], 403)
