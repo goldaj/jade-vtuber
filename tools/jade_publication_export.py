@@ -79,6 +79,7 @@ MOBILE_WEB_PUBLIC = frozenset({
     "src/jade_runtime/mobile_web/r21-expressions/WinkR.exp3.json",
     "src/jade_runtime/mobile_web/r21-expressions/Surprised.exp3.json",
     "src/jade_runtime/mobile_web/app.js",
+    "src/jade_runtime/mobile_web/captions.js",
     "src/jade_runtime/mobile_web/context-panel.js",
     "src/jade_runtime/mobile_web/preferences.js",
     "src/jade_runtime/mobile_web/duplex-client.js",

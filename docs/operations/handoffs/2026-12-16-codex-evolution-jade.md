@@ -198,3 +198,7 @@ Dans Config → Sous-titres de Jade, une option mémorisée sur le téléphone a
 Sept suites Node réussies dont les scénarios de décalage, silence, duplication, rôle, extinction et interruption. Chromium en 375 × 760 puis 740 × 360 plein écran, avec un flux PCM fictif, deux phrases visibles successives, sous-titres effacés en fin de lecture, commande micro dégagée. Le banc était muet et sans chargement du modèle. La CI couvre le rendu r21 séparément.
 
 Le réglage est désactivé au départ. Le découpage est approximatif, surtout avant la fin d’un flux PCM ou si la transcription Live est tardive. Un segment arrivé après la lecture peut rester uniquement dans le chat. REC-066 attend une vérification sur téléphone réel. OBS est inchangé.
+
+### Vérification du paquet des sous-titres
+
+La première CI du lot REC-066 a détecté un fichier manquant dans la liste d’export. Ajout de `captions.js` au paquet, avec maintien du contrôle existant sur les ressources de la PWA et de la démonstration isolée.

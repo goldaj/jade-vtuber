@@ -1,3 +1,7 @@
+## 2026-12-16 · Export des sous-titres
+
+La liste des fichiers copiés inclut `captions.js`. Le contrôle du paquet isolé a détecté son absence avant le déploiement.
+
 ## 2026-12-16 · Sous-titres de la voix mobile
 
 Dans Config → Sous-titres de Jade, une option mémorisée sur le téléphone affiche de courts segments au-dessus du micro. Le mode classique suit les fragments joués dans Web Audio. Le Live rapproche les transcriptions de la session et l’activité de la sortie WebRTC. Aucun appel de transcription, de voix ou de dialogue supplémentaire.
