@@ -601,6 +601,8 @@ class MobileGateway:
             return
         if route == "/" and self.devices and await asyncio.to_thread(self.devices.enabled):
             data = data.replace(b'data-auth-device="off"', b'data-auth-device="on"')
+        if route == "/assets/salon.html" and self.vision is not None and perception.reader_enabled(self.vision):
+            data = data.replace(b'data-image-reader="off"', b'data-image-reader="on"')
         if route == "/assets/salon.html" and self.companion_dir:
             companion = await asyncio.to_thread(Companion.current, self.companion_dir)
             if companion is not None:
@@ -718,7 +720,7 @@ class MobileGateway:
 
     async def _perceive(self, writer, headers, body):
         # Authentication, origin and body limits are checked in _handle.
-        if not perception.PRIVATE_VISION_ENABLED:
+        if not perception.reader_enabled(self.vision):
             await self._json(writer, 409, {"error": "perception_paused"})
             return
         if self.vision is None:
@@ -734,7 +736,7 @@ class MobileGateway:
                     or not 1 <= len(request["question"].strip()) <= 1200):
                 raise ValueError("invalid image request")
             session = request["session"]
-            media = private_image(request["png_b64"])
+            media = await asyncio.to_thread(private_image, request["png_b64"])
         except (ValueError, UnicodeDecodeError, TypeError):
             await self._json(writer, 400, {"error": "invalid image request"})
             return
@@ -746,8 +748,8 @@ class MobileGateway:
         result = asyncio.get_running_loop().create_future()
         try:
             async with self.semaphore:
-                if self.live_manager is not None:
-                    await self.live_manager.stop_owner("Goldaj", "text")
+                # The local observation is returned to the caller only. It
+                # does not play audio or take ownership of an ongoing Live turn.
                 source = Incoming("mobile", "Goldaj", "[image privée]", channel=session,
                                   message_id=secrets.token_hex(16), force_reply=True)
                 async def observe(item):
@@ -767,7 +769,7 @@ class MobileGateway:
             raise
         except Exception as exc:
             LOG.warning("Mobile vision operation failed\n%s", exception_detail(exc))
-            await self._json(writer, 503, {"error": "vision unavailable"})
+            await self._json(writer, 503, {"error": "Lecture locale indisponible. Vérifie le moteur OCR sur le PC."})
         finally:
             if not completed and work is not None and not work.finished.done():
                 self.runtime.cancel_work(work)
@@ -1369,10 +1371,13 @@ class MobileGateway:
             elif not await valid_header(self, headers):
                 await self._json(writer, 401, {"error": "authentication required"})
                 return
-            # Reject the paused image route after authentication and before
+            # Reject a disabled image route after authentication and before
             # reading, parsing, reserving a turn, or invoking any adapter.
-            if route == "/api/perception/image" and not perception.PRIVATE_VISION_ENABLED:
+            if route == "/api/perception/image" and not perception.reader_enabled(self.vision):
                 await self._json(writer, 409, {"error": "perception_paused"})
+                return
+            if route == "/api/perception/image" and self.vision is None:
+                await self._json(writer, 409, {"error": "Lecteur d’image indisponible sur ce PC."})
                 return
             size_str = headers.get("content-length", "")
             if not size_str.isascii() or not size_str.isdecimal():

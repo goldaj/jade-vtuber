@@ -274,12 +274,16 @@
       </details>
       <div class="messages" id="messages" role="log" aria-live="polite" aria-label="Historique de la discussion">
       </div>
-      <form id="composer" class="composer">
-        <!-- DEV-033/034/035 paused by the owner: keep the original controls
-             inert until explicit reactivation; app.js tolerates their absence. -->
+      <form id="composer" class="composer" data-image-reader="off">
         <template id="vision-controls-paused">
-          <button type="button" class="text-button" id="vision-pick" aria-label="Joindre ou retirer un PNG privé de 1 Mo maximum" aria-pressed="false">PNG</button>
-          <input id="vision-file" class="visually-hidden" type="file" accept="image/png" tabindex="-1" aria-label="Image PNG privée">
+          <button type="button" class="image-reader" id="vision-pick" aria-label="Lire une image sur le PC" aria-pressed="false" title="Lecture locale d’une image">
+            <svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <path d="m4 18 5-5 3 3 4-5 5 5"/>
+            </svg>
+          </button>
+          <input id="vision-file" class="visually-hidden" type="file" accept="image/png,image/jpeg,image/webp" tabindex="-1" aria-label="Choisir une image pour lecture locale">
         </template>
         <label class="visually-hidden" for="message">Ton message</label>
         <textarea id="message" rows="1" maxlength="1200" placeholder="Écris à Jade…" autocomplete="off"></textarea>

@@ -338,3 +338,11 @@ Le reçu de lecture Discord garde son point d’entrée historique avec une indi
 La CI a relevé un appel au nouveau point d’entrée sur deux lecteurs de test qui implémentent uniquement l’ancien contrat. L’extension appelle désormais le reçu historique. Les tests existants restent inchangés.
 
 Seule une lecture confirmée peut ouvrir une réponse attendue.
+
+## Lire une capture sur le PC depuis le Chat
+
+Le lecteur local estime les couleurs et lit le texte d’une image choisie sur le téléphone. La première lecture ne fait aucun appel au modèle. Une deuxième action prépare un brouillon modifiable avec l’extrait et la question, sans envoi automatique ni écrasement du texte en cours.
+
+Moteurs français et anglais trouvés sur le PC. Vérifications avec le moteur Windows réel sur une capture synthétique française, environ une seconde pour l’opération seule. 62 tests Python pour le salon, les composants et l’export, 3 suites JavaScript. Chromium de 320 à 430 px avec serveur local, conversion JPEG, texte accentué et heure retrouvés dans le brouillon. Une seule requête image et aucune requête de dialogue. Le rendu de l’avatar est isolé de cet essai.
+
+Le modèle ne voit pas les pixels. Ce lot couvre la lecture dans le Chat du téléphone, sans perception d’objets ni analyse visuelle payante. Reste à essayer une vraie photo du téléphone, notamment une capture dense.

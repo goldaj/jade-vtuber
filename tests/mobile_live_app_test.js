@@ -448,6 +448,7 @@ function expectLiveColor(phase) {
       arrayBuffer:async () => Uint8Array.from([1, 2, 3]).buffer}];
     visionInput.handlers.change();
   };
+  const liveStopsBeforeImage = stops.length;
   selectImage(1000001);
   assert.equal(visionButton.attrs["aria-pressed"], "false");
   assert.equal(visionRequests().length, 0);
@@ -466,6 +467,16 @@ function expectLiveColor(phase) {
     session:liveOptions.getThread(), question:"Que vois-tu ?", png_b64:"AQID"});
   assert.equal(visionButton.attrs["aria-pressed"], "false");
   assert.equal(log.children.at(-1).children[0].textContent, "Observation synthétique");
+  assert.equal(stops.length, liveStopsBeforeImage);
+  const draftImage = log.children.at(-1).children.at(-1);
+  assert.equal(draftImage.textContent, "Préparer un message");
+  element("message").value = "À conserver";
+  draftImage.handlers.click();
+  assert.equal(element("message").value, "À conserver");
+  element("message").value = "";
+  draftImage.handlers.click();
+  assert.match(element("message").value, /Que vois-tu.*[\s\S]*Observation synthétique/);
+  assert.equal(requests.filter(value => value.url === "/api/chat").length, 1);
   visionUnavailable = true;
   selectImage();
   element("message").value = "Et cette image ?";

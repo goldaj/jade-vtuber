@@ -23,7 +23,7 @@ from src.jade_runtime.world_weather import BEDROOM_EXTERIORS
 
 PUBLIC_FILES = frozenset({
     "main.py", "pyproject.toml", "poetry.lock", ".env.example", ".gitignore",
-    ".editorconfig", ".flake8", "mypy.ini",
+    ".editorconfig", ".flake8", "mypy.ini", "src/jade_runtime/read_image.ps1",
 })
 PUBLIC_PREFIXES = ("src/", "tests/", "config/profiles/")
 PUBLIC_TEST_FIXTURES = frozenset({

@@ -237,6 +237,57 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(results[0]["status"], "ok")
         reader.read.assert_awaited_once()
 
+    async def test_native_image_reading_never_forwards_to_chat_or_interrupts_live(self):
+        import struct
+        import zlib
+        from src.jade_runtime.local_image import WindowsImageReader
+        from src.jade_runtime.perception import PrivatePerception
+        def chunk(name, data):
+            return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+        png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0))
+               + chunk(b"tEXt", b"Author\x00metadata")
+               + chunk(b"IDAT", zlib.compress(b"\x00\x01\x02\x03")) + chunk(b"IEND", b""))
+        payload = json.dumps({"session": "local-test", "question": "Lis ça.",
+                              "png_b64": base64.b64encode(png).decode()}).encode()
+        reader = WindowsImageReader(Path("synthetic"))
+        self.mobile.vision = PrivatePerception(reader)
+        headers = self.headers("application/json")
+        status, page, _ = await self.request("GET", "/assets/salon.html", headers=headers)
+        self.assertIn(b'data-image-reader="on"', page)
+        previous = self.mobile.live_manager
+        manager = self.mobile.live_manager = SimpleNamespace(stop_owner=AsyncMock())
+        try:
+            with patch.object(reader, "_read", return_value="Texte lu sur le PC") as inspect:
+                status, content, _ = await self.request("POST", "/api/perception/image", body=payload, headers=headers)
+                self.assertEqual(status, 200)
+                self.assertEqual(json.loads(content)["observation"], "Texte lu sur le PC")
+                inspect.assert_called_once()
+                self.assertNotIn(b"metadata", inspect.call_args.args[0])
+                manager.stop_owner.assert_not_awaited()
+        finally:
+            self.mobile.live_manager = previous
+        self.assertEqual(self.fake.prompts, [])
+        self.assertEqual(self.reply_log, [])
+        self.assertEqual(self.mobile._classic_sessions, set())
+        self.assertEqual(self.runtime.metrics.summary()[0]["modality"], "image")
+
+    async def test_reader_describes_missing_text_and_colours_without_object_guesses(self):
+        from src.jade_runtime.local_image import _describe, _colour
+        self.assertEqual([_colour(x) for x in (0xff0000, 0x22bb44, 0x0000ff, 0xffffff, 0)],
+                         ["rouge", "vert", "bleu", "blanc", "noir"])
+        sample = dict(available=True, samples=[0x136034]*180 + [0xffff18]*36, lines=[])
+        description = _describe(sample, (820, 1200))
+        self.assertIn("portrait", description)
+        self.assertIn("vert, jaune", description)
+        self.assertIn("pas pu lire", description)
+        sample["available"] = False
+        self.assertIn("indisponible", _describe(sample, (1200, 820)))
+        sample.update(available=True, lines=["    Rendez-vous   jeudi", "é"*4000])
+        description = _describe(sample, (1200, 820))
+        self.assertIn("Rendez-vous jeudi", description)
+        self.assertLess(len(description), 4000)
+        self.assertIn("limité", description)
+
     async def test_paused_perception_rejects_before_body_or_adapter(self):
         from src.jade_runtime.perception import PRIVATE_VISION_ENABLED
         self.assertIs(PRIVATE_VISION_ENABLED, False)

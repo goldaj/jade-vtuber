@@ -365,11 +365,11 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
-| 165 | DEV-109 | Transverse | Comprendre le mouvement à partir d’images utiles | [DEV](01-DEVELOPPEMENT.md) |
-| 166 | DEV-110 | Transverse | Préparer un moteur local interchangeable | [DEV](01-DEVELOPPEMENT.md) |
-| 167 | DEV-033 | A | Permettre à Jade de recevoir des images fixes (PER-01) | [DEV](01-DEVELOPPEMENT.md) |
-| 168 | DEV-034 | A | Permettre à Jade de comprendre les contenus d'images (PER-02) | [DEV](01-DEVELOPPEMENT.md) |
-| 169 | DEV-035 | A | Permettre à Jade de réagir à une image dans la conversation (PER-03) | [DEV](01-DEVELOPPEMENT.md) |
+| 165 | DEV-033 | A | Permettre à Jade de recevoir des images fixes (PER-01) | [DEV](01-DEVELOPPEMENT.md) |
+| 166 | DEV-034 | A | Permettre à Jade de comprendre les contenus d'images (PER-02) | [DEV](01-DEVELOPPEMENT.md) |
+| 167 | DEV-035 | A | Permettre à Jade de réagir à une image dans la conversation (PER-03) | [DEV](01-DEVELOPPEMENT.md) |
+| 168 | DEV-109 | Transverse | Comprendre le mouvement à partir d’images utiles | [DEV](01-DEVELOPPEMENT.md) |
+| 169 | DEV-110 | Transverse | Préparer un moteur local interchangeable | [DEV](01-DEVELOPPEMENT.md) |
 | 170 | DEV-072 | Transverse | Tâches longues en arrière-plan parallèles aux conversations (NEW-21) | [DEV](01-DEVELOPPEMENT.md) |
 | 171 | DEV-073 | Transverse | Création d’automatismes personnalisés | [DEV](01-DEVELOPPEMENT.md) |
 | 172 | REC-043 | B | Valider la réaction de Jade r21 aux secousses | [REC](02-RECETTE.md) |

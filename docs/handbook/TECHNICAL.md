@@ -49,6 +49,7 @@ Les diagnostics Live sont ajoutés à `--preflight --live --mobile`, sans résea
 | `GET /api/live/control` | WebSocket `jade-live-v1`, Bearer dans première trame ; uniquement heartbeat/playback |
 | `POST /api/live/sessions` | Offre SDP, bail et requête idempotente ; modèle/voix/permissions imposés serveur |
 | `POST /api/live/sessions/close` | Arrêt ou mute borné ; reste disponible après retrait de flag |
+| `POST /api/perception/image` | Lecture ponctuelle locale d’un PNG déposé dans le Chat. Réponse au client d’origine uniquement |
 | `POST /api/metrics` | Métriques classiques, jalons Live et snapshot passif `live_usage` |
 
 Les routes conservent identité Tailscale, origine privée et Bearer. L'enveloppe JSON de signalisation est bornée à 128 Kio et le SDP décodé à 64 Kio ; les petits POST restent à 4 Kio. Le sideband est le seul canal métier fiable ; le data channel fournisseur interdit les commandes de la PWA. Le contrôle n'accepte pas d'audio.
@@ -235,3 +236,9 @@ La roadmap technique non implémentée est centralisée dans le [catalogue](../a
 ## Instrumentation de latence multi-canaux (DEV-008, 19 novembre 2026)
 
 Activer `JADE_LATENCY_LOG=1` dans la **configuration privée** (défaut `0`) pour émettre sur stderr les jalons `jade.latency` des tours de chaque plateforme. Chaque ligne ne comporte que l'identifiant technique du tour, la plateforme/modalité, un nom de jalon et la durée monotone `since_queue_ms` ; aucun texte, auteur, canal, ID transport ni audio. Les jalons comprennent la prise en file, la mémoire facultative, le LLM, le début/fin d'appel aux sorties et la complétion/échec. `delivery_end` atteste seulement le retour du callback, **pas** la diffusion audio complète si un flux vocal asynchrone continue. Ces métriques sont destinées aux expériences p50/p95 ; le STT et le premier son réellement audible demandent encore les mesures REC-010 sur le PC.
+
+## Lecture de captures dans le Chat
+
+Le salon active la commande si `reader_enabled(vision)` reconnaît le lecteur Windows monté par `main.py`. Aucun besoin de fournisseur général ou de clé. Le client aplatit une image choisie vers PNG sRGB, bord de 1 800 px et 1,8 mégapixel maximum avant réduction éventuelle sous 1 000 000 octets. L’API vérifie à nouveau les dimensions, les blocs et la taille décompressée, enlève les métadonnées et réserve une opération éphémère au répartiteur. Aucun de ces passages n’envoie le média dans une conversation.
+
+`local_image.py` lance à la demande `read_image.ps1` dans Windows PowerShell, sans interface et à priorité basse, pour une seule lecture à la fois sur un cœur. L’image circule par entrée standard. Le processus s’arrête après la réponse ou au délai de 18 s. La grille de 18 × 12 pixels sert à estimer les teintes. [OcrEngine de Windows](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr.ocrengine) lit le texte avec la langue installée du profil. L’absence de langue donne une indication explicite. Les résultats restent approximatifs. Référence de reprise dans [la passation](../operations/handoffs/2026-12-16-codex-evolution-jade.md).

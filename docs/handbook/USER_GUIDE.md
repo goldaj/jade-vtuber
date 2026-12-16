@@ -28,6 +28,8 @@ Dans l’application, ouvre **Config → Suivi Discord** pour voir les minutes G
 
 En tête-à-tête, la parole peut être transmise directement au Live. En groupe, Jade conserve ses règles de participation et transcrit d'abord pour décider si elle doit intervenir ; ce parcours a donc une latence supérieure. Il n'est pas nécessaire de prononcer systématiquement « Jade » si les politiques du dialogue et du pont vocal autorisent la participation. Vérifier sur un vrai serveur la capture, les changements de canal, la lecture et le comportement à la déconnexion. Les canaux audio/écrit Discord partagent une identité contrôlée par le compte et la session ; un pseudo seul ne prouve pas cette identité. [Détails et recette restante](../architecture/DISCORD_LIVE.md).
 
+Après que Jade a posé une question dans une discussion qui lui était adressée, la même personne peut répondre par une confirmation, une heure, un délai, une quantité ou un choix bref. Le tour doit être le suivant, dans les 12 secondes après la lecture vocale ou les 45 secondes après l’envoi écrit. « Demain à huit heures » fonctionne après « Pour quand ? ». La conversation spontanée garde sa probabilité de 20 %. Une résolution comme « C’est bon, j’ai trouvé » évite une nouvelle intervention spontanée.
+
 ## 5. Twitch : lecture et réponse écrite
 
 Configurer `TWITCH_CHANNEL`, `TWITCH_TOKEN`, éventuellement `TWITCH_BOT_LOGIN`, et **`JADE_TWITCH_ENABLED=1`, `JADE_TWITCH_SEND=1`**. Jade lit les messages IRC du salon, sélectionne les messages auxquels répondre et envoie ses réponses avec une limitation de débit. L'activation d'un client IRC ne garantit pas l'envoi : vérifier OAuth, scope, token, profil du bot et ses droits réels. L'autorenouvellement est une configuration distincte documentée dans `docs/operations/reference/TWITCH-AUTH.md`.
@@ -61,6 +63,14 @@ La PWA permet :
 - **Sécurité** : réseau privé Tailscale, identité utilisateur vérifiée et ticket temporaire ou jeton Bearer. Ne pas activer Funnel ni modifier le VPS Hyperliquid.
 
 **La conversation nécessite le PC et Jade en marche.** Pour préparer un message ou un rappel pendant une coupure, active d’abord **Config → Carnet de secours** sur ce téléphone. Le [carnet chiffré](../../ops/jade-notes/README.md) fonctionne sur le VPS existant. Au retour du PC, ouvre le brouillon, relis-le et valide l’envoi ou le rappel.
+
+### Lire une image sur le PC
+
+1. Ouvre **Chat** et touche le dessin de paysage à gauche du micro. Choisis une capture ou une photo PNG, JPEG ou WebP de 12 Mo maximum. La croix retire l’image avant envoi.
+2. Tu peux écrire ta question maintenant ou la laisser vide. Appuie sur **Envoyer**. Le téléphone prépare l’image et transmet un PNG réduit au PC. Le lecteur Windows indique le format, quelques couleurs et le texte qu’il a pu déchiffrer. Vérifie les noms et les chiffres. Recadre les petits caractères si besoin.
+3. Pour demander une interprétation à Jade, touche **Préparer un message**. Relis et corrige l’extrait puis envoie le brouillon. Seul cet envoi volontaire déclenche une conversation normale, avec ses coûts et sa mémoire habituels. La première lecture reste locale et ne coupe pas le Live.
+
+Le bouton apparaît sur le salon connecté à un PC Windows équipé du lecteur. Sur un navigateur sans conversion locale, privilégie un PNG RVB de moins de 1 Mo. Les objets, les visages et les scènes ne sont pas identifiés. Chaque image se traite séparément, sans caméra en continu.
 
 ### Lire les paroles de Jade
 

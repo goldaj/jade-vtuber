@@ -8,8 +8,8 @@ import zlib
 
 from .interaction_events import PrivateImagePayload
 
-# Owner decision 2026-11-29: pause all image intake/analysis until explicitly
-# reopened. No environment flag, automatic activation, or model/user tool toggle.
+# 16 Dec 2026: only the built-in Windows text and colour reader reopens.
+# Keep the separate general vision provider and external factories paused.
 PRIVATE_VISION_ENABLED = False
 
 MAX_PNG = 1_000_000
@@ -107,3 +107,12 @@ class PrivatePerception:
         if not isinstance(result, str) or not 1 <= len(result.strip()) <= 4000:
             raise ValueError("invalid vision result")
         return result.strip()
+
+def reader_enabled(vision) -> bool:
+    """An authenticated upload can reach only the composed local reader."""
+    if PRIVATE_VISION_ENABLED:
+        return True
+    if isinstance(vision, PrivatePerception):
+        from .local_image import WindowsImageReader
+        return isinstance(vision.backend, WindowsImageReader)
+    return False

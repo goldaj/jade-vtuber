@@ -457,6 +457,12 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 LOG.warning("Optional local vision unavailable; conversation preserved")
             else:
                 vision = PrivatePerception(candidate)
+        elif mobile and components.mobile is None and providers is None:
+            from src.jade_runtime.local_image import WindowsImageReader
+            from src.jade_runtime.perception import PrivatePerception
+            image_reader = WindowsImageReader.available()
+            if image_reader is not None:
+                vision = PrivatePerception(image_reader)
         world_weather = None
         if live or mobile:
             from src.jade_runtime.world_weather import WorldWeather
@@ -502,7 +508,9 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 ("speech", "Synthèse vocale classique", lambda: voice_services is not None and (voice or mobile)),
                 ("mobile", "Passerelle mobile", lambda: mobile_gateway is not None),
                 ("mobile.live", "Live mobile", lambda: live_manager is not None),
-                ("vision.private", "Observation PNG privée locale", lambda: vision is not None and mobile_gateway is not None),
+                ("vision.private", "Chat mobile, lecture locale d’une image choisie (couleurs et texte estimés). "
+                 "Seul un extrait envoyé dans un message devient conversationnel.",
+                 lambda: vision is not None and mobile_gateway is not None),
                 ("discord.text", "Transport Discord écrit", lambda: discord_client is not None),
                 ("discord.voice", "Transport Discord vocal", lambda: discord_voice_bridge is not None),
                 ("discord.live", "Adaptateur Live Discord (politique mensuelle séparée)",

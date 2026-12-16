@@ -1,3 +1,9 @@
+## 2026-12-16 · Lire une capture sur le PC depuis le Chat
+
+Le lecteur local estime les couleurs et lit le texte d’une image choisie sur le téléphone. La première lecture ne fait aucun appel au modèle. Une deuxième action prépare un brouillon modifiable avec l’extrait et la question, sans envoi automatique ni écrasement du texte en cours.
+
+DEV-033 à 035. [Mode d’emploi](../handbook/USER_GUIDE.md#lire-une-image-sur-le-pc). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Compatibilité du reçu vocal
 
 Le reçu de lecture Discord garde son point d’entrée historique avec une indication de dialogue facultative. Les lecteurs qui n’en fournissent pas peuvent confirmer la lecture comme auparavant.

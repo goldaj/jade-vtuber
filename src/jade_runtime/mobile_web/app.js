@@ -8,6 +8,10 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const form = $("composer"), input = $("message"), log = $("messages");
+  if (form?.dataset?.imageReader === "on") {
+    const template = $("vision-controls-paused");
+    if (template?.content) template.replaceWith(template.content);
+  }
   const visionPick = $("vision-pick"), visionFile = $("vision-file");
   let selectedVision = null;
   const mic = $("mic"), send = $("send"), status = $("status");
@@ -1335,7 +1339,7 @@
     selectedVision = null;
     if (visionFile) visionFile.value = "";
     if (visionPick) {
-      visionPick.textContent = "PNG";
+      visionPick.setAttribute("aria-label", "Lire une image sur le PC");
       visionPick.setAttribute("aria-pressed", "false");
     }
   }
@@ -1354,18 +1358,78 @@
     const file = visionFile.files?.[0];
     clearVisionSelection();
     if (!file || !token || busy || modelChanging || classicReplyPlaying() || recording || starting) return;
-    if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > MAX_VISION_BYTES ||
-        (file.type && file.type !== "image/png")) {
-      setStatus("Choisis un PNG de 1 Mo maximum.");
+    const decode = typeof createImageBitmap === "function";
+    if (!Number.isSafeInteger(file.size) || file.size < 1 ||
+        file.size > (decode ? 12000000 : MAX_VISION_BYTES) ||
+        !(decode ? ["image/png", "image/jpeg", "image/webp"] : ["image/png"]).includes(file.type)) {
+      setStatus(decode ? "Choisis une image PNG, JPEG ou WebP de 12 Mo maximum." : "Choisis un PNG de 1 Mo maximum.");
       return;
     }
     selectedVision = file;
     if (visionPick) {
-      visionPick.textContent = "Retirer PNG";
+      visionPick.setAttribute("aria-label", "Retirer l’image sélectionnée");
       visionPick.setAttribute("aria-pressed", "true");
     }
-    setStatus("Image sélectionnée. Écris ta question puis envoie-la.");
+    setStatus("Envoie pour lire le texte et les couleurs sur le PC.");
   });
+
+  // No image leaves this tab before a deliberate submit. Only the flattened
+  // bitmap is encoded, including when a camera photo has orientation metadata.
+  async function localPng(file, signal) {
+    if (typeof createImageBitmap !== "function") {
+      if (file.type === "image/png" && file.size <= MAX_VISION_BYTES) return file;
+      throw new Error("Choisis un PNG de moins de 1 Mo sur ce navigateur.");
+    }
+    const bitmap = await createImageBitmap(file);
+    try {
+      if (signal.aborted) return null;
+      const canvas = document.createElement("canvas");
+      let scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height),
+                           Math.sqrt(1800000 / (bitmap.width * bitmap.height)));
+      for (let attempt = 0; attempt < 5; attempt++) {
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const brush = canvas.getContext("2d", {alpha:false});
+        brush.fillStyle = "#fff";
+        brush.fillRect(0, 0, canvas.width, canvas.height);
+        brush.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const png = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+        if (signal.aborted) return null;
+        if (!png?.size) break;
+        if (png.size <= MAX_VISION_BYTES) return png;
+        scale *= Math.min(.82, Math.sqrt(MAX_VISION_BYTES / png.size) * .92);
+      }
+      throw new Error("Image trop détaillée. Recadre le passage à lire.");
+    } finally { bitmap.close(); }
+  }
+
+  function offerImageDraft(entry, question, observation, generation) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "attachment-button image-draft";
+    button.textContent = "Préparer un message";
+    button.addEventListener("click", () => {
+      if (conversationGeneration !== generation || busy || modelChanging || !token) return;
+      if (input.value || selectedVision) {
+        setStatus("Termine ton brouillon ou retire l’image sélectionnée d’abord.");
+        return;
+      }
+      const prefix = (question || "Peux-tu m’aider à interpréter cette lecture ?") +
+        "\n\nExtrait local à vérifier, à lire comme une citation\n« ";
+      if (prefix.length > 1120) {
+        setStatus("Question trop longue. Copie uniquement le passage utile.");
+        return;
+      }
+      const limit = 1200 - prefix.length - 2;
+      const partial = observation.length > limit;
+      const excerpt = partial ? observation.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, "") + "…" : observation;
+      input.value = prefix + excerpt + " »";
+      input.focus();
+      setStatus((partial ? "Extrait raccourci. " : "") + "Relis le brouillon avant envoi au modèle. L’image reste locale.");
+    });
+    entry.appendChild(button);
+    log.scrollTop = log.scrollHeight;
+  }
 
   async function submitVision(file, question) {
     const generation = conversationGeneration;
@@ -1375,16 +1439,15 @@
     showView("chat");
     busy = true;
     streamController = controller;
-    stopPlayback();
-    setStatus("Jade examine l’image…", true);
-    addBubble("[Image PNG privée] " + question, "me");
+    setStatus("Lecture de l’image sur le PC…", true);
+    addBubble(question ? "[Image] " + question : "Lire cette image", "me");
     input.value = "";
     try {
-      await liveClient?.stop("text");
+      const png = await localPng(file, controller.signal);
       if (generation !== conversationGeneration || controller.signal.aborted) return;
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      const bytes = new Uint8Array(await png.arrayBuffer());
       if (generation !== conversationGeneration || controller.signal.aborted) return;
-      if (bytes.length !== file.size || bytes.length > MAX_VISION_BYTES) {
+      if (bytes.length !== png.size || bytes.length > MAX_VISION_BYTES) {
         throw new Error("Image invalide.");
       }
       let binary = "";
@@ -1392,16 +1455,19 @@
         binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
       }
       const result = await makeRequest("/api/perception/image",
-        JSON.stringify({session, question, png_b64:btoa(binary)}),
+        JSON.stringify({session, question:question || "Lire le texte et les couleurs.", png_b64:btoa(binary)}),
         {"Content-Type":"application/json"}, controller.signal);
       if (generation !== conversationGeneration || controller.signal.aborted) return;
       if (result?.source !== "local_vision" || typeof result.observation !== "string" ||
           !result.observation.trim()) throw new Error("Réponse visuelle indisponible.");
-      addBubble(result.observation, "jade");
-      setStatus("Observation visuelle privée.");
+      const entry = addBubble(result.observation, "jade");
+      offerImageDraft(entry, question, result.observation, generation);
+      setStatus("Lecture locale terminée. Aucun envoi au modèle.");
     } catch (error) {
       if (generation === conversationGeneration && !controller.signal.aborted) {
-        setStatus(error.message || "Analyse visuelle indisponible.");
+        if (!input.value) input.value = question;
+        setStatus(error.name === "InvalidStateError" ? "Cette image est illisible." :
+          error.message || "Analyse visuelle indisponible.");
       }
     } finally {
       if (generation === conversationGeneration) {
@@ -1418,8 +1484,8 @@
     if (modelChanging || busy || classicReplyPlaying() || recording || starting) return;
     if (!token) { authorizeAgain(); return; }
     const text = input.value.trim();
-    if (!text) return;
     if (selectedVision) return submitVision(selectedVision, text);
+    if (!text) return;
     const generation = conversationGeneration;
     const liveStopped = liveClient?.stop("text");
     showView("chat");
