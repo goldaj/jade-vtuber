@@ -16,7 +16,8 @@
   let authPending = false;
   const connection = $("connection-status"), soundToggle = $("sound-toggle");
   const voiceBoostSlider = $("voice-boost-level"), voiceBoostValue = $("voice-boost-value");
-  const newChat = $("new-chat");
+  const newChat = $("new-chat"), recentChat = $("recent-chat");
+  let recentRead = null, recentCard = null;
   const liveModeToggle = $("live-mode-toggle"), liveModeStatus = $("live-mode-status");
   const liveModeRetry = $("live-mode-retry");
   const liveIndicator = $("live-indicator");
@@ -185,8 +186,9 @@
     return entry;
   }
 
-  function addJadeReply(text, files) {
+  function addJadeReply(text, files, turnRef) {
     const entry = addBubble(text, "jade");
+    if (turnRef) entry.dataset.turnRef = turnRef;
     appendAttachments(entry, files);
     return entry;
   }
@@ -968,6 +970,7 @@
   }
 
   function cancelConversation(reason = "conversation_cancelled", {keepLive = false} = {}) {
+    resetRecentChat();
     displayedLiveTurn = null;
     lastLiveVoiceAt = null;
     settleLiveCue(false);
@@ -1145,7 +1148,7 @@
           if (receivedReply) throw new Error("Réponse multiple inattendue.");
           receivedReply = true;
           if (event.transcript) addBubble(event.transcript, "me");
-          addJadeReply(String(event.reply || "…"), event.attachments);
+          addJadeReply(String(event.reply || "…"), event.attachments, event.turn_ref);
           setReplyIntent(event.intent);
         } else if (event.type === "pcm") {
           if (!receivedReply) throw new Error("Audio reçu avant la réponse.");
@@ -1217,7 +1220,7 @@
 
   async function present(result, generation) {
     if (result.transcript) addBubble(result.transcript, "me");
-    addJadeReply(String(result.reply || "…"), result.attachments);
+    addJadeReply(String(result.reply || "…"), result.attachments, result.turn_ref);
     setReplyIntent(result.intent);
     if (result.audio_wav_b64 && soundEnabled) {
       const played = await playWav(result.audio_wav_b64);
@@ -1469,7 +1472,7 @@
             if (generation !== conversationGeneration || activeDuplex !== duplex) return;
             if (event.type === "reply") {
               if (event.transcript) addBubble(event.transcript, "me");
-              addJadeReply(String(event.reply || "…"), event.attachments);
+              addJadeReply(String(event.reply || "…"), event.attachments, event.turn_ref);
               setReplyIntent(event.intent);
             } else if (event.type === "pcm") {
               duplexTiming.received();
@@ -2424,6 +2427,73 @@
     }
     if (liveState) renderLiveState(liveState);
   });
+  function resetRecentChat() {
+    recentRead?.abort();
+    recentRead = null;
+    recentCard?.remove();
+    recentCard = null;
+    if (recentChat) {
+      recentChat.textContent = "Dernier échange";
+      recentChat.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  function showRecentChat(data) {
+    const turn = data.turn, card = document.createElement("article");
+    card.className = "chat-recovered";
+    const line = (tag, text) => {
+      const row = document.createElement(tag);
+      row.textContent = text;
+      card.append(row);
+    };
+    if (!turn) {
+      line("p", data.status === "disabled" ? "L’historique mobile est désactivé." :
+        data.status === "failed" ? "Impossible de récupérer l’échange. Vérifie la connexion puis réessaie." :
+        "Aucun échange mobile enregistré depuis 24 h.");
+    } else {
+      const when = new Date(turn.at).toLocaleString("fr-FR", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"});
+      const evidence = {
+        saved:"Texte enregistré. Réception initiale inconnue.",
+        sent:"Texte envoyé par Jade. Réception initiale inconnue.",
+        live_drained:"Live · Fin de lecture signalée par le téléphone.",
+        live_interrupted:"Live · Lecture interrompue. Le texte peut aller plus loin que l’audio.",
+        live_unknown:"Live · Lecture non confirmée.",
+        live_pending:"Live · Aucune réponse vocale confirmée."
+      };
+      line("strong", "Dernier échange · " + when);
+      const shown = turn.ref && [...log.children].find(entry => entry.dataset.turnRef === turn.ref);
+      if (!shown) {
+        line("p", "Toi · " + turn.question);
+        if (turn.reply) line("p", "Jade · " + turn.reply);
+      }
+      line("small", shown ? "Réponse déjà affichée dans ce fil." : evidence[turn.delivery] || evidence.saved);
+      if (shown) shown.before(card);
+    }
+    if (!card.isConnected) log.appendChild(card);
+    recentCard = card;
+    recentChat.textContent = "Masquer";
+    recentChat.setAttribute("aria-expanded", "true");
+    card.scrollIntoView({block:"start"});
+  }
+
+  recentChat?.addEventListener("click", async () => {
+    if (recentCard || recentRead) { resetRecentChat(); return; }
+    if (!token || document.hidden) return;
+    const controller = new AbortController();
+    recentRead = controller;
+    recentChat.textContent = "Annuler la lecture";
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const data = await makeRequest("/api/chat/recent", "{}", {"Content-Type":"application/json"}, controller.signal);
+      if (recentRead === controller) showRecentChat(data || {status:"failed"});
+    } catch (_) {
+      if (recentRead === controller) showRecentChat({status:"failed"});
+    } finally {
+      clearTimeout(timeout);
+      if (recentRead === controller) recentRead = null;
+    }
+  });
+
   newChat.addEventListener("click", () => {
     if (modelChanging || busy || classicReplyPlaying() || recording || starting) return;
     cancelConversation("new_thread");

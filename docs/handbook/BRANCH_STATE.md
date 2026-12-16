@@ -1,3 +1,7 @@
+## Retrouver une réponse mobile après une coupure · 16 décembre 2026
+
+Dans Chat, **Dernier échange** consulte le dernier tour mobile enregistré dans les 24 h. Le brouillon et le micro restent inchangés. La lecture indique l’état connu, y compris si la diffusion Live a été interrompue. Elle ne renvoie ni demande, ni voix, ni action. Le téléphone réel reste à vérifier. Les 64 derniers envois texte du processus sont repérés par empreinte. Après redémarrage du serveur, seule la persistance du texte classique est attestée. Les traces Live continuent à utiliser le format et les délais de conservation existants. La relecture est volontaire et nécessite que le serveur soit accessible.
+
 ## Suivi des outils et des délégations · 16 décembre 2026
 
 Dans Config → Suivi du contexte → Mesures et coût, Jade distingue les jetons observés, les relevés incomplets, les demandes d’outils, les recherches envoyées et réutilisées, les crédits web connus, les durées d’activité et de veille du Live et les délégations confiées au dialogue ou écartées. Une recherche déjà réussie dans le même tour peut être relue sans nouvel appel. Après une erreur réseau isolée du relevé de dépenses, Discord avance une seule lecture à 30 s, puis reprend l’intervalle habituel. Aucun essai accéléré si un service refuse l’accès ou limite les requêtes. Les seuils de dépense et le mode classique de secours restent en place. La cause précise des coupures observées sur ce poste reste à confirmer par la classe d’erreur désormais journalisée.

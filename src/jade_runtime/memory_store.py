@@ -1076,6 +1076,23 @@ class MemoryStore:
                   known_timestamp(user_observed_at), known_timestamp(assistant_observed_at))).rowcount
             return bool(changed)
 
+    def latest_mobile_turn(self, owner: tuple[str, str]) -> dict | None:
+        """Latest confirmed mobile write within the ordinary history window."""
+        _validate_key(owner)
+        cutoff = (_now() - timedelta(hours=CONVERSATION_RELOAD_HOURS)).isoformat()
+        with self._db() as db:
+            # Late Live flushes must not displace a more recent classic reply.
+            row = db.execute("""
+                SELECT t.source_message_id, t.user_content, t.assistant_content,
+                       COALESCE(t.assistant_observed_at,t.user_observed_at,t.created_at) AS observed
+                FROM identities i JOIN conversation_turns t ON i.person_id=t.person_id
+                WHERE i.platform=? AND i.account_id=? AND t.source_account_id=i.account_id
+                  AND t.scope='person' AND t.source_platform='mobile' AND t.created_at>=?
+                  AND COALESCE(t.assistant_observed_at,t.user_observed_at,t.created_at)>=?
+                ORDER BY observed DESC,t.id DESC LIMIT 1
+            """, (*owner, cutoff, cutoff)).fetchone()
+        return dict(row) if row else None
+
     def recent_conversation_turns(self, key: tuple[str, str], scope: str,
                                   *, within_hours: int = CONVERSATION_RELOAD_HOURS,
                                   include_timestamps: bool = False) -> list[dict]:

@@ -347,7 +347,14 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
   position:absolute;width:1px;height:1px;padding:0;margin:-1px;
   overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
 }
-.shell[data-view="chat"] .chat-heading{justify-content:flex-end}
+.shell[data-view="chat"] .chat-heading{padding:3px 15px}
+.chat-tools{width:100%;justify-content:space-between}
+.chat-tools button{min-height:40px}
+.chat-recovered{background:#f4f8ef;border:1px solid #c8dbc1;border-radius:16px;
+  padding:12px 14px;line-height:1.45;font-size:.84rem;overflow-wrap:anywhere;flex-shrink:0}
+.chat-recovered strong{font-size:.77rem;color:var(--forest)}
+.chat-recovered p{margin:6px 0;white-space:pre-wrap}
+.chat-recovered small{display:block;color:#46644c;font-size:.75rem}
 @media(max-width:819px){
   .shell[data-view="home"]{
     grid-template-rows:58px minmax(0,1fr) calc(65px + var(--safe));

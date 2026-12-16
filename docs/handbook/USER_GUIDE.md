@@ -54,6 +54,12 @@ La PWA permet :
 
 La PWA n'utilise pas le VPS de trading. **PC arrêté ou Jade non exécutée = application indisponible**, même si Tailscale Android est actif. Le guide pas-à-pas complet pour Codex sur le PC est `docs/history/gpt6-jade/HANDOFF-CODEX-MOBILE-20261115.md`.
 
+### Retrouver la réponse après une coupure
+
+Dans **Chat → Dernier échange**, retrouve la dernière question et la réponse mobile enregistrées depuis moins de 24 h. Relire le texte ne lance ni micro ni nouvelle génération. Le brouillon reste en place. **Masquer** referme l’encart. Tu peux reprendre en écrivant ou en parlant comme d’habitude.
+
+Un envoi du serveur ne prouve pas l’écoute sur le téléphone. Si la lecture Live a été interrompue, la transcription peut aller plus loin que ce que tu as entendu. Si le dernier tour est encore en cours d’enregistrement, referme puis rouvre l’encart. Vérifie la date avant de répéter une demande d’action. Cette vue n’affiche ni les pièces jointes ni les discussions d’un autre canal.
+
 ### Suivi du contexte
 
 Dans **Config → Suivi du contexte**, choisir un échange ou appuyer sur **Actualiser**. Le menu garde les 40 dernières préparations depuis le démarrage de Jade, y compris les échanges Discord. Une prise de parole Live peut correspondre à l’ouverture d’une session et à une délégation distincte.

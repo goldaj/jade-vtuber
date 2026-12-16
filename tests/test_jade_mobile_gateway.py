@@ -589,6 +589,64 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("refusée", repeated.text)
         await memory.close()
 
+    async def test_recent_mobile_turn_is_a_read_only_receipt_not_another_conversation(self):
+        from datetime import datetime, timedelta, timezone
+        from src.jade_runtime.conversation_resume import live_history_text
+
+        route = "/api/chat/recent"
+        headers = self.headers("application/json")
+        status, _, _ = await self.request("POST", route, body=b"{}")
+        self.assertEqual(status, 401)
+        status, _, _ = await self.request("POST", route, headers=headers, body=b'{"channel":"discord"}')
+        self.assertEqual(status, 400)
+        status, data, _ = await self.request("POST", route, headers=headers, body=b"{}")
+        self.assertEqual((status, json.loads(data)["status"]), (200, "disabled"))
+        text = "Bonjour Jade"
+        body = json.dumps({"text": text, "session": "m-123456789012", "speak": False}).encode()
+        status, data, _ = await self.request("POST", "/api/chat", body=body, headers=headers)
+        self.assertEqual(status, 200)
+        reply = json.loads(data)
+        store = MemoryStore(Path(self.temp.name) / "resume.sqlite3")
+        owner = ("microphone", "goldaj")
+        store.enable(owner)
+        self.runtime.memory_service = MemoryService(store, self.fake)
+
+        async def recent():
+            status, data, raw = await self.request("POST", route, headers=headers, body=b"{}")
+            self.assertEqual(status, 200)
+            self.assertIn(b"Cache-Control: no-store", raw)
+            return json.loads(data)["turn"]
+
+        def save(mid, answer, *, source="mobile", age=0):
+            when = (datetime.now(timezone.utc) - timedelta(hours=age)).isoformat() if age else None
+            self.assertTrue(store.append_conversation_turn(
+                owner, "person", source_platform=source, message_id=mid, assistant_observed_at=when,
+                user_content="Goldaj (mobile): " + text, assistant_content=answer))
+
+        save("live-old", "Hier", age=25)
+        self.assertIsNone(await recent())
+        save(self.reply_log[0].source.message_id, reply["reply"])
+        save("local", "Micro local", source="microphone")
+        save("live-delayed", "Session terminée avant", age=1)
+        turn = await recent()
+        self.assertEqual(turn["delivery"], "sent")
+        self.assertEqual(turn["ref"], reply["turn_ref"])
+        self.assertEqual((turn["question"], turn["reply"]), (text, reply["reply"]))
+        self.mobile._sent_text.clear()  # no transport proof after a restart
+        self.assertEqual((await recent())["delivery"], "saved")
+        for mid, assistant, expected in (
+                ("live-1", {"text": "OK", "playback": "drained"}, "live_drained"),
+                ("live-2", {"text": "OK", "playback": "partial", "status": "interrupted"}, "live_interrupted"),
+                ("live-3", {"text": "OK", "playback": None, "status": "done"}, "live_unknown"),
+                ("live-4", None, "live_pending")):
+            save(mid, live_history_text(assistant))
+            turn = await recent()
+            self.assertEqual((turn["delivery"], turn["reply"]), (expected, "OK" if assistant else ""))
+        self.assertEqual(len(self.fake.prompts), 1)
+        self.assertEqual(len(self.reply_log), 1)
+        await self.runtime.memory_service.close()
+        self.runtime.memory_service = None
+
     async def test_chat_response_is_one_goldaj_identity_and_intent(self):
         payload = json.dumps({"text":"Jade, bonjour", "session":"m-123456789012",
                               "speak":False}).encode()

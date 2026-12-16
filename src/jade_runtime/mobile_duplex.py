@@ -23,6 +23,7 @@ from .messages import Incoming
 from .mobile_audio_stream import speech_events
 from .session_logging import exception_detail
 from .turn_logging import observe_correlated_delivery
+from .conversation_resume import turn_reference
 from .pcm_timing import PCMProgressTiming, log_mobile_progress
 
 LOG = logging.getLogger("jade.mobile.duplex")
@@ -236,9 +237,11 @@ async def _answer(gateway, peer, pcm, session, speak):
                     force_reply=True, input_modality="voice",
                     requested_speech=speak)
                 reply = await gateway._conversation(source)
-                await peer.send({"type": "reply", "transcript": text,
+                ref = turn_reference(source.message_id)
+                await peer.send({"type": "reply", "transcript": text, "turn_ref": ref,
                                  "reply": reply.text, "intent": reply.intent,
                                  "attachments": [item.public() for item in getattr(reply, "attachments", ())]})
+                gateway._sent_text.append(ref)
                 sequence = getattr(reply, "diagnostic_sequence", None)
                 observe_correlated_delivery(sequence, "server_write_completed", "mobile_text", proof="mobile_writer_drained")
                 audio_sent = False

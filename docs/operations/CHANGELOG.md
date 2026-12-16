@@ -1,3 +1,9 @@
+## 2026-12-16 · Retrouver une réponse mobile après une coupure
+
+Dans Chat, **Dernier échange** consulte le dernier tour mobile enregistré dans les 24 h. Le brouillon et le micro restent inchangés. La lecture indique l’état connu, y compris si la diffusion Live a été interrompue. Elle ne renvoie ni demande, ni voix, ni action.
+
+[Mode d’emploi](../handbook/USER_GUIDE.md#retrouver-la-réponse-après-une-coupure). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Suivi des outils et des délégations
 
 Dans Config → Suivi du contexte → Mesures et coût, Jade distingue les jetons observés, les relevés incomplets, les demandes d’outils, les recherches envoyées et réutilisées, les crédits web connus, les durées d’activité et de veille du Live et les délégations confiées au dialogue ou écartées. Une recherche déjà réussie dans le même tour peut être relue sans nouvel appel.

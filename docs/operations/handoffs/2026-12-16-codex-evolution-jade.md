@@ -174,3 +174,11 @@ Après une erreur réseau isolée du relevé de dépenses, Discord avance une se
 ### Contrôle du plafond web
 
 L’export Linux a détecté une ancienne hypothèse dans le test du fournisseur. Une répétition exacte d’une recherche réussie ne sollicite plus le fournisseur. Le scénario vérifie maintenant le nombre d’appels avant de simuler la panne sur une requête différente. La tentative échouée compte pour le plafond et ne peut pas être réutilisée.
+
+## Retrouver une réponse mobile après une coupure
+
+Dans Chat, **Dernier échange** consulte le dernier tour mobile enregistré dans les 24 h. Le brouillon et le micro restent inchangés. La lecture indique l’état connu, y compris si la diffusion Live a été interrompue. Elle ne renvoie ni demande, ni voix, ni action.
+
+Neuf tests Python sur historique, Live, HTTP, WebSocket et horodatage. Scénarios Node Live et Config. Sur Chromium 375 × 760 avec la passerelle locale et une base d’essai, lecture après rechargement, interruption, masquage, brouillon et nouveau fil vérifiés. Aucune émission de message ni écriture de texte dans le stockage web.
+
+Le téléphone réel reste à vérifier. Les 64 derniers envois texte du processus sont repérés par empreinte. Après redémarrage du serveur, seule la persistance du texte classique est attestée. Les traces Live continuent à utiliser le format et les délais de conservation existants. La relecture est volontaire et nécessite que le serveur soit accessible.

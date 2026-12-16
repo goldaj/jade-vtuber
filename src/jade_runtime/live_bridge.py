@@ -27,6 +27,7 @@ from .context_working import WorkingSet, allocate
 from .recall_signals import evidence
 from .cognitive_feedback import SCOPES, STYLES, is_free_key, render_rules, supervised_pace
 from .memory_time import history_entry, utc_now
+from .conversation_resume import live_history_text
 from .dialogue import REPLY_LENGTH_PROMPT, Dialogue
 from .disclosure import DISCLOSURE_PROMPT, redact_text, redact_data
 from .intent_engine import IntentStreamParser, classify_live_intent
@@ -1597,10 +1598,7 @@ class LiveConversationBridge:
             if await asyncio.to_thread(self.journal.was_flushed, _key(state.context), pair_id):
                 continue
             question = redact_text(user["text"]) if user else "[Suite du dialogue vocal Live]"
-            text = redact_text(assistant["text"]) if assistant else "[Aucune réponse vocale confirmée]"
-            if assistant and assistant["playback"] != "drained":
-                label = "interrompue" if assistant["status"] == "interrupted" else "non confirmée"
-                text += f"\n[Diffusion Live {label} ; le transcript ne prouve pas l'écoute.]"
+            text = live_history_text(assistant)
             incoming = _source(state.context, question, pair_id)
             if retain:
                 if user and assistant and assistant["playback"] == "drained" and hasattr(memory, "observe"):
