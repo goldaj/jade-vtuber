@@ -1,3 +1,7 @@
+## Sous-titres de la voix mobile · 16 décembre 2026
+
+Dans Config → Sous-titres de Jade, une option mémorisée sur le téléphone affiche de courts segments au-dessus du micro. Le mode classique suit les fragments joués dans Web Audio. Le Live rapproche les transcriptions de la session et l’activité de la sortie WebRTC. Aucun appel de transcription, de voix ou de dialogue supplémentaire. Le réglage est désactivé au départ. Le découpage est approximatif, surtout avant la fin d’un flux PCM ou si la transcription Live est tardive. Un segment arrivé après la lecture peut rester uniquement dans le chat. REC-066 attend une vérification sur téléphone réel. OBS est inchangé.
+
 ## Notre histoire et les préférences passées · 16 décembre 2026
 
 Jade peut consulter les jalons de son histoire commune avec Goldaj, leurs sources et ses anciens goûts. Un classement sur demande pointe vers une mémoire partagée N2 ou N3 existante. Les dates d’événement partielles ou inconnues restent distinctes des dates d’enregistrement. La suppression ou l’expiration de la source retire le jalon de la consultation. Aucun souvenir réel classé pendant les tests. Un jalon nécessite une source déjà enregistrée. Les anniversaires sont des repères consultables, sans création automatique de rappel. Pour une observation N2, la confirmation reste soumise aux preuves du moteur de traits. Le classement ne touche pas aux règles supervisées.

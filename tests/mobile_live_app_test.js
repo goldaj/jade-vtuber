@@ -710,3 +710,48 @@ function expectLiveColor(phase) {
   assert.equal(reads.length, 6);
   console.log("Mobile Live app: profile, navigation, exclusive text/audio, transcripts and lifecycle PASS (inert client)");
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+// Synthetic clocks and inert DOM, no audio device or server.
+function testCaptions() {
+  let now = 0;
+  const box = node("caption"), toggle = node("toggle");
+  box.hidden = true;
+  const page = {getElementById:id=>id === "jade-captions" ? box : toggle,
+    addEventListener(){}, hidden:false};
+  const frame = {addEventListener(){}};
+  const js = path.join(__dirname, "../src/jade_runtime/mobile_web/captions.js");
+  vm.runInNewContext(fs.readFileSync(js, "utf8"), {
+    window:frame, document:page, performance:{now:()=>now}
+  });
+  const c = frame.JadeCaptions, a = "Regarde par la fenêtre.", b = "La neige commence à tomber.";
+  c.begin(a + " " + b);
+  c.schedule(.3, 1); c.schedule(4, 1); c.complete(); c.tick(.5);
+  assert(box.hidden, "opt-in only");
+  toggle.checked = true; toggle.handlers.change();
+  c.tick(.2); assert(box.hidden);
+  c.tick(.6); assert.equal(box.textContent, a);
+  c.tick(2); assert(box.hidden, "the gap between PCM buffers is not speech");
+  c.tick(4.8); assert.equal(box.textContent, b);
+  c.tick(5); assert(box.hidden);
+  c.endClassic();
+  const live = (id, role="assistant", text=a, rev=1, status="received", end=1200) =>
+    c.transcript({session_id:id, revision:rev, segments:[{
+      role, text, segment_id:"one", start_ms:0, end_ms:end, status
+    }]}, "s1");
+  live("s2"); c.playback("s1", true); assert(box.hidden, "other session");
+  live("s1","user"); c.playback("s1",true); assert(box.hidden, "no microphone captions");
+  live("s1","assistant","[INTENT:tender] " + a + " " + b, 2);
+  assert(box.hidden, "transcript alone is not playback");
+  c.playback("s1",true); assert.equal(box.textContent,a);
+  now = 950; c.playback("s1",true); assert.equal(box.textContent,b);
+  live("s1","assistant","Ancien",1); c.playback("s1",true);
+  assert.equal(box.textContent,b);
+  now = 1700; c.playback("s1",false); assert(box.hidden);
+  live("s1","assistant","[INTENT:tender] " + a + " " + b, 3);
+  c.playback("s1",true); assert(box.hidden, "no replay on a new audio burst");
+  live("s1","assistant","[INTENT:tender] " + a + " " + b + " La suite.",4,"received",2000);
+  c.playback("s1",true); assert.equal(box.textContent,"La suite.");
+  live("s1","assistant","La suite.",5,"interrupted"); assert(box.hidden);
+  c.reset(); c.playback("s1",true); assert(box.hidden);
+}
+testCaptions();

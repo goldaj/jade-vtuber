@@ -99,6 +99,7 @@
     void loadLive();
     if (optionalStarted) return;
     optionalStarted = true;
+    void loadScript("/assets/captions.js", 6000, true).catch(() => {});
     if (document.getElementById("notes-panel")?.dataset?.origin) {
       void Promise.all([loadStyle("/assets/carnet.css"), loadScript("/assets/carnet.js", 6000, true)])
         .then(() => window.JadeMobileApp?.notebookReady?.()).catch(() => {});

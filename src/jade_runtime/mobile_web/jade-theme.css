@@ -658,3 +658,16 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 @keyframes jade-sketch{0%,100%{transform:translate(-3px,1px)}25%{transform:translate(1px,0)}45%{transform:translate(-1px,2px)}70%{transform:translate(2px,1px)}}
 @keyframes jade-tea{0%,100%{transform:translateY(2px);opacity:.2}60%{transform:translateY(-1px);opacity:.95}}
 @keyframes jade-twinkle{0%,100%{opacity:.25}45%{opacity:1}}
+
+.jade-captions{position:absolute;z-index:5;pointer-events:none;user-select:none;
+  left:50%;transform:translateX(-50%);bottom:10px;width:max-content;max-width:min(92%,38rem);
+  box-sizing:border-box;padding:.42em .84em;text-align:center;text-wrap:balance;overflow-wrap:anywhere;
+  color:#fffef4;background:#102e24e8;border:1px solid #fff9db57;border-radius:14px;
+  font-size:clamp(.91rem,3.8vw,1.15rem);font-weight:600;line-height:1.32;
+  text-shadow:0 1px 3px #142820;box-shadow:0 2px 10px #0f272331}
+.jade-captions[hidden]{display:none}
+.shell:is([data-view="home"],.is-room-only) .jade-captions{
+  bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+@media(max-height:500px) and (orientation:landscape){
+ .shell:is([data-view="home"],.is-room-only) .jade-captions{bottom:calc(92px + env(safe-area-inset-bottom,0px));font-size:.88rem}
+}

@@ -91,6 +91,7 @@
       <span id="live-indicator" role="status" aria-label="Live inactif" hidden>
         <span class="live-indicator-dot" aria-hidden="true"></span><span class="live-indicator-label" aria-hidden="true">Live</span>
       </span>
+      <div id="jade-captions" class="jade-captions" hidden></div>
       <div class="room-bottom">
         <button type="button" id="mic" class="mic" aria-label="Maintenir pour parler" aria-pressed="false">🎙</button>
         <span id="mood-line" hidden aria-hidden="true"></span>
@@ -119,6 +120,7 @@
         <label class="setting-choice"><input type="checkbox" id="stream-mode-enabled" aria-describedby="stream-mode-status" disabled> Streaming Twitch</label>
         <p id="stream-mode-status" role="status" aria-live="polite" hidden></p>
         <label class="setting-choice sound-choice"><input type="checkbox" id="sound-toggle" checked> Voix activée</label>
+        <label class="setting-choice"><input type="checkbox" id="captions-enabled" disabled> Sous-titres de Jade</label>
         <div class="voice-boost-choice">
           <div class="voice-boost-heading"><label for="voice-boost-level">Amplification de la voix</label><output id="voice-boost-value" for="voice-boost-level">100 %</output></div>
           <input type="range" id="voice-boost-level" min="0" max="100" step="1" value="100" aria-describedby="voice-boost-limits">

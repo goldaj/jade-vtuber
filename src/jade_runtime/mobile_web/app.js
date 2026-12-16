@@ -370,6 +370,7 @@
   }
 
   function resetLiveAvatar() {
+    window.JadeCaptions?.endLive();
     displayedLiveTurn = null;
     lastLiveVoiceAt = null;
     settleLiveCue(false);
@@ -382,6 +383,7 @@
   function receiveLiveTranscript(event) {
     const sessionId = String(event.session_id || "");
     if (!sessionId) return;
+    window.JadeCaptions?.transcript(event, liveState?.session_id);
     let session = liveTranscripts.get(sessionId);
     if (!session) {
       session = {entries:new Map(), documents:null, lastJade:null};
@@ -474,6 +476,7 @@
       onIntent:prepareLiveCue,
       onIntentCancelled:turnId => cancelLiveFace(turnId || ""),
       onPlayback:(level, speaking) => {
+        window.JadeCaptions?.playback(liveState?.session_id, speaking);
         const target = avatar(), standing = hasAnimatedBody(target);
         const voicePresent = speaking || level > LIVE_QUIET_LEVEL;
         target.setMouth(level);
@@ -877,7 +880,8 @@
     return target.setIntent(intent || "neutral", options);
   }
 
-  function setReplyIntent(intent) {
+  function setReplyIntent(intent, text) {
+    window.JadeCaptions?.begin(text);
     const prepared = applyAvatarIntent(intent, soundEnabled);
     replyPlayback = {
       faceReadyAt:prepared && soundEnabled ? performance.now() + REPLY_FACE_LEAD_MS : 0,
@@ -929,6 +933,7 @@
   }
 
   function stopMouthPlayback() {
+    window.JadeCaptions?.gap();
     if (playFrame) cancelAnimationFrame(playFrame);
     playFrame = null;
     stopPlaybackRouting?.(); stopPlaybackRouting = null;
@@ -939,6 +944,7 @@
   }
 
   function stopPlayback() {
+    window.JadeCaptions?.reset();
     playbackGeneration++;
     replyPlayback = null;
     for (const source of audioSources) {
@@ -955,6 +961,7 @@
 
   function finishDrainedReply() {
     if (!replyPlayback?.sealed || audioSources.size) return;
+    window.JadeCaptions?.endClassic();
     const hadAudio = replyPlayback.started;
     replyPlayback = null;
     nextAudioTime = 0;
@@ -1090,6 +1097,7 @@
       throw error;
     }
     audioSources.add(source);
+    window.JadeCaptions?.schedule(start, buffer.duration);
     nextAudioTime = start + buffer.duration;
     const delayMs = (start - audioNow) * 1000;
     if (!reply.started) {
@@ -1101,6 +1109,7 @@
       const analyser = playbackAnalyser, data = new Uint8Array(analyser.fftSize);
       const animate = () => {
         if (playbackAnalyser !== analyser) return;
+        window.JadeCaptions?.tick(context.currentTime);
         analyser.getByteTimeDomainData(data);
         let sum = 0;
         for (const value of data) sum += ((value - 128) / 128) ** 2;
@@ -1149,7 +1158,7 @@
           receivedReply = true;
           if (event.transcript) addBubble(event.transcript, "me");
           addJadeReply(String(event.reply || "…"), event.attachments, event.turn_ref);
-          setReplyIntent(event.intent);
+          setReplyIntent(event.intent, event.reply);
         } else if (event.type === "pcm") {
           if (!receivedReply) throw new Error("Audio reçu avant la réponse.");
           audioTiming.received();
@@ -1162,7 +1171,12 @@
           audioFailed = true;
           audioFailureReason = event.incident_code || null;
         }
-        else if (event.type === "done") { done = true; audioTiming.done(); sealReplyAudio(); }
+        else if (event.type === "done") {
+          done = true;
+          audioTiming.done();
+          if (!audioFailed) window.JadeCaptions?.complete();
+          sealReplyAudio();
+        }
         else throw new Error("Réponse audio inattendue.");
       }
       while (true) {
@@ -1202,6 +1216,7 @@
       const decoded = await context.decodeAudioData(bytes.buffer.slice(0));
       if (generation !== playbackGeneration) return true;
       scheduleAudio(context, decoded);
+      window.JadeCaptions?.complete();
       return true;
     } catch (_) {
       if (generation !== playbackGeneration) return true;
@@ -1221,7 +1236,7 @@
   async function present(result, generation) {
     if (result.transcript) addBubble(result.transcript, "me");
     addJadeReply(String(result.reply || "…"), result.attachments, result.turn_ref);
-    setReplyIntent(result.intent);
+    setReplyIntent(result.intent, result.reply);
     if (result.audio_wav_b64 && soundEnabled) {
       const played = await playWav(result.audio_wav_b64);
       if (generation !== conversationGeneration) return;
@@ -1459,6 +1474,7 @@
       let frames = 0;
       const frameLimit = Math.floor(context.sampleRate * 20);
       const duplexTiming = createMobileAudioTiming("websocket");
+      let audioIncomplete = false;
       function recordingInterrupted(error) {
         if (generation !== conversationGeneration || recording?.context !== context) return;
         finishMicPress(false);
@@ -1473,16 +1489,18 @@
             if (event.type === "reply") {
               if (event.transcript) addBubble(event.transcript, "me");
               addJadeReply(String(event.reply || "…"), event.attachments, event.turn_ref);
-              setReplyIntent(event.intent);
+              setReplyIntent(event.intent, event.reply);
             } else if (event.type === "pcm") {
               duplexTiming.received();
               duplexTiming.scheduled(await playPcm(event.pcm_b64, event.sample_rate));
             } else if (event.type === "wav") {
               if (soundEnabled) await playWav(event.audio_wav_b64);
             } else if (event.type === "audio_error") {
+              audioIncomplete = true;
               setStatus("Réponse écrite reçue, mais la voix est indisponible.");
             } else if (event.type === "done") {
               duplexTiming.done();
+              if (!audioIncomplete) window.JadeCaptions?.complete();
               sealReplyAudio();
               setStatus("Prête.");
             }

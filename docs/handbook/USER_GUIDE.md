@@ -54,6 +54,12 @@ La PWA permet :
 
 La PWA n'utilise pas le VPS de trading. **PC arrêté ou Jade non exécutée = application indisponible**, même si Tailscale Android est actif. Le guide pas-à-pas complet pour Codex sur le PC est `docs/history/gpt6-jade/HANDOFF-CODEX-MOBILE-20261115.md`.
 
+### Lire les paroles de Jade
+
+Coche **Config → Sous-titres de Jade** sur ton téléphone. Pendant la lecture, les phrases de Jade apparaissent dans la scène. La case est décochée au départ et le choix reste sur l’appareil.
+
+Le rythme est approximatif. En Live, le texte doit être disponible pendant la lecture. Si une phrase arrive trop tard, consulte **Chat**. Les paroles du micro restent dans la conversation. L’arrêt du son ou du Live retire les sous-titres.
+
 ### Retrouver la réponse après une coupure
 
 Dans **Chat → Dernier échange**, retrouve la dernière question et la réponse mobile enregistrées depuis moins de 24 h. Relire le texte ne lance ni micro ni nouvelle génération. Le brouillon reste en place. **Masquer** referme l’encart. Tu peux reprendre en écrivant ou en parlant comme d’habitude.

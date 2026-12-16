@@ -190,3 +190,11 @@ Jade peut consulter les jalons de son histoire commune avec Goldaj, leurs source
 Quatre scénarios locaux réussis sur l’historique, les contradictions, les révocations, le retour à une préférence antérieure, les délégations Live mobile et Discord ainsi que les limites d’instructions vocales. Les sept transports sont couverts par la même opération de lecture. Les essais utilisent des souvenirs synthétiques et un modèle simulé, sans appel payant.
 
 Aucun souvenir réel classé pendant les tests. Un jalon nécessite une source déjà enregistrée. Les anniversaires sont des repères consultables, sans création automatique de rappel. Pour une observation N2, la confirmation reste soumise aux preuves du moteur de traits. Le classement ne touche pas aux règles supervisées.
+
+## Sous-titres de la voix mobile
+
+Dans Config → Sous-titres de Jade, une option mémorisée sur le téléphone affiche de courts segments au-dessus du micro. Le mode classique suit les fragments joués dans Web Audio. Le Live rapproche les transcriptions de la session et l’activité de la sortie WebRTC. Aucun appel de transcription, de voix ou de dialogue supplémentaire.
+
+Sept suites Node réussies dont les scénarios de décalage, silence, duplication, rôle, extinction et interruption. Chromium en 375 × 760 puis 740 × 360 plein écran, avec un flux PCM fictif, deux phrases visibles successives, sous-titres effacés en fin de lecture, commande micro dégagée. Le banc était muet et sans chargement du modèle. La CI couvre le rendu r21 séparément.
+
+Le réglage est désactivé au départ. Le découpage est approximatif, surtout avant la fin d’un flux PCM ou si la transcription Live est tardive. Un segment arrivé après la lecture peut rester uniquement dans le chat. REC-066 attend une vérification sur téléphone réel. OBS est inchangé.

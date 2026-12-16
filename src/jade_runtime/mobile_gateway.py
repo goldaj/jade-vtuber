@@ -129,6 +129,7 @@ WEB_FILES = {
     "/assets/room-kitchen-portrait.avif": ("room-kitchen-portrait.avif", "image/avif"),
     "/assets/room-living-portrait.avif": ("room-living-portrait.avif", "image/avif"),
     "/assets/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/assets/captions.js": ("captions.js", "text/javascript; charset=utf-8"),
     "/assets/context-panel.js": ("context-panel.js", "text/javascript; charset=utf-8"),
     "/assets/preferences.js": ("preferences.js", "text/javascript; charset=utf-8"),
     "/assets/duplex-client.js": ("duplex-client.js", "text/javascript; charset=utf-8"),
