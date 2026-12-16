@@ -279,14 +279,20 @@ def build_skirt(surface_class, rig, materials, pixels, data):
         samples = range(0, COUNT, 4 if row < 2770 else 2 if row < 2930 else 1)
         ring = [cloth.vertex(x[i, j], y[i, j], depth[i, j], (0.34, 0.47, 0.40)) for j in samples]
         if i == 0:
-            cloth.face(tuple(ring), 1)
+            crown = ring
         else:
             connect(cloth, previous, ring, u, v[i - 1], v[i])
         previous = ring
 
-    # Roll under the brim, then return to a recessed dark fabric lining.
-    # Close it above the thighs (row 2350), clear of both legs.
-    for row, inset, tone in ((2960, 4, 1), (2956, 9, 1.23), (2860, 32, 0.78), (2300, 36, 0.45)):
+    # Turn the scallops under, follow the pleats back up to the waistband.
+    # The skirt is a continuous hollow shell, independent of the two cuffs.
+    start = len(cloth.points)
+    for row, inset, tone in (
+        (2960, 4, 1), (2956, 9, 1.23), (2860, 32, .78), (2700, 26, .68),
+        (2540, 21, .60), (2380, 15, .55), (2300, 13, .52), (2220, 10, .49),
+        (2140, 9, .47), (2070, 8, .45), (2020, 8, .44), (1985, 7, .42),
+        (1962, 7, .41), (1940, 7, .40), (1934, 6, .39),
+    ):
         i = np.searchsorted(RINGS[:, 0], row)
         inside = []
         step = 1 if row > 2860 else 2 if row == 2860 else 4
@@ -298,6 +304,7 @@ def build_skirt(surface_class, rig, materials, pixels, data):
             )
         connect(cloth, inside, ring, u, v[i], v[-1], lining=True)
         ring = inside
-    cloth.face(tuple(reversed(ring)), 1)
+    connect(cloth, crown, ring, u, v[0], v[1], lining=True)
+    cloth.edit_groups.append(("Doublure", list(range(start, len(cloth.points)))))
     material = skirt_material(materials[2], pixels, data)
     return cloth.mesh(rig, (material, materials[1]))

@@ -8,6 +8,7 @@ import { createJadeARAnimation } from "./ar-lite-animation.js";
 import { drawingCamera, studyTurn } from "./study-turn.js";
 import { drapeProbe } from "./check-drape.js";
 import { checkExpressions } from "./check-expressions.js";
+import { checkLining } from "./check-lining.js";
 
 globalThis.self = globalThis;
 globalThis.ProgressEvent ??= class {};
@@ -18,6 +19,7 @@ const {scene, animations, parser} = await new GLTFLoader().parseAsync(bytes, "")
 const definitions = parser.json.animations;
 scene.updateMatrixWorld(true);
 
+const checkFixedGarment = checkLining(scene);
 const hips = scene.getObjectByName("hips");
 const chest = scene.getObjectByName("chest");
 const neck = scene.getObjectByName("neck");
@@ -96,6 +98,7 @@ function measure(ms) {
     }
     checks++;
   }
+  checkFixedGarment();
   assert.ok(hips.matrixWorld.equals(planted), "Pelvis moved relative to the anchor");
   assert.ok(skirt.matrixWorld.equals(restingSkirt), "The skirt moved relative to the hips");
   for (const v of contacts) slip = Math.max(slip, position(v).distanceTo(v.rest));

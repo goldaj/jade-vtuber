@@ -2,7 +2,8 @@
 
 All measurements here are in front drawing pixels. Each side keeps its
 original asymmetry. Local X always increases outwards, including the right
-hand. A limb uses its original Surface, armature weights and materials.
+hand. Arms retain their individual surfaces. The legs share a sewn garment
+and keep each side's own atlas, armature weights and materials.
 """
 import math
 
@@ -11,6 +12,7 @@ import numpy as np
 from body_finish import mix, rgb, skin, smooth
 from hand_sculpt import hand
 from shoe_sculpt import shoe
+from briefs import sew_briefs
 
 
 class Limb:
@@ -69,7 +71,7 @@ def draw_skin(limb, data, depth_at, sleeve_shadow, uv, turn_uv, pixels, reverse,
         rows = [1512,1550,1585,1617,1625,1652,1684] + [r for r in profile[::3,0] if 1703 < r < 2450] + [2460,2480]
         start, end = 1740, 2360
     else:
-        rows = [2350, 2530, 2700, 2810] + [r for r in profile[::3,0] if 2840 < r < 4180] + [4190, 4210]
+        rows = [2700, 2810] + [r for r in profile[::3,0] if 2840 < r < 4180] + [4190, 4210]
         start, end = 3100, 4100
     first = next(i for i,row in enumerate(rows) if row >= start)
     last = next(i for i,row in enumerate(rows) if row >= end)
@@ -129,7 +131,9 @@ def draw_skin(limb, data, depth_at, sleeve_shadow, uv, turn_uv, pixels, reverse,
             s.uv[vi] = u,v
             ring.append(vi)
         if previous is None:
-            limb.polygon(tuple(ring))
+            opening = ring
+            if arm:
+                limb.polygon(tuple(ring))
         elif first < i <= last:
             for j in range(count):
                 k = (j+1)%count
@@ -139,7 +143,7 @@ def draw_skin(limb, data, depth_at, sleeve_shadow, uv, turn_uv, pixels, reverse,
         else:
             limb.join(previous, ring)
         previous = ring
-    return previous, centre, centre_z
+    return previous, centre, centre_z, opening
 
 
 def relax_hand(limb, floor, unit):
@@ -167,13 +171,26 @@ def relax_hand(limb, floor, unit):
         limb.surface.points[i] = (limb.sign*lateral*unit, -forward*unit, z)
 
 
-def build_limb(surface, rig, mats, data, depth_at, sleeve_shadow, uv, turn_uv, pixels, reverse, floor, unit):
+def build_arm(surface, rig, mats, data, depth_at, sleeve_shadow, uv, turn_uv, pixels, reverse, floor, unit):
     limb = Limb(surface)
-    arm = surface.part.startswith("upperArm")
-    ring, centre, z = draw_skin(limb, data, depth_at, sleeve_shadow, uv, turn_uv, pixels, reverse, arm)
-    if arm:
-        hand(limb, ring, centre, z)
-        relax_hand(limb, floor, unit)
-    else:
-        shoe(limb, ring, centre, floor)
+    ring, centre, z, _ = draw_skin(limb, data, depth_at, sleeve_shadow, uv, turn_uv, pixels, reverse, True)
+    hand(limb, ring, centre, z)
+    relax_hand(limb, floor, unit)
     return surface.mesh(rig, mats)
+
+
+def build_lower_body(surface_class, rig, mats, parts, depth_at, uv, turn_uv, pixels, reverse, floor, unit):
+    lower = surface_class("lowerBody")
+    openings = {}
+    for side in ("L", "R"):
+        name = "upperLeg." + side
+        limb = Limb(surface_class(name))
+        ring, centre, _, opening = draw_skin(
+            limb, parts[name]["sections"], depth_at, None, uv, turn_uv, pixels, reverse, False
+        )
+        shoe(limb, ring, centre, floor)
+        offset = lower.attach(limb.surface)
+        openings[side] = [offset + i for i in opening]
+        lower.edit_groups.append(("Jambe." + side, list(range(offset, len(lower.points)))))
+    sew_briefs(lower, openings, floor, unit)
+    return lower.mesh(rig, mats)

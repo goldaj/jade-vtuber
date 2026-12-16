@@ -81,10 +81,61 @@ def check(name, expected):
     return tree, vertices
 
 
+def check_binding():
+    """The cloth and each adjoining panel must use one and the same edge."""
+    ob = bpy.data.objects["lowerBody | paint"]
+
+    def group(name):
+        key = ob.vertex_groups[name].index
+        return {v.index for v in ob.data.vertices if any(g.group == key for g in v.groups)}
+
+    cloth = group("Culotte")
+    seams = [group("Culotte · " + part) for part in ("taille", "bord.L", "bord.R")]
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(ob.data)
+        bm.normal_update()
+        panels = {f for f in bm.faces if all(v.index in cloth for v in f.verts)}
+        if not panels or any(f.material_index != 1 for f in panels):
+            raise ValueError("The binding must be continuous opaque fabric")
+        boundary = {e for f in panels for e in f.edges if any(other not in panels for other in e.link_faces)}
+        for seam, size in zip(seams, (60, 80, 80)):
+            loop = {e for e in boundary if all(v.index in seam for v in e.verts)}
+            degree = Counter(v.index for e in loop for v in e.verts)
+            if len(seam) != size or degree != Counter({i: 2 for i in seam}):
+                raise ValueError(f"Expected a shared seam of {size} edges")
+            visited = {next(iter(seam))}
+            while True:
+                neighbours = {v.index for e in loop if any(w.index in visited for w in e.verts) for v in e.verts}
+                if neighbours <= visited:
+                    break
+                visited.update(neighbours)
+            if visited != seam:
+                raise ValueError("Disconnected sections in a sewn loop")
+            boundary -= loop
+        if boundary:
+            raise ValueError("Additional gap or unbound edge in the garment")
+        # A flipped sliver in the inlaid flower can share a vertex with its
+        # neighbour and escape the non-adjacent triangle overlap check.
+        sharpest = max(e.calc_face_angle() for f in panels for e in f.edges)
+        if sharpest >= np.pi / 2:
+            raise ValueError("Fabric folded back over its own edge")
+        print(f"Three shared loops (60 + 80 + 80 edges), sharpest fold {np.degrees(sharpest):.2f} degrees")
+    finally:
+        bm.free()
+
+
 def main():
     skirt, _ = check("skirt",1)
+    lower, lower_points = check("lowerBody", 15)
+    check_binding()
+    if skirt.overlap(lower):
+        raise ValueError("The lining intersects the briefs, legs or shoes")
+    gap = min(skirt.find_nearest(v)[3] for v in lower_points)
+    if gap < .002:
+        raise ValueError("Insufficient clearance between binding and lining")
+    print(f"Lower body: closest sampled vertex {gap*1000:.2f} mm from lining")
     for side in ("L","R"):
-        check("upperLeg."+side,8)
         arm, points = check("upperArm."+side,1)
         if skirt.overlap(arm):
             raise ValueError(f"Arm {side} intersects the skirt at rest")

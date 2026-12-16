@@ -12,7 +12,7 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from limb_sculpt import build_limb
+from limb_sculpt import build_arm, build_lower_body
 from bodice import build_bodice
 from skirt import build_skirt
 import hair_sculpt
@@ -187,12 +187,32 @@ class Surface:
         self.weights = []
         self.edit_groups = []
 
-    def vertex(self, x, y, depth, pigment=(1,1,1)):
+    def vertex(self, x, y, depth, pigment=(1,1,1), *, binding=None):
         self.points.append(xyz(x,y,depth))
-        self.uv.append(uv(self.part, x, y))
+        # Untextured cloth can bridge parts with different source atlases.
+        self.uv.append(uv(self.part, x, y) if binding is None else (0, 0))
         self.pigment.append(pigment)
-        self.weights.append(weights(self.part, y))
+        self.weights.append(weights(self.part, y) if binding is None else binding)
         return len(self.points) - 1
+
+    def paint_coords(self):
+        if self.part in front_paint.ORIGIN:
+            return front_paint.remap(self.part, self.uv, DATA)
+        return self.uv
+
+    def attach(self, region):
+        """Keep the original paint mapping when sewing separate patterns."""
+        offset = len(self.points)
+        self.points.extend(region.points)
+        self.uv.extend(region.paint_coords())
+        self.pigment.extend(region.pigment)
+        self.weights.extend(region.weights)
+        self.material.extend(region.material)
+        self.face_uv.extend(region.face_uv)
+        self.faces.extend(tuple(offset + i for i in face) for face in region.faces)
+        for group, ids in region.edit_groups:
+            self.edit_groups.append((group, [offset + i for i in ids]))
+        return offset
 
     def face(self, poly, material=0, corner_uv=None):
         self.face_uv.append(corner_uv)
@@ -213,8 +233,7 @@ class Surface:
         mesh.uv_layers.new(name="Drawing coordinates")
         colors = mesh.color_attributes.new(name="Pigment", type="BYTE_COLOR", domain="CORNER")
         tex_uv = mesh.uv_layers['Drawing coordinates']
-        paint = (front_paint.remap(self.part, self.uv, DATA)
-                 if self.part in front_paint.ORIGIN else self.uv)
+        paint = self.paint_coords()
         for face, mat, corner_uv in zip(mesh.polygons, self.material, self.face_uv):
             face.material_index = mat
             face.use_smooth = True
@@ -541,9 +560,13 @@ def main():
             bodice = build_bodice(Surface, rig, mats, pixels, DATA)
         elif part == "skirt":
             skirt = build_skirt(Surface, rig, mats, pixels, DATA)
-        elif part.startswith(("upperArm", "upperLeg")):
-            build_limb(Surface(part), rig, compact, PART[part]["sections"], depth_at,
-                       sleeve_shadow, uv, turn_uv, pixels, reverse, FLOOR, UNIT)
+        elif part.startswith("upperArm"):
+            build_arm(Surface(part), rig, compact, PART[part]["sections"], depth_at,
+                      sleeve_shadow, uv, turn_uv, pixels, reverse, FLOOR, UNIT)
+        elif part == "upperLeg.L":
+            build_lower_body(Surface, rig, compact, PART, depth_at, uv, turn_uv, pixels, reverse, FLOOR, UNIT)
+        elif part == "upperLeg.R":
+            continue  # Both legs belong to the same sewn surface.
         elif part == "neck":
             build_neck(rig,mats)
         else:

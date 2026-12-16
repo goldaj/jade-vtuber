@@ -1,6 +1,6 @@
 # Jade en trois dimensions · modèle de travail provisoire
 
-Cet atelier conserve la version éditable de Jade 3D sur la branche `feat/jade-3d-ar-lite`. Le lecteur d'atelier et le salon AR ouvrent le même GLB animé. Dans le salon, toucher le sol place Jade à l'endroit choisi. Marcher autour d'elle permet d'inspecter son visage, sa silhouette et les détails de dos. Les dessins de face et de trois-quarts approuvés restent les références artistiques. [Salon AR, fonctionnement et recette](../../docs/operations/handoffs/2026-12-11-codex-salon-ar-jade.md) · [Recherches et tutoriels](RECHERCHE.md) · [Reprise des volumes et des mouvements](../../docs/operations/handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md)
+Cet atelier conserve la version éditable de Jade 3D. Le lecteur d'atelier et le salon AR ouvrent le même GLB animé. Dans le salon, toucher le sol place Jade à l'endroit choisi. Marcher autour d'elle permet d'inspecter son visage, sa silhouette et les détails de dos. Les dessins de face et de trois-quarts approuvés restent les références artistiques. [Salon AR, fonctionnement et recette](../../docs/operations/handoffs/2026-12-11-codex-salon-ar-jade.md) · [Recherches et tutoriels](RECHERCHE.md) · [Reprise des volumes et des mouvements](../../docs/operations/handoffs/2026-12-11-codex-jade-3d-deuxieme-passe.md)
 
 ## Voir Jade
 
@@ -9,6 +9,8 @@ Cet atelier conserve la version éditable de Jade 3D sur la branche `feat/jade-3
 [Tour en portrait et en pied](qa/jade-rotation.webp) · [Avant et après](qa/jade-avant-apres.jpg) · [Deux trois-quarts](qa/jade-trois-quarts.jpg) · [Plongée et contre-plongée](qa/jade-angles.jpg) · [Expressions](qa/jade-expressions.jpg) · [Silhouette](qa/jade-en-pied.jpg) · [Détails](qa/jade-details.jpg) · [Cadrage mobile](qa/jade-mobile.jpg) · [Salon sur sol simulé](qa/jade-salon.png)
 
 Cette version du 16 décembre rapproche la lecture en volume de la peinture de Jade r21. Le nez reste discret, les cils ferment sur le dessin d’origine et la bouche s’articule sur la joue. Les pointes, les étages du dos et l’intérieur des oreilles ont leurs propres surfaces. Le bas de la robe, les doigts et les souliers sont visibles sur tout le tour. La caméra fait le tour de Jade pendant qu’elle respire sur place. [Conception, tests et limites](../../docs/operations/handoffs/2026-12-16-codex-jade-portrait-ar.md)
+
+La [finition de la robe](../../docs/operations/handoffs/2026-12-16-codex-jade-doublure.md) relie la doublure à la ceinture. La pièce intérieure et les deux jambes forment un seul maillage continu dans `lowerBody | paint`. Dans Blender, le groupe **Culotte** sélectionne le tissu. Les groupes de taille, de bords, de gousset et de marguerite isolent chaque détail. La jupe est indépendante.
 
 Sous Windows, double-cliquer sur **[Ouvrir-Jade-3D.cmd](Ouvrir-Jade-3D.cmd)**. Au premier lancement sur un autre poste, installer Python, Node avec npm et récupérer les objets Git LFS. L’atelier ouvre un serveur sur la boucle locale. Fermer sa console à la fin de la revue.
 
@@ -104,6 +106,7 @@ Le salon utilise la transformation de l’ancre comme parent du personnage. Le p
 | Mâchoire, regard, lèvres | [Relief du visage](art/facial_volume.py), [traits et reflets](art/portrait_ink.py), [déformations](art/motion_rig.py) |
 | Cheveux et oreilles | [Guides](art/hair_sculpt.py), [étages du dos](art/hair_mantle.py), [sections](art/lock_sweep.py), [couleurs](art/lock_art.py), [ombre de contact](art/fringe_shade.py) |
 | Manches, jupe, mains et souliers | [Buste](art/bodice.py), [ourlet et plis](art/skirt.py), [pose des membres](art/limb_sculpt.py), [doigts](art/hand_sculpt.py), [souliers](art/shoe_sculpt.py) |
+| Doublure et coutures | [Retour de l’ourlet](art/skirt.py), [patron et galbe](art/briefs.py), [couture et plis](art/fabric_seam.py), [contrôle dans le lecteur](viewer/check-lining.js) |
 | Accent et expression tenue | [Lecture des paramètres du salon](motion/mobile_face.py), [conversion des paramètres](motion/retarget.py), [cuisson des clips](motion/bake.py) |
 | Trait à l’écran | [Contour et filtrage](viewer/painted-edges.js), [superposition du regard](viewer/portrait-brush.js), [lecteur](viewer/ar-lite-renderer.js) |
 

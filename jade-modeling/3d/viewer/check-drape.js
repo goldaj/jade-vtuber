@@ -79,18 +79,23 @@ function surface(meshes) {
 }
 
 export function drapeProbe(scene) {
-  const hair = [], cloth = [], arms = [], skirt = [];
+  const hair = [], cloth = [], arms = [], skirt = [], lower = [];
   scene.traverse(mesh => {
     if (!mesh.isSkinnedMesh) return;
     if (mesh.morphTargetDictionary?.breathRibs !== undefined) cloth.push(mesh);
     if (/^hair(?:[LR]|Back)_\|_paint$/.test(mesh.name)) hair.push(mesh);
     if (/^upperArm[LR]_\|_paint$/.test(mesh.parent.name)) arms.push(mesh);
     if (mesh.parent.name === "skirt_|_paint") skirt.push(mesh);
+    if (mesh.parent.name === "lowerBody_|_paint") lower.push(mesh);
   });
   assert.equal(hair.length,3, "Missing the two draped locks or the back of the hair");
   assert.equal(arms.length,4, "Expected skin and paint for both arms including fingers");
   assert.equal(skirt.length,2, "Expected the outer panel and the lining");
-  const checks = [[surface(hair),surface(cloth)],[surface(arms),surface(skirt)]];
+  // checkLining verifies that all their influences stay fixed in every pose.
+  // Intersect these two full-resolution surfaces just once at rest.
+  const skirtPose = surface(skirt);
+  assert.ok(!crosses(skirtPose(), surface(lower)()), "The lining cuts into the sewn garment or legs");
+  const checks = [[surface(hair),surface(cloth)],[surface(arms),skirtPose]];
   return ms => {
     for (const [left, right] of checks) {
       const contact = crosses(left(),right());

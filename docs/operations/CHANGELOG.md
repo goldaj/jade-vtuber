@@ -1,3 +1,9 @@
+## 2026-12-16 · Doublure et coutures de la robe en AR
+
+La [PR 78](https://github.com/goldaj/jade-vtuber/pull/78) complète la robe visible dans le salon. Une doublure continue remonte des festons à la ceinture. La culotte et les jambes partagent leurs sommets. Le patron, les plis et le liseré sont modifiables dans [l’atelier 3D](../../jade-modeling/3d/README.md). Le salon charge le nouvel export par son empreinte dans `mobile_gateway.py` et `mobile_web/salon.html`.
+
+Blender vérifie les trois coutures. Le lecteur de test vérifie l’opacité, les surfaces fermées et les appuis du modèle animé. Sur les 36 cadrages de contrôle, le changement de couleur extérieur ne dépasse pas un niveau sur 255. L’essai du tour complet sur sol simulé passe. Le suivi et la chauffe en pièce réelle restent à mesurer sur le Redmi. [Vérifications et reprise](handoffs/2026-12-16-codex-jade-doublure.md)
+
 ## 2026-12-16 · Jade 3D, du portrait r21 au tour complet
 
 Pour que Jade garde ses traits dans les deux profils et de dos, [l’atelier 3D](../../jade-modeling/3d/README.md) reconstruit le visage, les mèches, la robe, les mains et les souliers. Les modules `art/`, `motion/` et `viewer/` du modèle partagent la nouvelle peinture, les expressions et les attaches du drapé. `mobile_gateway.py` et `salon.html` désignent le même GLB. Le lecteur livré dans `ar-lite-renderer.js` conserve le placement fixe et la respiration.
