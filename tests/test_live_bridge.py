@@ -815,6 +815,24 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(spoken, [answer])
         self.assertEqual(queries, ["", ""])
 
+    async def test_live_delegation_follows_reported_game_without_broadcasting(self):
+        actions = self.runtime.runtime_actions = RuntimeActions(self.store)
+
+        async def script(action):
+            result = await action.runtime_action(json.dumps({
+                "operation": "match_update", "target": "new", "offset": 0,
+                "value": json.dumps({"title": "Quiz", "teams": ["A", "B"]})}), call_id="match")
+            self.assertTrue(result["changed"])
+            return "[INTENT:happy] On commence à zéro partout."
+
+        self.use_model(ToolModel(script))
+        await self.transcript("user", "Tiens le score du quiz entre A et B.")
+        await self.delegation()
+        self.assertEqual(self.settlements[-1][-1], "completed")
+        board = await actions.for_turn(Incoming("discord", "Joueur", "Score ?"))(json.dumps({
+            "operation": "match_read", "target": "", "offset": 0, "value": ""}))
+        self.assertEqual(board["scores"], [0, 0])
+
     async def test_link_from_either_live_transport_arrives_on_the_active_phone(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
         self.store.enable(("discord", "123"))

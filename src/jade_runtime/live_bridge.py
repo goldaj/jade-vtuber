@@ -91,6 +91,7 @@ _LIVE_CONTRACT = (
     "Délègue la lecture de l’état du rendu pour vérifier la coiffure et confirme son affichage après son signal. "
     "Pour passer dans ta chambre, ta cuisine ou ton salon, sur demande ou de ta propre initiative, "
     "délègue le changement de pièce et distingue la demande de l’affichage rapporté. "
+    "Délègue les annonces de scores à tenir et les questions sur la partie à match_read ou match_update. "
     "Délègue à device_status ou device_request les demandes concernant les ressources du PC, "
     "l’ouverture du projet ou de ses docs et les liens mobile pour un itinéraire ou une playlist. "
     "Délègue la position ponctuelle du téléphone à la demande ou si pertinent. "

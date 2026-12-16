@@ -66,6 +66,8 @@ RUNTIME_ACTION_SPECS = (
     ActionSpec("resume_thread", Risk.READ, "reprendre le fil récent sur le support choisi", False, False, 4, False),
     ActionSpec("timeline_list", Risk.READ, "relire les jalons communs et les préférences de Jade", False, False, 4, False),
     ActionSpec("timeline_mark", Risk.LOCAL_CHANGE, "classer ou retirer un jalon sur demande du propriétaire", True, True, 4),
+    ActionSpec("match_read", Risk.READ, "scores annoncés, résultats et moments à revoir", False, False, 3, False),
+    ActionSpec("match_update", Risk.LOCAL_CHANGE, "tenir les scores annoncés sur demande", True, True, 3),
     ActionSpec("prediction_list", Risk.READ, "consulter les prédictions et leur bilan", False, False, 4, False),
     ActionSpec("prediction_add", Risk.LOCAL_CHANGE, "noter une prédiction explicite sur demande du propriétaire", True, True, 4),
     ActionSpec("prediction_resolve", Risk.LOCAL_CHANGE, "ajouter un constat daté à une prédiction sur demande", True, True, 4),

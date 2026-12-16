@@ -18,7 +18,7 @@ from typing import Callable
 
 from .memory_store import identity_of
 from .source_index import SourceIndex
-from . import predictions, shared_timeline, conversation_resume
+from . import predictions, shared_timeline, conversation_resume, scoreboard
 from .body_contract import BodyCommand, MotionStage
 from .body_contract import BodyObservations, HairstyleSelection, RoomSelection
 from .intent_engine import INTENT_DISPLAY_NAMES
@@ -117,6 +117,7 @@ _OPERATIONS = (
     "source_list filtre les chemins Git, source_read lit un chemin exact, source_symbols indexe ses symboles. "
     "resume_thread reprend un échange du même interlocuteur, voir guide:reprise. "
     "timeline_list retrouve l’histoire commune ou tes goûts passés. Consulte guide:chronologie. "
+    "match_read lit le score. match_update tient le tableau sur demande du propriétaire. Guide:partie. "
     "prediction_list consulte les hypothèses, prediction_add et prediction_resolve les enregistrent et les jugent. "
     "Pour les utiliser demande capabilities avec target=guide:predictions. "
     "document_list filtre les documents générés par leur nom, document_read lit leur texte source via leur ID. "
@@ -255,6 +256,9 @@ class CapabilityNote(str):
         if "chronologie" in self.guides:
             lines.append("timeline_list relit l’histoire commune ou tes goûts passés (value=traits). "
                          "Pour classer un souvenir, consulte capabilities avec target=guide:chronologie.")
+        if "partie" in self.guides:
+            lines.append("match_read lit scores et moments de partie. Pour tenir le score, "
+                         "match_update sur demande et capabilities target=guide:partie.")
         if "predictions" in self.guides:
             lines.append("prediction_list consulte les hypothèses. Pour les noter ou les juger sur demande, "
                          "demande capabilities avec target=guide:predictions.")
@@ -306,6 +310,7 @@ class RuntimeActions:
         if store is not None:
             with store.transaction() as db:
                 predictions.prepare(db)
+                scoreboard.prepare(db)
                 shared_timeline.prepare(db)
                 db.execute("""CREATE TABLE IF NOT EXISTS jade_hot_settings (
                     name TEXT PRIMARY KEY, value TEXT NOT NULL, revision INTEGER NOT NULL,
@@ -406,6 +411,7 @@ class RuntimeActions:
         guides = dict(_GUIDES)
         if self.store is not None:
             guides["predictions"] = predictions.GUIDE
+            guides["partie"] = scoreboard.GUIDE
             guides["chronologie"] = shared_timeline.GUIDE
             if callable(getattr(self.store, "thread_turns", None)):
                 guides["reprise"] = conversation_resume.THREAD_GUIDE
@@ -631,7 +637,7 @@ class RuntimeActions:
                     return {"status": "refusé"}
                 op, target = args["operation"], args["target"]
                 free_write = op == "feedback_set" and is_free_key(target.removesuffix(".global"))
-                structured = op in ("prediction_add", "prediction_resolve", "timeline_mark")
+                structured = op in ("prediction_add", "prediction_resolve", "timeline_mark", "match_update")
                 if not free_write and not structured and (len(arguments) > 1400 or
                         len(args["value"]) > (320 if op == "device_request" else 40)):
                     return {"status": "refusé"}
@@ -649,10 +655,10 @@ class RuntimeActions:
                             "actions": [{**spec.public(), "authorized": not spec.requires_owner or owner,
                                          **({"approval_mode": "current_verified_owner_request",
                                              "additional_confirmation_required": False}
-                                            if spec.identifier in ("feedback_set", "feedback_undo", "feedback_forget", "device_request")
+                                            if spec.identifier in ("feedback_set", "feedback_undo", "feedback_forget", "device_request", "match_update")
                                             else {})}
                                         for spec in self.specs.values()
-                                        if (not spec.identifier.startswith(("prediction_", "timeline_")) or self.store is not None)
+                                        if (not spec.identifier.startswith(("prediction_", "timeline_", "match_")) or self.store is not None)
                                         and (spec.identifier != "resume_thread" or callable(getattr(self.store, "thread_turns", None)))
                                         and (spec.identifier != "automation_status" or self.automation_reader is not None)
                                         and (spec.identifier != "trading_status" or self.trading_reader is not None)
@@ -691,7 +697,8 @@ class RuntimeActions:
                         shared_timeline.read, self.store, target, args["value"], args["offset"]),
                         timeout=spec.timeout_seconds)
                     return redact_data(result) if valid() else {"status": "annulé"}
-                if op in ("prediction_add", "prediction_list", "prediction_resolve", "timeline_mark"):
+                if op in ("prediction_add", "prediction_list", "prediction_resolve", "timeline_mark",
+                          "match_read", "match_update"):
                     if self.store is None:
                         return {"status": "indisponible"}
                     with self.store.transaction() as db:
@@ -701,6 +708,13 @@ class RuntimeActions:
                                 return {"status": "refusé", "reason": "owner_not_verified"}
                         if not valid():
                             return {"status": "annulé"}
+                        if op == "match_read":
+                            db.execute("BEGIN")
+                            return scoreboard.read(db, target, args["value"], args["offset"])
+                        if op == "match_update":
+                            key = (_scope(incoming, _owner_key(incoming)) + str(incoming.message_id)
+                                   if incoming.message_id else "")
+                            return scoreboard.update(db, target, args["value"], args["offset"], self.clock(), key)
                         if op == "timeline_mark":
                             if args["offset"] != 0 or not target:
                                 return {"status": "refusé"}

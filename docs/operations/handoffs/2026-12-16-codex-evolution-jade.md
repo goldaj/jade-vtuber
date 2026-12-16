@@ -306,3 +306,11 @@ Jade peut signaler les ressources du PC, demander à Windows d’ouvrir les doss
 12 contrôles Python du téléphone, du serveur et des capacités, puis 3 contrôles de délégation Live dont les deux transports. Trois suites JavaScript. Dans Chromium mobile, deux messages simulés avec audio synthétique, une carte fermée, une touchée et deux fins de lecture. Navigation externe interceptée pour le test. Vérification réelle de la RAM et du volume du projet sous Windows.
 
 L’Explorateur est doublé pour ne pas déplacer la fenêtre de travail du propriétaire. La reprise par les applications du Redmi reste à observer. Aucun appel de modèle, aucun accès générique aux fichiers ou aux applications.
+
+## Parties commentées et repères à revoir
+
+Le propriétaire peut confier le score à Jade. Les participants consultent le classement, le déroulé et les repères suggérés. Les annonces faites dans les conversations existantes alimentent une feuille commune persistante sans écoute annexe.
+
+Six tests Python sur parties, délégation Live, contexte et disponibilité des outils. Simulations de mise à jour concurrente sur deux supports, reprise, refus d’un doublon, résultat final, corrections, égalité, changement de tête, repères, historique et comptes distincts.
+
+Le temps est relatif à la réception des annonces. Aucun enregistrement ou déclenchement de diffusion. La liaison avec les événements d’un jeu reste ouverte.

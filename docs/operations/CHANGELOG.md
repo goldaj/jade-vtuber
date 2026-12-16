@@ -1,3 +1,9 @@
+## 2026-12-16 · Parties commentées et repères à revoir
+
+Le propriétaire peut confier le score à Jade. Les participants consultent le classement, le déroulé et les repères suggérés. Les annonces faites dans les conversations existantes alimentent une feuille commune persistante sans écoute annexe.
+
+[DEV-105](../backlog/01-DEVELOPPEMENT.md). [Exemples](../handbook/PARTIES.md). [Décisions et vérifications](handoffs/2026-12-16-codex-evolution-jade.md).
+
 ## 2026-12-16 · Actions sur le PC et le téléphone
 
 Jade peut signaler les ressources du PC, demander à Windows d’ouvrir les dossiers du projet et de sa documentation ou proposer un itinéraire et une playlist YouTube sur le téléphone. Les actions suivent la demande du propriétaire reconnu. Les liens ne s’ouvrent qu’au toucher et expirent en 90 secondes.

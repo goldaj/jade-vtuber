@@ -1,3 +1,7 @@
+## Parties commentées et repères à revoir · 16 décembre 2026
+
+Le propriétaire peut confier le score à Jade. Les participants consultent le classement, le déroulé et les repères suggérés. Les annonces faites dans les conversations existantes alimentent une feuille commune persistante sans écoute annexe. Le temps est relatif à la réception des annonces. Aucun enregistrement ou déclenchement de diffusion. La liaison avec les événements d’un jeu reste ouverte.
+
 ## Actions sur le PC et le téléphone · 16 décembre 2026
 
 Jade peut signaler les ressources du PC, demander à Windows d’ouvrir les dossiers du projet et de sa documentation ou proposer un itinéraire et une playlist YouTube sur le téléphone. Les actions suivent la demande du propriétaire reconnu. Les liens ne s’ouvrent qu’au toucher et expirent en 90 secondes. L’Explorateur est doublé pour ne pas déplacer la fenêtre de travail du propriétaire. La reprise par les applications du Redmi reste à observer. Aucun appel de modèle, aucun accès générique aux fichiers ou aux applications.
