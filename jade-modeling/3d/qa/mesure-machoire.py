@@ -134,7 +134,11 @@ def check_cheek_folds(path):
     sections = [slice_triangles(band, (floor - row) * unit) for row in rows]
     tangent_tolerance = np.sin(np.radians(1))
     failures = []
-    for angle, pitch in ((35, 0), (40, 12), (55, 12), (40, 28)):
+    # A mouth can read well at the two original three-quarter angles
+    # and still pinch between 55 and 70 degrees on the way to profile.
+    cameras = {(35, 0), (40, 12), (55, 12), (40, 28), (62, 14)}
+    cameras.update((a, p) for a in range(30, 81, 2) for p in (-15, 0, 10, 20, 30))
+    for angle, pitch in sorted(cameras):
         for side in (-1, 1):
             yaw, tilt = np.radians([side * angle, pitch])
             # Eye position of the close mobile portraits in controle-visage-ar.cjs.
@@ -158,9 +162,9 @@ def check_cheek_folds(path):
                     raise ValueError(f"{path}: whole cheek is tangent at row {row}, yaw {side * angle:+}")
                 if np.any(~visible[:-1] & visible[1:]):
                     folded.append(row)
-            print(f"{path.name} yaw={side * angle:+} pitch={pitch}: {len(folded)}/{len(rows)} folded sections")
             if folded:
-                failures.append(f"yaw {side * angle:+}, pitch {pitch}: {len(folded)} folded sections")
+                failures.append(f"yaw {side * angle:+}, pitch {pitch}: fold at {folded}")
+    print(f"{path.name}: {len(rows)} cheek sections, {2*len(cameras)} views, {len(failures)} folded views")
     flipped, checked = check_chin_ink(model, head, floor, unit)
     print(f"{path.name}: {flipped}/{checked} inverted-outline triangles turned outwards on the chin")
     if flipped:

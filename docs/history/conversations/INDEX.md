@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+La [reprise artistique de Jade 3D](../../operations/handoffs/2026-12-16-codex-jade-portrait-ar.md#échanges-accessibles) retrace l’objectif de qualité du modèle 2D, le travail de sculpture et de mouvement et la distinction entre la relecture sur PC et l’essai sur téléphone.
+
 La [respiration de Jade 3D sur place](../../operations/handoffs/2026-12-15-codex-jade-respiration-ar.md#échanges-accessibles) retrace la reprise du 15 décembre, la demande de conserver la pose au sol et les emprunts limités à AR Pet.
 
 Le [réglage de la longueur des réponses](../../operations/handoffs/2026-12-13-codex-longueur-reponses.md#échanges-accessibles) couvre la demande du 13 décembre de pouvoir développer davantage tout en gardant les échanges courants brefs.

@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 from body_finish import smooth
-from bodice_paint import CUFFS, FRONT, SIZE, cloth_material
+from bodice_paint import CUFFS, FRONT, SIZE, cloth_material, draped_row, panel_v, sleeve_tuck, folded_sleeve
 from hair_landmarks import spline
 from motion_rig import shape_key
 
@@ -78,7 +78,7 @@ def connect(cloth, upper, lower, island, top, bottom):
         cloth.face((upper[j], lower[j], lower[k], upper[k]), 0, [(u0, v0), (u0, v1), (u1, v1), (u1, v0)])
 
 
-def build_bodice(surface_class, rig, materials, pixels, data, turnaround, reverse):
+def build_bodice(surface_class, rig, materials, pixels, data):
     cloth = surface_class("torso")
     abdomen, ribs, shoulders = [], [], []
 
@@ -95,7 +95,7 @@ def build_bodice(surface_class, rig, materials, pixels, data, turnaround, revers
     previous, last_v = [], 0
     for row, center, width, front, back in panel:
         ring = []
-        v = (row - PANEL[0, 0]) / (PANEL[-1, 0] - PANEL[0, 0])
+        v = panel_v(row)
         free = smooth(row, 1250, 1400) * (1 - smooth(row, 1770, 1860))
         low = free * math.exp(-(((row - 1730) / 110) ** 2))
         high = free * math.exp(-(((row - 1510) / 175) ** 2))
@@ -112,7 +112,8 @@ def build_bodice(surface_class, rig, materials, pixels, data, turnaround, revers
             chest = (2.6 * side * high, -forward * facing * high, (3.2 + 1.2 * facing) * high)
             cap = smooth(abs(side), 0.45, 1) * math.exp(-(((row - 1280) / 158) ** 2))
             shoulder = (0.8 * side * cap, 0.65 * cap, 1.9 * cap)
-            ring.append(vertex(x, row, depth, (0.56, 0.68, 0.59), belly, chest, shoulder))
+            y = float(draped_row(row, facing)) if row > 1860 else row
+            ring.append(vertex(x, y, depth, (0.56, 0.68, 0.59), belly, chest, shoulder))
         if previous:
             connect(cloth, previous, ring, FRONT, last_v, v)
         else:
@@ -129,9 +130,10 @@ def build_bodice(surface_class, rig, materials, pixels, data, turnaround, revers
                 side, facing = math.sin(angle), math.cos(angle)
                 outer = side * sign
                 y = row - slope * outer - 10 * t * facing**2
-                x = 1924 + sign * lateral + side * width
+                tuck = 4.5 * sleeve_tuck(sign * angle, t) + folded_sleeve(sign * angle, t)
+                x = 1924 + sign * lateral + side * (width - tuck)
                 fold = 4 * math.sin(5 * angle + 0.8 * t) * t
-                depth = mid + (depth_radius + fold) * facing
+                depth = mid + (depth_radius + fold - tuck) * facing
                 shoulder = (sign * 0.85, 0.55, 1.95 - 0.6 * t)
                 ring.append(vertex(x, y, depth, (0.60, 0.74, 0.65), (0, 0, 0), (0, 0, 0), shoulder))
             if previous:
@@ -163,7 +165,7 @@ def build_bodice(surface_class, rig, materials, pixels, data, turnaround, revers
             ring = inside
         cloth.face(tuple(reversed(ring)), 1)
 
-    material = cloth_material(materials[2], pixels, data, turnaround, reverse, panel, sections)
+    material = cloth_material(materials[2], pixels, data, panel, sections)
     mesh = cloth.mesh(rig, (material, materials[1]))
     points = np.asarray(cloth.points)
     for name, offsets in (

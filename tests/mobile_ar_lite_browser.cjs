@@ -1,5 +1,6 @@
 /* Optional hardware-independent acceptance run.
  * NODE_PATH must resolve playwright-core; CHROMIUM_PATH selects a compatible browser.
+ * For a Windows GPU run, set JADE_AR_QA_GPU=d3d11. CI uses SwiftShader.
  * From the repository root: node tests/mobile_ar_lite_browser.cjs [screenshot directory]
  */
 "use strict";
@@ -215,7 +216,10 @@ async function main() {
     ]);
     assert(port > 0);
     browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH, args:[
-      "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"
+      ...(process.env.JADE_AR_QA_GPU === "d3d11" ?
+        ["--use-gl=angle", "--use-angle=d3d11", "--enable-gpu", "--disable-software-rasterizer"] :
+        ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]),
+      "--autoplay-policy=no-user-gesture-required"
     ]});
     const context = await browser.newContext({viewport:{width:393, height:873}, isMobile:true,
       hasTouch:true, deviceScaleFactor:1});

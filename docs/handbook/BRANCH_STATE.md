@@ -12,6 +12,8 @@ Jade prépare les consignes avec la voix et le canal sélectionnés. Elle peut r
 
 ## Branche dédiée · Jade 3D dans le salon AR (11 décembre 2026)
 
+La [version du 16 décembre](../operations/handoffs/2026-12-16-codex-jade-portrait-ar.md) reprend le visage, les cheveux, le drapé et les extrémités d’après r21. Le salon et l’atelier partagent le lecteur des vingt gestes, des poses tenues et de la respiration sur place. Dans l’atelier seulement, **Comparer** présente le portrait et les deux dessins de trois-quarts à côté du modèle orientable. Un export HTML autonome permet de les revoir hors connexion. La [recette sur téléphone](../backlog/JADE_3D_AR_LITE_US.md) reste ouverte.
+
 Sur `feat/jade-3d-ar-lite`, le bouton AR du salon affiche Jade à 1,30 m avec son modèle artistique de travail, son idle, ses vingt gestes et l'articulation de la voix. Le toucher place les pieds sur le sol. La caméra peut tourner autour d'elle. Le repère du personnage est conservé pendant les pertes de suivi. La dérive, la chauffe et la fluidité en pièce réelle restent à mesurer sur le Redmi Note 13. [Passation et mode d'emploi](../operations/handoffs/2026-12-11-codex-salon-ar-jade.md)
 
 **Recette propriétaire du 30/11/2026 sur develop :** DEV-056 horodatage Done ; mémoire intercanaux, connaissance des capacités, reconnaissance du propriétaire, outils en Live et non-régression des expressions r21 acceptés. 6/31 points de la checklist du chantier validés, 25 encore ouverts ; DEV-067 déjà Done hors compteur. Les autres critères des cartes composites restent à valider. [Checklist](../backlog/02-RECETTE.md#recette-du-chantier-architectural-sur-develop). Aucun changement de code ni de main.

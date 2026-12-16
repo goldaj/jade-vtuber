@@ -1,29 +1,18 @@
 """Closed hair masses and swept ears in Jade's registered drawing coordinates."""
 import math
-from pathlib import Path
 
-import bpy
 import numpy as np
-from hair_landmarks import SIDE_LOCKS, TEMPLES, spline
+import lock_sweep
+from lock_sweep import sweep
+from hair_mantle import mantle
 
 TAU = math.tau
-HERE = Path(__file__).resolve().parent
 
 
 def brush_material(materials):
     brush = materials[2].copy()
-    brush.name = "Jade | mÃ¨ches et pavillons"
-    image = bpy.data.images.load(str(HERE/"hair-brush.jpg"))
-    image.pack()
-    next(n for n in brush.node_tree.nodes if n.type == "TEX_IMAGE").image = image
+    brush.name = "Jade | mèches et pavillons"
     return (*materials, brush)
-
-
-def brush_uv(slot, u, v):
-    w, h, border = 192, 384, 3
-    x = (slot%4)*(w+2*border)+border+.5+np.clip(u,0,1)*(w-1)
-    y = (slot//4)*(h+2*border)+border+.5+np.clip(v,0,1)*(h-1)
-    return (x/((w+2*border)*4),1-y/((h+2*border)*3))
 
 
 # The skull has one round envelope. The smaller radius represents the hairline
@@ -37,6 +26,19 @@ CAP = np.array([
     (1310,3,-191,3)],dtype=float)
 
 
+def fit_crown(points, unit, floor):
+    # Narrow the crown only *above* the temples. The sagittal curve and the
+    # height of the animated curl stay fixed. The same deformation is applied
+    # to the cap, the laid-in roots and all overlapping locks after UV fitting.
+    p = np.asarray(points)
+    row = floor - p[:,2]/unit
+    t = np.clip((row-162)/87, 0, 1)
+    amount = np.exp(-((row-251)/124)**2)*t*t*(3-2*t)
+    p[:,0] *= 1 - .225*amount
+    p[:,2] -= 8*unit*amount
+    return p.tolist()
+
+
 def cap_radius(y):
     return [float(np.interp(y,CAP[:,0],CAP[:,i])) for i in (1,2,3)]
 
@@ -47,86 +49,52 @@ def fringe_depth(x,y,face_depth):
     # A full sagittal forehead and distinct, gently raised bang ridges.
     cosine=math.sqrt(max(.004,1-min(.998,rel)**2))
     wave=5*math.cos((x-1920)*.021 + y*.002)
-    result=mid + depth*cosine + 6 + wave
-    if y>590:
+    join = float(np.clip((y-242)/39,0,1))
+    join *= join*(3-2*join)
+    result=mid + depth*cosine + (6+wave)*join - 12*(1-join)
+    if y>529:
         # Keep the far edge of the lock behind the eye while the inside edge
         # strokes the cheek. The broad tip curls forward around the cheekbone.
-        taper=np.clip((y-590)/105,0,1)
+        taper=np.clip((y-569)/132,0,1)
+        taper=taper*taper*(3-2*taper)
         tip=max(0,1-abs(abs(x-1920)-240)/117)
         result+=taper*(22*tip-17*min(rel,1))
         if abs(x-1920)<284:
             result=max(result,face_depth(x,y)+7)
-        eye_band=np.interp(y,[630,696,737,779,813,873,910],[0,.38,1,1,.70,0,0])
-        aperture=22-.48*(abs(x-1920)-215)
+        eye_band = np.clip((y-605)/151,0,1)
+        eye_band = eye_band**2*(1.55-.55*eye_band)
+        aperture=39-.61*(abs(x-1920)-215)
         temple=np.clip((abs(x-1920)-145)/74,0,1)
         result-=eye_band*temple**2*(3-2*temple)*max(0,result-aperture)
+        # Keep the separate ends of the fringe close to the forehead in profile.
+        center = 1 - np.clip((abs(x-1920)-58)/98,0,1)
+        center = center*center*(3-2*center)
+        drop = np.clip((y-529)/221,0,1)
+        result -= (31*center + 19)*drop**2*(3-2*drop)
     return float(result)
 
 
-def rows_mesh(surface, rows, swatches, material=3):
-    """Join consecutive closed rings with explicit corner paint coordinates."""
-    count=len(rows[0])
-    for i in range(len(rows)-1):
-        for j in range(count):
-            k=(j+1)%count
-            ids=(rows[i][j],rows[i+1][j],rows[i+1][k],rows[i][k])
-            surface.face(ids,material,[swatches[v] for v in ids])
-    for ring in (rows[0][::-1],rows[-1]):
-        surface.face(ring,material,[swatches[v] for v in ring])
-
-
-def wrapped_mesh(surface,rows,slot):
-    """Wrap one full painted turn, including both sides of the UV seam."""
-    count=len(rows[0]); end=len(rows)-1
-    for i in range(end):
-        for j in range(count):
-            k=(j+1)%count
-            ids=(rows[i][j],rows[i+1][j],rows[i+1][k],rows[i][k])
-            us=(j/count,j/count,(j+1)/count,(j+1)/count)
-            vs=(i/end,(i+1)/end,(i+1)/end,i/end)
-            surface.face(ids,3,[brush_uv(slot,u,v) for u,v in zip(us,vs)])
-    for ring,v in ((rows[0],0),(rows[-1],1)):
-        indices=range(count-1,-1,-1) if v==0 else range(count)
-        surface.face([ring[j] for j in indices],3,[brush_uv(slot,j/count,v) for j in indices])
-
-
-def add_curl(surface):
-    # The ahoge is a free-standing tapered lock, curling in depth and sideways.
-    # Drawing-space control points include cross-sectional half-width and depth.
-    guide=np.array([(12,298,-73,16,15),(35,250,-98,21,28),(45,204,-121,26,38),
-                    (38,166,-126,24,36),(5,127,-90,21,28),(-42,102,-35,16,23),
-                    (-85,95,33,8.5,13),(-116,101,48,3.8,6),(-137,112,39,.6,.7)])
-    rows=[]; paint={}
-    for t in np.linspace(0,1,65):
-        dx,y,d,rw,rd=spline(guide,t)
-        tangent=spline(guide,min(1,t+.002))[:3]-spline(guide,max(0,t-.002))[:3]
-        tangent=tangent/np.linalg.norm(tangent)
-        cross=np.array([tangent[1],-tangent[0],0.])
-        cross/=np.linalg.norm(cross)
-        deep=np.cross(tangent,cross)
-        ring=[]
-        for j in range(24):
-            a=TAU*j/24
-            sx,sy,sd=cross*rw*math.sin(a)+deep*rd*math.cos(a)
-            vi=surface.vertex(1920+dx+sx,y+sy,d+sd)
-            paint[vi]=brush_uv(0,.5+.48*math.sin(a),.30+.54*(1-t))
-            ring.append(vi)
-        rows.append(ring)
-    # The armature, torso and feet already fix the reference measurement.
-    # Fit just this curl to the declared 1.30 m maximum without moving its root.
-    ids=[vi for ring in rows for vi in ring]
-    root_z=sum(surface.points[v][2] for v in rows[0])/len(rows[0])
-    highest=max(surface.points[v][2] for v in ids)
-    factor=(1.30-root_z)/(highest-root_z)
+def add_curl(surface, atlas):
+    # The green base emerges from the visible part, with a luminous swept arc.
+    # Bend the return out of the plane of the stem so the tip clears
+    # the upper arc when the neck turns into the left three-quarter pose.
+    path = [(1,336,101,3,5), (9,311,108,8,11), (34,265,50,16,19),
+            (51,216,-7,26,29), (45,178,-49,28,29), (21,140,-68,22,25),
+            (-12,114,-60,15,19), (-51,100,-36,10,14), (-98,106,11,6,8), (-139,129,79,.4,.5)]
+    rows = sweep(surface, atlas, "sprout", path, steps=48, sides=18, roll=-13)
+    # Keep Jade 1.30 m high without scaling her rig or shifting the root.
+    ids = [vi for ring in rows for vi in ring]
+    root_z = sum(surface.points[v][2] for v in rows[0])/len(rows[0])
+    highest = max(surface.points[v][2] for v in ids)
+    factor = (1.30-root_z)/(highest-root_z)
     for vi in ids:
-        x,d,z=surface.points[vi]
-        surface.points[vi]=(x,d,root_z+(z-root_z)*factor)
-    rows_mesh(surface,rows,paint)
+        x,d,z = surface.points[vi]
+        surface.points[vi] = (x,d,root_z+(z-root_z)*factor)
 
 
-def crown(surface_class,rig,mats,turn_uv):
+def crown(surface_class,rig,mats):
     surface=surface_class("hairBack")
-    n,levels=96,57
+    n,levels=68,35
     rows=[]; data={}
     for f in np.linspace(0,1,levels):
         ring=[]
@@ -143,6 +111,11 @@ def crown(surface_class,rig,mats,turn_uv):
             inset=np.clip((y-345)/160,0,1)*np.clip((1-abs(cosine-.30)/.67),0,1)
             x=1920+(x-1920)*(1-.105*inset)
             d-=22*inset
+            # Make room for the backing and the lower fringe. The canopy
+            # must never become the frontmost layer at the hairline.
+            lower = np.clip((y-404)/157,0,1)
+            near = np.clip((cosine-.67)/.23,0,1)
+            d -= 48*lower*lower*(3-2*lower)*near*near*(3-2*near)
             vi=surface.vertex(x,y,d)
             data[vi]=(j/n,y)
             ring.append(vi)
@@ -163,291 +136,190 @@ def crown(surface_class,rig,mats,turn_uv):
             data[vertex] = (j/n,y)
             ring.append(vertex)
         rows.append(ring)
-    cap_mats = crown_paint(surface,rows,mats,turn_uv,data)
+    cap_mats = crown_paint(surface,rows,mats,data)
     surface.face(rows[0][::-1],1)
     surface.face(rows[-1],1)
     ob=surface.mesh(rig,cap_mats)
     ob.name="Calotte | ligne de naissance"
 
 
-def temple_bangs(surface,sign):
-    rows=[]
-    for t in np.linspace(0,1,69):
-        y,inside,outside,depth,thick=spline(TEMPLES,t)
-        ring=[]
-        for j in range(40):
-            a=TAU*j/40
-            across=math.sin(a)
-            radius=max(.5,(outside-inside)/2)
-            dx=(inside+outside)/2+radius*across
-            # The inner tip follows the underside of the cheek. The broad
-            # temporal face is backed by a lens with a continuous jade edge.
-            d=depth+thick*math.cos(a)-.30*radius*across
-            vi=surface.vertex(1920+sign*dx,y,d)
-            ring.append(vi)
-        rows.append(ring)
-    wrapped_mesh(surface,rows,10 if sign==1 else 11)
+def temple_bangs(surface, sign, atlas):
+    # Two distinct curved planes meet underneath the brow. The lamp-green
+    # edge hooks under the cheek, one fine lock crosses it above the tip.
+    # The band above the ear connects the temple stroke to the darker back.
+    crest = [
+        (24,266,-76,6,6), (137,290,-99,35,38),(221,350,-118,69,41),
+        (287,444,-131,73,43),(344,570,-125,83,39),(349,678,-120,68,31),
+        (317,734,-119,38,26),(282,763,-137,19,15),(247,772,-169,.5,.5)]
+    sweep(surface,atlas,"laurel",crest,sign=sign,azimuth=83,roll=24,steps=42,sides=18)
+    # A thin lock passes over the ear root and the attachment of the
+    # white-tipped lengths. Its arc is most visible in strict profile.
+    edge = [
+        (153,334,-92,7,8),(265,410,-99,32,28),(317,518,-100,55,33),
+        (341,624,-84,51,29),(351,719,-61,44,22),(331,791,-27,33,19),
+        (280,848,38,23,17),(242,859,65,13,16),(219,882,84,.6,.4)]
+    sweep(surface,atlas,"edge",edge,sign=sign,azimuth=83,roll=-27,steps=34,sides=14)
+    temple = [
+        (64,275,-53,12,10), (154,327,-35,42,49), (244,401,-38,75,69),
+        (304,513,-62,74,95), (316,633,-74,69,92), (304,729,-58,61,82),
+        (280,794,-1,50,59), (242,842,61,29,25), (189,868,107,.55,.5)]
+    sweep(surface,atlas,"temple",temple,sign=sign,azimuth=36,roll=17,steps=44,sides=20)
+    cheek = [
+        (34,278,12,8,7), (141,319,35,39,39), (225,394,59,61,64),
+        (267,491,97,76,90), (280,589,84,83,87), (287,689,55,74,70),
+        (280,765,58,62,60), (243,815,76,46,46), (193,850,113,28,30),
+        (132,870,151,.55,.5)]
+    sweep(surface,atlas,"cheek",cheek,sign=sign,azimuth=32,roll=-27,steps=55,sides=22,
+          mural=atlas.drawing("fringe",.90))
+    flick = [(257,578,61,6,8), (262,675,42,21,24), (254,764,41,23,24),
+             (223,811,103,16,19), (158,844,144,.4,.4)]
+    sweep(surface,atlas,"sap",flick,sign=sign,azimuth=24,roll=-7,steps=26,sides=12,
+          mural=atlas.drawing("fringe",.76))
 
 
-def ear(part,surface_class,rig,mats):
-    sign=1 if part.endswith(".L") else -1
-    # The narrow tapered rack extends outwards and backwards from the temple.
-    # Upper and lower rims meet at its tip. The underside bows inwards where
-    # white fur sits in the pinna, with material continuous across its return.
-    guide=np.array([(266,514,651,-56,42),(300,485,681,-61,63),
-                    (335,503,722,-84,74),(375,531,762,-151,75),
-                    (415,558,766,-204,69),(451,584,746,-268,53),
-                    (487,607,717,-333,37),(515,620,689,-394,23),
-                    (541,623,664,-456,12),(564,617,618,-500,1)],float)
-    surface=surface_class(part);rows=[];paint={}
-    for t in np.linspace(0,1,49):
-        dx,top,bottom,d,thick=spline(guide,t)
-        ring=[]
-        for j in range(36):
-            a=TAU*j/36
-            v=(1-math.cos(a))*.5
-            tufts=(12*math.exp(-((t-.53)/.038)**2)+10*math.exp(-((t-.70)/.036)**2)
-                   +7*math.exp(-((t-.82)/.029)**2))
-            y=top*(1-v)+bottom*v+tufts*v**4+(0 if sign==1 else 11)*t
-            side=math.sin(a)
-            fur=math.exp(-((v-.52)/.25)**2)
-            depth=d+max(0.,thick)*side*(1-.38*fur if side>0 else .78)
-            # Medial bend behind the upper rim preserves the frontal ear
-            # while bringing the standing rear silhouette toward the study.
-            inset=23*np.clip((t-.36)/.64,0,1)*np.clip((y-540)/82,0,1)
-            # Most of the excess width on the rear drawing lies halfway
-            # along the pinna. Its pointed outer rim stays almost full width.
-            inset+=42*math.exp(-((t-.53)/.23)**2)
-            x=1920+sign*(dx-inset)
-            vi=surface.vertex(x,y,depth)
-            # Weight by distance along the ear, keeping its tip responsive.
-            w=min(1.,max(0.,(t-.045)/.47))
-            surface.weights[vi]={"head":1-w,part:w}
-            paint[vi]=brush_uv(6 if sign==1 else 7,t,v)
-            ring.append(vi)
-        rows.append(ring)
-    rows_mesh(surface,rows,paint)
+def ear(part,surface_class,rig,mats,atlas):
+    sign = 1 if part.endswith(".L") else -1
+    surface = surface_class(part)
+    lock_sweep.ear(surface,part,atlas,sign)
+    # A thin swept crest continues the cool upper arc of the ear all
+    # the way up the temple. The lower half follows the turning pinna.
+    arc = [(92,281,-125,7,10),(208,343,-142,45,33),(290,398,-151,64,32),
+           (349,464,-142,68,31),(400,508,-124,55,23),(440,539,-122,43,16),
+           (488,569,-143,31,11),(546,594,-191,18,8),(598,608,-256,.4,.4)]
+    row_ids = sweep(surface,atlas,"wing",arc,sign=sign,azimuth=88,roll=5,steps=34,sides=16)
+    for i,ring in enumerate(row_ids):
+        w = min(1.,max(0.,(i/34-.27)/.33))
+        for vi in ring:
+            surface.weights[vi] = {"head":1-w,part:w}
+    under = [(308,535,-118,15,12),(342,615,-81,51,48),(392,726,-87,52,53),
+             (421,779,-143,42,45),(452,810,-221,23,24),(507,827,-285,.6,.7)]
+    first = len(surface.points)
+    sweep(surface,atlas,"earlet",under,sign=sign,azimuth=42,steps=26,sides=16)
+    feather = [(332,641,-79,10,9),(367,710,-70,24,28),(397,763,-80,22,22),
+               (425,802,-112,12,16),(458,832,-174,.4,.4)]
+    sweep(surface,atlas,"earlet",feather,sign=sign,azimuth=44,steps=23,sides=12)
+    for i in range(first,len(surface.points)):
+        surface.weights[i] = {"head":.77,part:.23}
     return surface.mesh(rig,mats)
 
 
-def side_locks(part,surface_class,rig,mats):
-    sign=1 if part.endswith(".L") else -1
-    guide=SIDE_LOCKS
-    surface=surface_class(part);rows=[]
-    for t in np.linspace(0,1,49):
-        y,dx,d,rw,rd=spline(guide,t)
-        ring=[]
-        for j in range(32):
-            a=TAU*j/32
-            side=math.sin(a); anterior=math.cos(a)
-            x=1920+sign*(dx+rw*side)
-            row=y-.12*rw*side*t
-            vi=surface.vertex(x,row,d+rd*anterior)
-            ring.append(vi)
-        rows.append(ring)
-    wrapped_mesh(surface,rows,8 if sign==1 else 9)
+def drape_over_shoulders(surface, *, rear=False):
+    """Turn the underside around the collar, preserving the painted front contour.
+
+    Two continuous envelopes follow the bodice and the round of the sleeve.
+    Ease in above the seam. A positive residual slope keeps the underside
+    distinct from the outline, even where a broad lock wraps the shoulder.
+    """
+    from hair_projection import FLOOR, UNIT
+
+    def ease(t):
+        t = np.clip(t, 0, 1)
+        return t*t*(3-2*t)
+
+    points = np.asarray(surface.points, dtype=float)
+    x = abs(points[:,0] / UNIT)
+    row = FLOOR - points[:,2]/UNIT
+    depth = -points[:,1]/UNIT
+    residual = .122
+    if rear:
+        depth *= -1
+        back = 256 - .00102 * np.maximum(1395 - row, 0)**2 - .00047*x**2
+        sleeve = 207 + .386 * (row - 1300) - .0014 * (x-405)**2
+        boundary = 8 * np.logaddexp(back/8, sleeve/8)
+        gain = ease((row - 1018)/135) * ease((535-x)/107)
+        pad = 27 + 16 * np.exp(-((row - 1145)/105)**2 - (x/180)**2)
+    else:
+        # Keep a triangle of neck visible below the jaw in profile.
+        depth -= 132 * np.exp(-((row - 1000)/159)**2)
+        depth += 19 * np.exp(-((row - 1175)/102)**2)
+        # A soft belly just below the neck. The longest white locks round
+        # forward across the shoulder before they taper at the collar.
+        body = np.exp(-((row - 1148)/106)**2)
+        depth += 36 * body * ease((depth+74)/156)
+        # Wrap around the top seam as well as over the front. Flattening
+        # only in depth would leave a hole right next to the neck.
+        wrap = ease((46 - depth + .25*(row-1160))/130)
+        row -= .90 * wrap * 17 * np.logaddexp(0, (row-1108)/17)
+        points[:,2] = (FLOOR-row)*UNIT
+        boundary = 66 + .588 * (row - 1180) - (.00049+.000001*(row-1180))*x**2
+        outside = ease((x-238)/64)
+        boundary -= 20 * outside * np.exp(-((row - 1147)/33)**2)
+        gain = ease((row - 1095)/67)
+        residual += .18 * np.exp(-((row - 1164)/106)**2)
+        pad = 25
+    inner = boundary + pad + residual * (depth - boundary)
+    depth += gain * 12 * np.logaddexp(0, (inner-depth)/12)
+    points[:,1] = (1 if rear else -1)*depth*UNIT
+    surface.points = points.tolist()
+
+
+def side_locks(part,surface_class,rig,mats,atlas):
+    sign = 1 if part.endswith(".L") else -1
+    surface = surface_class(part)
+    # Three nested arcs and a short fork. Their roots are stitched visually
+    # underneath the ear. Their lighter tips lie across the garment.
+    charm = [
+        (283,739,-49,7,9), (262,828,-56,33,45), (253,962,-51,49,61),
+        (251,1076,-18,59,80), (228,1176,35,67,88), (195,1250,92,60,74),
+        (146,1303,145,35,37), (90,1323,176,.65,.45)]
+    sweep(surface,atlas,"floss",charm,sign=sign,azimuth=18,roll=-8,steps=40,sides=18,
+          mural=atlas.drawing("hair.L",.91))
+    leaf = [
+        (274,825,-28,11,8), (250,926,5,36,38), (241,1016,37,41,46),
+        (212,1108,83,37,40), (178,1169,132,19,24), (136,1201,152,8,11),
+        (90,1207,158,.5,.5)]
+    sweep(surface,atlas,"leaf",leaf,sign=sign,azimuth=22,roll=-15,steps=32,sides=14,
+          mural=atlas.drawing("hair.L",.65))
+    whorl = [
+        (262,831,-31,9,8), (252,963,2,34,37), (250,1061,59,32,31),
+        (226,1159,110,27,24), (201,1205,138,20,19), (165,1239,161,.65,.5)]
+    sweep(surface,atlas,"bib",whorl,sign=sign,azimuth=24,roll=-12,sides=12,steps=26)
+    outer = [(252,936,-49,5,6), (276,1042,4,19,29), (285,1142,48,23,26),
+             (266,1213,95,20,22), (226,1274,120,13,16), (176,1310,151,.6,.5)]
+    sweep(surface,atlas,"quill",outer,sign=sign,azimuth=41,roll=-16,sides=12,steps=28)
+    fine = [(253,984,35,5,6),(237,1065,93,13,13),(207,1141,135,16,14),
+            (180,1203,156,11,11),(141,1257,172,.4,.4)]
+    sweep(surface,atlas,"leaf",fine,sign=sign,azimuth=17,roll=21,steps=20,sides=10)
+    # Three silver strokes break up the inside, tip and outer contour.
+    # Their ends travel clear of the main body, even in a strict side view.
+    for path,angle,twist in (
+        ([(259,987,16,7,6),(234,1094,94,12,10),(198,1189,149,14,16),
+          (156,1240,177,12,10),(123,1261,183,7,6),(95,1277,184,.35,.32)],26,-12),
+        ([(258,936,-25,8,6),(281,1040,-10,14,13),(298,1133,18,14,13),
+          (303,1191,46,9,10),(294,1236,59,6,6),(273,1269,78,.4,.4)],76,-24),
+        ([(262,960,-8,6,6),(252,1094,49,11,12),(222,1208,115,21,21),
+          (192,1271,153,19,17),(151,1311,167,11,11),(118,1326,178,.4,.35)],31,12)
+    ):
+        sweep(surface,atlas,"quill",path,sign=sign,azimuth=angle,roll=twist,sides=10,steps=24)
+    # A single flyaway peels away from the temple on each side.
+    path = [(269,864,-25,6,5),(274,943,-10,11,12),(283,1021,-6,9,10),
+            (304,1087,11,6,7),(326,1115,32,.4,.5)]
+    sweep(surface,atlas,"bib",path,sign=sign,azimuth=66,roll=30,sides=8,steps=18)
+    # A shorter curl turns around the seam. It is most visible between the
+    # frontal and rear three-quarter views, where the long lock goes edge-on.
+    fold = [(253,899,4,8,6),(252,996,-11,28,30),(269,1081,-8,31,34),
+            (284,1159,19,32,31),(279,1210,54,24,24),(260,1255,95,11,13),
+            (232,1279,117,.5,.5)]
+    sweep(surface,atlas,"floss",fold,sign=sign,azimuth=66,roll=-27,steps=34,sides=12)
+    # A quiet, shorter fork runs outside the larger roll. Its white
+    # edge ends separately in profile and alongside the cuff from the front.
+    fork = [(267,951,4,5,4),(294,1047,16,11,11),(303,1124,31,16,20),
+            (304,1191,62,18,24),(297,1234,79,14,15),(286,1263,93,9,10),
+            (254,1294,116,.45,.37)]
+    sweep(surface,atlas,"quill",fork,sign=sign,azimuth=73,roll=-15,steps=23,sides=10)
+    drape_over_shoulders(surface)
     return surface.mesh(rig,mats)
 
 
-def nape_core(surf,turn_uv):
-    # A continuous underlayer retains the full body of the dark hair in the
-    # frontal drawing when the head turns. The individually swept ends sit
-    # over it. The underside grows shorter towards the cheek and shoulders.
-    guide=np.array([(450,205,-191,107),(610,283,-210,135),(797,311,-231,174),
-                    (928,347,-243,202),(1063,375,-259,213),(1190,413,-273,214),
-                    (1320,434,-293,200),(1413,418,-309,181),(1498,357,-317,139),
-                    (1565,242,-327,88),(1595,127,-332,45),(1609,3,-336,1)])
-    rows=[];props={};count=84
-    for f in np.linspace(0,1,59):
-        y,rx,depth,rd=spline(guide,f)
-        ring=[]
-        for j in range(count):
-            angle=TAU*j/count
-            c=math.cos(angle); side=math.sin(angle)
-            row=y-f**2*(48*c+18*math.cos(7*angle))
-            x=1920+rx*side
-            vi=surf.vertex(x,row,depth+rd*c)
-            props[vi]=(j/count,row)
-            ring.append(vi)
-        rows.append(ring)
-    for i in range(len(rows)-1):
-        for j in range(count):
-            k=(j+1)%count
-            ids=(rows[i][j],rows[i+1][j],rows[i+1][k],rows[i][k])
-            c=math.cos(TAU*(j+.5)/count)
-            if c>.12 and props[ids[0]][1]>862:
-                surf.face(ids,0)
-            else:
-                us=[j/count,j/count,(j+1)/count,(j+1)/count]
-                surf.face(ids,2,[turn_uv("scalp",u,props[vi][1]) for u,vi in zip(us,ids)])
-    for ring in (rows[0][::-1],rows[-1]):
-        surf.face(ring,2,[turn_uv("nape",.15,1360)]*len(ring))
-
-
-# Root to tip control points for each visible tier. Columns are drawing row,
-# transverse/sagittal radius, depth of the central axis, width and thickness.
-# Each tier finishes *higher* at the tip, giving the flicks visible in profile.
-TIERS=[
-    [(303,143,148,-91,3,2),(402,289,305,-100,66,21),(555,357,367,-106,80,31),
-     (712,373,394,-109,80,34),(825,380,409,-111,69,32),(871,409,440,-111,39,22),
-     (863,468,483,-110,1,1)],
-    [(467,234,290,-122,39,17),(627,315,351,-130,84,38),(818,354,386,-132,94,42),
-     (992,371,428,-138,94,41),(1081,402,451,-134,78,35),(1122,464,484,-131,49,26),
-     (1103,544,513,-129,1,1)],
-    [(648,244,268,-166,39,22),(816,327,331,-176,83,37),(1000,369,372,-170,102,49),
-     (1178,393,401,-175,102,46),(1260,443,430,-171,82,35),(1286,506,466,-161,46,22),
-     (1263,593,508,-154,1,1)],
-    [(802,221,219,-173,44,22),(1000,297,282,-180,90,35),(1171,370,347,-181,102,48),
-     (1356,400,398,-174,106,47),(1428,447,419,-173,84,36),(1467,507,452,-166,47,24),
-     (1440,581,482,-158,1,1)],
-    [(921,171,161,-206,37,20),(1081,239,210,-213,82,37),(1250,281,262,-220,101,46),
-     (1425,316,307,-210,99,44),(1517,350,333,-201,79,36),(1563,388,356,-193,48,22),
-     (1552,438,378,-185,1,1)],
-]
-
-
-def side_fans(surf,projection):
-    # The source mobile painting carries two large outward flicks behind each
-    # shoulder. Trace their X/Z paths separately from the deeper nape tiers.
-    # Both tips move away from the face in depth and remain in front of the
-    # occipital tips when seen in profile.
-    guides=(
-        [(769,301,-165,20,20),(901,339,-177,59,68),(1005,372,-194,73,90),
-         (1068,412,-216,82,82),(1104,472,-244,65,58),(1121,532,-271,32,33),
-         (1112,584,-296,1,1)],
-        [(978,306,-226,27,26),(1109,366,-249,74,78),(1231,422,-266,96,108),
-         (1321,483,-291,104,101),(1377,548,-319,83,79),(1399,605,-349,48,48),
-         (1370,688,-404,1,1)])
-    for sign in (-1,1):
-        for tier,path in enumerate(guides):
-            path=np.asarray(path,dtype=float)
-            rows=[];paint={}
-            def trajectory(t):
-                y,r,d,w,h=spline(path,t)
-                # The native part is slightly asymmetric at the shoulders.
-                y+=(26 if tier==0 else -35)*t*t if sign<0 else 0
-                return np.array([sign*r,y,d]),w,h
-            for t in np.linspace(0,1,41):
-                center,width,depth=trajectory(t)
-                tang=trajectory(min(1,t+.002))[0]-trajectory(max(0,t-.002))[0]
-                tang/=np.linalg.norm(tang)
-                # The two painted sides face the viewer obliquely: give the
-                # fan a real sagittal thickness without doubling its front ink.
-                normal=np.array([.25*sign,0.,.97]);normal-=tang*np.dot(normal,tang)
-                normal/=np.linalg.norm(normal)
-                across=np.cross(tang,normal)
-                ring=[]
-                for j in range(32):
-                    a=TAU*j/32
-                    co=center+max(1,width)*math.sin(a)*across+max(1,depth)*math.cos(a)*normal
-                    vi=surf.vertex(1920+co[0],co[1],co[2])
-                    paint[vi]=brush_uv(3+tier,.5+.48*math.sin(a),t)
-                    ring.append(vi)
-                rows.append(ring)
-            projection.join(surf,rows,paint,88 if sign==1 else 272)
-
-
-def occipital_tips(surf,projection):
-    # Profile outlines traced at drawing rows 225, 251, 291 and 327. These
-    # are staggered in X. Each one overtakes the posterior contour at a
-    # different height, then exposes the underlayer beneath its tip.
-    paths=(
-        [(38,610,-283,27,19),(53,731,-386,73,30),(74,826,-432,98,36),
-         (102,882,-480,86,33),(133,919,-528,63,29),(160,932,-557,31,15),(199,918,-597,1,1)],
-        [(-45,701,-300,27,16),(-71,838,-401,80,31),(-101,937,-458,106,42),
-         (-129,996,-498,88,41),(-151,1040,-548,69,34),(-185,1062,-597,43,20),(-209,1044,-664,1,1)],
-        [(44,810,-301,25,17),(68,948,-390,82,32),(95,1046,-443,115,43),
-         (118,1140,-474,107,48),(156,1204,-531,81,39),(195,1239,-607,44,21),(222,1218,-687,1,1)],
-        [(-42,965,-303,23,17),(-62,1091,-372,78,32),(-88,1216,-427,112,43),
-         (-115,1304,-474,107,46),(-151,1370,-523,83,37),(-178,1401,-587,44,19),(-209,1369,-656,1,1)])
-    for index,guide in enumerate(paths):
-        path=np.array(guide)
-        rows=[];paint={}
-        for t in np.linspace(0,1,40):
-            v=spline(path,t)
-            tangent=spline(path,min(1,t+.002))[:3]-spline(path,max(0,t-.002))[:3]
-            tangent/=np.linalg.norm(tangent)
-            span=np.array([1.,0.,0.]);span-=np.dot(span,tangent)*tangent
-            span/=np.linalg.norm(span)
-            normal=np.cross(span,tangent)
-            ring=[]
-            for j in range(28):
-                a=TAU*j/28
-                x,y,d=v[:3]+max(1,v[3])*math.sin(a)*span+max(1,v[4])*math.cos(a)*normal
-                vi=surf.vertex(1920+x,y,d)
-                paint[vi]=brush_uv(1+index,.5+.49*math.sin(a),t)
-                ring.append(vi)
-            rows.append(ring)
-        projection.join(surf,rows,paint,157 if guide[0][0]>0 else 204)
-
-
-def layered_hair(surface_class,rig,mats,turn_uv):
-    from hair_projection import HairProjection
-    projection=HairProjection(mats)
+def layered_hair(surface_class,rig,mats,atlas):
     surf=surface_class("hairBack")
-    nape_core(surf,turn_uv)
-    side_fans(surf,projection)
-    occipital_tips(surf,projection)
-    # Alternating partings overlap the roots, while tips terminate independently.
-    azimuths=((97,156,215,265),
-              (104,252),
-              (89,139,220,270),
-              (101,251),
-              (114,192,244))
-    for tier,(guide,angles) in enumerate(zip(TIERS,azimuths)):
-        guide=np.array(guide,dtype=float)
-        for k,phi in enumerate(angles):
-            rows=[];paint={}
-            turn=1 if phi<180 else -1
-            variation=math.sin(k*2.7+tier*1.17)
-            def path(t):
-                y,radius,rad_d,mid,width,thick=spline(guide,t)
-                outer=abs(math.sin(math.radians(phi)))
-                relative=min(phi,360-phi)
-                # The profile study has outward, posterior flicks. The side
-                # locks turn progressively AWAY from the cheek; rear locks
-                # fan laterally from the midline instead of circling forwards.
-                sweep=3*math.sin(math.pi*t)+np.clip((140-relative)*.77,-28,36)*t**2.25
-                angle=math.radians(phi+turn*sweep)
-                y+=t*t*(39*(-math.cos(angle))+22*variation)
-                if tier==0:
-                    y+=max(0,-math.cos(angle))*t*110
-                y-=t**3*(18+22*outer)
-                if tier>0:
-                    rad_d-=max(0,-math.cos(angle))*22*t
-                # Pointed blades emerge from a broad root. Once the tangent
-                # turns outward the tip is already narrow in both axes.
-                taper=float(np.interp(t,[0,.36,.60,.75,.86,1],[1,1,.92,.72,.44,.28]))
-                width*=taper*1.17
-                thick*=taper*.81
-                mid-=80*t**3*outer
-                # Preserve the shorter, recessed hair between the four
-                # posterior tips. The crown ahead of the ear keeps its volume.
-                mid+=58*np.clip((y-770)/250,0,1)*max(0,-math.cos(angle))**2
-                return np.array([radius*math.sin(angle),y,mid+rad_d*math.cos(angle)]),angle,width,thick
-            for t in np.linspace(0,1,40):
-                center,angle,width,thick=path(t)
-                tangent=path(min(1,t+.002))[0]-path(max(0,t-.002))[0]
-                tangent/=np.linalg.norm(tangent)
-                span=np.array([math.cos(angle),0.,-math.sin(angle)])
-                span-=tangent*np.dot(span,tangent)
-                span/=np.linalg.norm(span)
-                normal=np.cross(span,tangent)
-                width=max(.4,width)*(1+.045*variation)
-                thick=max(.4,thick)
-                ring=[]
-                for j in range(24):
-                    a=TAU*j/24
-                    across=math.sin(a)
-                    radial=math.cos(a)
-                    xc,y,d=center+width*across*span+thick*radial*normal
-                    x=1920+xc
-                    vi=surf.vertex(x,y-6*across*t,d)
-                    # Follow the flow of a separate painted clump from the
-                    # study. Rotate the paint with the clump, never the camera.
-                    slot=(0 if tier==0 and 153<phi<204 else (1+(tier+k%2)%5))
-                    paint[vi]=brush_uv(slot,.5+.49*across,t)
-                    ring.append(vi)
-                rows.append(ring)
-            projection.join(surf,rows,paint,phi)
-    return surf.mesh(rig,projection.materials())
+    mantle(surf,atlas)
+    drape_over_shoulders(surf, rear=True)
+    # The low crescent is placed above the shoulder rather than behind
+    # the sleeve. It closes the notch between the nape and the collar.
+    for sign in (-1,1):
+        curl = [(210,819,-206,12,10),(234,941,-189,42,52),(258,1027,-176,58,66),
+                (280,1087,-172,54,57),(285,1116,-144,33,33),
+                (283,1121,-96,14,12),(264,1109,-50,.6,.4)]
+        sweep(surf,atlas,"dark",curl,sign=sign,azimuth=80,roll=-22,steps=31,sides=14)
+    return surf.mesh(rig,mats)

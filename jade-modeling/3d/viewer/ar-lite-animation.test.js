@@ -14,7 +14,8 @@ function specimen() {
     return node.morphTargetInfluences;
   }
   const lid = face("rightLid", ["blinkRight"]);
-  const open = face("openLips", ["mouthOpen", "mouthSmile", "mouthFrown", "mouthRound"]);
+  const open = face("openLips", ["mouthOpen", "mouthSmile", "mouthFrown", "mouthRound",
+    "mouthSealSmile", "mouthSealFrown", "mouthSealQuiet", "mouthGather"]);
   const line = face("closedLips", ["mouthRestHide", "mouthSmile", "mouthFrown", "mouthQuietLine"]);
   const idle = new AnimationClip("Idle", 36, [new VectorKeyframeTrack(".position", [0, 36], [0, 0, 0, 0, 0, 0])]);
   const gesture = new AnimationClip("Playful_A", 1.2, [
@@ -32,6 +33,32 @@ test("voice uses the native opening curve and the closed plate fades before full
   assert.equal(mid.lineHide, 1);
   assert.equal(mid.lineFrown, 0);
   assert.ok(mid.openFrown > .53 && mid.openFrown < .54);
+});
+
+test("the open arc follows the closing stroke until it takes over in every expression", () => {
+  const {animation, open, line} = specimen();
+  let time = 0;
+  for (const mouthForm of [-1, -.65, 0, .4, 1]) {
+    for (const [mouthOpen, height, hidden] of [
+      [0, 0, 0], [.015, .0116, 1/6], [.045, .0348, .5], [.09, .0696, 1],
+      [.12, .0928, 1], [.15, .116, 1], [.25, .205, 1], [.5, .47, 1], [1, 1, 1],
+    ]) {
+      animation.setState({clip:"Idle", phase:"idle", sequence:0, speaking:true, mouthOpen, mouthForm});
+      animation.update(time += 50);
+      assert.ok(Math.abs(open[0] - height) < 1e-6);
+      assert.ok(Math.abs(line[0] - hidden) < 1e-6);
+      assert.equal(line[1], open[4]);
+      assert.equal(line[2], open[5]);
+      assert.equal(line[3], open[6]);
+      assert.ok(Math.abs(line[1] - line[2] - mouthForm*(1-hidden)) < 1e-6);
+      if (mouthOpen === .25) assert.ok(open[7] > .94 && open[7] <= 1);
+      if (mouthOpen === 0 || mouthOpen === 1) assert.equal(open[7], 0);
+    }
+  }
+  animation.setState({clip:"Idle", phase:"idle", sequence:0, speaking:false});
+  animation.update(time + 120);
+  assert.ok([...line,...open].every(weight => weight === 0));
+  animation.dispose();
 });
 
 test("an accented wink can play during voice, then give way to a held face and return", () => {

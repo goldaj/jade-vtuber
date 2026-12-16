@@ -93,6 +93,11 @@ def verify(path, complete=False):
 def verify_complete_rig(model, clips):
     nodes = model.gltf["nodes"]
     meshes = model.gltf["meshes"]
+    scene = model.gltf["scenes"][model.gltf.get("scene", 0)]
+    roots = set(scene["nodes"])
+    for index, node in enumerate(nodes):
+        if "skin" in node and index not in roots:
+            raise ValueError(f"Skinned mesh must be a scene root: {node.get('name', index)}")
     weight_tracks = {}
     for track in bind(model.gltf):
         if track.path == "weights":
@@ -139,7 +144,7 @@ def verify_complete_rig(model, clips):
             smile = dict(zip(names, track.sample({"ParamMouthForm": .6})))
             near(smile["mouthFrown"], 0)
             near(smile["mouthSmile"], .6)
-            values = {"ParamMouthForm": .8, "ParamMouthOpenY": .155, "mouthQuietLine": 1}
+            values = {"ParamMouthForm": .8, "ParamMouthOpenY": .045, "mouthQuietLine": 1}
             weights = dict(zip(names, track.sample(values)))
             near(weights["mouthRestHide"], .5)
             near(weights["mouthSmile"], .4)
@@ -148,6 +153,13 @@ def verify_complete_rig(model, clips):
             near(fully_open["mouthRestHide"], 1)
             near(fully_open["mouthSmile"], 0)
         if "mouthOpen" in names:
+            for aperture, height, seal in ((0,0,1), (.045,.0348,.5), (.09,.0696,0), (.12,.0928,0), (.15,.116,0), (.25,.205,0)):
+                small = dict(zip(names, track.sample({"ParamMouthOpenY": aperture,
+                    "ParamMouthForm": -.8, "mouthQuietLine": 1})))
+                near(small["mouthOpen"], height)
+                near(small["mouthSealFrown"], .8*seal)
+                near(small["mouthSealQuiet"], seal)
+                near(small["mouthSealSmile"], 0)
             for aperture, expected in ((0, 0), (.5, .67), (1, 1)):
                 controls = {"ParamMouthForm": -.8, "ParamMouthOpenY": aperture}
                 weights = dict(zip(names, track.sample(controls)))

@@ -1,12 +1,12 @@
-# Avancement du modèle artistique · 11 décembre 2026
+# Avancement du modèle artistique · 16 décembre 2026
 
 | Carte | Statut du lot artistique sur la branche | Prochain critère |
 | --- | --- | --- |
 | J3D-01 | En cours. Plages et valeurs au repos des 52 canaux du MOC actif relevées, sources et routage des clips/physiques inventoriés. | Mesurer les couches runtime composées dans les vingt variantes sous parole. |
-| J3D-03 | En cours. Après la [joue au trois-quarts](../operations/handoffs/2026-12-11-codex-jade-joue-ar.md) et les [pointes de la frange](../operations/handoffs/2026-12-11-codex-jade-frange-ar.md), la reprise du 15 décembre porte sur la [respiration sur place et le tombé de la robe](../operations/handoffs/2026-12-15-codex-jade-respiration-ar.md). | Vérifier le souffle au repos et en parole sur le Redmi, puis recueillir l’avis du propriétaire. La joue, la frange, le raccord des tempes, la calotte, les longueurs arrière et le carré long fleuri conservent leur suivi. |
-| J3D-04/05 | Le rig prend en charge les 30 canaux du catalogue. Le GLB de repos statique en anime 27 et laisse les trois canaux d’appui au neutre. Les 21 clips et la continuité du souffle pendant les gestes ont été vérifiés. | Comparer les gestes, les visages et la coiffure lors des transitions et répliques réellement composées dans le salon. |
+| J3D-03 | [Modèle de travail r21 et relecture](../operations/handoffs/2026-12-16-codex-jade-portrait-ar.md). Le portrait, les trois-quarts, les cheveux de dos, le drapé, les mains et les souliers ont été repris. L’atelier propose une comparaison interactive avec les trois dessins. | Avis du propriétaire sur l’ensemble en rotation et de près dans le salon. Le carré long fleuri reste hors de cette version. |
+| J3D-04/05 | Le repos garde 27 paramètres en mouvement et trois appuis au neutre. Les vingt accents, les poses tenues, le clignement et l’articulation ont été contrôlés dans le lecteur commun. Les mèches sur les épaules accompagnent le souffle. | Comparer les répliques réellement composées dans le salon avec le même passage r21 en 2D. |
 | J3D-06 à 09 | Sur la branche AR, le salon lit le GLB, compose la parole, permet le placement tactile et le tour du personnage. Caméra, suivi, rendu et mise en cache sont raccordés. | Mesurer sur le téléphone la stabilité du sol et le délai des lèvres en conversation réelle. |
-| J3D-10 | Recette logicielle du modèle dans le salon et parcours sur sol synthétique. | Recette physique ouverte sur Redmi Note 13, dont circuit complet, sol peu texturé, tenue au repos et chauffe. [Protocole](../operations/handoffs/2026-12-11-codex-salon-ar-jade.md) |
+| J3D-10 | Recette logicielle du modèle dans le salon et [tour complet sur sol synthétique](../../jade-modeling/3d/qa/jade-salon.png). | Recette physique ouverte sur Redmi Note 13, dont circuit complet, sol peu texturé, tenue au repos et chauffe. [Protocole](../operations/handoffs/2026-12-11-codex-salon-ar-jade.md) |
 
 [Atelier](../../jade-modeling/3d/README.md) · [Troisième passe, profils et contrôle en argile](../../jade-modeling/3d/qa/PASSE_3.md)
 

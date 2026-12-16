@@ -5,13 +5,17 @@ import { readFile } from "node:fs/promises";
 import { Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { createJadeARAnimation } from "./ar-lite-animation.js";
+import { drawingCamera, studyTurn } from "./study-turn.js";
+import { drapeProbe } from "./check-drape.js";
+import { checkExpressions } from "./check-expressions.js";
 
 globalThis.self = globalThis;
 globalThis.ProgressEvent ??= class {};
 globalThis.createImageBitmap = async () => ({width: 1, height: 1, close() {}});
 const data = await readFile(process.argv[2] ?? new URL("../model/jade.glb", import.meta.url));
 const bytes = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength);
-const {scene, animations} = await new GLTFLoader().parseAsync(bytes, "");
+const {scene, animations, parser} = await new GLTFLoader().parseAsync(bytes, "");
+const definitions = parser.json.animations;
 scene.updateMatrixWorld(true);
 
 const hips = scene.getObjectByName("hips");
@@ -48,7 +52,24 @@ const sternum = front.reduce((best, v) => Math.abs(v.rest.y - .9) < Math.abs(bes
 const belt = cloth.filter(v => v.rest.y < .802);
 assert.ok(belt.length, "Missing the attachment at the waistband");
 
-const player = createJadeARAnimation(scene, animations);
+const draped = [];
+scene.traverse(mesh => {
+  if (mesh.morphTargetDictionary?.breathHair !== undefined) draped.push(mesh);
+});
+assert.equal(draped.length,2,"Both sides of the hair should rest on the shoulders");
+function drapeWeight(key) {
+  const values = draped.map(m => m.morphTargetInfluences[m.morphTargetDictionary[key]]);
+  assert.ok(Math.abs(values[0]-values[1])<1e-6 && values[0]>=0 && values[0]<=1,
+    "The shoulder locks should be driven by the same breath");
+  return values[0];
+}
+const stride = process.argv[3] === "--drape" ? Number(process.argv[4] ?? 1) : 0;
+assert.ok(Number.isInteger(stride) && stride >= 0);
+const probe = stride ? drapeProbe(scene) : null;
+const turn = studyTurn(head);
+const studies = ["left","right"].map(drawingCamera);
+let checks = 0, contactsChecked = 0, turnsChecked = 0;
+const player = createJadeARAnimation(scene, animations, definitions);
 const loop = animations.find(c => c.name === "Idle");
 assert.equal(loop.duration, 36, "Keep the complete r21 idle loop");
 const fps = 30;
@@ -58,6 +79,23 @@ let slip = 0;
 function measure(ms) {
   player.update(ms);
   scene.updateMatrixWorld(true);
+  if (probe) {
+    if (checks % stride === 0) {
+      probe(ms);
+      contactsChecked++;
+    }
+    // Exercise both optional neck poses once per second in CI. Full local
+    // acceptance checks every frame of every gesture in both directions.
+    if (checks % (stride === 1 ? 1 : fps) === 0) {
+      for (const study of studies) turn(study.studyYaw, () => {
+        scene.updateMatrixWorld(true);
+        probe(ms);
+        turnsChecked++;
+      });
+      scene.updateMatrixWorld(true);
+    }
+    checks++;
+  }
   assert.ok(hips.matrixWorld.equals(planted), "Pelvis moved relative to the anchor");
   assert.ok(skirt.matrixWorld.equals(restingSkirt), "The skirt moved relative to the hips");
   for (const v of contacts) slip = Math.max(slip, position(v).distanceTo(v.rest));
@@ -67,7 +105,8 @@ function measure(ms) {
   const rib = position(sternum);
   return [weight("breathAbdomen"), weight("breathRibs"), weight("breathShoulders"),
     rib.y, rib.z, chest.position.y, neck.matrixWorld.elements[13],
-    neck.matrixWorld.elements[14], head.matrixWorld.elements[13]];
+    neck.matrixWorld.elements[14], head.matrixWorld.elements[13], drapeWeight("breathHair"),
+    drapeWeight("breathTip")];
 }
 
 for (let frame = 0; frame <= frames; frame++) history.push(measure(1000 * frame / fps));
@@ -81,7 +120,7 @@ for (let i = 0; i < history[0].length; i++) {
   const departure = history[1][i] - history[0][i];
   assert.ok(Math.abs(arrival - departure) < .003, "Abrupt reversal at the seam");
 }
-const peaks = [0, 1, 2, 6].map(column => {
+const peaks = [0, 1, 2, 6, 9, 10].map(column => {
   const values = history.map(row => row[column]);
   return values.flatMap((v, i) => v > values[i-1] && v >= values[i+1] ? [i] : []);
 });
@@ -89,6 +128,8 @@ assert.ok(peaks.every(layer => layer.length === 7), "Lost a breath in the 36-sec
 for (let i = 0; i < peaks[0].length; i++) {
   assert.ok(peaks[0][i] < peaks[1][i] && peaks[1][i] < peaks[2][i] && peaks[2][i] < peaks[3][i],
     "Respiratory phases collapsed");
+  assert.ok(peaks[2][i] < peaks[4][i] && peaks[4][i] < peaks[5][i] && peaks[5][i] - peaks[2][i] < 10,
+    "Hair tips should lift just after the shoulders");
 }
 for (const column of [3, 4]) {
   assert.ok(excursion(column) > 3 && excursion(column) < 9, "Check the lift and expansion of the blouse");
@@ -105,18 +146,23 @@ for (let frame = 0; frame <= frames + 15; frame++) {
   const phase = frame % 54;
   if (phase === 0 && sequence < gestures.length) {
     player.setState({clip: gestures[sequence].name, phase: "playing", sequence, startedAt: ms,
+      heldFace: definitions.find(clip => clip.name === gestures[sequence].name).extras.heldFace,
       speaking: true, mouthOpen: .55});
   } else if ((phase === 35 && sequence % 2 === 0) || frame === frames) {
     player.setState({phase: "return", phaseChangedAt: ms, sequence});
   }
   const pose = measure(ms);
   const reference = history[frame % frames];
-  for (let i = 0; i < reference.length - 1; i++) {
+  for (let i = 0; i < reference.length; i++) {
+    if (i === 8) continue; // Only the head accepts the accent's nod or turn.
     assert.ok(Math.abs(reference[i] - pose[i]) < 1e-6, "An accent interrupted the breath");
   }
 }
 player.dispose();
+if (probe) console.log(contactsChecked + " salon poses and " + turnsChecked +
+  " turned poses without a hair / bodice or arm / skirt crossing.");
 assert.ok(slip < .00001, "A sole left its initial position");
 console.log(`${contacts.length} sole vertices, drift ${(1000*slip).toFixed(6)} mm. ` +
   `Sternum up ${excursion(3).toFixed(2)} mm, forward ${excursion(4).toFixed(2)} mm. ` +
   `Head lift ${excursion(8).toFixed(2)} mm. Seven breaths, ${gestures.length} gestures.`);
+checkExpressions(scene, animations, definitions);

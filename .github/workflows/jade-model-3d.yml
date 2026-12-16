@@ -46,6 +46,8 @@ jobs:
         run: |
           python3 -m pip install --only-binary=:all: numpy==2.4.6 Pillow==13.0.0
           python3 jade-modeling/3d/qa/controle-contact-iris.py jade-modeling/3d/model/jade.glb
+      - name: Check lip contact, speech and the two silent surprise shapes
+        run: python3 jade-modeling/3d/qa/controle-levres.py jade-modeling/3d/model/jade.glb
       - name: Check anchored fringe roots, independent tips and their baked loop
         run: python3 jade-modeling/3d/qa/controle-flexion-frange.py jade-modeling/3d/model/jade.glb
       - name: Check far-cheek folds and chin outline winding
@@ -55,7 +57,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npm test
-          node check-breath.js
+          node check-breath.js ../model/jade.glb --drape 5
           npm run build:ar
           git diff --exit-code -- ../../../src/jade_runtime/mobile_web/ar-lite-renderer.js
       - name: Install a matched Chromium headless shell for the AR test

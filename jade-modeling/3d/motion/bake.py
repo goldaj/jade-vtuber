@@ -11,6 +11,7 @@ from pathlib import Path
 
 from retarget import BONES, bind
 from face_accents import apply_face_accent
+from mobile_face import detail_curves, ear_response, mobile_face
 
 
 MODEL_DIR = Path(__file__).resolve().parents[2]
@@ -120,7 +121,8 @@ class Glb:
 
 
 FIXED_SUPPORT = {"ParamJadeWeightShift", "ParamJadeLegRelaxL", "ParamJadeLegRelaxR"}
-BREATH_CHANNELS = {"breathAbdomen", "breathRibs", "breathShoulders", "breathNeck"}
+BREATH_CHANNELS = {"breathAbdomen", "breathRibs", "breathShoulders", "breathNeck",
+                   "breathHair", "breathTip"}
 
 
 def standing_breath(times, samples, curve):
@@ -144,6 +146,23 @@ def standing_breath(times, samples, curve):
         # Most of the shoulder lift stops at the neck. The head follows
         # a little later, with no change to the scale or to the eye rig.
         frame["breathNeck"] = level(t - .34)
+        frame["breathHair"] = level(t - .31)
+        frame["breathTip"] = level(t - .47)
+
+    # Mobile r21 adds a damped ear response after Cubism. Pre-roll one
+    # period so we are already on the periodic solution at frame zero.
+    rest, ears = ear_response()
+    dt = times[1] - times[0]
+    for ear in ears:
+        alpha = -math.expm1(-1000 * dt / ear["delayMs"])
+        value = rest
+        raw = [curve.sample(t) for t in times[:-1]]
+        for x in raw:
+            value += (x - value) * alpha
+        for frame, x in zip(samples[:-1], raw):
+            value += (x - value) * alpha
+            frame[ear["id"]] = (value - rest) * ear["gain"]
+        samples[-1][ear["id"]] = samples[0][ear["id"]]
 
 
 def fringe_follow(times, samples, loop):
@@ -222,17 +241,58 @@ def bake_clip(model, tracks, name, reference, content, face_accents=True):
         samplers.append({"input": time_accessor, "output": output, "interpolation": "LINEAR"})
     if not channels:
         raise ValueError(f"{name}: no bound rig controls for {sorted(curves)}")
+    breathing = BREATH_CHANNELS.copy()
+    if name == "Idle":
+        breathing.update(("ParamJadeEarFollowL", "ParamJadeEarFollowR"))
     extras = {"motion3": reference, "sha256": hashlib.sha256(content).hexdigest(),
               "duration": duration, "fps": fps, "loop": meta["Loop"], "mapped": sorted(supported.intersection(curves)),
-              "faceAccents": sorted(supported - curves.keys() - BREATH_CHANNELS - {"fringeFlexQuick", "fringeFlexTrailing"}),
+              "faceAccents": sorted(supported - curves.keys() - breathing - {"fringeFlexQuick", "fringeFlexTrailing"}),
               "unmapped": sorted(curves.keys() - supported - held)}
+    if face_accents and name != "Idle":
+        _, upper, destination = mobile_face(name)
+        extras["heldFace"] = destination
+        details = {key: keys[-1][1] for key, keys in detail_curves(name).items() if key != "restOpening"}
+        if details:
+            extras["heldDetails"] = details
+        if upper:
+            extras["mouthFormTravel"] = upper["mouthAtFullOpen"] - upper["mouth"]
     if held:
         extras["heldAtRest"] = sorted(held)
-        extras["breathing"] = sorted(supported.intersection(BREATH_CHANNELS))
+        extras["breathing"] = sorted(supported.intersection(breathing))
     fringe = supported.intersection(("fringeFlexQuick", "fringeFlexTrailing"))
     if fringe:
         extras["fringeFollow"] = sorted(fringe)
     return {"name": name, "samplers": samplers, "channels": channels, "extras": extras}
+
+
+def place_skin_roots(gltf):
+    """Make each skinned mesh a scene root alongside the untransformed rig.
+
+    Blender parents Jade's meshes and joints to the armature. glTF skinning
+    uses the joint transforms only. Lift the mesh nodes without changing
+    any indices, skin bindings, morph tracks or geometry. Leave custom
+    hierarchies with transforms or animated parents entirely alone.
+    """
+    if len(gltf.get("scenes", [])) != 1:
+        return
+    scene = gltf["scenes"][0]
+    nodes = gltf["nodes"]
+    roots = scene.get("nodes", [])
+    if len(roots) != 1:
+        return
+    index = roots[0]
+    rig = nodes[index]
+    if rig.get("name") != "Jade rig" or set(rig) != {"name", "children"}:
+        return
+    for clip in gltf.get("animations", []):
+        if any(c["target"].get("node") == index for c in clip["channels"]):
+            return
+    children = rig["children"]
+    skins = [i for i in children if "skin" in nodes[i]]
+    if any(set(nodes[i]) - {"name", "skin", "mesh"} for i in skins):
+        return
+    rig["children"] = [i for i in children if i not in skins]
+    scene["nodes"] = [*skins, index]
 
 
 def main():
@@ -262,6 +322,7 @@ def main():
                              face_accents=not args.native_only)
             clips.append(clip)
             print(f"{name:15} {len(clip['channels']):2} tracks; pending: {', '.join(clip['extras']['unmapped'])}")
+    place_skin_roots(model.gltf)
     model.save(args.output)
 
 

@@ -12,13 +12,18 @@ from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
-from body_finish import cap_skin, footwear_pigment, make_heel, surface_point
+from limb_sculpt import build_limb
 from bodice import build_bodice
+from skirt import build_skirt
 import hair_sculpt
+from lock_art import LockPalette
 import fringe_tips
+from fringe_shade import tint_portrait, tint_shoulders, tint_skirt
+from portrait_atlas import portrait_image
+import front_paint
 from turnaround import DEPTH_SCALE, drawing_row, section, axis
-from facial_volume import build_head, depth as cranium, eye_surface, eye_x, lip_surface, skin_material, texture_uv as skin_uv
-from motion_rig import fit_open_lips, register_face, register_hair
+from facial_volume import build_head, depth as cranium, eye_surface, lip_surface, skin_material, texture_uv as skin_uv
+from motion_rig import fit_open_lips, register_drape, register_face, register_hair, lip_contact
 TURN = json.loads((HERE / "turnaround-uv.json").read_text(encoding="utf-8-sig"))
 DATA = json.loads((HERE / "profiles.json").read_text(encoding="utf-8-sig"))
 PART = DATA["parts"]
@@ -60,9 +65,9 @@ def weights(part, row):
     if part.startswith("upperArm"):
         if row < 1720:
             return weight_pair(row, 1560, 120, "chest", "upperArm" + side)
-        if row < 2440:
-            return weight_pair(row, 2170, 125, "upperArm" + side, "lowerArm" + side)
-        return weight_pair(row, 2660, 80, "lowerArm" + side, "hand" + side)
+        if row < 2260:
+            return weight_pair(row, 2020, 125, "upperArm" + side, "lowerArm" + side)
+        return weight_pair(row, 2480, 80, "lowerArm" + side, "hand" + side)
     if part.startswith("upperLeg"):
         if row < 4120:
             return weight_pair(row, 3550, 185, "upperLeg" + side, "lowerLeg" + side)
@@ -75,10 +80,14 @@ def weights(part, row):
     if part == "skirt":
         return weight_pair(row, 2080, 160, "hips", "skirt")
     if part == "hairBack":
-        chest = .88 * ease_between(row, 926, 1460)
+        # Let the longer lengths settle on the back of the shoulders
+        # while the neck turns. Delay the fall slightly behind the front.
+        chest = .87 * ease_between(row, 898, 1325)
         return {"head": 1-chest, "chest": chest}
     if part.startswith("hair."):
-        chest = .70 * ease_between(row, 985, 1330)
+        # Transfer the turn into a bend before the first point of contact.
+        # The white ends should slide on the blouse, never sweep through it.
+        chest = .87 * ease_between(row, 864, 1112)
         moving = ease_between(row, 755, 945) * (1-chest)
         return {"chest":chest, "head":1-chest-moving, part:moving}
     if part == "fringe" or part in ("head", "mouth") or part.startswith("lid."):
@@ -115,9 +124,11 @@ def skeleton():
         bone("ear" + side, point(320,530), point(570,670), "head")
         bone("hair" + side, point(280,810,50), point(285,1270,80), "head")
         bone("brow" + side, point(160,665,150), point(190,638,155), "head")
-        bone("upperArm" + side, point(385,1335), point(515,2170), "chest")
-        bone("lowerArm" + side, point(515,2170), point(615,2650), "upperArm" + side)
-        bone("hand" + side, point(615,2650), point(655,2840,10), "lowerArm" + side)
+        elbow = point(430 if sign > 0 else 437, 2020, -68)
+        wrist = point(545 if sign > 0 else 573, 2480, 120)
+        bone("upperArm" + side, point(371,1335,-80), elbow, "chest")
+        bone("lowerArm" + side, elbow, wrist, "upperArm" + side)
+        bone("hand" + side, wrist, point(623 if sign > 0 else 660,2835,194), "lowerArm" + side)
         bone("upperLeg" + side, point(175,2130), point(135,3550), "hips")
         bone("lowerLeg" + side, point(135,3550), point(160,4420), "upperLeg" + side)
         bone("foot" + side, point(160,4420), point(160,4690,115), "lowerLeg" + side)
@@ -174,6 +185,7 @@ class Surface:
         self.uv = []
         self.pigment = []
         self.weights = []
+        self.edit_groups = []
 
     def vertex(self, x, y, depth, pigment=(1,1,1)):
         self.points.append(xyz(x,y,depth))
@@ -189,7 +201,10 @@ class Surface:
 
     def mesh(self, rig, mats):
         mesh = bpy.data.meshes.new("Jade | " + self.part)
-        mesh.from_pydata(self.points, [], self.faces)
+        points = self.points
+        if self.part in ("hairBack","fringe"):
+            points = hair_sculpt.fit_crown(points, UNIT, FLOOR)
+        mesh.from_pydata(points, [], self.faces)
         mesh.update()
         ob = bpy.data.objects.new(self.part + " | paint", mesh)
         bpy.context.collection.objects.link(ob)
@@ -198,12 +213,14 @@ class Surface:
         mesh.uv_layers.new(name="Drawing coordinates")
         colors = mesh.color_attributes.new(name="Pigment", type="BYTE_COLOR", domain="CORNER")
         tex_uv = mesh.uv_layers['Drawing coordinates']
+        paint = (front_paint.remap(self.part, self.uv, DATA)
+                 if self.part in front_paint.ORIGIN else self.uv)
         for face, mat, corner_uv in zip(mesh.polygons, self.material, self.face_uv):
             face.material_index = mat
             face.use_smooth = True
             for corner,idx in enumerate(face.loop_indices):
                 vi = mesh.loops[idx].vertex_index
-                tex_uv.data[idx].uv = corner_uv[corner] if corner_uv else self.uv[vi]
+                tex_uv.data[idx].uv = corner_uv[corner] if corner_uv else paint[vi]
                 colors.data[idx].color_srgb = (*self.pigment[vi], 1) if mat == 1 else (1,1,1,1)
         groups = {}
         for vi, assignments in enumerate(self.weights):
@@ -213,6 +230,10 @@ class Surface:
                 if name not in groups:
                     groups[name] = ob.vertex_groups.new(name=name)
                 groups[name].add([vi], weight, "REPLACE")
+        # Non-bone groups are selection sets for artists in the editable
+        # Blender source. Their vertices retain the original armature weights.
+        for label, vertices in self.edit_groups:
+            ob.vertex_groups.new(name=label).add(vertices, 1, "REPLACE")
         ob.parent = rig
         mod = ob.modifiers.new("Jade rig", "ARMATURE")
         mod.object = rig
@@ -238,113 +259,52 @@ def depth_at(part, x, y, a, rx, mid):
     family="arm" if "Arm" in part else "leg" if "Leg" in part else part
     sy=drawing_row(y)
     front,rear,_,_=section(family,sy)
-    # The measured silhouette shapes the bust, glutes, calf and heel.
     center=(front+rear)/2
     radius=(rear-front)/2
-    depth = (axis(sy)-center+radius*c)*DEPTH_SCALE
-    if part == "skirt":
-        # Tuck the top of the skirt under the bodice all the way around.
-        depth -= 24 * c * (1 - ease_between(y, 1900, 1948))
-        # 14.5 mm on each sagittal extremity in the measured skirt band.
-        # Blend out towards the waist, retaining its original stitched seam.
-        depth += c * (0.0145 / UNIT) * ease_between(y, 1985, 2450)
-    return depth
-
-def sleeve_shadow(part, x, row, angle, pixels, reverse):
-    """Fade from the warm cuff shadow to the exact arm paint on the next ring."""
-    outer = math.sin(angle) * (1 if part.endswith(".L") else -1)
-    light = ease_between(row + 42*outer, 1540, 1690)
-    dark = np.array([208, 138, 120]) + (5*outer + 4*math.cos(angle))
-    warm = dark * (1-light) + np.array([255, 227, 212])*light
-    if row < 1640:
-        return tuple(warm / 255)
-    if math.cos(angle) < .77:
-        image = reverse
-        u, v = turn_uv(part, angle/TAU, row)
-    else:
-        image = pixels
-        u, v = uv(part, x, row)
-    pigment = image[int(v*image.shape[0]), int(u*image.shape[1]), :3]
-    blend = ease_between(row, 1640, 1720)
-    return tuple((1-blend)*warm/255 + blend*pigment)
+    return (axis(sy)-center+radius*c)*DEPTH_SCALE
 
 
-def body_surface(part, rig, mats, pixels, reverse):
-    # Cross sections form a closed shell. The painted front uses the same
-    # X/Z projection as the mobile drawing. The opposite hemisphere has a
-    # purpose-built colour field, avoiding a second face or a second bow.
-    data = PART[part]["sections"]
-    # Decimate long straight sections, retaining the extremities.
+def sleeve_shadow(row, outer, front):
+    """Warm triangular cast from the diagonal cuff onto the arm."""
+    at = row + 37*outer + 5*front
+    light = ease_between(at, 1615, 1627)
+    dark = np.array([213, 146, 132]) + 6*outer + 5*front + 18*ease_between(at, 1568, 1638)
+    warm = dark * (1-light) + np.array([255, 227, 211])*light
+    return tuple(warm / 255)
+
+
+def build_neck(rig, mats):
+    # The entire neck uses the continuous portrait atlas.
+    data = PART["neck"]["sections"]
     sections = data[::3]
-    if part == "skirt":
-        # The first painted row is just the right corner of the curved belt.
-        # Start inside the waistband, using its full centre for the top cap.
-        sections = [[1898, 1705, 2135, *data[1][3:]], *sections[1:]]
-    if part.startswith("upperArm"):
-        # Continue the painted arm under its cuff. The native contour starts
-        # as a single point on the edge of the sleeve.
-        center = 2286 if part.endswith(".L") else 1557
-        sections = [[1512, center-55, center+55, *data[6][3:]],
-                    [1550, center-69, center+69, *data[6][3:]],
-                    [1585, center-72, center+72, *data[6][3:]],
-                    *(section for section in sections if section[0] > 1610)]
     if sections[-1][0] != data[-1][0]:
         sections = sections + [data[-1]]
-    s = Surface(part)
-    painted_rows = []
-    count = 64 if part.startswith("upperArm") else 40
+    s = Surface("neck")
+    count = 40
     for row, left, right, r,g,b in sections:
         rx = max(.5, (right-left)*.5)
         mid = (left+right)*.5
         for j in range(count):
             angle = TAU*j/count
             x = mid + rx*math.sin(angle)
-            vx, vy, d = surface_point(part, x, row, angle, rx, mid, depth_at)
-            painted_rows.append(vy if part.startswith("upperArm") else row)
+            d = depth_at("neck", x, row, angle, rx, mid)
             shade = .91 + .045*math.sin(angle)
             tint = np.array([r,g,b], dtype=float)
-            if part == "skirt":
-                pleat=math.cos(14*angle + .0007*row)
-                tint = np.array([157,191,169])*(1+.068*pleat)
-                if row < 1930:
-                    tint *= .82
-            sole = footwear_pigment(part, row, math.cos(angle))
-            cap=cap_skin(part,row)
-            if part.startswith("upperArm") and row < 1750:
-                cap = sleeve_shadow(part, x, row, angle, pixels, reverse)
-            vi=s.vertex(vx,vy,d,sole or cap or tuple(np.clip(tint*shade/255,0,1)))
-            s.uv[vi]=uv(part,x,row)
-            s.weights[vi]=weights(part,row)
+            s.vertex(x,row,d,tuple(np.clip(tint*shade/255,0,1)))
     for i in range(len(sections)-1):
         for j in range(count):
             k = (j+1)%count
-            back = int(math.cos(TAU*(j+.5)/count)<0)
             ids=(i*count+j,(i+1)*count+j,(i+1)*count+k,i*count+k)
-            cosine=math.cos(TAU*(j+.5)/count)
-            if part.startswith("upperArm") and sections[i+1][0] < 1750:
-                s.face(ids,1)
-            elif footwear_pigment(part, sections[i][0], cosine):
-                s.face(ids,1)
-            elif part in TURN["rings"] and cosine<.77:
-                u,v=j/count,(j+1)/count
-                s.face(ids,2,[turn_uv(part,longitude,painted_rows[index])
-                              for index,longitude in zip(ids,(u,u,v,v))])
-            elif part == "neck":
-                u,v = j/count,(j+1)/count
-                a,b = sections[i][0],sections[i+1][0]
-                s.face(ids,0,[skin_uv(u,a,True),skin_uv(u,b,True),skin_uv(v,b,True),skin_uv(v,a,True)])
-            else:
-                s.face(ids,back)
-    # Triangle fans leave no open neck, wrist, hem or sole in the geometric shell.
+            u,v = j/count,(j+1)/count
+            a,b = sections[i][0],sections[i+1][0]
+            s.face(ids,0,[skin_uv(u,a,True),skin_uv(u,b,True),skin_uv(v,b,True),skin_uv(v,a,True)])
     for i in [0,len(sections)-1]:
         ids = range(count) if i == 0 else reversed(range(count))
         s.face(tuple(i*count+j for j in ids), 1)
-    mesh = s.mesh(rig,(skin_material(mats),*mats[1:]) if part == "neck" else mats)
-    make_heel(part, data, Surface, rig, mats)
-    return mesh
+    return s.mesh(rig,(skin_material(mats),*mats[1:]))
 
 
-def build_fringe(rig, mats, pixels):
+def build_fringe(rig, mats, pixels, atlas):
     part = "fringe"
     # Clip each lattice triangle at the alpha contour. Both the front and
     # the return follow each painted lock, including gaps between strands.
@@ -357,16 +317,23 @@ def build_fringe(rig, mats, pixels):
     yy = cy+(np.arange(h)+.5)/DATA["artScale"]
     # The detached ahoge receives its own swept cross-sections. Trim the
     # tiny detached patches originally hidden by the ear in the flat art.
-    boundary=np.interp(yy,[232,416,461,505,595,710,800,903],
-                          [158,352,365,364,366,363,350,312])
-    inside=np.interp(yy,hair_sculpt.TEMPLES[:,0],hair_sculpt.TEMPLES[:,1])
-    overlap=np.interp(yy,[250,333,425,570,810,898],[210,88,41,20,19,10])
-    boundary=np.minimum(boundary,inside+overlap)
-    # Below the brow the side tufts now have their own closed swept
-    # geometry. The old frontal tip would otherwise reappear as a green
-    # fleck on the nose or a second line under the eye in strict profile.
-    boundary=np.minimum(boundary,np.interp(yy,[635,683,709,728,746],[400,350,240,186,135]))
-    alpha *= (yy[:,None]>=236)*(xx[None,:]<boundary[:,None])
+    boundary=np.interp(yy,[234,332,415,512,576,628,680,716,750],
+                          [123,201,245,261,265,261,241,222,193])
+    # A signed distance is interpolated at the clipping threshold. A binary
+    # mask along this oblique line produced a saw edge at every grid step.
+    # Embed the curved top seam inside the scalp instead of projecting a
+    # rectangular fragment of the painted curl above the actual 3D parting.
+    boundary = np.minimum(boundary, np.interp(yy, hair_sculpt.CAP[:,0], hair_sculpt.CAP[:,1]) - 8)
+    # Let the outer sliver taper above each lash with a clean continuous
+    # edge, including the part normally hidden behind the brow.
+    inner = np.interp(yy,[600,638,662,683,702,718,740],[125,141,156,166,181,198,229])
+    inner_margin = xx[None,:] - inner[:,None]
+    inner_margin += (cx+(np.arange(w)[None,:]+.5)/DATA["artScale"] > 1920) * 4
+    temple = np.maximum(139-xx[None,:],inner_margin)
+    margin = np.minimum(boundary[:,None] - xx[None,:], (740-yy)[:,None])
+    margin = np.minimum(margin, np.maximum(604-yy[:,None], temple))
+    alpha = np.minimum(alpha, .45 + margin/18)
+    alpha[yy < 243] = 0
     fringe_tips.trim_backing(alpha)
 
     # A thin painted edge and a rounded centre make the lock taper in depth
@@ -394,6 +361,10 @@ def build_fringe(rig, mats, pixels):
             return surf_indices[key]
         x,y = cx+(px+.5)/DATA["artScale"],cy+(py+.5)/DATA["artScale"]
         d = hair_sculpt.fringe_depth(x,y,cranium)
+        # Recess the supporting sheet *before* it ends. The moving locks
+        # emerge tangentially and cover the support across the entire seam.
+        support = (1-ease_between(abs(x-1920),110,149))*ease_between(y,528,609)
+        d -= 22 * support
         # Give each side strip its own opaque pigment from the nearest
         # interior pixels. Edge UVs would alternate between alpha and paint.
         ix,iy=round(px),round(py)
@@ -410,7 +381,7 @@ def build_fringe(rig, mats, pixels):
         taper=.65+.35*math.sin(math.pi*min(1,max(0,py/max(1,h-1))))
         edge = ease_between(float(distance[iy,ix]), 0, 14)
         wall = (2.5 + (thickness-2.5)*edge) * taper
-        inner_x = x + .018*edge*(center_x-x)
+        inner_x = x + .018*edge*ease_between(y,274,354)*(center_x-x)
         back = s.vertex(x,y,d-wall,tuple(np.clip(tint*.85,0,1)))
         s.points[back] = xyz(inner_x,y,d-wall)
         surf_indices[key] = front
@@ -428,11 +399,18 @@ def build_fringe(rig, mats, pixels):
             if p[2]>=threshold:
                 poly.append(index(p[0],p[1]))
             last=p
-        if len(set(poly))<3:
+        # At a threshold crossing, the generated point can coincide with
+        # an existing corner. A repeated vertex makes Blender drop a whole
+        # half-cell from the exported shell and leaves a pinhole at the brow.
+        poly = list(dict.fromkeys(poly))
+        if len(poly)<3:
             return
-        s.face(tuple(poly))
-        back = tuple(v+1 for v in reversed(poly))
-        s.face(back)
+        # At the parting, depth turns very quickly. Split both sides on
+        # the same diagonal so the return cannot poke through the front.
+        for j in range(1,len(poly)-1):
+            tri = (poly[0],poly[j],poly[j+1])
+            s.face(tri)
+            s.face(tuple(v+1 for v in reversed(tri)))
         for a,b in zip(poly,poly[1:]+poly[:1]):
             edge=tuple(sorted((a,b)))
             if edge in borders:
@@ -447,12 +425,12 @@ def build_fringe(rig, mats, pixels):
             clip(v,v+n,v+n+1)
             clip(v,v+n+1,v+1)
     for a,b in borders.values():
-        s.face((a,b,b+1,a+1),1)
+        s.face((b,a,a+1,b+1),1)
     groups = fringe_tips.add_tips(s, rgba, (cx,cy), DATA["artScale"],
-                                  lambda x,y: hair_sculpt.fringe_depth(x,y,cranium), uv)
-    hair_sculpt.add_curl(s)
-    hair_sculpt.temple_bangs(s,1)
-    hair_sculpt.temple_bangs(s,-1)
+                                  lambda x,y: hair_sculpt.fringe_depth(x,y,cranium))
+    hair_sculpt.add_curl(s,atlas)
+    hair_sculpt.temple_bangs(s,1,atlas)
+    hair_sculpt.temple_bangs(s,-1,atlas)
     fringe = s.mesh(rig,mats)
     for side,rings in groups.items():
         group = fringe.vertex_groups.new(name="fringeTip"+side)
@@ -462,34 +440,39 @@ def build_fringe(rig, mats, pixels):
 
 
 def face_detail(part, rig, mats):
+    from portrait_atlas import BROW_OFFSET, detail_materials, detail_uv
+    mats = detail_materials(mats)
     x0,y0,x1,y1 = PART[part]["crop"]
+    if part.startswith("lid."):
+        from motion_rig import register_lid
+        return register_lid(part, PART[part]["crop"], rig, mats, Surface, eye_surface, xyz)
     surface = Surface(part)
-    is_lid = part.startswith("lid.")
-    morph = is_lid or part == "mouth"
-    support = cranium
-    if part == "mouth":
-        support = lip_surface
-    elif is_lid:
-        support = eye_surface
-    nx,ny = (20,16) if morph else (16,8)
+    morph = part == "mouth"
+    support = lip_surface if morph else cranium
+    nx,ny = (42,15) if morph else (16,8)
     deployed = []
     for i in range(ny+1):
         row = y0 + i/ny*(y1-y0)
         for j in range(nx+1):
-            x = x0 + j/nx*(x1-x0)
-            at = row
             if morph:
-                at = y0 if part != "mouth" else 932
-            bx = eye_x(x, at) if is_lid else x
-            dx = eye_x(x, row) if is_lid else x
-            d = support(bx,at) + (4 if morph else 5)
+                # The actual 2D lip opening measures 73 x 40 drawing units.
+                # Preserve the shorter upper arc and curve through each
+                # corner. No rectangular transparent flap travels with it.
+                arc = (math.pi - .018)*(j/nx-.5)
+                x = 1922.5 + 36.5*math.sin(arc)
+                row = 939.4 + (39.8*i/ny - 13.45)*math.cos(arc)
+            else:
+                x = x0 + j/nx*(x1-x0)
+            at = lip_contact(x) if morph else row + BROW_OFFSET
+            d = support(x,at) + (1.8 if morph else 5)
             if part.startswith("brow."):
                 # The native drawing shows fine eyebrow strokes through the
                 # anterior bangs. Follow that curved surface in three dimensions.
                 d = max(d,hair_sculpt.fringe_depth(x,at,cranium)+4)
-            idx = surface.vertex(bx,at,d)
-            surface.uv[idx] = uv(part,x,row)
-            deployed.append(xyz(dx,row,support(dx,row)+4))
+            idx = surface.vertex(x,at,d)
+            surface.uv[idx] = detail_uv(part, PART[part]["crop"], x, row)
+            if morph:
+                deployed.append(xyz(x,row,support(x,row)+1.8))
     for i in range(ny):
         for j in range(nx):
             v = i*(nx+1)+j
@@ -497,8 +480,7 @@ def face_detail(part, rig, mats):
     ob = surface.mesh(rig,mats)
     if morph:
         ob.shape_key_add(name="Basis")
-        target = {"lid.L":"blinkLeft","lid.R":"blinkRight","mouth":"mouthOpen"}[part]
-        key = ob.shape_key_add(name=target)
+        key = ob.shape_key_add(name="mouthOpen")
         for v,co in zip(key.data,deployed):
             v.co=co
     return ob
@@ -527,11 +509,14 @@ def main():
     scene["jade_art"]="Peinture frontale Jade r21 mobile et dessin d'étude profil/dos du 11 décembre 2026"
     rig=skeleton()
     mats=materials()
-    hair_mats=hair_sculpt.brush_material(mats)
     size=DATA['atlasSize']
     pixels=np.empty(size*size*4,dtype=np.float32)
     bpy.data.images['Jade master paint'].pixels.foreach_get(pixels)
     pixels=pixels.reshape(size,size,4)
+    front_paint.separate_forehead(pixels,DATA)
+    compact=front_paint.compact_material(mats,pixels,DATA)
+    hair_mats=hair_sculpt.brush_material(compact)
+    locks=LockPalette(pixels,DATA)
     w, h = TURN["size"]
     reverse = np.empty((h,w,4), dtype=np.float32)
     next(n.image for n in mats[2].node_tree.nodes if n.type == "TEX_IMAGE").pixels.foreach_get(reverse.ravel())
@@ -542,26 +527,38 @@ def main():
             if part == "mouth":
                 fit_open_lips(detail, lip_surface, xyz, UNIT, FLOOR)
         elif part == "head":
-            build_head(rig,mats,Surface)
+            head, head_rows, head_count = build_head(rig,mats,Surface)
         elif part.startswith("ear."):
-            hair_sculpt.ear(part,Surface,rig,hair_mats)
+            hair_sculpt.ear(part,Surface,rig,hair_mats,locks)
         elif part=="hairBack":
-            hair_sculpt.layered_hair(Surface,rig,hair_mats,turn_uv)
+            hair_sculpt.layered_hair(Surface,rig,hair_mats,locks)
         elif part.startswith("hair."):
-            hair_sculpt.side_locks(part,Surface,rig,hair_mats)
+            side = hair_sculpt.side_locks(part,Surface,rig,hair_mats,locks)
+            register_drape(side, UNIT, FLOOR)
         elif part=="fringe":
-            build_fringe(rig,hair_mats,pixels)
+            fringe = build_fringe(rig,hair_mats,pixels,locks)
         elif part == "torso":
-            build_bodice(Surface, rig, mats, pixels, DATA, TURN, reverse)
+            bodice = build_bodice(Surface, rig, mats, pixels, DATA)
+        elif part == "skirt":
+            skirt = build_skirt(Surface, rig, mats, pixels, DATA)
+        elif part.startswith(("upperArm", "upperLeg")):
+            build_limb(Surface(part), rig, compact, PART[part]["sections"], depth_at,
+                       sleeve_shadow, uv, turn_uv, pixels, reverse, FLOOR, UNIT)
+        elif part == "neck":
+            build_neck(rig,mats)
         else:
-            body_surface(part,rig,mats,pixels,reverse)
+            raise ValueError(f"No Jade geometry for {part}")
+    locks.assign(hair_mats[3])
+    tint_portrait(head, fringe, portrait_image(), head_rows, head_count)
+    tint_shoulders(bodice, [bpy.data.objects[part+" | paint"] for part in ("hair.L","hair.R","hairBack")])
+    tint_skirt(skirt, [bpy.data.objects[part+" | paint"] for part in ("upperArm.L","upperArm.R")])
     register_face(rig, mats, Surface, eye_surface, xyz)
     for hair, controls in (
         ("fringe", ("hairCenterLeft", "hairCenterRight", "hairAhoge")),
         ("hairBack", ("hairBackTips",)),
     ):
         register_hair(bpy.data.objects[hair + " | paint"], UNIT, FLOOR, controls)
-    hair_sculpt.crown(Surface,rig,mats,turn_uv)
+    hair_sculpt.crown(Surface,rig,mats)
     bpy.ops.object.select_all(action="DESELECT")
     scene.unit_settings.system="METRIC"
     scene.world=bpy.data.worlds.new("Neutral proof")

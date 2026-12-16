@@ -1,5 +1,35 @@
 # Concevoir une Jade que l'on reconnaît à côté de soi
 
+## Retrouver la peinture de Jade dans la version du 16 décembre
+
+Le [portrait](qa/jade-portrait.png) vient du dessin frontal et du lecteur 3D. Suivre ensuite le [tour](qa/jade-rotation.webp). La couleur des cheveux doit donner de la profondeur même lorsque les deux tempes se superposent. À l’inverse, la lumière d’un reflet ne doit pas dessiner une mèche qui s’interrompt à la première rotation.
+
+### Silhouette et lumière des cheveux
+
+Les guides de [Angelo sur les mèches stylisées](https://angelo.studio/docs/stylized-hair) et de [80 Level sur la traduction d’un dessin anime en 3D](https://80.lv/articles/making-a-3d-anime-girl-in-zbrush-substance-painter) ont servi à séparer les grandes directions, la forme des pointes et les accents peints. Commencer par regarder l’ombre chinoise des deux masses latérales et l’espace entre les étages du dos. Régler la largeur et la torsion sur la courbe guide avant de tracer les filets clairs dans les coordonnées locales. Dans [lock_sweep.py](art/lock_sweep.py), chaque section conserve une orientation continue quand la courbe change de pente. Les plages de lumière suivent la mèche dans [lock_art.py](art/lock_art.py). Le dessous de l’oreille, les racines des pointes et la masse de la nuque ont leur propre peinture.
+
+La méthode de [Darena Georgieva pour une peinture à la main](https://80.lv/articles/modeling-and-texturing-an-interesting-hand-painted-game-ready-3d-character) sert à relire les ombres de contact. Chez Jade, les mèches projettent une ombre chaude sur le front et une ombre plus froide sur le tissu. Les avant-bras modulent la valeur de la robe. Ces traces sont calculées au repos dans [fringe_shade.py](art/fringe_shade.py). Après tout déplacement permanent d’un bras ou des épaules, les recalculer puis contrôler le bord de l’ombre en mouvement.
+
+### Joue, œil et parole
+
+Le [travail de Bran Sculpts sur la lecture en deux dimensions](https://80.lv/articles/make-3d-launch-from-dragon-ball-look-2d-in-blender) invite à contrôler les arcs successifs du visage. Le menton de Jade rejoint la joue lointaine dans la rotation, sans angle en escalier sous la bouche. [CoderNunk sur les cils](https://codernunk.com/tutorials/complete-3d-character-guide/#the-eyelashes) et [l’étude du regard en profil de MAO et Zingy](https://80.lv/articles/tutorial-achieve-3d-anime-eye-effect-from-side-view) guident la séparation des surfaces. Contrôler l’ordre de l’iris, de la paupière et du trait du sourcil sur les poses intermédiaires. Le reflet reste avec la pupille. Les yeux fermés reprennent le tracé natif de Jade.
+
+Pour le passage entre lèvres jointes et parole, combiner les [formes correctrices de Blender Studio](https://studio.blender.org/training/realistic-human-research/the-shapes-approach/) avec le [contrôle des traits en oblique d’Arc System Works, pages 37 à 40](https://docswell.com/s/ASW_Academy/5D2VY6-GG-Modeling). Suivre les coins de la bouche à mesure que le trait cède la place à l’ouverture. Contrôler les deux profils, le sourire, le repos et la contrariété. Garder la petite touche claire du nez.
+
+### Appuis, vêtement et accessoires
+
+Les [plis en tuyaux de Proko](https://www.proko.com/course-lesson/intro-to-pipe-folds-and-diaper-folds) et la [sculpture du vêtement chez 80 Level](https://80.lv/articles/001agt-sun-priest-sculpting-cloth-folds-and-texturing-skin) guident la répartition des plis sous la ceinture. La largeur de chaque pli évolue jusqu’au feston doublé. Le motif traverse les changements de plan. Comparer la profondeur médiane de la jupe au dessin de profil et la largeur au modèle en pied.
+
+Pour les [mains](https://www.cs22.space/making-hands-tutorial), suivre le volume du poignet jusqu’à la paume et ménager une [jonction au creux du pouce](https://www.free3dtutorials.com/hand-modeling-tutorial.php/2). Former la courbe de chaque doigt avant de peindre les ongles. Pour les [chaussures de Derek Elliott](https://blender.fi/2021/06/02/concept-shoe-modeling-in-blender-2-92/), retenir la séparation du talon, de la semelle et de l’empeigne. Chez Jade, les nœuds ont des boucles retournées et les brides portent de petites boucles de fermeture. Les semelles donnent les points fixes du test de contact.
+
+### Le trait en mouvement sur mobile
+
+Le principe de [décalage des mouvements secondaires d’Animation Mentor](https://www.animationmentor.com/blog/tutorial-animate-overlap-and-follow-through/) guide le déphasage des mèches sur les épaules. Les canaux d’oreilles utilisent les délais du lecteur r21. Observer surtout la fin de l’expiration et le raccord avec la respiration suivante pendant une réplique.
+
+L’[étude des contours par Maxime Heckel](https://blog.maximeheckel.com/posts/moebius-style-post-processing/) et la [documentation de Three.js sur les cibles de rendu](https://threejs.org/docs/pages/RenderTarget.html) ont servi à examiner le coût d’une passe écran. Le salon dessine ses liserés dans la passe couleur à partir des normales animées. Pour le détail des hautes lumières et du feuillage sur un angle rasant, [Three.js](https://threejs.org/docs/pages/Texture.html) et [MDN](https://developer.mozilla.org/en-US/docs/Web/API/EXT_texture_filter_anisotropic) donnent les paramètres de filtrage disponibles. Tester un très petit déplacement sur une pose immobile permet de distinguer le scintillement de la respiration.
+
+Après export, contrôler aussi le [diagnostic de hiérarchie du validateur glTF](https://github.com/KhronosGroup/glTF-Validator/blob/main/ISSUES.md). Les maillages déformés et l’armature de cette scène ont des racines distinctes. Cette conversion suppose une racine d’export statique et neutre. La refaire à la main sur une racine animée changerait le résultat.
+
 ## Reprendre un profil qui paraît plat
 
 Le cours de Blender Studio sur le personnage Rain conserve les étapes de sculpture de la tête pour comparer leurs volumes, puis prépare les boucles du visage et les formes d’ouverture des yeux et de la bouche. Sur Jade, l’essai en argile et les profils stricts ont montré que le défaut touchait la relation entre le front, l’orbite, le menton et l’occiput. La correction a donc porté sur ces sections du volume. Les pigments de Jade et le petit nez du portrait ont ensuite été contrôlés sur le modèle animé. [Étapes de sculpture de Rain](https://studio.blender.org/training/stylized-character-workflow/5d358d1acb14814e3f8f3fde/) · [Étape de préparation du maillage](https://studio.blender.org/training/stylized-character-workflow/5d52987f1afa2dafe69820c9/) · [Application et comparatif sur Jade](qa/PASSE_3.md)
