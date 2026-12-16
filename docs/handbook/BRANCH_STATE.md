@@ -1,3 +1,7 @@
+## Regard et éclairage de la Jade 3D · 16 décembre 2026
+
+En AR, le regard suit le téléphone de face, la tête accompagne la parole et le modèle reprend la lumière de la pièce. Deux ombres de contact relient ses pieds au sol. Le cap, la position et les gestes choisis restent prioritaires. Vérifier sur Redmi en traversant une zone ombragée, en parlant de côté et en passant derrière Jade. La profondeur, l’assise et les déplacements restent ouverts.
+
 ## Dernier échange et fin de lecture mobile · 16 décembre 2026
 
 La PWA signale la réception du texte et, séparément, la fin de lecture d’une réponse classique. **Chat → Dernier échange** affiche la meilleure preuve connue pour chaque réponse, y compris si elle est déjà visible. Le suivi couvre HTTP JSON, le flux NDJSON et le micro WebSocket. La confirmation indique le comportement du lecteur du navigateur. Les niveaux de volume et l’écoute humaine restent inconnus. Le registre de 64 tours est perdu au redémarrage, sans copie des messages ni du son. Live conserve son protocole. Les relevés mensuels OpenAI dépassant huit secondes sont chronométrés sans montant ni contenu dans le journal technique.

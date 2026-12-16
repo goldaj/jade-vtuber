@@ -131,9 +131,28 @@
     const yaw=Math.atan2(pose.x-point.x,pose.z-point.z);
     return Object.freeze({...point,yaw});
   }
+  // Reuse a sparse grid in the tracking exposure. No second camera read.
+  // Bright windows and saturated objects are poor white-balance references.
+  function sampleAmbient(rgba,w,h) {
+    if (!rgba || w<4 || h<4 || rgba.length!==4*w*h) return null;
+    let light=0,count=0,colour=0,neutrals=0;
+    for(let y=1;y<h;y+=Math.ceil(h/9)) for(let x=1;x<w;x+=Math.ceil(w/12)) {
+      const i=4*(y*w+x), r=rgba[i], g=rgba[i+1], b=rgba[i+2];
+      if(rgba[i+3]!==255) continue;
+      const l=(77*r+150*g+29*b)/256;
+      light+=Math.max(24,Math.min(215,l));count++;
+      if(l>42 && l<218 && Math.max(r,g,b)-Math.min(r,g,b)<58) {
+        colour+=(r-b)/Math.max(72,l);neutrals++;
+      }
+    }
+    if(count<12) return null;
+    return {light:light/count, warmth:neutrals>=count/5 ?
+      Math.max(-1,Math.min(1,colour/neutrals*3)) : 0};
+  }
+
   // Node replay uses exactly the worker's implementation. The page itself
   // only needs projection and cannot accidentally run vision on its UI thread.
-  const geometry={HEIGHT,basis,basisAt,optics,crop,ground,project,pixel,hit,fit,place};
+  const geometry={HEIGHT,basis,basisAt,optics,crop,ground,project,pixel,hit,fit,place,sampleAmbient};
   if(typeof module==="object" && module.exports) geometry.makeTracker=require("./ar-lite-worker.js").makeTracker;
   return Object.freeze(geometry);
 })(); if(typeof module==='object'&&module.exports)module.exports=api; else root.JadeARLiteCore=api; })(globalThis);

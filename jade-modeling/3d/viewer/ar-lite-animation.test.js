@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { AnimationClip, Group, NumberKeyframeTrack, VectorKeyframeTrack } from "three";
 import { createJadeARAnimation, voiceMouthWeights } from "./ar-lite-animation.js";
+import { phoneDirection, roomResponse, paintResponse } from "./ar-lite-room.js";
+import { MeshBasicMaterial } from "three";
 
 function specimen() {
   const root = new Group();
@@ -133,4 +135,60 @@ test("voluntary head and shoulder offsets return exactly to the mixer pose", () 
   animation.update(550);
   assert.ok(head.quaternion.angleTo(neutral) < .000001 && chest.quaternion.angleTo(neutral) < .000001);
   animation.dispose();
+});
+
+test("room bearing follows the lens position in front, never the device pan or the back", () => {
+  const anchor = Object.freeze({x:1, z:2, yaw:Math.PI/2});
+  const pose = {x:3, z:2, height:1.11};
+  assert.ok(Math.abs(phoneDirection(pose,anchor).x)<1e-10);
+  assert.ok(phoneDirection({...pose,z:1,height:1.55},anchor).x > 0);
+  assert.ok(phoneDirection({...pose,z:3,height:1.55},anchor).x < 0);
+  assert.equal(phoneDirection({...pose,x:0},anchor), null);
+  assert.equal(phoneDirection({...pose,x:1},anchor), null);
+  assert.equal(phoneDirection({...pose,height:NaN},anchor),null);
+  const wrapped = phoneDirection({x:-.01,z:-2,height:1.11},{x:0,z:0,yaw:Math.PI-.01});
+  assert.ok(wrapped && Math.abs(wrapped.x) < .05);
+});
+
+test("ambient and eye tracking ease out, never move the pin and respect a requested gaze", () => {
+  const anchor = Object.freeze({x:0,z:0,yaw:0});
+  const pose = Object.freeze({x:1,z:1,height:1.65});
+  const update = roomResponse();
+  const ambient = {light:25,warmth:1};
+  const source = {anchor,pose,ambient,tracking:true};
+  const material = new MeshBasicMaterial({color:0xffffff});
+  const paint = paintResponse([material]);
+  const root = new Group(), head = new Group(), iris = new Group();
+  head.name="head";
+  iris.morphTargetDictionary = {blinkLeft:0,gazeLeft:1,gazeRight:2,gazeUp:3,gazeDown:4};
+  iris.morphTargetInfluences = [0,0,0,0,0];
+  head.add(iris);root.add(head);
+  const animation = createJadeARAnimation(root, [new AnimationClip("Idle", 2, [])]);
+  let cue;
+  for (let time=0; time<=1000; time+=50) cue=update({...source,time});
+  assert.equal(cue.yaw,0);
+  assert.ok(cue.x>.5 && cue.y>.1 && cue.light>.68 && cue.light<.94);
+  paint(cue);
+  const tint = material.color.clone();
+  for(let i=0;i<60;i++) paint(cue);
+  assert.ok(tint.equals(material.color) && tint.r>tint.b && tint.r<1);
+  animation.update(0,cue);
+  assert.ok(iris.morphTargetInfluences[2]>.3 && iris.morphTargetInfluences[3]>.05);
+  for (let time=1050;time<=2000;time+=50) cue=update({...source,time,speaking:true});
+  animation.update(100,cue);
+  assert.ok(head.rotation.y>.09 && head.rotation.y<.16 && head.rotation.x<0);
+  assert.equal(root.position.length(),0);
+  animation.setState({clip:"Idle",voluntary:{yaw:-6,pitch:0,roll:0,lean:0,focus:1,eye:-.68}});
+  animation.update(200,cue);
+  assert.ok(head.rotation.y<0 && iris.morphTargetInfluences[1]>.6 && iris.morphTargetInfluences[2]===0);
+  const lastLight = cue.light;
+  for (let time=2050;time<=4250;time+=50) cue=update({...source,time,tracking:false,ambient:{light:200,warmth:-1}});
+  assert.equal(cue.light,lastLight);
+  assert.ok(Math.abs(cue.x)<.001 && Math.abs(cue.yaw)<.04);
+  animation.setState({clip:"Idle"});
+  animation.update(300,cue);
+  assert.ok(head.quaternion.angleTo(root.quaternion)<.001);
+  animation.dispose();
+  assert.deepEqual(iris.morphTargetInfluences,[0,0,0,0,0]);
+  material.dispose();
 });

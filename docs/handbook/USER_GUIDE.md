@@ -52,13 +52,20 @@ La PWA permet :
 - **Nouveau fil / plein écran** : nouveau contexte de dialogue mobile ou affichage agrandi.
 - **Sécurité** : réseau privé Tailscale, identité utilisateur vérifiée et jeton Bearer ; sans ces deux éléments, refus 403/401. Ne pas activer Funnel ni modifier le VPS Hyperliquid.
 
-La PWA n'utilise pas le VPS de trading. **PC arrêté ou Jade non exécutée = application indisponible**, même si Tailscale Android est actif. Le guide pas-à-pas complet pour Codex sur le PC est `docs/history/gpt6-jade/HANDOFF-CODEX-MOBILE-20261115.md`.
+**La conversation nécessite le PC et Jade en marche.** Pour préparer un message ou un rappel pendant une coupure, active d’abord **Config → Carnet de secours** sur ce téléphone. Le [carnet chiffré](../../ops/jade-notes/README.md) fonctionne sur le VPS existant. Au retour du PC, ouvre le brouillon, relis-le et valide l’envoi ou le rappel.
 
 ### Lire les paroles de Jade
 
 Coche **Config → Sous-titres de Jade** sur ton téléphone. Pendant la lecture, les phrases de Jade apparaissent dans la scène. La case est décochée au départ et le choix reste sur l’appareil.
 
 Le rythme est approximatif. En Live, le texte doit être disponible pendant la lecture. Si une phrase arrive trop tard, consulte **Chat**. Les paroles du micro restent dans la conversation. L’arrêt du son ou du Live retire les sous-titres.
+
+### Placer Jade dans ta pièce
+
+1. Dans **Accueil**, touche **AR OFF** et donne accès à la caméra et aux capteurs. Vise une partie du sol avec des détails visibles.
+2. Ajuste **Hauteur du téléphone** à la distance entre l’objectif et le sol. Touche l’endroit où poser ses pieds ou utilise **Replacer au centre**.
+3. Déplace-toi doucement devant elle. Ses yeux suivent le téléphone, sa tête accompagne la parole et sa teinte s’adapte à la lumière. Tu peux passer derrière elle sans la faire pivoter.
+4. Si le suivi se perd, recadre le sol autour de Jade. Les meubles restent visibles derrière elle, même quand ils devraient la cacher. **AR ON** rend la main au décor 2D et coupe la caméra. Au retour en AR, touche à nouveau le sol.
 
 ### Retrouver la réponse après une coupure
 

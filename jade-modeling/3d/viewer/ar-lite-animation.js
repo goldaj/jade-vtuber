@@ -113,7 +113,7 @@ function createFace(root) {
   const ears = [joint("ear.L"), joint("ear.R")];
   const readHeld = (face, channel, side, rest = 0) => face?.[channel]?.[side] ?? rest;
 
-  function apply(held, speaking, elapsed, gestureWeight) {
+  function apply(held, speaking, elapsed, gestureWeight, gaze) {
     for (const patch of patches) patch.save();
     const heldSum = (channel, side, rest = 0) => held.reduce((sum, {face, weight}) =>
       sum + (readHeld(face, channel, side, rest) - rest) * weight, 0);
@@ -137,6 +137,17 @@ function createFace(root) {
         eye.write(tension, clamp(eye.read(tension) + tensionHeld * remaining, 0, remaining) * aperture);
         const lift = side === 0 ? "lidWideLeft" : "lidWideRight";
         const visible = ease((aperture - .08) / .65);
+        if (gaze) {
+          // A blink still fully covers the iris. Authored gaze mixes with
+          // automatic attention, while a voluntary look can override both.
+          const show = ease((remaining * aperture - .14) / .64);
+          const mix = (name, value) => eye.write(name, show *
+            ((1 - gaze.weight) * eye.read(name) + gaze.weight * clamp(value)));
+          mix("gazeLeft", -gaze.x);
+          mix("gazeRight", gaze.x);
+          mix("gazeUp", gaze.y);
+          mix("gazeDown", -gaze.y);
+        }
         eye.write("irisSmall", clamp(eye.read("irisSmall") + wide) * visible);
         eye.write(lift, clamp(eye.read(lift) + wide) * visible);
       }
@@ -297,7 +308,7 @@ export function createJadeARAnimation(root, clips, definitions = []) {
     return accent;
   }
 
-  function update(now) {
+  function update(now, cue) {
     firstTime ??= now;
     restorePose();
     face.restore();
@@ -333,13 +344,22 @@ export function createJadeARAnimation(root, clips, definitions = []) {
     }
     mixer.update(0);
     if (active) active.heard ||= Boolean(state.speaking);
+    const gestureWeight = clamp(leaving + entering);
+    const focus = clamp(state.voluntary?.focus ?? 0);
+    const follow = cue ? cue.attention * (1 - focus) * (1 - gestureWeight * .85) : 0;
+    const weight = focus + follow * .72;
+    const gaze = weight > 0 ? {
+      x: (focus * (state.voluntary?.eye ?? 0) + follow * .72 * (cue?.x ?? 0)) / weight,
+      y: follow * .72 * (cue?.y ?? 0) / weight, weight,
+    } : null;
     face.apply(held, {
       ...speaking, surprise: clamp(speaking.surprise),
       voiced: Boolean(state.speaking || active?.heard || outgoing?.heard),
       mouthOpen: state.speaking ? state.mouthOpen ?? 0 : 0,
       mouthForm: state.mouthForm,
-    }, elapsed, clamp(leaving + entering));
-    applyPose(state.voluntary);
+    }, elapsed, gestureWeight, gaze);
+    if (state.voluntary || !cue) applyPose(state.voluntary);
+    else applyPose({yaw:cue.yaw * follow, pitch:cue.pitch * follow, roll:0, lean:0});
   }
 
   return {

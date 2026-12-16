@@ -7,6 +7,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { applyMatchedCamera, applyPlacement } from "./projection.js";
 import { createJadeARAnimation } from "./ar-lite-animation.js";
 import { studyTurn } from "./study-turn.js";
+import { paintResponse, roomResponse } from "./ar-lite-room.js";
 import { paintPortrait } from "./portrait-brush.js";
 import { applyPaintedEdges, tunePaint } from "./painted-edges.js";
 
@@ -65,10 +66,17 @@ function contactShadow() {
         point = uv * 2.0 - 1.0;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
+    uniforms: {density: {value: 1}},
     fragmentShader: `varying vec2 point;
+      uniform float density;
       void main() {
-        float distanceFromFeet = length(point);
-        float shadow = 0.26 * (1.0 - smoothstep(0.12, 1.0, distanceFromFeet));
+        // Sole extents measured on lowerBody. The floor is local to the pin.
+        vec2 floorXZ = point * vec2(.22, -.18);
+        float footX = abs(floorXZ.x + .005) - .045;
+        vec2 sole = vec2(footX, floorXZ.y - .031) / vec2(.046, .091);
+        float contact = 1.0 - smoothstep(.34, 1.0, length(sole));
+        float soft = 1.0 - smoothstep(.12, 1.0, length(point - vec2(0.,-.04)));
+        float shadow = density * (.185 * soft + .24 * contact);
         gl_FragColor = vec4(0.05, 0.035, 0.045, shadow);
       }`,
   });
@@ -106,7 +114,10 @@ export function createARView(canvas, {onContextLost, studio = false} = {}) {
   const clipSpace = new Matrix4();
   const internalAbort = new AbortController();
   scene.add(world);
-  world.add(contactShadow());
+  const shadow = contactShadow();
+  world.add(shadow);
+  const attention = studio ? null : roomResponse();
+  let tint = null;
 
   let animation = null, turnHead = null;
   const draw = () => renderer.render(scene, camera);
@@ -155,7 +166,9 @@ export function createARView(canvas, {onContextLost, studio = false} = {}) {
 
       applyPaintedEdges(imported);
       paintPortrait(imported);
-      tunePaint(resources(imported).materials, renderer.capabilities.getMaxAnisotropy());
+      const paint = resources(imported).materials;
+      tunePaint(paint, renderer.capabilities.getMaxAnisotropy());
+      if (!studio) tint = paintResponse(paint);
       imported.updateMatrixWorld(true);
       const bounds = new Box3().setFromObject(imported, true);
       const height = bounds.getSize(new Vector3()).y;
@@ -190,7 +203,7 @@ export function createARView(canvas, {onContextLost, studio = false} = {}) {
     canvas.style.visibility = "hidden";
   }
 
-  function render({basis, pose, optics, anchor, width, height, time, studyYaw = 0}) {
+  function render({basis, pose, optics, anchor, width, height, time, studyYaw = 0, tracking = false, ambient}) {
     if (disposed || !animation || !basis || !pose || !optics || !anchor || !(width > 0 && height > 0)) {
       clear();
       return false;
@@ -222,7 +235,12 @@ export function createARView(canvas, {onContextLost, studio = false} = {}) {
       return false;
     }
 
-    animation.update(time);
+    const cue = attention?.({time, pose, anchor, ambient, tracking, speaking:latestState?.speaking});
+    if (cue) {
+      tint(cue);
+      shadow.material.uniforms.density.value = .65 + .35 * cue.light;
+    }
+    animation.update(time, cue);
     if (turnHead) turnHead(studyYaw, draw);
     else draw();
     lastTime = time;
@@ -241,6 +259,7 @@ export function createARView(canvas, {onContextLost, studio = false} = {}) {
     animation?.dispose();
     animation = null;
     turnHead = null;
+    tint = null;
     latestState = null;
     release(scene);
     scene.clear();

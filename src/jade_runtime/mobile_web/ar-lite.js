@@ -158,7 +158,8 @@
       [0,20,40,60,80,100].map(ms => C.basisAt(s.samples,stamp-ms,angle));
     const frame = {id, time:stamp, w, h, grey, basis, candidates, optics:C.optics(w,h),
       heightMetres:s.trackingHeight, motion:motionAt(s,stamp)};
-    s.pending = {id, time:stamp, image, basis, candidates, w:sw, h:sh, angle};
+    s.pending = {id, time:stamp, image, basis, candidates, w:sw, h:sh, angle,
+      ambient:C.sampleAmbient(rgba,w,h)};
     s.lastCapture = now; s.lastVideoTime = mediaTime;
     s.worker.postMessage({kind:"frame", frame}, [grey.buffer]);
   }
@@ -231,7 +232,8 @@
     }
     const state = window.JadeAvatar?.arMotionState || {clip:"Idle"};
     s.view.setAvatarState(state);
-    const inFrame = s.view.render({basis, pose, optics, anchor:s.anchor, width, height:heightPx, time:now});
+    const inFrame = s.view.render({basis, pose, optics, anchor:s.anchor, width, height:heightPx, time:now,
+      tracking:s.tracking, ambient:s.tracking ? m.ambient : null});
     setVisible(inFrame);
     if (inFrame) window.JadeAvatar?.arFrameRendered?.(state.sequence);
     if (now < s.noticeUntil) return;

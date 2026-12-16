@@ -224,3 +224,11 @@ La PWA signale la réception du texte et, séparément, la fin de lecture d’un
 La confirmation indique le comportement du lecteur du navigateur. Les niveaux de volume et l’écoute humaine restent inconnus. Le registre de 64 tours est perdu au redémarrage, sans copie des messages ni du son. Live conserve son protocole.
 
 Contrôle sur serveur local éphémère avec voix synthétique hors ligne. Une demande, deux confirmations, fin de lecture visible dans Chromium. Sur la recette PyCharm précédente, deux expirations de relevé à huit secondes ont provoqué environ 5 min 42 s de voix classique. Le Live est revenu automatiquement sur le relevé suivant. La nouvelle durée reste à observer sur les prochains relevés.
+
+## Regard et éclairage de la Jade 3D
+
+En AR, le regard suit le téléphone de face, la tête accompagne la parole et le modèle reprend la lumière de la pièce. Deux ombres de contact relient ses pieds au sol. Le cap, la position et les gestes choisis restent prioritaires.
+
+DEV-100. Les quinze tests du moteur 3D passent, avec le module mobile reconstruit. Les trois suites mobiles couvrent le cycle de vie, la lumière, le suivi et le tour complet simulé en 91 poses. L’écart maximal sur cette orbite est de 3,6 cm. La visée au-dessus de l’horizon reste plus fragile (11,6 cm dans le scénario difficile). Dans Chromium, le vrai GLB a chargé ses 21 animations et rendu 24 images avec trois situations simulées (clair, ombre, approche de côté), sans appareil ni accès réseau. Le modèle et les données de caméra restent locaux.
+
+Vérifier sur Redmi en traversant une zone ombragée, en parlant de côté et en passant derrière Jade. La profondeur, l’assise et les déplacements restent ouverts.
