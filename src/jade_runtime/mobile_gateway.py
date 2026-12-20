@@ -47,12 +47,12 @@ HERE = Path(__file__).resolve().parent
 WEB_ROOT = HERE / "mobile_web"
 ROOT = HERE.parents[1]
 DEFAULT_MODEL = ROOT / "jade-modeling/runtime-installed/Jade_professional_r20_idle_complete"
-# Only the exact six published r21 v51 LFS objects may be kept on a
+# Only the exact six published r21 v52 LFS objects may be kept on a
 # phone. Local replacements and custom bundles always stay network-only.
 # Update these from the approved public LFS pointers on a model release.
 R21_PUBLIC_ASSETS = {
-    "mobile/tenues-v51-8cc6af75ce/Jade_r21_mobile.moc3":
-        ("8cc6af75cefa5bf263488d793da3ae69cf6a50689fc235ff1a84a7d4ee78df93", 3889792),
+    "mobile/tenues-v52-610e9f20ac/Jade_r21_mobile.moc3":
+        ("610e9f20ac05d060067b291e12b3a854bbab8f58ab08fdfc4f34470695f26f5f", 3890368),
     "mobile/visage-continu-v49-033196b5b3/texture_00.png":
         ("e12ef61ca6c0326ae663a65acc9622b14470ec1935810f2e95002c4ecfbc8947", 11874322),
     "Jade_r21_v45.4096/texture_01.png":
@@ -61,8 +61,8 @@ R21_PUBLIC_ASSETS = {
         ("86089957b4c3539ffcd147a23722c5efe6f678bf31a75196b5c4ad5d2987d909", 7290964),
     "mobile/carre-long-fleuri-v50-1-5a6b9dac3f/texture_03.png":
         ("90358d4bd6e0299cfe41d1dd72260f6273c997dccaf115a175503e6a8ccaf8ab", 1893386),
-    "mobile/tenues-v51-8cc6af75ce/texture_04.png":
-        ("7220217f51294e313295ac9e4e5def2fd3a94b65145b6c97ad3c6ab02d28b328", 1240866),
+    "mobile/tenues-v52-610e9f20ac/texture_04.png":
+        ("f75294252aa2a0b0e47e2d02b9710f40a4bda7a56664b4efc52c621f28cad26d", 1238742),
 }
 R21_PUBLIC_ROUTE = re.compile(r"public-v1/([0-9a-f]{64})/[A-Za-z0-9_.-]+\.(?:png|moc3)\Z")
 R21_PART_BYTES = 1_048_576

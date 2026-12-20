@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "id": "base",
+  "label": "Sous-vêtements",
+  "model": "Jade_r21",
+  "description": "Parure sauge à marguerites, bords ivoire fins et pieds nus. Poitrine modeste, cohérente avec la robe verte. Conserver cette silhouette pour les futures tenues de Jade.",
+  "palette": [
+    "vert sauge",
+    "ivoire",
+    "blanc",
+    "jaune"
+  ],
+  "materials": [
+    "jersey mat",
+    "bordure fine"
+  ],
+  "pieces": [
+    {
+      "name": "Soutien-gorge",
+      "region": "bust",
+      "fit": "fitted"
+    },
+    {
+      "name": "Bretelle gauche écran",
+      "region": "bust",
+      "fit": "fitted"
+    },
+    {
+      "name": "Bretelle droite écran",
+      "region": "bust",
+      "fit": "fitted"
+    },
+    {
+      "name": "Culotte",
+      "region": "waist",
+      "fit": "fitted"
+    }
+  ],
+  "visibility": "exclusive",
+  "artDirection": [
+    "Respecter le dessin retenu et le tombé naturel du tissu. Conserver la coupe basse, les fines bretelles et les deux marguerites.",
+    "Prolonger les deux bords du panneau supérieur jusqu’au bras pour garder le raccord arrondi."
+  ],
+  "preserve": [
+    "visage et cheveux de Jade",
+    "bras",
+    "jambes et pieds",
+    "robe verte",
+    "robe rétro gothique",
+    "mouvements et physique"
+  ],
+  "default": "green",
+  "targets": [
+    "vts",
+    "web",
+    "android"
+  ]
+}

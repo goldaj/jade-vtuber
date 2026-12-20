@@ -57,7 +57,7 @@ Un son entendu dans un canal privé ne doit pas être lu publiquement sur Discor
 
 ## 7. Application Android privée Jade
 
-**Mise à jour de Jade pour Android** · La 2.2.0 ajoute les tenues à l’application existante. Depuis la 2.1.0, utilise **Config → Application → Mises à jour**. Depuis la 2.0.1, tu peux aussi télécharger le fichier dans **Config → Application** et l’ouvrir une dernière fois. Ensuite, ouvre **Config → Application → Mises à jour** et touche **Autoriser Jade** si nécessaire. Pour les versions suivantes, le bandeau de l’accueil propose l’installation directement. Sur Android 12 ou plus récent, l’option automatique prépare la mise à jour au repos sur un réseau non limité et demande l’installation quand tu quittes l’accueil pour une autre application. Android peut demander confirmation et fermer Jade. [Procédure et options](../../android/jade/README.md#mises-à-jour-depuis-jade).
+**Mise à jour de Jade pour Android** · La 2.2.0 ajoute les tenues à l’application existante. La 2.2.1 ajuste la silhouette de Jade en parure. Depuis la 2.1.0, utilise **Config → Application → Mises à jour**. Depuis la 2.0.1, tu peux aussi télécharger le fichier dans **Config → Application** et l’ouvrir une dernière fois. Ensuite, ouvre **Config → Application → Mises à jour** et touche **Autoriser Jade** si nécessaire. Pour les versions suivantes, le bandeau de l’accueil propose l’installation directement. Sur Android 12 ou plus récent, l’option automatique prépare la mise à jour au repos sur un réseau non limité et demande l’installation quand tu quittes l’accueil pour une autre application. Android peut demander confirmation et fermer Jade. [Procédure et options](../../android/jade/README.md#mises-à-jour-depuis-jade).
 
 **Sur Android**, connecte Tailscale sur le téléphone associé, ouvre le lien privé du PC terminé par `/android/Jade.apk` et choisis **Mettre à jour** ou **Installer**. Lance **Jade** depuis l’icône à la fleur. La version personnelle ouvre directement ta pièce sans demander de code. Touche deux fois la scène pour agrandir Jade ou en sortir. Le bouton cible recentre le modèle. En Live, le bleu foncé indique la veille entre deux prises de parole et le bleu clair un micro coupé. Vérifie ton profil Discord dans **Config → Comptes associés**. Le raccourci web reste facultatif. [Mode d’emploi et jumelage](../../android/jade/README.md).
 
@@ -138,11 +138,11 @@ Les deux rendus utilisent les mêmes vingt mouvements. Quand un catalogue valide
 
 ### Choisir une tenue
 
-Sur le Web et dans Jade pour Android à partir de la 2.2.0 avec le modèle r21 v51, ouvre **Config**, choisis **Jade actuelle (r21)** puis **Tenue**. La robe verte et ses chaussures sont sélectionnées au départ. Les deux autres choix sont **Sous-vêtements**, avec la parure vert d’eau et les pieds nus, et **Robe rétro gothique**, avec les collants, les bottines et les bijoux. Tu peux conserver le carré fleuri ou revenir à la coiffure classique avec chaque tenue.
+Sur le Web et dans Jade pour Android à partir de la 2.2.0 avec le modèle r21, ouvre **Config**, choisis **Jade actuelle (r21)** puis **Tenue**. La robe verte et ses chaussures sont sélectionnées au départ. Les deux autres choix sont **Sous-vêtements**, avec la parure sauge à marguerites et les pieds nus, et **Robe rétro gothique**, avec les collants, les bottines et les bijoux. Tu peux conserver le carré fleuri ou revenir à la coiffure classique avec chaque tenue.
 
 Le choix reste sur l’appareil après fermeture. Une tenue inconnue revient à la robe verte. La ligne Tenue apparaît une fois le modèle chargé. Elle est masquée pour Jade classique, les anciennes versions sans ce réglage et le mode 3D.
 
-Dans **VTube Studio**, ouvre le modèle distinct `Jade_r21_v51`. Les actions **Tenue** et **Coiffure** sont disponibles dans les raccourcis du modèle, à associer aux touches de ton choix. Chaque action active une expression. Si tu désactives la dernière, un choix précédent peut réapparaître. [Détails et reproduction du lot](../operations/handoffs/2026-12-20-codex-tenues-live2d.md).
+Dans **VTube Studio**, ouvre le modèle distinct `Jade_r21_v52`. Les actions **Tenue** et **Coiffure** sont disponibles dans les raccourcis du modèle, à associer aux touches de ton choix. Chaque action active une expression. Si tu désactives la dernière, un choix précédent peut réapparaître. [Détails de la parure et reproduction du lot](../operations/handoffs/2026-12-20-codex-parure-v52.md).
 
 ## 9. Voix et intonations
 

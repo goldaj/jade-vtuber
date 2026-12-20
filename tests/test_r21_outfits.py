@@ -59,6 +59,9 @@ class Wardrobe(unittest.TestCase):
         for sheet in self.profile["sheets"]:
             self.assertEqual(asset(CLOTHES/sheet["file"])[0], sheet["sha256"])
             for part in sheet["pieces"]:
+                if "art" in part:
+                    ref = part["art"]
+                    self.assertEqual(asset(CLOTHES/ref["file"])[0], ref["sha256"], part["id"])
                 self.assertNotIn(part["id"], plan)
                 self.assertNotIn(0, part["rig"]["show"])
                 plan[part["id"]] = part["rig"]["show"]
@@ -85,6 +88,8 @@ class Wardrobe(unittest.TestCase):
         files += [CLOTHES/"patron.json", CLOTHES/self.profile["brief"]]
         files += [CLOTHES/e["file"] for e in self.profile["delivery"]["textures"].values()]
         files += [CLOTHES/s["file"] for s in self.profile["sheets"]]
+        files += sorted({CLOTHES/p["art"]["file"]
+                         for s in self.profile["sheets"] for p in s["pieces"] if "art" in p})
         files += [app.parent/materials[k] for k in ("Moc", "DisplayInfo")]
         files += [app.parent/t for t in materials["Textures"]]
         for file in files:

@@ -1,12 +1,14 @@
-# Jade pour Android 2.2.0
+# Jade pour Android 2.2.1
 
-Le choix de tenue du modèle 2D et l’éclairage du modèle 3D sont dans la même application. Si tu as déjà Jade 2.1.0, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.2.0** quand la mise à jour est proposée. Garde tes données et ton association en mettant à jour Jade sur place.
+La 2.2.1 reprend la parure sauge à marguerites avec les proportions validées pour Jade. Les deux robes et les deux coiffures restent disponibles dans **Config**. La robe verte reste le choix initial.
+
+Depuis Jade 2.1.0 ou 2.2.0, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.2.1** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
 1. Laisse Jade en marche sur le PC. Connecte le téléphone associé au même réseau Tailscale.
 2. Sur ce téléphone, ouvre l’adresse HTTPS du PC terminée par `/android/Jade.apk`. Si le navigateur d’une messagerie ne propose pas le téléchargement, ouvre le lien dans Chrome.
-3. Ouvre l’APK téléchargée. Si Android le demande, autorise cette source pour l’installation. Choisis **Mettre à jour** quand Jade 2.1.0, Jade 2.0.1, Jade 2.0.0, Jade 1.0.0 ou le compagnon 0.1.0 est installé. Pour une première installation, choisis **Installer**.
+3. Ouvre l’APK téléchargée. Si Android le demande, autorise cette source pour l’installation. Choisis **Mettre à jour** si une version précédente de Jade ou le compagnon 0.1.0 est installé. Pour une première installation, choisis **Installer**.
 4. Lance **Jade** avec l’icône à la fleur. La version personnelle connaît l’adresse du PC. Sur le téléphone associé, la pièce s’ouvre sans code de connexion. **Config** indique la version installée et permet de chercher les mises à jour.
 
 Il suffit de garder cette application. Le raccourci web est facultatif. Les conversations utilisent les services du PC, y compris les éventuels appels payants. Le téléphone charge localement les modèles, les pièces, les paysages et les animations. Android 8 ou plus récent, processeur ARM64 ou x86-64. La vérification de référence porte sur Android 13 x86-64.

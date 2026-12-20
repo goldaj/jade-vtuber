@@ -1,3 +1,7 @@
+## Jade pour Android 2.2.1 · 20 décembre 2026
+
+La [parure r21 v52](../operations/handoffs/2026-12-20-codex-parure-v52.md) remplace celle de la v51 dans [Config → Tenue](USER_GUIDE.md#choisir-une-tenue). Le choix et le paramètre enregistrés restent inchangés. La nouvelle source conserve la robe verte et la robe rétro gothique. L’application continue à proposer trois tenues et deux coiffures.
+
 ## Jade pour Android 2.2.0 · 20 décembre 2026
 
 La 2.2.0 signée a été proposée dans Jade après intégration de [la PR 80](https://github.com/goldaj/jade-vtuber/pull/80) et vérification sur Android 13 émulé. Le profil de distribution a été relu. La confirmation sur le téléphone du propriétaire reste ouverte. Les deux branches permanentes sont `main` et `develop`.

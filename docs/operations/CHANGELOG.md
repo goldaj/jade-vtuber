@@ -1,3 +1,7 @@
+## 2026-12-20 · Jade 2.2.1 · Parure r21 v52
+
+Le modèle actif reprend la [parure approuvée](handoffs/2026-12-20-codex-parure-v52.md) sur quatre panneaux. L’export SDK 5.0 change le MOC3 et la cinquième texture. Le cache mobile identifie les deux nouveaux fichiers. La recette Web contrôle aussi le retour en parure après un rechargement. Le manifeste Android passe au code 8 avec le même nom de paquet.
+
 ## 2026-12-20 · Jade 2.2.0 · Une seule application
 
 Après la fusion `e731802`, le paquet signé testé a été proposé depuis le profil privé. Les guides de coordination et les [consignes du propriétaire](../../AGENTS.md) prévoient la suppression des branches de travail immédiatement après intégration. Le contrôle des dépôts Jade et Lab retrouve seulement `main` et `develop`. Les répertoires de travail liés et les deux historiques restent disponibles.

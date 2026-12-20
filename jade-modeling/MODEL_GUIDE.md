@@ -4,9 +4,9 @@ Le [plan directeur approuvé](MODEL2D_MASTER_PLAN.md) gouverne la reprise r21 vi
 
 ## Sources actuelles
 
-La livraison Jade r21 contient le modèle VTube Studio v45.1 en pied et ses quatorze gestes, le profil mobile v49.1 et ses dix-huit gestes, ainsi que les sources Cubism, PSD2Live et KRA/PSD. [Guide de la livraison](assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/LISEZMOI.md)
+Pour l’édition de Jade avec les trois tenues, ouvrir [le CMO3 v52](assets/live2d/r21_professional_art/working_v005/Jade_r21_v52_tenues.cmo3). Le [patron](assets/live2d/r21_professional_art/working_v005/tenues/patron.json) reconstruit ce fichier à partir de la v50.1. Garder la silhouette modeste de Jade, cohérente avec la robe verte, selon [la fiche approuvée](assets/live2d/r21_professional_art/working_v005/tenues/parure.json).
 
-Reprendre le mobile depuis [le CMO3 v49.1](assets/live2d/r21_professional_art/working_v005/Jade_r21_v49_1_visage_continu.cmo3) et le profil servi à la PWA. Le paquet r20 reste utilisé par le renderer autonome Windows tant que le raccordement du r21 sur ce poste est suivi dans DEV-001.
+Le [manifeste actif](assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json) sert le modèle r21 v52 avec vingt gestes, le repos, les trois tenues et les deux coiffures. Le [guide de reproduction](../docs/operations/handoffs/2026-12-20-codex-parure-v52.md) couvre le profil VTube Studio v52 et la livraison Android. Le [paquet historique VTube Studio v45.1](assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/LISEZMOI.md) reste disponible.
 
 ## Jalons antérieurs
 

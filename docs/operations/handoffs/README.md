@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[Jade 2.2.1 · Parure sauge v52 et retouche ciblée du patron](2026-12-20-codex-parure-v52.md) · 20 décembre 2026.
+
 [Jade pour Android 2.2.0 · Fusion des branches, tenues et mise à jour sur place](2026-12-20-codex-jade-unifiee.md) · 20 décembre 2026.
 
 [DEV-121 · Garder le fil des conversations](2026-12-20-codex-fil-conversations.md) · 20 décembre 2026.

@@ -986,18 +986,18 @@
             ],
             [
               480,
-              474,
-              626
+              454,
+              646
             ],
             [
-              485,
-              474,
-              626
+              492,
+              455,
+              645
             ],
             [
               505,
-              474,
-              626
+              455,
+              645
             ]
           ],
           "fade": [
@@ -1013,6 +1013,10 @@
             ],
             "part": "PartJadeBase",
             "cell": 12
+          },
+          "art": {
+            "file": "Jade_Parure_ajustement.png",
+            "sha256": "7b656d1028838fc5b00ac2b88582a8a697c13eb6f2611ae2f7a6ce567a6a4533"
           }
         },
         {
@@ -1082,6 +1086,10 @@
             ],
             "part": "PartJadeBase",
             "cell": 12
+          },
+          "art": {
+            "file": "Jade_Parure_ajustement.png",
+            "sha256": "7b656d1028838fc5b00ac2b88582a8a697c13eb6f2611ae2f7a6ce567a6a4533"
           }
         },
         {
@@ -1124,6 +1132,10 @@
               0.19,
               372
             ]
+          },
+          "art": {
+            "file": "Jade_Parure_ajustement.png",
+            "sha256": "7b656d1028838fc5b00ac2b88582a8a697c13eb6f2611ae2f7a6ce567a6a4533"
           }
         },
         {
@@ -1166,6 +1178,10 @@
               -0.19,
               372
             ]
+          },
+          "art": {
+            "file": "Jade_Parure_ajustement.png",
+            "sha256": "7b656d1028838fc5b00ac2b88582a8a697c13eb6f2611ae2f7a6ce567a6a4533"
           }
         }
       ]
@@ -1799,8 +1815,8 @@
     "web",
     "android"
   ],
-  "output": "Jade_r21_v51_tenues",
-  "brief": "nocturne.json",
+  "output": "Jade_r21_v52_tenues",
+  "brief": "parure.json",
   "poses": {
     "appui-gauche": {
       "ParamBodyAngleX": 8,

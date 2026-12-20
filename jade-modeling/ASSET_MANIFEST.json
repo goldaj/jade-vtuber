@@ -1930,10 +1930,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/PROVENANCE.json",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 7565,
-    "sha256": "9d14cb63cd352ecfe0c5b4fbafde122cd9b45082f46e3eff9c2455f309b556f1",
+    "bytes": 8069,
+    "sha256": "c376b680a39f748c4ea0438fcb1a8428e15e8eba56610e2662a203bea4f3b6ae",
     "storage": "git",
-    "selection_reason": "Provenance and verification of the preserved r21 release and v51 mobile files"
+    "selection_reason": "Provenance and verification of r21 releases through v52"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Sources/Jade_r21_v45_1.kra",
@@ -1978,10 +1978,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/SHA256SUMS.txt",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 13366,
-    "sha256": "ba1e1dc1dd857ca029b112918bc11be46ec6809f7c5983dffc7158bba83b4926",
+    "bytes": 13752,
+    "sha256": "e7fe364aefef03a378a72b4b21c3390b8693be4c8775a4f406fc0454aac14f88",
     "storage": "git",
-    "selection_reason": "Provenance and verification of the preserved r21 release and v51 mobile files"
+    "selection_reason": "Provenance and verification of r21 releases through v52"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_angry.psd2live-motions.json",
@@ -2003,9 +2003,9 @@
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
     "source_group": "jade-r21-mobile-current",
     "bytes": 3186,
-    "sha256": "2d5dd66b61908f0b0b7f5367d3141007220efb8ebc4e6f23e67df17ddd005e71",
+    "sha256": "d849cee7f9b20877cd0343918673209132be75ce68a1a3c5dbd422c942f043a8",
     "storage": "git",
-    "selection_reason": "r21 v51 with independent outfits and hairstyles and twenty preserved intent gestures"
+    "selection_reason": "Active r21 v52 with independent outfits and hairstyles and twenty preserved intent gestures"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json",
@@ -3394,10 +3394,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Parure.psd",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 1614006,
-    "sha256": "6d94e7dac8f1528b37e9e349cddc4e8c98bb697331db96576febe5845cffc102",
+    "bytes": 1612371,
+    "sha256": "0b7570161be2a7867f6eff643cc7579821bac9723901212e3f87c3ae139ed763",
     "storage": "lfs",
-    "selection_reason": "Editable r21 v51 outfit project, original artwork, patterns and VTube Studio color page"
+    "selection_reason": "Editable r21 v52 set and pattern with four selectively revised panels"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Nocturne.psd",
@@ -3434,10 +3434,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/patron.json",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 33751,
-    "sha256": "9198795f94af21c73697e1e1340e5d130f1b40a09e78900ce7e55d840948f8bb",
+    "bytes": 34433,
+    "sha256": "2716f489fefa87dcf263c58555f46e5b24dfa6222c4560cdda7811f10cce7e7c",
     "storage": "git",
-    "selection_reason": "Editable r21 v51 outfit project, original artwork, patterns and VTube Studio color page"
+    "selection_reason": "Editable r21 v52 set and pattern with four selectively revised panels"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/texture_03_vts.png",
@@ -3454,5 +3454,53 @@
     "sha256": "ccdc9331a0cbfbdaa645b11edae95410036827aae2378e9ed18acd22dda7ab9d",
     "storage": "git",
     "selection_reason": "Adapter for the owner project document serializer"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v52-610e9f20ac/Jade_r21_mobile.cdi3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 5110,
+    "sha256": "e3b92aa42363ac1a8da97a7a232e6520c6c4c2f9fec2ca17921f1bce456dcaca",
+    "storage": "git",
+    "selection_reason": "r21 v52 with the approved sage set, unchanged gowns and two hairstyles"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v52-610e9f20ac/Jade_r21_mobile.moc3",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 3890368,
+    "sha256": "610e9f20ac05d060067b291e12b3a854bbab8f58ab08fdfc4f34470695f26f5f",
+    "storage": "lfs",
+    "selection_reason": "r21 v52 with the approved sage set, unchanged gowns and two hairstyles"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v52-610e9f20ac/texture_04.png",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 1238742,
+    "sha256": "f75294252aa2a0b0e47e2d02b9710f40a4bda7a56664b4efc52c621f28cad26d",
+    "storage": "lfs",
+    "selection_reason": "r21 v52 with the approved sage set, unchanged gowns and two hairstyles"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v52_tenues.cmo3",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 67293089,
+    "sha256": "f0b2191d7a85cfa8eba590356c625bca3617d8b9a34667fa6273ba81f85c156a",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v52 set and pattern with four selectively revised panels"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/parure.json",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 1338,
+    "sha256": "2fa5a5805d59b18a9762711d464d2a82dd93a2a31c826ca1e583aeb57493d10c",
+    "storage": "git",
+    "selection_reason": "Editable r21 v52 set and pattern with four selectively revised panels"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/Jade_Parure_ajustement.png",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 638978,
+    "sha256": "7b656d1028838fc5b00ac2b88582a8a697c13eb6f2611ae2f7a6ce567a6a4533",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v52 set and pattern with four selectively revised panels"
   }
 ]

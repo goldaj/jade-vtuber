@@ -16,8 +16,15 @@
     },
     {
       "fichiers": [
+        "Jade_r21_v45/mobile/tenues-v52-610e9f20ac/",
+        "Jade_r21_v45/Jade_r21_mobile.model3.json"
+      ],
+      "origine": "Jade_r21_v52_tenues.cmo3, export natif Cubism PRO 5.3.05 au format SDK 5.0",
+      "detail": "La parure de la valeur 1 reprend le dessin sauge validé avec un buste plus discret. Deux bretelles, le haut et le bas utilisent la feuille de retouche du patron. Les deux robes, le visage, les coiffures, les membres, les gestes et la physique sont préservés. La v51 reste un jalon antérieur."
+    },
+    {
+      "fichiers": [
         "Jade_r21_v45/mobile/tenues-v51-8cc6af75ce/",
-        "Jade_r21_v45/Jade_r21_mobile.model3.json",
         "Jade_r21_v45/Jade_r21_mobile.v50-1.json"
       ],
       "origine": "Jade_r21_v51_tenues.cmo3 et export natif Cubism PRO 5.3.05 pour SDK 5.0",

@@ -96,6 +96,12 @@ def run(page, url, profile, output):
     page.screenshot(path=str(output/"chambre-gothique.png"))
     assert not page.evaluate("JadeAvatar.setOutfit('inconnu')")
     check(2, 1)
+    page.locator('[data-view-target="profile"]').click()
+    options.select_option("base")
+    check(ids.index("base"), 1)
+    load()
+    check(ids.index("base"), 1)
+    page.screenshot(path=str(output/"chambre-parure.png"))
     return {"checked": results, "burst": len(ids)*8, "readyMs": loads,
             "exclusiveMeshes": len(plan), "maxOpacityError": max(deviations)}
 
