@@ -113,7 +113,8 @@ def build(args, work):
             raise SystemExit("Manifeste Android inattendu : " + expected)
     permissions = set(re.findall(r"uses-permission: name='android.permission.([A-Z_]+)'", details))
     required = {"INTERNET", "ACCESS_NETWORK_STATE", "RECORD_AUDIO", "MODIFY_AUDIO_SETTINGS", "CAMERA",
-                "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED"}
+                "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED",
+                "REQUEST_INSTALL_PACKAGES", "UPDATE_PACKAGES_WITHOUT_USER_ACTION"}
     if permissions != required:
         raise SystemExit("Permissions Android inattendues : " + str(permissions ^ required))
     with zipfile.ZipFile(aligned) as apk:

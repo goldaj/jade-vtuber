@@ -170,6 +170,7 @@ public final class Alerts extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context c, Intent intent) {
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) AppUpdates.replaced(c);
         if (!enabled(c)) return;
         synchronized (Alerts.class) {
             arm(c);

@@ -1,13 +1,25 @@
-# Jade pour Android 2.0.1
+# Jade pour Android 2.2.0
+
+Le choix de tenue du modèle 2D et l’éclairage du modèle 3D sont dans la même application. Si tu as déjà Jade 2.1.0, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.2.0** quand la mise à jour est proposée. Garde tes données et ton association en mettant à jour Jade sur place.
 
 ## Installer ou mettre à jour
 
 1. Laisse Jade en marche sur le PC. Connecte le téléphone associé au même réseau Tailscale.
 2. Sur ce téléphone, ouvre l’adresse HTTPS du PC terminée par `/android/Jade.apk`. Si le navigateur d’une messagerie ne propose pas le téléchargement, ouvre le lien dans Chrome.
-3. Ouvre l’APK téléchargée. Si Android le demande, autorise cette source pour l’installation. Choisis **Mettre à jour** quand Jade 2.0.0, Jade 1.0.0 ou le compagnon 0.1.0 est installé. Pour une première installation, choisis **Installer**.
+3. Ouvre l’APK téléchargée. Si Android le demande, autorise cette source pour l’installation. Choisis **Mettre à jour** quand Jade 2.1.0, Jade 2.0.1, Jade 2.0.0, Jade 1.0.0 ou le compagnon 0.1.0 est installé. Pour une première installation, choisis **Installer**.
 4. Lance **Jade** avec l’icône à la fleur. La version personnelle connaît l’adresse du PC. Sur le téléphone associé, la pièce s’ouvre sans code de connexion. **Config** indique la version installée et permet de chercher les mises à jour.
 
 Il suffit de garder cette application. Le raccourci web est facultatif. Les conversations utilisent les services du PC, y compris les éventuels appels payants. Le téléphone charge localement les modèles, les pièces, les paysages et les animations. Android 8 ou plus récent, processeur ARM64 ou x86-64. La vérification de référence porte sur Android 13 x86-64.
+
+## Mises à jour depuis Jade
+
+**Depuis la 2.0.1**, ouvre **Config → Application**, télécharge la nouvelle version de Jade, ouvre une dernière fois le fichier enregistré et choisis **Mettre à jour**. Cette ancienne version sait enregistrer le fichier. L’installateur intégré arrive avec la 2.1.0. Garde l’application installée pour conserver ses données.
+
+**À partir de la 2.1.0**, ouvre **Config → Application → Mises à jour**. Si le bouton **Autoriser Jade** apparaît, touche-le, autorise cette source dans Android puis reviens dans Jade. L’autorisation accordée au navigateur pour la première installation est distincte.
+
+- **Installer maintenant** · Touche le bandeau de l’accueil ou ouvre le panneau des mises à jour, puis **Installer Jade** suivi du numéro de version. Tu peux aussi toucher **Rechercher une mise à jour**. Android peut demander confirmation et fermer Jade pendant le remplacement. Rouvre-la avec son icône. Tu n’as plus de fichier à chercher.
+- **Automatique** · À partir d’Android 12, laisse **Mises à jour automatiques** activé. Avec le PC accessible, un réseau non limité et la source autorisée, Jade prépare le paquet après 12 secondes de repos sur l’accueil. Elle demande son installation quand tu passes à une autre application depuis cet accueil. Elle attend pendant un Live, l’AR, un enregistrement ou la rédaction d’un message. Elle ne cherche pas de mise à jour quand elle reste fermée. Si Android exige ton accord, utilise **Confirmer** sur le bandeau.
+- **Choisir le moment** · Ferme le bandeau avec la croix pour reporter cette offre pendant la session. Tu peux aussi désactiver les mises à jour automatiques. **Enregistrer une copie** reste disponible séparément. Après une coupure, réessaie l’installation pour reprendre le téléchargement du même paquet.
 
 ## Utilisation
 
@@ -15,10 +27,12 @@ Il suffit de garder cette application. Le raccourci web est facultatif. Les conv
 - **Voix** · En classique, maintiens le micro pendant que tu parles. Refais l’appui long après la première autorisation Android. En Live, touche le micro pour l’ouvrir ou le couper. Bleu clair indique un micro coupé, bleu foncé une écoute en veille et rouge une conversation active. Quand la parole et la réponse audio s’arrêtent, le micro et la pastille peuvent redevenir bleu foncé pendant que la connexion reste ouverte. Tu peux reparler sans toucher le micro. Les touches de volume pilotent le son de la communication pendant le Live. La voix et les sous-titres se règlent dans Config.
 - **Chat** · Envoie un texte, consulte le dernier échange ou ouvre un nouveau fil. Envoyer un texte pendant le Live ferme le micro et garde la conversation. Le lecteur d’images dépend de sa disponibilité sur le PC. Les documents se sauvegardent depuis la réponse. **Partager → Écrire à Jade** prépare un brouillon. Un widget peut ouvrir l’accueil, le chat ou les rappels.
 - **Rappels** · Crée, modifie, reporte, annule ou confirme une échéance. Active **Config → Rappels sur ce téléphone** pour les notifications Android. Toucher une notification ouvre le rappel. Confirmer sa lecture reste une action séparée. Le téléphone programme les alertes et demande périodiquement une synchronisation au PC. Android peut les retarder selon le réseau et la batterie.
+- **Tenue** · Dans **Config**, choisis **Jade actuelle (r21)** puis **Tenue**. La robe verte est le choix initial. Tu peux aussi choisir **Sous-vêtements** ou **Robe rétro gothique**. Le téléphone conserve ce choix indépendamment de la coiffure. En AR et sur Jade classique, la ligne disparaît. Retrouve ta tenue en revenant au modèle r21.
 - **Config** · Modèle r21, coiffure, animation, météo par position ou ville, streaming, suivi Discord, dépenses OpenAI, contexte, bilans si disponibles, association de comptes, gestion des branches et journal du PC. La chambre d’origine reste disponible sans position ni météo. Les changements de pièce conservent le micro et le fil.
 - **Comptes associés** · Dans Config, ouvre ce panneau pour vérifier si Jade te reconnaît aussi sur Discord. Le téléphone et le navigateur utilisent le même profil sur le PC. Si Discord indique **Associé**, tu n’as aucune commande à envoyer. **Associer un autre compte** reste disponible pour un deuxième compte ou pour Twitch.
 - **Réaction aux secousses** · Active-la dans Config et retourne sur Accueil avec r21. Fais un petit aller-retour du téléphone en moins de 0,4 s. Le corps et les mèches rebondissent puis retrouvent leur place. La réaction reste disponible en plein écran. Elle est suspendue dans les miniatures et avec la caméra AR.
 - **AR** · Autorise la caméra. Le modèle apparaît d’abord en aperçu. Indique en bas à gauche la hauteur du téléphone par rapport au sol. Vise un sol texturé à moins de 4 m et touche le point où poser les pieds. Approche-toi, recule ou tourne autour de Jade. Pince pour régler sa taille, touche ailleurs pour la replacer. Le double appui garde le placement. Le bouton cible revient à l’aperçu. Si tu modifies la hauteur, elle s’applique au prochain placement.
+- **Éclairage en AR** · La caméra et les capteurs disponibles estiment la lumière de la pièce. Les plis, les cheveux et le visage réagissent progressivement à la direction et à la teinte dominantes. L’ombre sous les pieds suit le sol. Si la source est hors champ ou le mur très uniforme, la direction est moins précise. Le traitement se fait sur ton téléphone.
 - **Suivi 3D** · La distance et le nombre de repères apparaissent quand le téléphone retrouve assez de détails. Avec **Suivi limité**, vise de nouveau une partie déjà vue du sol. Avec **Hors champ**, reviens vers son emplacement. Une surface unie, un fort mouvement ou un capteur manquant peuvent limiter le suivi. L’image reste sur le téléphone. Touche **AR** ou change d’onglet pour revenir en 2D.
 
 Les échanges vocaux fonctionnent au premier plan. Changer d’onglet dans Jade garde la session. Quitter Jade ou verrouiller l’écran coupe la capture et la lecture. Une réponse écrite déjà demandée peut finir d’arriver si Android garde Jade en mémoire. Si le PC est indisponible, le **Carnet de secours** permet de conserver des brouillons locaux chiffrés. L’accès facultatif au carnet partagé demande sa propre clé lors de son association, indépendamment du salon.
@@ -37,7 +51,7 @@ Le fichier privé `android-peer.json` est à côté de la base des appareils. Le
 - **Se déconnecter** coupe les alertes et l’ouverture automatique sur ce téléphone. **Se connecter** rétablit l’accès d’un geste si le jumelage est encore valide.
 - Pour révoquer le jumelage et les tickets Android sur le PC, reprendre la commande avec `--revoke`. En cas de perte du téléphone, le retirer également du réseau Tailscale. Refaire le jumelage après un changement d’appareil ou de ses adresses.
 - En cas de refus, vérifier Jade sur le PC, Tailscale sur les deux appareils et le jumelage. **Adresse du salon** permet de changer de PC. Une compilation générique demande cette adresse au premier lancement.
-- Pour tester une nouvelle version, conserver le paquet précédent et sa signature. Une version antérieure du serveur qui ignore les routes Android ne peut pas ouvrir l’application 2.0.1.
+- Pour tester une nouvelle version, conserver le paquet précédent et sa signature. Une version antérieure du serveur qui ignore les routes Android ne peut pas ouvrir l’application actuelle.
 
 ## Construire
 
@@ -50,14 +64,16 @@ python android/jade/build.py --sdk $env:ANDROID_SDK_ROOT --java-home $env:JAVA_H
 
 La première compilation récupère les dépendances manquantes et vérifie leurs empreintes dans [native_build.py](native_build.py). Les suivantes réutilisent le cache. [Cubism Java](https://docs.live2d.com/en/cubism-sdk-manual/model-java/) dessine le r21 sur OpenGL. La préparation des mélanges de shaders est adaptée dans une copie temporaire du Framework. Le Core et le modèle restent intacts. [Filament](https://github.com/google/filament) dessine le GLB et [WebRTC Android](https://github.com/webrtc-sdk/android) transporte la voix Live.
 
-Les données graphiques sont communes avec le client web. Le paquet embarque les trois pièces, les 96 paysages, r21, le modèle historique et le GLB. Les contrôles vérifient la destination, le tampon audio, le mouvement, les ressources Android, le manifeste, les permissions, l’alignement et l’absence de WebView, HTML, CSS et JavaScript dans l’APK. Les licences tierces se trouvent dans `assets/licenses`.
+Les données graphiques proviennent des mêmes sources que le client web. [relight.py](relight.py) adapte les matériaux et des normales du visage et du cou dans la seule copie Android du GLB. Le paquet embarque les trois pièces, les 96 paysages, r21, le modèle historique et le GLB. Les contrôles vérifient la destination, le tampon audio, le mouvement, les ressources Android, le manifeste, les permissions, l’alignement et l’absence de WebView, HTML, CSS et JavaScript dans l’APK. Les licences tierces se trouvent dans `assets/licenses`.
 
 ## Publier une mise à jour privée
 
-Incrémenter `versionCode` et modifier `versionName` dans le manifeste. Depuis le compte Windows du propriétaire, renseigner l’origine HTTPS du salon dans la variable PowerShell `$salon`, sans chemin ni jeton.
+Pour chaque nouvelle version, intégrer les changements sur `develop` et mettre à jour `versionCode` et `versionName` dans le manifeste. Vérifier la compilation, les tests et la version de `origin/develop` avant la publication. Proposer ensuite la mise à jour depuis Jade en conservant le même paquet `fr.goldaj.jade.recette`, son certificat et son association. Ne jamais déposer l’APK dans Git. Depuis le compte Windows du propriétaire, renseigner l’origine HTTPS du salon dans la variable PowerShell `$salon`, sans chemin ni jeton.
 
 ```powershell
 .\android\jade\Publish-Recette.ps1 -Sdk $env:ANDROID_SDK_ROOT -JavaHome $env:JAVA_HOME -Python (Get-Command python.exe).Source -Salon $salon
 ```
 
-Conserver le magasin de signature et le mot de passe protégé par Windows dans le dossier privé. Ne jamais réinitialiser cette lignée. Le module refuse un certificat différent ou un numéro déjà utilisé. L’APK et son descripteur restent sous `android` dans le profil privé de Jade. Le [contrôle de signature](https://developer.android.com/tools/apksigner) précède la publication. Le serveur vérifie le SHA-256 du paquet et accepte la reprise HTTP du téléchargement. L’application vérifie aussi l’empreinte lors d’une mise à jour depuis Config. Pour revenir au code d’une version précédente sur un téléphone déjà mis à jour, le reconstruire avec un numéro supérieur.
+Vérifier ensuite le profil servi avec `python android/jade/check_delivery.py $dossierPrive`. Indiquer le dossier qui contient le sous-dossier `android`. Le contrôle utilise en mémoire les mêmes fonctions d’annonce et de téléchargement que le salon. Il vérifie la version, le code, la taille et la reprise en deux parties. Il compare le modèle r21 embarqué avec les fichiers de cette révision. Cette vérification complète le contrôle de signature effectué à la construction. Le téléphone associé doit encore joindre le PC pour afficher l’offre.
+
+Conserver le magasin de signature et le mot de passe protégé par Windows dans le dossier privé. Ne jamais réinitialiser cette lignée. Le module refuse un certificat différent ou un numéro déjà utilisé. L’APK et son descripteur restent sous `android` dans le profil privé de Jade. Le [contrôle de signature](https://developer.android.com/tools/apksigner) précède la publication. Le serveur vérifie le SHA-256 du paquet et accepte la reprise HTTP du téléchargement. Avant installation, l’application vérifie également l’empreinte, le nom du paquet, la version proposée, l’augmentation du numéro interne et la signature par le même certificat. Pour revenir au code d’une version précédente sur un téléphone déjà mis à jour, le reconstruire avec un numéro supérieur.

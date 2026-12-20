@@ -1,3 +1,7 @@
+## Jade pour Android 2.2.0 · 20 décembre 2026
+
+Sur `develop`, la [même application](../../android/jade/README.md) conserve les mises à jour et l’éclairage AR de la 2.1.0 et ajoute les trois tenues du modèle r21 v51. Choisir [Config → Tenue](USER_GUIDE.md#choisir-une-tenue) une fois Jade actuelle chargée. La sélection est locale et indépendante de la coiffure. Le modèle 3D en AR garde sa tenue propre. [Intégration des branches et méthode de livraison](../operations/handoffs/2026-12-20-codex-jade-unifiee.md).
+
 ## Tenues Live2D · 20 décembre 2026
 
 Le [lot ART-017](../operations/handoffs/2026-12-20-codex-tenues-live2d.md) apporte la source éditable r21 v51 et trois tenues sur `develop`. Le sélecteur manuel est dans [Config → Tenue](USER_GUIDE.md#choisir-une-tenue). Le Web, le PC et les fichiers VTS ont été contrôlés localement. Android a été compilé sans signature. Ce lot ne déploie ni serveur ni mise à jour sur téléphone. La recette animée et la généralisation au-delà de Jade sont différées.
@@ -15,6 +19,10 @@ Sur `develop` après `ab666b5`, Jade lit les réponses directes et les liens Goo
 Le propriétaire a [validé le fonctionnement du lecteur Web](../operations/handoffs/2026-12-20-codex-lecture-web.md#validation-du-propriétaire) sur `develop@5a9600c` et autorisé la mise à jour de `main`. REC-072 est clôturée. Les évolutions continuent sur `develop`.
 
 Le dialogue commun et les délégations GPT-Live mobile et Discord utilisent le même lecteur. Ouvrir une URL ne dépend pas de la clé de recherche. Le lecteur conserve les extraits par fil, parcourt les liens et passe à Chromium si le texte dépend du rendu. [Installation et limites](INSTALLATION.md#lecture-du-web-sur-le-pc). Le service enregistré dans le processus Jade reste sur le PC. Les PDF, la reprise de lecture, la comparaison, les captures, la veille et les revues GitHub sont décrits dans [le guide du lecteur](../architecture/LECTURE_WEB.md). Sur cette version de référence, la recherche passe par Tavily ou par SearXNG sur le PC. Une veille ajoutée explicitement consulte sa source en arrière-plan tant que le lecteur est actif. Les modifications de code et créations de PR par Jade restent dans DEV-120.
+
+## Jade pour Android 2.1.0 · 20 décembre 2026
+
+L’[application native](../../android/jade/README.md) adapte l’éclairage du modèle 3D à la scène vue par la caméra. Le serveur privé conserve le même protocole. Après cette mise à niveau, le téléphone peut installer les versions suivantes depuis Jade, avec une préparation automatique dès Android 12. [DEV-044 et essais](../operations/handoffs/2026-12-20-codex-android-lumiere-maj.md) restent ouverts pour la validation sur Redmi.
 
 ## Jade pour Android 2.0.1 · 20 décembre 2026
 

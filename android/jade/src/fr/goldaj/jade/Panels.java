@@ -345,7 +345,7 @@ final class Panels {
                         if (discord > 0)
                             textLine(
                                     "Jade te reconnaît aussi sur Discord, à l’écrit et en vocal. La"
-                                        + " liaison est conservée sur le PC.");
+                                            + " liaison est conservée sur le PC.");
                         if (discord + twitch == 0) {
                             linkForm();
                             return;
@@ -427,38 +427,66 @@ final class Panels {
     }
 
     private void version() {
-        request(
-                "/api/android/info",
-                null,
-                r -> {
-                    String version = r.optString("version"), digest = r.optString("digest");
-                    metric("Version installée", Installation.VERSION);
-                    if (version.isEmpty() || !digest.matches("[a-f0-9]{64}")) {
-                        textLine("Le PC ne propose pas encore de paquet Android.");
-                    } else {
-                        boolean same = version.equals(Installation.VERSION);
-                        textLine(
-                                same
-                                        ? "Jade est à jour."
-                                        : "Version proposée par le PC · " + version);
-                        button(
-                                same
-                                        ? "Enregistrer une copie de Jade"
-                                        : "Télécharger Jade " + version,
-                                !same,
-                                () -> {
-                                    int n = begin();
-                                    status("Téléchargement de Jade…");
-                                    a.files.packageFile(
-                                            host.api,
-                                            digest,
-                                            version,
-                                            err -> {
-                                                if (current(n)) status(err);
-                                            });
+        updateVersion();
+        a.updates.check(true);
+    }
+
+    boolean updating() {
+        return name.equals("android-package");
+    }
+
+    void updateVersion() {
+        if (!updating()) return;
+        AppUpdates updates = a.updates;
+        UpdatePackage next = updates.offer();
+        // Keep the layout and scroll position stable while the progress label changes.
+        if (updates.busy() && body.getChildCount() != 0 && Boolean.TRUE.equals(body.getTag())) {
+            status(updates.message());
+            return;
+        }
+        reset();
+        body.setTag(updates.busy());
+        metric("Version installée", "Jade " + Installation.VERSION);
+        status(updates.message());
+        if (updates.busy()) {
+            textLine("Jade vérifie le fichier avant de demander l’installation à Android.");
+            return;
+        }
+        if (updates.available()) {
+            button("Installer Jade " + next.version, true, updates::install);
+            textLine("En installant maintenant, tu devras peut-être confirmer et rouvrir Jade.");
+        } else if (next != null) {
+            textLine("Jade est à jour.");
+        } else if (updates.message().isEmpty()) {
+            textLine("Le PC ne propose pas encore de paquet Android.");
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            toggle("Mises à jour automatiques", updates.automatic(), updates::automatic);
+            textLine(
+                    "Sur un réseau non limité, Jade prépare la mise à jour au repos sur l’accueil."
+                        + " Elle l’installe quand tu passes à une autre application.");
+        }
+        if (!updates.trusted()) {
+            textLine(
+                    "Pour installer depuis Jade, autorise cette source dans les réglages Android.");
+            if (!updates.available()) button("Autoriser Jade", false, updates::allow);
+        }
+        button("Rechercher une mise à jour", false, () -> updates.check(true));
+        if (next != null && (updates.available() || Installation.VERSION.equals(next.version))) {
+            button(
+                    "Enregistrer une copie de Jade " + next.version,
+                    false,
+                    () -> {
+                        int n = begin();
+                        status("Enregistrement de Jade…");
+                        a.files.packageFile(
+                                host.api,
+                                next.digest,
+                                next.version,
+                                err -> {
+                                    if (current(n)) status(err);
                                 });
-                    }
-                    button("Rechercher une mise à jour", false, this::version);
-                });
+                    });
+        }
     }
 }

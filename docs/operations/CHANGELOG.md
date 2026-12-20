@@ -1,3 +1,9 @@
+## 2026-12-20 · Jade 2.2.0 · Une seule application
+
+Le propriétaire demande que toutes les branches rejoignent `develop` et que chaque version y soit intégrée avant la mise à disposition dans Jade. [Intégration et contrôles](handoffs/2026-12-20-codex-jade-unifiee.md). Le manifeste Android passe au code 7. Le choix de tenue de `SettingsPage` et `JadeSession` coexiste avec le panneau des mises à jour, les gestes et l’éclairage AR. Le nom du paquet et la lignée de signature restent les mêmes. Une installation peut interrompre Jade, selon le choix du téléphone. Les vérifications portent sur le catalogue, les tests Android et la continuité avec la version diffusée. Les guides Android et la consigne de livraison sont actualisés.
+
+`android/jade/check_delivery.py` vérifie le contenu r21 et le téléchargement repris en deux parties depuis le profil de livraison. Les tests de `tests/test_jade_android_delivery.py` couvrent aussi le cas où l’APK ou l’offre change. Sur Android 13 émulé, la 2.2.0 signée a remplacé la 2.1.0 sans créer de seconde application.
+
 ## 2026-12-20 · ART-017 · Choisir la tenue de Jade r21
 
 Le [lot des tenues Live2D](handoffs/2026-12-20-codex-tenues-live2d.md) ajoute un choix manuel dans Config, indépendant de la coiffure. La robe verte est la valeur initiale. La sélection est conservée sur l’appareil.
@@ -31,6 +37,14 @@ DEV-114 à 116, `develop`. Le lecteur isole l’extraction PDF, reprend une étu
 ## 2026-12-20 · Lecteur Web sur le PC
 
 DEV-111 à 113, `develop`. Les extraits de recherche ne suffisent pas à vérifier un lien. Le paquet `src/jade_runtime/web_reader`, les dépendances Poetry, `config.py`, `diagnostics.py`, `main.py` et les adaptateurs de recherche, dialogue, réponses et Live ajoutent la lecture paginée et un navigateur à la demande. Les pages dynamiques peuvent rester partielles. Les tests de lecture et de délégation couvrent cache, accès sans recherche, navigation, interruption du flux par une annonce et fermeture de Chromium. [Vérifications et limites](handoffs/2026-12-20-codex-lecture-web.md).
+
+## 2026-12-20 · Jade pour Android 2.1.0
+
+En AR, Jade apparaissait sombre sur Android. `ArRenderer` rétablit la conversion des couleurs pour l’écran. `relight.py` adapte les matériaux et les normales dans l’APK. `CameraLight`, `LightProbe`, `RoomLight`, `ArLighting` et `ContactShadow` font réagir le visage, les plis et l’ombre au sol à la lumière estimée sur le téléphone. La direction reste approximative si la source sort du champ.
+
+Le téléchargement seul obligeait à retrouver le fichier. `AppUpdates`, `ApkInstaller`, `JadeApi` et le manifeste ajoutent l’installation depuis Jade, la reprise après coupure et une option automatique dès Android 12. Android peut exiger une confirmation et fermer l’application. La 2.0.1 nécessite encore une ouverture manuelle du fichier.
+
+Branche `codex/jade-android-lumiere-maj` · [Mode d’emploi](../../android/jade/README.md#mises-à-jour-depuis-jade) et [essais sur Android 13 émulé](handoffs/2026-12-20-codex-android-lumiere-maj.md). Comparaison des rendus, 12 trajets simulés, refus des fichiers invalides et remplacement sur place vérifiés. Lumière, autonomie et installation sur Redmi à valider.
 
 ## 2026-12-20 · Jade pour Android 2.0.1
 

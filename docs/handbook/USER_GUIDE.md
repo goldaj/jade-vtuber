@@ -57,7 +57,9 @@ Un son entendu dans un canal privé ne doit pas être lu publiquement sur Discor
 
 ## 7. Application Android privée Jade
 
-**Sur Android**, connecte Tailscale sur le téléphone associé, ouvre le lien privé du PC terminé par `/android/Jade.apk` et choisis **Mettre à jour** ou **Installer**. Lance **Jade** depuis l’icône à la fleur. La version 2.0.1 met à jour les versions 2.0.0 et 1.0.0 sur place. Elle ouvre directement ta pièce sans demander de code. Touche deux fois la scène pour agrandir Jade ou en sortir. Le bouton cible recentre le modèle. En Live, le bleu foncé indique la veille entre deux prises de parole et le bleu clair un micro coupé. Vérifie ton profil Discord dans **Config → Comptes associés**. Le raccourci web reste facultatif. [Mode d’emploi et jumelage](../../android/jade/README.md).
+**Mise à jour de Jade pour Android** · La 2.2.0 ajoute les tenues à l’application existante. Depuis la 2.1.0, utilise **Config → Application → Mises à jour**. Depuis la 2.0.1, tu peux aussi télécharger le fichier dans **Config → Application** et l’ouvrir une dernière fois. Ensuite, ouvre **Config → Application → Mises à jour** et touche **Autoriser Jade** si nécessaire. Pour les versions suivantes, le bandeau de l’accueil propose l’installation directement. Sur Android 12 ou plus récent, l’option automatique prépare la mise à jour au repos sur un réseau non limité et demande l’installation quand tu quittes l’accueil pour une autre application. Android peut demander confirmation et fermer Jade. [Procédure et options](../../android/jade/README.md#mises-à-jour-depuis-jade).
+
+**Sur Android**, connecte Tailscale sur le téléphone associé, ouvre le lien privé du PC terminé par `/android/Jade.apk` et choisis **Mettre à jour** ou **Installer**. Lance **Jade** depuis l’icône à la fleur. La version personnelle ouvre directement ta pièce sans demander de code. Touche deux fois la scène pour agrandir Jade ou en sortir. Le bouton cible recentre le modèle. En Live, le bleu foncé indique la veille entre deux prises de parole et le bleu clair un micro coupé. Vérifie ton profil Discord dans **Config → Comptes associés**. Le raccourci web reste facultatif. [Mode d’emploi et jumelage](../../android/jade/README.md).
 
 Le PC doit faire tourner Jade. Tailscale Serve HTTPS dessert le service mobile local `127.0.0.1:8766`. Les paramètres privés sont `JADE_MOBILE_OWNER_LOGIN`, `JADE_MOBILE_PUBLIC_ORIGIN` et le jeton distinct `JADE_MOBILE_TOKEN` de 32 à 256 caractères. L’adresse préremplie dans l’APK personnel ne contient aucun jeton.
 
@@ -136,7 +138,7 @@ Les deux rendus utilisent les mêmes vingt mouvements. Quand un catalogue valide
 
 ### Choisir une tenue
 
-Sur le Web et dans l’application Android qui embarque Jade r21 v51, ouvre **Config**, choisis **Jade actuelle (r21)** puis **Tenue**. La robe verte et ses chaussures sont sélectionnées au départ. Les deux autres choix sont **Sous-vêtements**, avec la parure vert d’eau et les pieds nus, et **Robe rétro gothique**, avec les collants, les bottines et les bijoux. Tu peux conserver le carré fleuri ou revenir à la coiffure classique avec chaque tenue.
+Sur le Web et dans Jade pour Android à partir de la 2.2.0 avec le modèle r21 v51, ouvre **Config**, choisis **Jade actuelle (r21)** puis **Tenue**. La robe verte et ses chaussures sont sélectionnées au départ. Les deux autres choix sont **Sous-vêtements**, avec la parure vert d’eau et les pieds nus, et **Robe rétro gothique**, avec les collants, les bottines et les bijoux. Tu peux conserver le carré fleuri ou revenir à la coiffure classique avec chaque tenue.
 
 Le choix reste sur l’appareil après fermeture. Une tenue inconnue revient à la robe verte. La ligne Tenue apparaît une fois le modèle chargé. Elle est masquée pour Jade classique, les anciennes versions sans ce réglage et le mode 3D.
 

@@ -103,6 +103,7 @@ final class JadeSession {
                     info = r;
                     online = true;
                     render();
+                    a.updates.announced(a, r);
                     refresh();
                     resume();
                 },
@@ -829,8 +830,6 @@ final class JadeSession {
                         busy(),
                         "disabled",
                         !hot && (busy() || changing || revision < 0),
-                        "version",
-                        info.optString("version"),
                         "image",
                         image != null,
                         "vision",
