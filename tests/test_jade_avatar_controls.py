@@ -15,6 +15,25 @@ except ModuleNotFoundError as exc:
 
 @unittest.skipIf(AvatarControls is None, "Live2D renderer omitted from this preview")
 class AvatarControlsTests(unittest.TestCase):
+    def test_outfit_discrete_persistent_and_independent(self):
+        from src.jade_runtime.avatar_renderer import _animate
+        controls = AvatarControls()
+        self.assertEqual(controls.outfit(), 0)
+        controls.accept('{"type":"expression","value":"Sad"}')
+        for value in ("base", "green", "gothic"):
+            self.assertTrue(controls.accept(json.dumps({"type": "outfit", "value": value})))
+        for value in ("other", 0.5, None, False, [], {}):
+            self.assertFalse(controls.accept(json.dumps({"type": "outfit", "value": value})))
+        model = Mock()
+        model.IsMotionFinished.return_value = False
+        _animate(model, controls.take_expression(), .03, .5, controls.outfit())
+        self.assertEqual(model.mock_calls, [call.ResetExpressions(), call.SetExpression("Sad"),
+                                            call.IsMotionFinished(),
+                                            call.Update(.03), call.SetParamById("ParamJadeOutfit", 2.0),
+                                            call.SetParamById("ParamMouthOpenY", .5)])
+        self.assertEqual(controls.outfit(), 2)
+        self.assertEqual(AvatarControls("base").outfit(), 1)
+
     def test_expression_is_bounded_coalesced_and_independent_of_mouth(self):
         controls = AvatarControls()
         for name in (*EXPRESSIONS, NEUTRAL_EXPRESSION):

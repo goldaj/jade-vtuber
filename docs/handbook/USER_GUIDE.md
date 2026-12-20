@@ -134,6 +134,14 @@ Sous Windows, le profil PyCharm avec `--avatar` ou le lancement `--all-channels`
 
 Les deux rendus utilisent les mêmes vingt mouvements. Quand un catalogue valide propose le r21, le téléphone migre une fois l’ancienne préférence du modèle. La coiffure, la voix et les choix manuels suivants sont conservés. [État du code](BRANCH_STATE.md)
 
+### Choisir une tenue
+
+Sur le Web et dans l’application Android qui embarque Jade r21 v51, ouvre **Config**, choisis **Jade actuelle (r21)** puis **Tenue**. La robe verte et ses chaussures sont sélectionnées au départ. Les deux autres choix sont **Sous-vêtements**, avec la parure vert d’eau et les pieds nus, et **Robe rétro gothique**, avec les collants, les bottines et les bijoux. Tu peux conserver le carré fleuri ou revenir à la coiffure classique avec chaque tenue.
+
+Le choix reste sur l’appareil après fermeture. Une tenue inconnue revient à la robe verte. La ligne Tenue apparaît une fois le modèle chargé. Elle est masquée pour Jade classique, les anciennes versions sans ce réglage et le mode 3D.
+
+Dans **VTube Studio**, ouvre le modèle distinct `Jade_r21_v51`. Les actions **Tenue** et **Coiffure** sont disponibles dans les raccourcis du modèle, à associer aux touches de ton choix. Chaque action active une expression. Si tu désactives la dernière, un choix précédent peut réapparaître. [Détails et reproduction du lot](../operations/handoffs/2026-12-20-codex-tenues-live2d.md).
+
 ## 9. Voix et intonations
 
 Sur mobile et Discord en GPT-Live, Jade suit les consignes de prosodie associées à la session. Le propriétaire a choisi **Friponne rapide** pour son installation. Un nouveau profil Live utilise Brise par défaut. Le chemin vocal classique utilise `shimmer` à 1,25×, avec pitch +2 demi-tons si FFmpeg dispose de Rubber Band.

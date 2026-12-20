@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[ART-017 · Parure et robe gothique, choix manuel dans Config](../../operations/handoffs/2026-12-20-codex-tenues-live2d.md#échanges-accessibles) · 20 décembre 2026.
+
 [DEV-121 · Garder le fil des conversations](../../operations/handoffs/2026-12-20-codex-fil-conversations.md) · 20 décembre 2026.
 
 [Contexte, résultats Google, vérification humaine et pages dynamiques](../../operations/handoffs/2026-12-20-codex-contexte-web-dynamique.md#échanges-accessibles) · 20 décembre 2026.

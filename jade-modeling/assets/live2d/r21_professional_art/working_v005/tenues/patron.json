@@ -1,0 +1,1840 @@
+{
+  "version": 1,
+  "atlasSize": 2048,
+  "rig": {
+    "selector": {
+      "id": "ParamJadeOutfit",
+      "name": "Tenue",
+      "from": "ParamJadeHairStyle",
+      "states": [
+        "green",
+        "base",
+        "gothic"
+      ]
+    },
+    "sourceSha256": "4ff88ce4b3b75ee3624ff6c02e9294de5e41859e9baacaf6c16ac27246982f23",
+    "template": "JAD_R21_RESTORED_TORSO",
+    "original": [
+      "JAD_R21_RESTORED_TORSO",
+      "JAD_R21_RESTORED_SKIRT",
+      "JAD_R21_ARM_L_WHOLE",
+      "JAD_R21_ARM_R_WHOLE",
+      "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+      "JAD_R21_LEG_FOOT_L_CONTINUOUS"
+    ],
+    "canvas": [
+      3840,
+      5000
+    ],
+    "hair": "ParamJadeHairStyle",
+    "hairName": "Coiffure",
+    "hairLabels": [
+      "Classique",
+      "Carré long fleuri"
+    ],
+    "hairStates": [
+      0,
+      1
+    ],
+    "labels": [
+      "Robe verte",
+      "Sous-vêtements",
+      "Robe rétro gothique"
+    ],
+    "regions": {
+      "bust": "JAD_R21_RESTORED_TORSO",
+      "waist": "JAD_R21_RESTORED_TORSO",
+      "skirt": "JAD_R21_RESTORED_SKIRT",
+      "armLeft": "JAD_R21_ARM_L_WHOLE",
+      "armRight": "JAD_R21_ARM_R_WHOLE",
+      "legLeft": "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+      "legRight": "JAD_R21_LEG_FOOT_L_CONTINUOUS",
+      "earLeft": "JAD_R21_RESTORED_EAR_R",
+      "earRight": "JAD_R21_RESTORED_EAR_L"
+    },
+    "landmarks": {
+      "centerX": 1920,
+      "shoulderY": 1210,
+      "waistY": 1938,
+      "hipsY": 2360,
+      "kneeY": 3300,
+      "groundY": 4770
+    },
+    "seams": [
+      [
+        "JAD_R21_BASE_NECKLINE",
+        "JAD_R21_BASE_BRA",
+        1
+      ],
+      [
+        "JAD_R21_BASE_BRA",
+        "JAD_R21_BASE_WAIST",
+        1
+      ],
+      [
+        "JAD_R21_BASE_WAIST",
+        "JAD_R21_BASE_BRIEF",
+        1
+      ],
+      [
+        "JAD_R21_BASE_BRIEF",
+        "JAD_R21_BARE_LEG_L",
+        1
+      ],
+      [
+        "JAD_R21_BASE_BRIEF",
+        "JAD_R21_BARE_LEG_R",
+        1
+      ],
+      [
+        "JAD_R21_NOIR_BODICE",
+        "JAD_R21_NOIR_BELT",
+        2
+      ],
+      [
+        "JAD_R21_NOIR_BELT",
+        "JAD_R21_NOIR_SKIRT",
+        2
+      ],
+      [
+        "JAD_R21_NOIR_SKIRT",
+        "JAD_R21_NOIR_TIGHTS_L",
+        2
+      ],
+      [
+        "JAD_R21_NOIR_SKIRT",
+        "JAD_R21_NOIR_TIGHTS_R",
+        2
+      ],
+      [
+        "JAD_R21_NOIR_TIGHTS_L",
+        "JAD_R21_NOIR_BOOT_L",
+        2
+      ],
+      [
+        "JAD_R21_NOIR_TIGHTS_R",
+        "JAD_R21_NOIR_BOOT_R",
+        2
+      ]
+    ]
+  },
+  "sheets": [
+    {
+      "id": "Jade_Parure",
+      "file": "Jade_Parure_source.png",
+      "size": [
+        1099,
+        1431
+      ],
+      "transform": [
+        3.49,
+        3.49,
+        0.5,
+        0
+      ],
+      "alpha": [
+        18,
+        252
+      ],
+      "edge": {
+        "channel": 0,
+        "relativeTo": 1,
+        "limit": 19,
+        "radius": 5
+      },
+      "sha256": "89cb80838a1f235baaac2e61f04ac80e427f33d501077e3186522ba21e77acc2",
+      "underpaint": [
+        [
+          [
+            323,
+            482,
+            493
+          ],
+          [
+            327,
+            470,
+            507
+          ],
+          [
+            335,
+            460,
+            514
+          ],
+          [
+            342,
+            458,
+            518
+          ],
+          [
+            345,
+            459,
+            524
+          ],
+          [
+            350,
+            459,
+            517
+          ],
+          [
+            356,
+            460,
+            517
+          ],
+          [
+            361,
+            466,
+            520
+          ],
+          [
+            366,
+            482,
+            518
+          ],
+          [
+            370,
+            483,
+            522
+          ],
+          [
+            375,
+            487,
+            526
+          ],
+          [
+            379,
+            493,
+            524
+          ],
+          [
+            382,
+            499,
+            517
+          ]
+        ],
+        [
+          [
+            323,
+            607,
+            618
+          ],
+          [
+            327,
+            593,
+            630
+          ],
+          [
+            335,
+            586,
+            640
+          ],
+          [
+            342,
+            582,
+            642
+          ],
+          [
+            345,
+            576,
+            641
+          ],
+          [
+            350,
+            583,
+            641
+          ],
+          [
+            356,
+            583,
+            640
+          ],
+          [
+            361,
+            580,
+            634
+          ],
+          [
+            366,
+            582,
+            618
+          ],
+          [
+            370,
+            578,
+            617
+          ],
+          [
+            375,
+            574,
+            613
+          ],
+          [
+            379,
+            576,
+            607
+          ],
+          [
+            382,
+            583,
+            601
+          ]
+        ],
+        [
+          [
+            374,
+            517,
+            522
+          ],
+          [
+            377,
+            510,
+            528
+          ],
+          [
+            380,
+            506,
+            530
+          ],
+          [
+            384,
+            516,
+            523
+          ]
+        ],
+        [
+          [
+            374,
+            578,
+            583
+          ],
+          [
+            377,
+            572,
+            590
+          ],
+          [
+            380,
+            570,
+            594
+          ],
+          [
+            384,
+            577,
+            584
+          ]
+        ]
+      ],
+      "pieces": [
+        {
+          "id": "JAD_R21_BARE_LEG_R",
+          "rows": [
+            [
+              685,
+              414,
+              489
+            ],
+            [
+              697,
+              413,
+              504
+            ],
+            [
+              725,
+              408,
+              531
+            ],
+            [
+              735,
+              408,
+              549.5
+            ],
+            [
+              782,
+              409,
+              549.5
+            ],
+            [
+              837,
+              427,
+              549.5
+            ],
+            [
+              942,
+              444,
+              549.5
+            ],
+            [
+              1000,
+              430,
+              549.5
+            ],
+            [
+              1100,
+              430,
+              549.5
+            ],
+            [
+              1250,
+              452,
+              549.5
+            ],
+            [
+              1375,
+              451,
+              549.5
+            ]
+          ],
+          "fade": [
+            27,
+            0
+          ],
+          "rig": {
+            "donor": "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+            "order": 485,
+            "show": [
+              1
+            ],
+            "part": "PartJadeBase",
+            "cell": 16
+          }
+        },
+        {
+          "id": "JAD_R21_BARE_LEG_L",
+          "rows": [
+            [
+              685,
+              611,
+              686
+            ],
+            [
+              697,
+              596,
+              687
+            ],
+            [
+              725,
+              569,
+              692
+            ],
+            [
+              735,
+              550.5,
+              692
+            ],
+            [
+              782,
+              550.5,
+              691
+            ],
+            [
+              837,
+              550.5,
+              673
+            ],
+            [
+              942,
+              550.5,
+              656
+            ],
+            [
+              1000,
+              550.5,
+              670
+            ],
+            [
+              1100,
+              550.5,
+              670
+            ],
+            [
+              1250,
+              550.5,
+              648
+            ],
+            [
+              1375,
+              550.5,
+              649
+            ]
+          ],
+          "fade": [
+            27,
+            0
+          ],
+          "rig": {
+            "donor": "JAD_R21_LEG_FOOT_L_CONTINUOUS",
+            "order": 485,
+            "show": [
+              1
+            ],
+            "part": "PartJadeBase",
+            "cell": 16
+          }
+        },
+        {
+          "id": "JAD_R21_BARE_ARM_L",
+          "rows": [
+            [
+              340,
+              462,
+              462
+            ],
+            [
+              346,
+              450,
+              470
+            ],
+            [
+              350,
+              441,
+              470
+            ],
+            [
+              360,
+              432,
+              470
+            ],
+            [
+              376,
+              427,
+              469
+            ],
+            [
+              390,
+              426,
+              468
+            ],
+            [
+              410,
+              427,
+              454
+            ],
+            [
+              426,
+              426,
+              454
+            ],
+            [
+              449,
+              424,
+              451
+            ],
+            [
+              465,
+              422,
+              459
+            ],
+            [
+              480,
+              420,
+              462
+            ],
+            [
+              492,
+              418,
+              462
+            ],
+            [
+              505,
+              414,
+              462
+            ],
+            [
+              540,
+              408,
+              467
+            ],
+            [
+              560,
+              400,
+              465
+            ],
+            [
+              585,
+              390,
+              457
+            ],
+            [
+              625,
+              379,
+              438
+            ],
+            [
+              660,
+              370,
+              422
+            ],
+            [
+              695,
+              360,
+              411
+            ],
+            [
+              725,
+              349,
+              408
+            ],
+            [
+              760,
+              340,
+              407
+            ],
+            [
+              835,
+              340,
+              409
+            ]
+          ],
+          "rig": {
+            "donor": "JAD_R21_ARM_L_WHOLE",
+            "order": 499,
+            "show": [
+              1,
+              2
+            ],
+            "part": "PartJadeBase",
+            "cell": 13
+          },
+          "feather": 1
+        },
+        {
+          "id": "JAD_R21_BARE_ARM_R",
+          "rows": [
+            [
+              340,
+              638,
+              638
+            ],
+            [
+              346,
+              630,
+              650
+            ],
+            [
+              350,
+              630,
+              659
+            ],
+            [
+              360,
+              630,
+              668
+            ],
+            [
+              376,
+              631,
+              673
+            ],
+            [
+              390,
+              632,
+              674
+            ],
+            [
+              410,
+              646,
+              673
+            ],
+            [
+              426,
+              646,
+              674
+            ],
+            [
+              449,
+              649,
+              676
+            ],
+            [
+              465,
+              641,
+              678
+            ],
+            [
+              480,
+              638,
+              680
+            ],
+            [
+              492,
+              638,
+              682
+            ],
+            [
+              505,
+              638,
+              686
+            ],
+            [
+              540,
+              633,
+              692
+            ],
+            [
+              560,
+              635,
+              700
+            ],
+            [
+              585,
+              643,
+              710
+            ],
+            [
+              625,
+              662,
+              721
+            ],
+            [
+              660,
+              678,
+              730
+            ],
+            [
+              695,
+              689,
+              740
+            ],
+            [
+              725,
+              692,
+              751
+            ],
+            [
+              760,
+              693,
+              760
+            ],
+            [
+              835,
+              691,
+              760
+            ]
+          ],
+          "rig": {
+            "donor": "JAD_R21_ARM_R_WHOLE",
+            "order": 499,
+            "show": [
+              1,
+              2
+            ],
+            "part": "PartJadeBase",
+            "cell": 13
+          },
+          "feather": 1
+        },
+        {
+          "id": "JAD_R21_BASE_NECKLINE",
+          "rows": [
+            [
+              300,
+              530,
+              570
+            ],
+            [
+              312,
+              527,
+              573
+            ],
+            [
+              320,
+              518,
+              582
+            ],
+            [
+              326,
+              509,
+              591
+            ],
+            [
+              331,
+              503,
+              597
+            ],
+            [
+              337,
+              489,
+              611
+            ],
+            [
+              341,
+              470,
+              630
+            ],
+            [
+              345,
+              459,
+              641
+            ],
+            [
+              351,
+              452,
+              648
+            ],
+            [
+              362,
+              449,
+              651
+            ],
+            [
+              383,
+              449,
+              651
+            ],
+            [
+              405,
+              451,
+              649
+            ],
+            [
+              418,
+              452,
+              648
+            ]
+          ],
+          "fade": [
+            24,
+            0
+          ],
+          "feather": 1,
+          "rig": {
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "order": 500,
+            "show": [
+              1,
+              2
+            ],
+            "part": "PartJadeBase",
+            "cell": 13
+          },
+          "underpaint": [
+            [
+              [
+                346,
+                465,
+                470
+              ],
+              [
+                354,
+                462,
+                483
+              ],
+              [
+                371,
+                462,
+                486
+              ],
+              [
+                390,
+                462,
+                484
+              ],
+              [
+                405,
+                457,
+                480
+              ],
+              [
+                410,
+                456,
+                480
+              ]
+            ],
+            [
+              [
+                346,
+                630,
+                635
+              ],
+              [
+                354,
+                617,
+                638
+              ],
+              [
+                371,
+                614,
+                638
+              ],
+              [
+                390,
+                616,
+                638
+              ],
+              [
+                405,
+                620,
+                643
+              ],
+              [
+                410,
+                620,
+                644
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "JAD_R21_BASE_WAIST",
+          "rows": [
+            [
+              480,
+              474,
+              626
+            ],
+            [
+              485,
+              474,
+              626
+            ],
+            [
+              505,
+              474,
+              626
+            ],
+            [
+              525,
+              472,
+              628
+            ],
+            [
+              550,
+              469,
+              631
+            ],
+            [
+              570,
+              462,
+              638
+            ],
+            [
+              582,
+              456,
+              644
+            ],
+            [
+              605,
+              448,
+              652
+            ],
+            [
+              627,
+              436,
+              664
+            ],
+            [
+              640,
+              432,
+              668
+            ],
+            [
+              652,
+              428,
+              672
+            ]
+          ],
+          "fade": [
+            4,
+            0
+          ],
+          "rig": {
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "order": 500,
+            "show": [
+              1
+            ],
+            "part": "PartJadeBase",
+            "cell": 14
+          }
+        },
+        {
+          "id": "JAD_R21_BASE_BRA",
+          "rows": [
+            [
+              366,
+              460,
+              640
+            ],
+            [
+              371,
+              457,
+              643
+            ],
+            [
+              383,
+              449,
+              651
+            ],
+            [
+              405,
+              451,
+              649
+            ],
+            [
+              430,
+              449,
+              651
+            ],
+            [
+              445,
+              447,
+              653
+            ],
+            [
+              465,
+              451,
+              649
+            ],
+            [
+              480,
+              474,
+              626
+            ],
+            [
+              485,
+              474,
+              626
+            ],
+            [
+              505,
+              474,
+              626
+            ]
+          ],
+          "fade": [
+            6,
+            4
+          ],
+          "feather": 1.1,
+          "rig": {
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "order": 501,
+            "show": [
+              1
+            ],
+            "part": "PartJadeBase",
+            "cell": 12
+          }
+        },
+        {
+          "id": "JAD_R21_BASE_BRIEF",
+          "rows": [
+            [
+              605,
+              448,
+              652
+            ],
+            [
+              627,
+              436,
+              664
+            ],
+            [
+              640,
+              432,
+              668
+            ],
+            [
+              652,
+              428,
+              672
+            ],
+            [
+              670,
+              422,
+              678
+            ],
+            [
+              684,
+              416,
+              684
+            ],
+            [
+              700,
+              409,
+              691
+            ],
+            [
+              724,
+              408,
+              692
+            ],
+            [
+              744,
+              408,
+              692
+            ],
+            [
+              763,
+              408,
+              692
+            ]
+          ],
+          "fade": [
+            10,
+            20
+          ],
+          "feather": 1.5,
+          "rig": {
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "order": 501,
+            "show": [
+              1
+            ],
+            "part": "PartJadeBase",
+            "cell": 12
+          }
+        },
+        {
+          "id": "JAD_R21_BASE_STRAP_L",
+          "rows": [
+            [
+              340,
+              472,
+              481
+            ],
+            [
+              368,
+              470,
+              483
+            ],
+            [
+              376,
+              468,
+              483
+            ]
+          ],
+          "extend": [
+            372,
+            380
+          ],
+          "feather": 2.5,
+          "fade": [
+            3,
+            5
+          ],
+          "rig": {
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "order": 502,
+            "show": [
+              1
+            ],
+            "part": "PartJadeBase",
+            "cell": 7,
+            "shear": [
+              0.19,
+              372
+            ]
+          }
+        },
+        {
+          "id": "JAD_R21_BASE_STRAP_R",
+          "rows": [
+            [
+              340,
+              619,
+              628
+            ],
+            [
+              368,
+              617,
+              630
+            ],
+            [
+              376,
+              617,
+              632
+            ]
+          ],
+          "extend": [
+            372,
+            380
+          ],
+          "feather": 2.5,
+          "fade": [
+            3,
+            5
+          ],
+          "rig": {
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "order": 502,
+            "show": [
+              1
+            ],
+            "part": "PartJadeBase",
+            "cell": 7,
+            "shear": [
+              -0.19,
+              372
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "Jade_Nocturne",
+      "file": "Jade_Nocturne_source.png",
+      "size": [
+        1099,
+        1431
+      ],
+      "transform": [
+        3.49,
+        3.49,
+        0.5,
+        0
+      ],
+      "alpha": [
+        18,
+        252
+      ],
+      "sha256": "c38f0eb45b8687362470b1c0c472c2dd9c17c1a72a34fef8c60192dabfa1960a",
+      "pieces": [
+        {
+          "id": "JAD_R21_NOIR_TIGHTS_R",
+          "rows": [
+            [
+              838,
+              432,
+              546
+            ],
+            [
+              944,
+              433,
+              546
+            ],
+            [
+              1078,
+              423,
+              546
+            ],
+            [
+              1215,
+              433,
+              546
+            ]
+          ],
+          "extend": [
+            920,
+            1201
+          ],
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+            "order": 485,
+            "show": [
+              2
+            ],
+            "cell": 16
+          }
+        },
+        {
+          "id": "JAD_R21_NOIR_BOOT_R",
+          "rows": [
+            [
+              1193,
+              437,
+              546
+            ],
+            [
+              1260,
+              437,
+              546
+            ],
+            [
+              1376,
+              437,
+              546
+            ]
+          ],
+          "fade": [
+            8,
+            0
+          ],
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+            "order": 486,
+            "show": [
+              2
+            ],
+            "cell": 12
+          }
+        },
+        {
+          "id": "JAD_R21_NOIR_TIGHTS_L",
+          "rows": [
+            [
+              838,
+              554,
+              668
+            ],
+            [
+              944,
+              554,
+              667
+            ],
+            [
+              1078,
+              554,
+              677
+            ],
+            [
+              1215,
+              554,
+              667
+            ]
+          ],
+          "extend": [
+            920,
+            1201
+          ],
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_LEG_FOOT_L_CONTINUOUS",
+            "order": 485,
+            "show": [
+              2
+            ],
+            "cell": 16
+          }
+        },
+        {
+          "id": "JAD_R21_NOIR_BOOT_L",
+          "rows": [
+            [
+              1193,
+              554,
+              663
+            ],
+            [
+              1260,
+              554,
+              663
+            ],
+            [
+              1376,
+              554,
+              663
+            ]
+          ],
+          "fade": [
+            8,
+            0
+          ],
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_LEG_FOOT_L_CONTINUOUS",
+            "order": 486,
+            "show": [
+              2
+            ],
+            "cell": 12
+          }
+        },
+        {
+          "id": "JAD_R21_NOIR_SKIRT",
+          "rows": [
+            [
+              552,
+              483,
+              617
+            ],
+            [
+              560,
+              479,
+              621
+            ],
+            [
+              564,
+              475,
+              625
+            ],
+            [
+              575,
+              464,
+              635
+            ],
+            [
+              582,
+              448,
+              650
+            ],
+            [
+              606,
+              425,
+              680
+            ],
+            [
+              650,
+              380,
+              718
+            ],
+            [
+              729,
+              318,
+              791
+            ],
+            [
+              825,
+              245,
+              855
+            ],
+            [
+              884,
+              242,
+              858
+            ],
+            [
+              905,
+              273,
+              840
+            ],
+            [
+              910,
+              384,
+              720
+            ],
+            [
+              915,
+              420,
+              669
+            ],
+            [
+              919,
+              475,
+              540
+            ],
+            [
+              921,
+              478,
+              531
+            ]
+          ],
+          "extend": [
+            573,
+            920
+          ],
+          "fade": [
+            7,
+            0
+          ],
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_RESTORED_SKIRT",
+            "order": 498,
+            "show": [
+              2
+            ],
+            "cell": 15
+          },
+          "trim": {
+            "box": [
+              450,
+              883,
+              638,
+              913
+            ],
+            "channel": 0,
+            "relativeTo": 1,
+            "limit": 19,
+            "allowance": 9.5
+          }
+        },
+        {
+          "id": "JAD_R21_NOIR_PUFF_L",
+          "rows": [
+            [
+              338,
+              390,
+              466
+            ],
+            [
+              370,
+              390,
+              468
+            ],
+            [
+              405,
+              388,
+              462
+            ],
+            [
+              428,
+              388,
+              459
+            ],
+            [
+              452,
+              388,
+              460
+            ],
+            [
+              468,
+              396,
+              459
+            ],
+            [
+              474,
+              405,
+              458
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "order": 502,
+            "show": [
+              2
+            ],
+            "cell": 11
+          },
+          "transform": [
+            3.49,
+            3.54,
+            0.5,
+            -71
+          ]
+        },
+        {
+          "id": "JAD_R21_NOIR_PUFF_R",
+          "rows": [
+            [
+              338,
+              632,
+              708
+            ],
+            [
+              370,
+              630,
+              708
+            ],
+            [
+              405,
+              636,
+              710
+            ],
+            [
+              428,
+              639,
+              710
+            ],
+            [
+              452,
+              638,
+              710
+            ],
+            [
+              468,
+              639,
+              702
+            ],
+            [
+              474,
+              640,
+              693
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "order": 502,
+            "show": [
+              2
+            ],
+            "cell": 11
+          },
+          "transform": [
+            3.49,
+            3.54,
+            0.5,
+            -71
+          ]
+        },
+        {
+          "id": "JAD_R21_NOIR_BODICE",
+          "rows": [
+            [
+              335,
+              453,
+              645
+            ],
+            [
+              360,
+              456,
+              642
+            ],
+            [
+              405,
+              456,
+              642
+            ],
+            [
+              433,
+              454,
+              644
+            ],
+            [
+              450,
+              455,
+              643
+            ],
+            [
+              467,
+              459,
+              639
+            ],
+            [
+              490,
+              466,
+              632
+            ],
+            [
+              521,
+              471,
+              627
+            ],
+            [
+              552,
+              472,
+              626
+            ],
+            [
+              561,
+              475,
+              623
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "order": 503,
+            "show": [
+              2
+            ],
+            "cell": 11
+          },
+          "transform": [
+            3.49,
+            3.72,
+            0.5,
+            -127
+          ]
+        },
+        {
+          "id": "JAD_R21_NOIR_BELT",
+          "rows": [
+            [
+              539,
+              476,
+              624
+            ],
+            [
+              549,
+              470,
+              630
+            ],
+            [
+              566,
+              473,
+              627
+            ],
+            [
+              571,
+              482,
+              618
+            ],
+            [
+              574,
+              524,
+              576
+            ]
+          ],
+          "fade": [
+            5,
+            0
+          ],
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "order": 504,
+            "show": [
+              2
+            ],
+            "cell": 9
+          }
+        },
+        {
+          "id": "JAD_R21_NOIR_BROOCH",
+          "rows": [
+            [
+              391,
+              545,
+              555
+            ],
+            [
+              400,
+              515,
+              585
+            ],
+            [
+              412,
+              516,
+              584
+            ],
+            [
+              424,
+              539,
+              561
+            ],
+            [
+              440,
+              538,
+              562
+            ],
+            [
+              451,
+              544,
+              556
+            ]
+          ],
+          "feather": 2,
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "order": 505,
+            "show": [
+              2
+            ],
+            "cell": 7,
+            "pin": [
+              1920,
+              1410
+            ]
+          },
+          "transform": [
+            3.49,
+            3.72,
+            0.5,
+            -127
+          ]
+        },
+        {
+          "id": "JAD_R21_NOIR_DROP_R",
+          "rows": [
+            [
+              127,
+              424,
+              469
+            ],
+            [
+              201,
+              424,
+              469
+            ]
+          ],
+          "transform": [
+            2.24,
+            2.24,
+            347.72,
+            341.48
+          ],
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_RESTORED_EAR_R",
+            "order": 519,
+            "show": [
+              2
+            ],
+            "cell": 7,
+            "pin": [
+              1349,
+              673
+            ]
+          }
+        },
+        {
+          "id": "JAD_R21_NOIR_DROP_L",
+          "rows": [
+            [
+              127,
+              631,
+              676
+            ],
+            [
+              201,
+              631,
+              676
+            ]
+          ],
+          "transform": [
+            2.24,
+            2.24,
+            1017.04,
+            332.48
+          ],
+          "rig": {
+            "part": "PartJadeNoir",
+            "donor": "JAD_R21_RESTORED_EAR_L",
+            "order": 519,
+            "show": [
+              2
+            ],
+            "cell": 7,
+            "pin": [
+              2482,
+              664
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "profile": "Jade_r21",
+  "source": "../Jade_r21_v50_1_carre_long_fleuri.cmo3",
+  "model": "../../livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.v50-1.json",
+  "adapter": "../../../../../tools",
+  "targets": [
+    "cubism",
+    "vts",
+    "web",
+    "android"
+  ],
+  "output": "Jade_r21_v51_tenues",
+  "brief": "nocturne.json",
+  "poses": {
+    "appui-gauche": {
+      "ParamBodyAngleX": 8,
+      "ParamBodyAngleZ": -6,
+      "ParamBreath": 0.85,
+      "ParamJadeWeightShift": 0.68,
+      "ParamJadeSkirtSway": 0.87,
+      "ParamJadeArmFollow": 0.73,
+      "ParamJadeLegRelaxL": 0.7,
+      "ParamAngleX": -24,
+      "ParamAngleY": 9,
+      "ParamAngleZ": -9
+    },
+    "appui-droit": {
+      "ParamBodyAngleX": -9,
+      "ParamBodyAngleZ": 7,
+      "ParamBreath": 0.15,
+      "ParamJadeWeightShift": -0.75,
+      "ParamJadeSkirtSway": -0.93,
+      "ParamJadeArmFollow": -0.89,
+      "ParamJadeLegRelaxR": 0.8,
+      "ParamAngleX": 24,
+      "ParamAngleY": -7,
+      "ParamAngleZ": 9
+    }
+  },
+  "delivery": {
+    "manifest": "../../livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
+    "vtsTemplate": "../../livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_v45.vtube.json",
+    "textures": {
+      "3": {
+        "file": "texture_03_vts.png",
+        "sha256": "da025e638299f29cc3a3722b890d03ce2cb8ef58e0219befa1c4d4fc65d27029"
+      }
+    }
+  }
+}

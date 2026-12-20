@@ -38,6 +38,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     private int width, height;
     private boolean running;
     private volatile boolean small, floral, closed;
+    private volatile int outfit;
+    private volatile boolean hasOutfits;
     private volatile float scale = 1, dx, dy, gazeX, gazeY, mouth;
     volatile PhoneShake.Impulse impulse;
     private final float maxTravel;
@@ -101,6 +103,15 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
 
     void hair(boolean bob) {
         floral = bob;
+    }
+
+    void outfit(String id) {
+        int next = R21Outfits.index(id);
+        if (next >= 0) outfit = next;
+    }
+
+    boolean hasOutfits() {
+        return hasOutfits;
     }
 
     void speak(float value) {
@@ -228,11 +239,13 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             rig.free();
             rig = null;
         }
+        hasOutfits = false;
         state("Préparation de Jade…");
         Rig next = new Rig();
         try {
             next.open(selected);
             rig = next;
+            hasOutfits = next.outfitIndex >= 0;
             last = 0;
             if (running) gl.post(frame);
             state("");
@@ -308,6 +321,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         private final CubismMatrix44 matrix = CubismMatrix44.create();
         private int[] textures;
         private int hair, mouthOpen, eyeLX, eyeRX, eyeX, eyeY, tilt, body;
+        private int outfitIndex = -1;
         private int yaw, pitch, lean, roll, arms;
         private float openness, eyeTargetX, eyeTargetY;
         private boolean next;
@@ -386,6 +400,11 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                     motions.put(label.toLowerCase(Locale.ROOT), clips);
                 }
             hair = index("ParamJadeHairStyle");
+            if (next) {
+                int candidate = index("ParamJadeOutfit");
+                // A virtual parameter allocated by Cubism cannot switch clothes.
+                if (candidate >= 0 && candidate < model.getParameterCount()) outfitIndex = candidate;
+            }
             mouthOpen = index("ParamMouthOpenY");
             eyeLX = index("ParamEyeLOpen");
             eyeRX = index("ParamEyeROpen");
@@ -467,6 +486,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 model.setParameterValue(eyeRX, model.getParameterValue(eyeRX) * blink / .105f);
             }
             if (next) model.setParameterValue(hair, floral ? 1 : 0);
+            if (outfitIndex >= 0) model.setParameterValue(outfitIndex, outfit);
             openness += (mouth - openness) * Math.min(1, dt * 22);
             if (openness > .01f) model.setParameterValue(mouthOpen, openness);
             model.update();

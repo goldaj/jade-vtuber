@@ -71,6 +71,7 @@ final class SettingsPage {
         LinearLayout display = ui.card(content);
         choose(display, "avatar-model-selector", "Modèle");
         choose(display, "avatar-hairstyle-selector", "Coiffure");
+        choose(display, "avatar-outfit-selector", "Tenue");
         toggle(display, "portrait-motion-enabled", "Animations du décor");
         toggle(display, "avatar-shake-enabled", "Réaction aux secousses");
         ui.section(content, "Notifications et diffusion");
@@ -183,7 +184,10 @@ final class SettingsPage {
             JSONObject data = controls.optJSONObject(name);
             text(button, button.getTag() + "   ·   " + selected(data));
             enable(button, data != null && !data.optBoolean("disabled"));
-            visible(button, !name.contains("hairstyle") || state.optBoolean("hair"));
+            visible(
+                    button,
+                    (!name.contains("hairstyle") || state.optBoolean("hair"))
+                            && (!name.contains("outfit") || state.optBoolean("outfit")));
         }
         visible(retry, state.optBoolean("retry"));
         hint(notice, state.optString("notices"));

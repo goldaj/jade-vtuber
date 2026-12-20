@@ -2,7 +2,7 @@
 
 Run on the main thread of a child process. The parent sends one JSON object per
 line on stdin: {"type":"mouth","value":0.0..1.0},
-{"type":"motion","value":"curious","variant":0}, an expression reset,
+{"type":"motion","value":"curious","variant":0}, {"type":"outfit","value":"base"}, an expression reset,
 or {"type":"stop"}. No API key,
 transcript or audio is needed here. The original model is read-only.
 """
@@ -17,9 +17,9 @@ import threading
 import time
 
 if __package__:
-    from .avatar_r21 import INTENT_GROUPS, native_manifest
+    from .avatar_r21 import INTENT_GROUPS, R21_OUTFITS, native_manifest
 else:  # Parent starts the absolute script with a minimal environment.
-    from avatar_r21 import INTENT_GROUPS, native_manifest
+    from avatar_r21 import INTENT_GROUPS, R21_OUTFITS, native_manifest
 
 EXPRESSIONS = ("Smile", "Sad", "Angry")
 NEUTRAL_EXPRESSION = "Neutral"
@@ -28,8 +28,9 @@ NEUTRAL_EXPRESSION = "Neutral"
 class AvatarControls:
     """Latest-value mailbox; audio callbacks cannot accumulate an unbounded queue."""
 
-    def __init__(self):
+    def __init__(self, outfit=R21_OUTFITS[0]):
         self._lock = threading.Lock()
+        self._outfit = R21_OUTFITS.index(outfit)
         self._level = 0.0
         self._updated = 0.0
         self._expression = None
@@ -48,6 +49,12 @@ class AvatarControls:
             self.stopped.set()
             return True
         value = message.get("value")
+        if message.get("type") == "outfit":
+            if not isinstance(value, str) or value not in R21_OUTFITS:
+                return False
+            with self._lock:
+                self._outfit = R21_OUTFITS.index(value)
+            return True
         if message.get("type") == "motion":
             variant = message.get("variant")
             if (not isinstance(value, str) or value not in INTENT_GROUPS
@@ -69,6 +76,10 @@ class AvatarControls:
             self._level = float(value)
             self._updated = time.monotonic()
         return True
+
+    def outfit(self) -> int:
+        with self._lock:
+            return self._outfit
 
     def level(self, *, now=None) -> float:
         at = time.monotonic() if now is None else now
@@ -92,7 +103,7 @@ def _apply_expression(model, expression: str) -> None:
         model.SetExpression(expression)
 
 
-def _animate(model, command, elapsed, mouth):
+def _animate(model, command, elapsed, mouth, outfit=None):
     if isinstance(command, tuple):
         group, index = command
         model.ResetExpressions()
@@ -103,6 +114,8 @@ def _animate(model, command, elapsed, mouth):
         if command == NEUTRAL_EXPRESSION or model.IsMotionFinished():
             model.StartMotion("Idle", 0, 3)
     model.Update(elapsed)
+    if outfit is not None:
+        model.SetParamById("ParamJadeOutfit", float(outfit))
     # Audio is the last writer. Motion curves may change the smile, never lip sync.
     model.SetParamById("ParamMouthOpenY", mouth)
 
@@ -129,7 +142,7 @@ def _read_commands(stream, controls: AvatarControls) -> None:
 
 
 def run_renderer(model_dir: Path | str, *, input_stream=None, hidden=False,
-                 max_frames=None) -> None:
+                 max_frames=None, outfit=R21_OUTFITS[0]) -> None:
     """Display the actual r21 model, looping its idle and applying mouth levels.
 
     `hidden`/`max_frames` are for automated rendering checks, not a visual QA.
@@ -142,7 +155,7 @@ def run_renderer(model_dir: Path | str, *, input_stream=None, hidden=False,
     model_path = native_manifest(Path(model_dir).resolve())
     if max_frames is not None and (type(max_frames) is not int or not 1 <= max_frames <= 10000):
         raise ValueError("invalid frame limit")
-    controls = AvatarControls()
+    controls = AvatarControls(outfit)
     if input_stream is not None:
         threading.Thread(target=_read_commands, args=(input_stream, controls),
                          name="jade-avatar-control", daemon=True).start()
@@ -164,7 +177,9 @@ def run_renderer(model_dir: Path | str, *, input_stream=None, hidden=False,
         model = live2d.Model()
         model.LoadModelJson(str(model_path))
         model.Resize(640, 700)
-        if "ParamMouthOpenY" not in model.GetParamIds():
+        ids = model.GetParamIds()
+        has_outfits = "ParamJadeOutfit" in ids
+        if "ParamMouthOpenY" not in ids:
             raise ValueError("Paramètre de bouche absent du modèle")
         if not set(EXPRESSIONS).issubset(model.GetExpressions()):
             raise ValueError("Expressions attendues absentes du modèle")
@@ -185,7 +200,11 @@ def run_renderer(model_dir: Path | str, *, input_stream=None, hidden=False,
             if controls.stopped.is_set():
                 break
             mouth += (controls.level() - mouth) * 0.5
-            _animate(model, controls.take_expression(), elapsed, mouth)
+            selection = controls.outfit() if has_outfits else None
+            _animate(model, controls.take_expression(), elapsed, mouth, selection)
+            if max_frames is not None and selection is not None:
+                if model.GetParamValueById("ParamJadeOutfit") != selection:
+                    raise ValueError("Tenue non appliquée")
             live2d.clearBuffer(0.13, 0.16, 0.18, 1.0)
             model.Draw()
             pygame.display.flip()
@@ -205,11 +224,12 @@ def run_renderer(model_dir: Path | str, *, input_stream=None, hidden=False,
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Jade : modèle Live2D r21")
     parser.add_argument("--model-dir", required=True)
+    parser.add_argument("--outfit", choices=R21_OUTFITS, default=R21_OUTFITS[0])
     parser.add_argument("--smoke-test", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     try:
         run_renderer(args.model_dir, input_stream=None if args.smoke_test else sys.stdin,
-                     hidden=args.smoke_test, max_frames=45 if args.smoke_test else None)
+                     hidden=args.smoke_test, max_frames=45 if args.smoke_test else None, outfit=args.outfit)
     except Exception:
         # Avoid sending file paths or any environment value to the parent UI.
         if sys.stderr is not None:

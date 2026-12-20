@@ -67,6 +67,7 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
                             monitor();
                             a.stageStatus(info);
                             observe();
+                            host.render();
                         });
         addView(avatar, MATCH, MATCH);
         tx = prefs.getFloat("tx", 0);
@@ -76,6 +77,7 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
         shake = host.flag("avatar-shake-enabled");
         pose();
         avatar.hair(host.hair.equals("floral-long-bob"));
+        avatar.outfit(host.outfit);
         backdrop.motion(host.flag("portrait-motion-enabled"));
         pinch =
                 new ScaleGestureDetector(

@@ -1,3 +1,7 @@
+## 2026-12-20 · ART-017 · Choisir la tenue de Jade r21
+
+Le [lot des tenues Live2D](handoffs/2026-12-20-codex-tenues-live2d.md) ajoute un choix manuel dans Config, indépendant de la coiffure. La robe verte est la valeur initiale. La sélection est conservée sur l’appareil.
+
 ## 2026-12-20 · DEV-121 · Retrouver un échange et son dernier état
 
 Une question sur un sujet précis pouvait rappeler la discussion la plus récente, même sans rapport. Un « oui » sans le nom du projet pouvait aussi disparaître. [La reprise du fil](handoffs/2026-12-20-codex-fil-conversations.md) rapproche les citations de l’interlocuteur et de Jade, garde les corrections dans l’ordre et distingue pistes, choix et questions à éclaircir. Elle s’appuie sur les échanges déjà conservés. Le dialogue et GPT-Live disposent des mêmes repères. Aucune modification du schéma, des durées de conservation ni de l’application Android.

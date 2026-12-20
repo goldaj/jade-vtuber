@@ -598,6 +598,23 @@ function expectLiveColor(phase) {
   };
   assert.equal(hairstyleChoice.hidden, true, "hide the control until the loaded rig supports switching");
   const currentAvatar = window.JadeAvatar;
+  const outfit = element("avatar-outfit-selector"), outfitChoice = element("avatar-outfit-choice");
+  assert.equal(outfitChoice.hidden, true);
+  Object.assign(currentAvatar, {outfits:[{id:"green", label:"Robe verte"},
+    {id:"base", label:"Sous-vêtements"}, {id:"gothic", label:"Robe rétro gothique"}],
+    outfit:"green", setOutfit(id) { if (this.outfits.some(item => item.id === id)) this.outfit = id; }});
+  publishAvatar();
+  assert.equal(outfitChoice.hidden, false);
+  assert.deepEqual(outfit.children.map(opt => opt.value), ["green", "base", "gothic"]);
+  assert.equal(outfit.value, "green");
+  const requestCount = requests.length;
+  outfit.value = "gothic";
+  outfit.handlers.change();
+  assert.equal(currentAvatar.outfit, "gothic");
+  assert.equal(requests.length, requestCount, "a local choice sends no server command");
+  outfit.value = "unknown";
+  outfit.handlers.change();
+  assert.equal(outfit.value, "gothic");
   Object.assign(currentAvatar, {hairstyles:hairstyleOptions, hairstyle:"classic",
     setHairstyle(style) {
       assert(this.hairstyles.some(candidate => candidate.id === style));
@@ -614,6 +631,7 @@ function expectLiveColor(phase) {
   hairstyleCommand = {style:"floral-long-bob", revision};
   await runHairstyleTimer(0);
   assert.equal(hairstyleControl.value, "floral-long-bob", "a request by Jade updates both model and selector");
+  assert.equal(outfit.value, "gothic", "the manual outfit survives unrelated server changes");
   assert.deepEqual(hairstyleCalls(), ["GET", {style:"floral-long-bob", revision}]);
 
   holdHairstyle = true;

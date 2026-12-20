@@ -60,7 +60,7 @@ class Container extends DisplayObject {
 }
 
 async function client({hidden = false, reactions = false, random = Math.random, motionLoad,
-  hairstyleParameter = false, preferences = new Map(), device = {}} = {}) {
+  hairstyleParameter = false, outfitParameter = false, preferences = new Map(), device = {}} = {}) {
   const target = new Element(); target.clientWidth = 390; target.clientHeight = 690;
   const room = new Element(); room.dataset = {room:"bedroom"};
   const shell = new Element(); shell.dataset.view = "profile";
@@ -120,8 +120,15 @@ async function client({hidden = false, reactions = false, random = Math.random, 
     model.internalModel = Object.assign(new EventEmitter(), {
       coreModel:{
         getDrawableRenderOrders(){return [0];},
-        ...(hairstyleParameter && {getModel:() => ({parameters:{ids:["ParamJadeHairStyle"]}}),
-          setParameterValueByIndex(index,value) { assert.equal(index, 0); model.hairValue = value; }}),
+        ...((hairstyleParameter || outfitParameter) && {getModel:() => ({parameters:{ids:[
+          hairstyleParameter ? "ParamJadeHairStyle" : "ParamOther",
+          ...(outfitParameter ? ["ParamJadeOutfit"] : []),
+        ]}}),
+          setParameterValueByIndex(index,value) {
+            if (index === 0 && hairstyleParameter) model.hairValue = value;
+            else if (index === 1 && outfitParameter) model.outfitValue = value;
+            else assert.fail("unknown parameter index");
+          }}),
         getParameterValueById(id){return model.parameters.get(id)?.value ?? (id === "ParamBreath" ? .43 : 0);},
         setParameterValueById(id,value,weight = 1){
           model.lastParameter={id,value};
@@ -539,8 +546,14 @@ async function client({hidden = false, reactions = false, random = Math.random, 
 
   assert.equal(nextDefault.avatar.hairstyles.length, 0, "an older r21 export offers no empty hairstyle");
   assert.equal(nextDefault.avatar.setHairstyle("floral-long-bob"), false);
-  const hair = await client({hairstyleParameter:true, reactions:true});
+  assert.equal(nextDefault.avatar.outfits.length, 0);
+  assert.equal(nextDefault.avatar.setOutfit("base"), false);
+  const preferences = new Map([["avatarOutfit","unsupported"]]);
+  const hair = await client({hairstyleParameter:true, outfitParameter:true, reactions:true, preferences});
   const hairRenderer = hair.avatar, hairModel = hair.models[0];
+  assert.deepEqual(Array.from(hairRenderer.outfits, choice => choice.id), ["green", "base", "gothic"]);
+  assert.equal(hairRenderer.outfit, "green");
+  assert.equal(hairModel.outfitValue, 0);
   assert.deepEqual(Array.from(hairRenderer.hairstyles, style => style.id), ["classic", "floral-long-bob"]);
   assert.equal(hairModel.hairValue, 0);
   hairRenderer.setIntent("excited", {variant:"A"});
@@ -554,6 +567,25 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   assert.equal(hairRenderer.setHairstyle("floral-long-bob"), true);
   assert.equal(hairModel.hairValue, 1, "apply the native parameter on the mounted model immediately");
   assert.equal(hairRenderer.setHairstyle("unknown-style"), false);
+  const outfits = ["green", "base", "gothic"];
+  for (const from of outfits) for (const to of outfits) if (from !== to) {
+    assert.equal(hairRenderer.setOutfit(from), true);
+    assert.equal(hairRenderer.setOutfit(to), true);
+    assert.equal(hairModel.outfitValue, outfits.indexOf(to), "change is immediate and discrete");
+    hairModel.outfitValue = .5;
+    hairModel.internalModel.emit("beforeModelUpdate");
+    assert.equal(hairModel.outfitValue, outfits.indexOf(to), "motion restoration cannot mix outfits");
+    assert.equal(hairRenderer.hairstyle, "floral-long-bob");
+    assert.equal(hairRenderer.bodyState, activeReply);
+    assert.equal(preferences.get("avatarOutfit"), to);
+  }
+  assert.equal(hairRenderer.setOutfit("gothic"), true);
+  assert.equal(hairRenderer.setOutfit("invented"), false);
+  hair.window.JadeARLite = {active:true};
+  assert.equal(hairRenderer.outfits.length, 0);
+  assert.equal(hairRenderer.setOutfit("green"), false);
+  hair.window.JadeARLite.active = false;
+  assert.equal(hairRenderer.outfit, "gothic");
   hairModel.hairValue = 0; // Simulates the SDK restoring the motion state on a new frame.
   hairModel.internalModel.emit("beforeModelUpdate");
   assert.equal(hairModel.hairValue, 1, "the choice wins over the SDK's saved parameters in each frame");
@@ -567,10 +599,12 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   const leaving = hairRenderer.selectModel("candidate");
   await flush();
   assert.equal(hairRenderer.hairstyles.length, 0, "hide the choices while a model is loading");
+  assert.equal(hairRenderer.outfits.length, 0);
   outro.resolve(); await leaving;
   assert.equal(hairModel.internalModel.listenerCount("beforeModelUpdate"), 0);
   await hairRenderer.selectModel("next");
   assert.equal(hair.models.at(-1).hairValue, 1, "remount the saved hairstyle before the first frame");
+  assert.equal(hair.models.at(-1).outfitValue, 2, "remount the saved clothing before the first frame");
 
   // A cleanup error must not be bypassed by choosing another option afterward.
   const brokenLease = await client();

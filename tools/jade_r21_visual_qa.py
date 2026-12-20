@@ -146,7 +146,7 @@ def html_page() -> bytes:
             "<script src='/assets/avatar.js'></script></body></html>").encode()
 
 
-def handler_for(sdk: Path):
+def handler_for(sdk: Path, page_factory=html_page):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *_):
             pass
@@ -158,7 +158,7 @@ def handler_for(sdk: Path):
             path = unquote(urlparse(self.path).path)
             content_type = "application/json"
             if path == "/":
-                data, content_type = html_page(), "text/html; charset=utf-8"
+                data, content_type = page_factory(), "text/html; charset=utf-8"
             elif path == "/assets/avatar-models.json":
                 data = json.dumps({"version": 1, "defaultId": "next", "models": [
                     {"id": "classic", "label": "Ancien modèle", "available": True,

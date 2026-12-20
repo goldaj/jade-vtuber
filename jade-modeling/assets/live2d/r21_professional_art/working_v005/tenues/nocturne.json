@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "id": "gothic",
+  "label": "Robe rétro gothique",
+  "model": "Jade_r21",
+  "description": "Robe rétro gothique chic. Corsage noir ajusté, col carré et manches bouffantes un peu courtes. Jupe évasée au-dessus du genou, liseré et fine ceinture rouge sang, collants noirs, bottines à lacets, broche et petites boucles d’oreilles argentées. Élégante et légèrement théâtrale, silhouette lisible en 2D.",
+  "palette": [
+    "noir velours",
+    "rouge sang",
+    "argent"
+  ],
+  "materials": [
+    "velours mat",
+    "satin",
+    "dentelle",
+    "métal argenté",
+    "cuir"
+  ],
+  "pieces": [
+    {
+      "name": "Corsage",
+      "region": "bust",
+      "fit": "fitted"
+    },
+    {
+      "name": "Manches bouffantes",
+      "region": "bust",
+      "fit": "attached"
+    },
+    {
+      "name": "Jupe avec liseré",
+      "region": "skirt",
+      "fit": "free"
+    },
+    {
+      "name": "Ceinture",
+      "region": "waist",
+      "fit": "fitted"
+    },
+    {
+      "name": "Broche",
+      "region": "bust",
+      "fit": "attached"
+    },
+    {
+      "name": "Collants et bottines, gauche écran",
+      "region": "legLeft",
+      "fit": "fitted"
+    },
+    {
+      "name": "Collants et bottines, droite écran",
+      "region": "legRight",
+      "fit": "fitted"
+    },
+    {
+      "name": "Boucle gauche écran",
+      "region": "earLeft",
+      "fit": "attached"
+    },
+    {
+      "name": "Boucle droite écran",
+      "region": "earRight",
+      "fit": "attached"
+    }
+  ],
+  "visibility": "exclusive",
+  "artDirection": [
+    "Assouplir les angles de l’encolure carrée et conserver la largeur des bras de la parure.",
+    "Fixer les boucles sur la fourrure blanche vers les pointes des oreilles, légèrement en retrait et plus bas que le bord vert."
+  ],
+  "base": "base",
+  "preserve": [
+    "identité",
+    "cheveux",
+    "expression",
+    "suivi",
+    "mouvements existants",
+    "physique des appuis et de l’ourlet"
+  ],
+  "default": "green",
+  "targets": [
+    "vts",
+    "web",
+    "android"
+  ]
+}

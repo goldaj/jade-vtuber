@@ -1,3 +1,7 @@
+## Tenues Live2D · 20 décembre 2026
+
+Le [lot ART-017](../operations/handoffs/2026-12-20-codex-tenues-live2d.md) apporte la source éditable r21 v51 et trois tenues sur `develop`. Le sélecteur manuel est dans [Config → Tenue](USER_GUIDE.md#choisir-une-tenue). Le Web, le PC et les fichiers VTS ont été contrôlés localement. Android a été compilé sans signature. Ce lot ne déploie ni serveur ni mise à jour sur téléphone. La recette animée et la généralisation au-delà de Jade sont différées.
+
 ## Fil des conversations · 20 décembre 2026
 
 Sur `develop`, Jade peut retrouver les échanges d’un même interlocuteur sur un sujet, distinguer sa propre proposition de ce qui a été adopté et repérer un point en suspens. En cas d’ambiguïté, elle doit demander seulement la précision nécessaire. [Exemples dans le guide](USER_GUIDE.md#reprendre-un-sujet-avec-jade) et [preuves DEV-121](../operations/handoffs/2026-12-20-codex-fil-conversations.md). La validation du propriétaire sur la recherche Web couvre la version `675425b`. `main` reste à `ab666b5`.

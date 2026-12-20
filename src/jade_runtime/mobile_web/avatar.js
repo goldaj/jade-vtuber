@@ -15,6 +15,12 @@
     Object.freeze({id:"floral-long-bob", label:"Carré long fleuri", value:1}),
   ]);
   const NO_HAIRSTYLES = Object.freeze([]);
+  const R21_OUTFITS = Object.freeze([
+    Object.freeze({id:"green", label:"Robe verte", value:0}),
+    Object.freeze({id:"base", label:"Sous-vêtements", value:1}),
+    Object.freeze({id:"gothic", label:"Robe rétro gothique", value:2}),
+  ]);
+  const NO_OUTFITS = Object.freeze([]);
   let model = null;
   let modelLease = null;
   let activeProfile = null;
@@ -40,6 +46,7 @@
     capabilities:Object.freeze([])});
   let releaseMotionBindings = null;
   let r21Hair = null;
+  let r21Outfit = null;
   let observer = null;
   let visibilityObserver = null;
   let onScreen = true; // Graceful fallback if IntersectionObserver is unavailable.
@@ -607,20 +614,24 @@
     const core = internal.coreModel;
     // Cubism can allocate a virtual index for a missing ID. Only a parameter
     // in the actual MOC makes this catalogue available on older exports.
-    const hairIndex = core.getModel?.()?.parameters?.ids?.indexOf("ParamJadeHairStyle") ?? -1;
-    if (hairIndex >= 0 && typeof core.setParameterValueByIndex === "function") {
-      const saved = window.JadePreferences?.get("avatarHairstyle");
-      let style = R21_HAIRSTYLES.find(candidate => candidate.id === saved) || R21_HAIRSTYLES[0];
-      r21Hair = {
+    function bindChoice(parameter, preference, catalogue) {
+      const index = core.getModel?.()?.parameters?.ids?.indexOf(parameter) ?? -1;
+      if (index < 0 || typeof core.setParameterValueByIndex !== "function") return null;
+      const saved = window.JadePreferences?.get(preference);
+      let style = catalogue.find(candidate => candidate.id === saved) || catalogue[0];
+      const choice = {
         get id() { return style.id; },
-        apply() { core.setParameterValueByIndex(hairIndex, style.value); },
+        apply() { core.setParameterValueByIndex(index, style.value); },
         select(next) {
-          core.setParameterValueByIndex(hairIndex, next.value);
+          core.setParameterValueByIndex(index, next.value);
           style = next;
         },
       };
-      r21Hair.apply();
+      choice.apply();
+      return choice;
     }
+    r21Hair = bindChoice("ParamJadeHairStyle", "avatarHairstyle", R21_HAIRSTYLES);
+    r21Outfit = bindChoice("ParamJadeOutfit", "avatarOutfit", R21_OUTFITS);
     const defaultParameters = [], headAxes = [];
     if (typeof core.getParameterDefaultValue === "function") {
       for (const id of R21_MOTION_PARAMETERS) {
@@ -882,6 +893,9 @@
     internal.on?.("beforeModelUpdate", updateFace);
     const hair = r21Hair;
     if (hair) internal.on?.("beforeModelUpdate", hair.apply);
+    // Apply after motions and physics. A clothing event is never interpolated.
+    const outfit = r21Outfit;
+    if (outfit) internal.on?.("beforeModelUpdate", outfit.apply);
     manager?.on?.("motionLoaded", onMotionLoaded);
     return () => {
       details?.destroy();
@@ -889,6 +903,7 @@
       internal.off?.("afterMotionUpdate", updateMotionEffects);
       internal.off?.("beforeModelUpdate", updateFace);
       if (hair) internal.off?.("beforeModelUpdate", hair.apply);
+      if (outfit) internal.off?.("beforeModelUpdate", outfit.apply);
       manager?.off?.("motionLoaded", onMotionLoaded);
     };
   }
@@ -1068,6 +1083,15 @@
       if (!style) return false;
       r21Hair.select(style);
       window.JadePreferences?.set("avatarHairstyle", id);
+      return true;
+    },
+    get outfits() { return !window.JadeARLite?.active && rendererState.status === "ready" && r21Outfit ? R21_OUTFITS : NO_OUTFITS; },
+    get outfit() { return this.outfits.length ? r21Outfit.id : null; },
+    setOutfit(id) {
+      const choice = this.outfits.find(candidate => candidate.id === id);
+      if (!choice) return false;
+      r21Outfit.select(choice);
+      window.JadePreferences?.set("avatarOutfit", id);
       return true;
     },
     get bodyState() { return bodyState; },
@@ -1578,6 +1602,7 @@
     releaseMotionBindings = null;
     r21Axes = [];
     r21Hair = null;
+    r21Outfit = null;
     // Hide the old DOM body before any asynchronous replacement begins.
     attempt(() => window.JadeSeatedScene?.deactivate?.());
     if (room) {

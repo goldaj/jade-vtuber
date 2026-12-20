@@ -689,6 +689,29 @@
   }
 
   const hairstyleChoice = $("avatar-hairstyle-choice"), hairstyleSelector = $("avatar-hairstyle-selector");
+  const outfitChoice = $("avatar-outfit-choice"), outfitSelector = $("avatar-outfit-selector");
+  let outfitOptions = null;
+  function renderOutfitSelector() {
+    if (!outfitChoice || !outfitSelector) return;
+    const renderer = avatar();
+    const options = renderer.outfits;
+    outfitChoice.hidden = !options?.length;
+    if (outfitChoice.hidden) return;
+    if (outfitOptions !== options) {
+      outfitOptions = options;
+      outfitSelector.replaceChildren(...options.map(({id, label}) => {
+        const option = document.createElement("option");
+        option.value = id;
+        option.textContent = label;
+        return option;
+      }));
+    }
+    outfitSelector.value = renderer.outfit;
+  }
+  outfitSelector?.addEventListener("change", () => {
+    avatar().setOutfit?.(outfitSelector.value);
+    renderOutfitSelector();
+  });
   const HAIRSTYLE_SYNC_MS = 1500;
   let hairstyleOptions = null, hairstyleTimer = null, hairstyleRequest = null, pendingHairstyle = null;
 
@@ -2841,10 +2864,12 @@
   const scene = document.querySelector(".room");
   scene?.addEventListener("jade-avatar-state", () => {
     dispatchLiveCue();
+    renderOutfitSelector();
     renderHairstyleSelector();
     scheduleHairstyleSync();
   });
   scene?.addEventListener("jade-ar-changed", () => {
+    renderOutfitSelector();
     renderHairstyleSelector();
     scheduleHairstyleSync();
     queueBodyReport();
@@ -3055,6 +3080,7 @@
       token = value;
       roomWorld?.start();
       queueBodyReport();
+      renderOutfitSelector();
       renderHairstyleSelector();
       scheduleHairstyleSync();
       authInput.value = "";

@@ -32,6 +32,7 @@ final class JadeSession {
     private Runnable result;
     boolean closed, online;
     String model, room, hair, sky = "", drawnSky = "", drawnRoom = "bedroom";
+    String outfit;
     private JSONObject info = new JSONObject();
     private JSONArray lines = new JSONArray();
     private String image, notice = "", offerId = "", offerText = "", offerUrl = "", hint = "";
@@ -59,6 +60,7 @@ final class JadeSession {
         api = new JadeApi(a);
         model = prefs.getString("model", "next");
         hair = prefs.getString("hair", "classic");
+        outfit = R21Outfits.restored(prefs.getString("outfit", null));
         room = prefs.getString("room", "bedroom");
         boost = prefs.getInt("boost", 0);
         scene = new NativeScene(a, this);
@@ -387,6 +389,13 @@ final class JadeSession {
                 manualHair = true;
                 setHair(value);
                 sendHair();
+                break;
+            case "avatar-outfit-selector":
+                if (!model.equals("next") || scene.ar() || !scene.avatar.hasOutfits()
+                        || R21Outfits.index(value) < 0) return;
+                outfit = value;
+                prefs.edit().putString("outfit", outfit).apply();
+                scene.avatar.outfit(outfit);
                 break;
         }
         render();
@@ -771,6 +780,8 @@ final class JadeSession {
                                         "Classique",
                                         "floral-long-bob",
                                         "Carré long fleuri"),
+                        "avatar-outfit-selector",
+                                choices(outfit, R21Outfits.options()),
                         "live-mode-toggle",
                                 data(
                                         "checked",
@@ -826,6 +837,8 @@ final class JadeSession {
                         info.optBoolean("vision"),
                         "hair",
                         model.equals("next") && !scene.ar(),
+                        "outfit",
+                        model.equals("next") && !scene.ar() && scene.avatar.hasOutfits(),
                         "offer",
                         offerText,
                         "boost",

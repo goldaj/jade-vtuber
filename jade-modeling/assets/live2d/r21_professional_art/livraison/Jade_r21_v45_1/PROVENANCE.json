@@ -15,6 +15,15 @@
       "detail": "Rig natif de parole v43, gestes v45 et page d’atlas des iris v45.1. Copie intégrale des 24 fichiers de cet export."
     },
     {
+      "fichiers": [
+        "Jade_r21_v45/mobile/tenues-v51-8cc6af75ce/",
+        "Jade_r21_v45/Jade_r21_mobile.model3.json",
+        "Jade_r21_v45/Jade_r21_mobile.v50-1.json"
+      ],
+      "origine": "Jade_r21_v51_tenues.cmo3 et export natif Cubism PRO 5.3.05 pour SDK 5.0",
+      "detail": "Les trois tenues et les deux coiffures sont indépendantes. Les quatre premiers atlas mobiles viennent de la v50.1. La page 04 ajoute 22 pièces. La référence v50-1.json conserve le manifeste antérieur pour comparer le rig. Les PSD et le patron sont dans working_v005. La page 03 native de VTube Studio est distincte de celle du Web. Les gestes et la physique restent ceux du manifeste mobile précédent."
+    },
+    {
       "fichiers": "Jade_r21_v45/Jade_r21_mobile.model3.json, ses ressources mobile/ et Edition/mobile-intentions/",
       "origine": "Visage continu v49.1, rig mobile v49.2 du haut du buste et dix sources de courbes PSD2Live",
       "detail": "Le manifeste mobile associe le MOC3 et les textures actifs à vingt gestes du visage et des cheveux. Chaque source fournit les deux variantes A puis B. Le manifeste VTube Studio historique conserve ses dix-huit gestes et son propre MOC.",

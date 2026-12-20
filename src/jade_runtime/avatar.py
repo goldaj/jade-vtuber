@@ -12,7 +12,7 @@ import subprocess
 import sys
 import wave
 
-from .avatar_r21 import R21_MODEL as MODEL, native_manifest
+from .avatar_r21 import R21_MODEL as MODEL, R21_OUTFITS, native_manifest
 
 LOG = logging.getLogger("jade.avatar")
 ROOT = Path(__file__).resolve().parents[2]
@@ -57,9 +57,9 @@ class Avatar:
         self._writer = None
         self._animation = None
         self.intent_enabled = bool(intent_enabled)
-        # Two coalesced channels: high-frequency mouth levels cannot evict a
-        # low-frequency facial expression, and the child has only ONE writer.
+        # Latest mouth, face and clothing choices share a writer, never a queue.
         self._wakeup = asyncio.Event()
+        self._pending_outfit = None
         self._pending_mouth = None
         self._pending_expression = None
         self._loop = None
@@ -144,6 +144,14 @@ class Avatar:
         except asyncio.CancelledError:
             pass
 
+    def set_outfit(self, value):
+        """Manual selection on the owner's event loop, independent of voice and intents."""
+        if not isinstance(value, str) or value not in R21_OUTFITS:
+            return False
+        self._pending_outfit = value
+        self._wakeup.set()
+        return True
+
     async def _write_loop(self):
         try:
             while True:
@@ -153,6 +161,9 @@ class Avatar:
                 self._pending_mouth = None
                 self._wakeup.clear()
                 frames = []
+                if self._pending_outfit is not None:
+                    frames.append({"type": "outfit", "value": self._pending_outfit})
+                    self._pending_outfit = None
                 if expression is not None:
                     frames.append(expression)
                 if mouth is not None:

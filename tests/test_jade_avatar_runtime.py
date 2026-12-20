@@ -1,10 +1,11 @@
 """Offline avatar and actual-audio playback contracts."""
 import asyncio
 import io
+import json
 import struct
 import unittest
 import wave
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from src.jade_runtime.avatar import Avatar, child_environment, levels
 from src.jade_runtime.output import AudioOutput
@@ -19,6 +20,25 @@ def wav(value=12000, duration=0.2):
 
 
 class AvatarTests(unittest.IsolatedAsyncioTestCase):
+    async def test_manual_outfit_and_audio_can_share_packet(self):
+        avatar = Avatar()
+        avatar.process = Mock()
+        flushed = asyncio.Event()
+        avatar.process.stdin.drain = AsyncMock(side_effect=flushed.set)
+        self.assertTrue(avatar.set_outfit("base"))
+        avatar._queue_mouth(.65)
+        self.assertTrue(avatar.set_outfit("gothic"))
+        self.assertFalse(avatar.set_outfit("obsolete"))
+        writer = asyncio.create_task(avatar._write_loop())
+        try:
+            await asyncio.wait_for(flushed.wait(), 2)
+            data = avatar.process.stdin.write.call_args.args[0]
+            self.assertEqual([json.loads(l) for l in data.splitlines()],
+                             [{"type": "outfit", "value": "gothic"}, {"type": "mouth", "value": .65}])
+        finally:
+            writer.cancel()
+            await asyncio.gather(writer, return_exceptions=True)
+
     async def test_stream_pcm_moves_mouth_only_while_playback_active(self):
         avatar = Avatar()
         callback = avatar.observer("discord")
