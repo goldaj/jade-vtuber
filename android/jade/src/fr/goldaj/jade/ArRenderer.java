@@ -1,5 +1,7 @@
 package fr.goldaj.jade;
 
+import static fr.goldaj.jade.ArSpace.*;
+
 import android.content.res.AssetManager;
 import android.graphics.SurfaceTexture;
 import android.os.*;
@@ -18,17 +20,21 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
     private final AssetManager files;
     private final HandlerThread thread = new HandlerThread("jade-filament");
     private final Handler gl;
-    private final Runnable fail;
+    private final Runnable onFirstFrame, fail;
     private Engine engine;
     private Scene scene;
     private Renderer renderer;
     private View view;
     private Camera camera;
-    private int cameraEntity, width, height, clip = -1, lips, mouth, head;
+    private int cameraEntity, width, height, clip = -1, head, chest;
+    private ArFace face;
+    volatile Viewpoint sight = new Viewpoint(.5, .82, .66, .35, .65);
+    volatile boolean tracking;
     private final BodyMotion motion;
     private final BodyMotion.Sample pose = new BodyMotion.Sample();
     private final float[] headLocal = new float[16];
     volatile boolean ready;
+    private volatile boolean submitted;
     private long started, begin;
     private Surface surface;
     private SwapChain chain;
@@ -39,12 +45,13 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
     private Animator animator;
     private boolean playing;
     private volatile boolean closed;
-    volatile float x = .5f, y = .86f, size = .66f, yaw, roll, voice;
+    volatile float voice;
     volatile String emotion = "";
     private String animation = "";
-    private final float[] jaw = new float[9], line = new float[5];
+    private final float[] chestLocal = new float[16];
 
-    ArRenderer(TextureView canvas, BodyMotion motion, Runnable fail) {
+    ArRenderer(TextureView canvas, BodyMotion motion, Runnable onFirstFrame, Runnable fail) {
+        this.onFirstFrame = onFirstFrame;
         this.motion = motion;
         files = canvas.getResources().getAssets();
         this.fail = fail;
@@ -64,6 +71,10 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
         view.setScene(scene);
         view.setBlendMode(View.BlendMode.TRANSLUCENT);
         view.setPostProcessingEnabled(false);
+        View.MultiSampleAntiAliasingOptions aa = new View.MultiSampleAntiAliasingOptions();
+        aa.enabled = true;
+        aa.sampleCount = 4;
+        view.setMultiSampleAntiAliasingOptions(aa);
         view.setShadowingEnabled(false);
         Renderer.ClearOptions options = new Renderer.ClearOptions();
         options.setClearColor(0, 0, 0, 0);
@@ -88,69 +99,74 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
         resources.loadResources(asset);
         scene.addEntities(asset.getEntities());
         animator = asset.getInstance().getAnimator();
-        mouth = mesh("mouth | paint");
-        lips = mesh("lips | paint");
-        int headId = asset.getFirstEntityByName("head");
-        head = headId == 0 ? 0 : engine.getTransformManager().getInstance(headId);
+        try {
+            face =
+                    new ArFace(
+                            bytes,
+                            asset,
+                            engine.getRenderableManager(),
+                            new ArBreath(asset, engine.getTransformManager()));
+        } catch (org.json.JSONException e) {
+            throw new IOException("Données du visage 3D illisibles.", e);
+        }
+        chest = asset.getFirstEntityByName("chest");
+        head = asset.getFirstEntityByName("head");
         asset.releaseSourceData();
         begin = SystemClock.elapsedRealtime();
     }
 
-    private int mesh(String name) {
-        int entity = asset.getFirstEntityByName(name);
-        return entity == 0 ? 0 : engine.getRenderableManager().getInstance(entity);
-    }
-
-    private void update(long now) {
+    private void update(long now, Viewpoint camera) {
         String request = emotion;
         if (!request.isEmpty()) {
             emotion = "";
-            animation = request;
             String name = request + (ThreadLocalRandom.current().nextBoolean() ? "_A" : "_B");
             for (int i = 1; i < animator.getAnimationCount(); i++) {
                 if (name.equalsIgnoreCase(animator.getAnimationName(i))) {
+                    if (clip > 0)
+                        animator.applyAnimation(clip, animator.getAnimationDuration(clip));
                     clip = i;
+                    animation = animator.getAnimationName(i);
                     started = now;
                     break;
                 }
             }
         }
-        animator.applyAnimation(
-                0, ((now - begin) / 1000f) % Math.max(.05f, animator.getAnimationDuration(0)));
+        float period = Math.max(.05f, animator.getAnimationDuration(0));
+        float idleTime = ((now - begin) / 1000f) % period;
+        animator.applyAnimation(0, idleTime);
+        float age = 0, duration = 0;
         if (clip > 0) {
-            float t = (now - started) / 1000f;
-            float duration = animator.getAnimationDuration(clip);
-            if (t < duration) animator.applyAnimation(clip, t);
-            else {
+            age = (now - started) * .001f;
+            duration = animator.getAnimationDuration(clip);
+            if (age < duration) animator.applyAnimation(clip, age);
+            else if (age < duration + .05f) animator.applyAnimation(clip, duration);
+            if (age >= 3.7f) {
                 animator.applyAnimation(clip, duration);
                 clip = -1;
                 animation = "";
             }
         }
-        boolean frown = animation.matches("sad|angry|serious");
-        float amplitude = Math.max(0, Math.min(1, voice));
-        jaw[0] = amplitude;
-        jaw[1] = frown ? 0 : .32f;
-        jaw[2] = frown ? .56f : 0;
-        jaw[3] = frown ? 0 : 1 - amplitude;
-        jaw[4] = frown ? 1 - amplitude : 0;
-        line[0] = jaw[1];
-        line[1] = jaw[2];
-        line[4] = Math.min(1, amplitude * 4);
-        if (mouth != 0) engine.getRenderableManager().setMorphWeights(mouth, jaw, 0);
-        if (lips != 0) engine.getRenderableManager().setMorphWeights(lips, line, 0);
-        // Idle supplies a fresh local head rotation every frame. Layer the
-        // voluntary motion on the actual bone before skinning the meshes.
+        face.breathe(idleTime, period);
+        pose.at(motion, SystemClock.uptimeMillis());
+        face.update(now - begin, animation, age, duration, voice, pose, camera, tracking);
+        // Idle rewrites the head and chest transforms each frame. Keep the
+        // body facing its original heading and let only the eyes and head follow.
+        TransformManager transforms = engine.getTransformManager();
         if (head != 0) {
-            pose.at(motion, SystemClock.uptimeMillis());
-            if (pose.yaw != 0 || pose.pitch != 0 || pose.roll != 0) {
-                TransformManager transforms = engine.getTransformManager();
-                transforms.getTransform(head, headLocal);
-                android.opengl.Matrix.rotateM(headLocal, 0, pose.yaw, 0, 1, 0);
-                android.opengl.Matrix.rotateM(headLocal, 0, -pose.pitch, 1, 0, 0);
-                android.opengl.Matrix.rotateM(headLocal, 0, pose.roll, 0, 0, 1);
-                transforms.setTransform(head, headLocal);
-            }
+            float yaw = pose.yaw + (1 - pose.weight) * face.yaw,
+                    pitch = pose.pitch + (1 - pose.weight) * face.pitch;
+            int instance = transforms.getInstance(head);
+            transforms.getTransform(instance, headLocal);
+            android.opengl.Matrix.rotateM(headLocal, 0, (float) clamp(yaw, -16, 16), 0, 1, 0);
+            android.opengl.Matrix.rotateM(headLocal, 0, (float) clamp(-pitch, -10, 10), 1, 0, 0);
+            android.opengl.Matrix.rotateM(headLocal, 0, pose.roll, 0, 0, 1);
+            transforms.setTransform(instance, headLocal);
+        }
+        if (chest != 0 && pose.lean > 0) {
+            int instance = transforms.getInstance(chest);
+            transforms.getTransform(instance, chestLocal);
+            android.opengl.Matrix.rotateM(chestLocal, 0, -2.2f * pose.lean, 0, 0, 1);
+            transforms.setTransform(instance, chestLocal);
         }
         animator.updateBoneMatrices();
     }
@@ -161,28 +177,30 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
                     if (!playing || closed || chain == null || width < 1 || height < 1) return;
                     long time = SystemClock.elapsedRealtime();
                     try {
-                        double h = 1.28 / Math.max(.1f, size), w = h * width / height;
+                        Viewpoint v = sight;
+                        double near = .06;
                         camera.setProjection(
-                                Camera.Projection.ORTHO,
-                                -x * w,
-                                (1 - x) * w,
-                                (y - 1) * h,
-                                y * h,
-                                .05,
+                                Camera.Projection.PERSPECTIVE,
+                                -v.tx * near,
+                                v.tx * near,
+                                -v.ty * near,
+                                v.ty * near,
+                                near,
                                 30);
-                        double eye = 4 * Math.sin(yaw), front = 4 * Math.cos(yaw);
-                        camera.lookAt(eye, 0, front, 0, 0, 0, Math.sin(roll), Math.cos(roll), 0);
-                        update(time);
+                        Vec p = v.eye, b = v.back, u = v.up;
+                        camera.lookAt(
+                                p.x, p.y, p.z, p.x - b.x, p.y - b.y, p.z - b.z, u.x, u.y, u.z);
+                        if (v.visible()) update(time, v);
                         if (renderer.beginFrame(chain, System.nanoTime())) {
                             renderer.render(view);
+                            submitted = head != 0;
                             renderer.endFrame();
-                            ready = head != 0;
                         }
                     } catch (RuntimeException | LinkageError problem) {
                         error(problem);
                         return;
                     }
-                    gl.postDelayed(this, Math.max(4, 40 - (SystemClock.elapsedRealtime() - time)));
+                    gl.postDelayed(this, Math.max(4, 33 - (SystemClock.elapsedRealtime() - time)));
                 }
             };
 
@@ -232,7 +250,13 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
                 });
     }
 
-    public void onSurfaceTextureUpdated(SurfaceTexture t) {}
+    public void onSurfaceTextureUpdated(SurfaceTexture t) {
+        // A submitted frame can still be waiting for shader compilation or a buffer.
+        if (!closed && submitted && !ready) {
+            ready = true;
+            onFirstFrame.run();
+        }
+    }
 
     public boolean onSurfaceTextureDestroyed(SurfaceTexture t) {
         if (closed) return true;
@@ -245,7 +269,7 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
     }
 
     private void detach() {
-        ready = false;
+        submitted = ready = false;
         gl.removeCallbacks(frame);
         if (chain != null) {
             engine.destroySwapChain(chain);

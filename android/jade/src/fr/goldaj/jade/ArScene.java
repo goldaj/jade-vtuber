@@ -1,5 +1,7 @@
 package fr.goldaj.jade;
 
+import static fr.goldaj.jade.ArSpace.*;
+
 import android.annotation.SuppressLint;
 import android.graphics.*;
 import android.hardware.*;
@@ -20,6 +22,7 @@ final class ArScene extends FrameLayout
     private final JadeActivity a;
     private final Consumer<String> error;
     private final TextureView preview, model;
+    private SurfaceTexture requested;
     private final ArRenderer renderer;
     private final CameraManager cameras;
     private final SensorManager sensors;
@@ -29,30 +32,48 @@ final class ArScene extends FrameLayout
     private CameraDevice device;
     private CameraCaptureSession stream;
     private Surface target, floorTarget;
-    private final CameraFloor floor = new CameraFloor(this::track);
+    private final SensorSync history = new SensorSync();
+    private final CameraFloor floor = new CameraFloor(history, this::track);
+    private final ContactShadow shadow;
+    private final Runnable visibility;
     private final android.widget.TextView heightControl;
-    private float east, north, depth = 1;
+    private Vec eye = ZERO;
+    private Pin anchor;
+    private Basis basis;
+    private boolean inView = true, loaded;
+    private volatile boolean realtime;
+    private int support, previewLag;
+    private long lastMatched, lastPreview, lastLabel, hintUntil;
+    private float light = 1, manualX = .5f, manualY = -1;
     private long placement;
     private int phoneCm;
     private volatile long generation;
     private volatile boolean playing, closed;
-    private boolean pinned, measured, scaling;
-    private final float[] matrix = new float[9], rotation = new float[9], point = new float[3];
-    private float tx = .35f, ty = .65f, zoom = .66f, spin;
+    private boolean scaling;
+    private final float[] rotation = new float[9];
+    private float tx = .35f, ty = .65f, zoom = 1;
     private final ScaleGestureDetector pinch;
-    private final GestureDetector taps;
+    private final GestureDetector drag;
+    private final SceneTaps taps;
     private Size size;
     private int orientation;
-    private double tangent = .70;
+    private float tangent = .70f;
 
-    ArScene(JadeActivity activity, BodyMotion motion, Consumer<String> onError) {
+    ArScene(
+            JadeActivity activity,
+            BodyMotion motion,
+            Runnable visibility,
+            Consumer<String> onError) {
         super(activity);
+        this.visibility = visibility;
         a = activity;
         error = onError;
         preview = new TextureView(a);
         model = new TextureView(a);
         setBackgroundColor(0xff181d1b);
         addView(preview, -1, -1);
+        shadow = new ContactShadow(a);
+        addView(shadow, -1, -1);
         addView(model, -1, -1);
         thread.start();
         worker = new Handler(thread.getLooper());
@@ -60,6 +81,7 @@ final class ArScene extends FrameLayout
                 new ArRenderer(
                         model,
                         motion,
+                        this::openWhenReady,
                         () -> problem("Le modèle 3D ne peut pas être affiché sur cet appareil."));
         cameras = a.getSystemService(CameraManager.class);
         sensors = a.getSystemService(SensorManager.class);
@@ -75,7 +97,7 @@ final class ArScene extends FrameLayout
         heightControl.setContentDescription("Hauteur du téléphone et suivi du sol");
         FrameLayout.LayoutParams hp =
                 new FrameLayout.LayoutParams(
-                        a.ui.dp(102), a.ui.dp(50), Gravity.START | Gravity.BOTTOM);
+                        a.ui.dp(116), a.ui.dp(50), Gravity.START | Gravity.BOTTOM);
         hp.leftMargin = hp.bottomMargin = a.ui.dp(12);
         addView(heightControl, hp);
         placementStatus(0);
@@ -90,38 +112,37 @@ final class ArScene extends FrameLayout
                             }
 
                             public boolean onScale(ScaleGestureDetector d) {
-                                zoom = Math.max(.12f, Math.min(1.8f, zoom * d.getScaleFactor()));
+                                zoom = Math.max(.20f, Math.min(2.8f, zoom * d.getScaleFactor()));
                                 project();
                                 return true;
                             }
                         });
-        taps =
+        pinch.setQuickScaleEnabled(false);
+        taps = new SceneTaps(this, a, this::pin);
+        drag =
                 new GestureDetector(
                         a,
                         new GestureDetector.SimpleOnGestureListener() {
+                            @Override
                             public boolean onDown(MotionEvent e) {
                                 return true;
                             }
 
-                            public boolean onDoubleTap(MotionEvent e) {
-                                reset();
-                                return true;
-                            }
-
-                            public boolean onSingleTapConfirmed(MotionEvent e) {
-                                pin(e.getX(), e.getY());
-                                return true;
-                            }
-
+                            @Override
                             public boolean onScroll(
                                     MotionEvent one, MotionEvent two, float dx, float dy) {
-                                if (!scaling && two.getPointerCount() == 1)
+                                if (!scaling && two.getPointerCount() == 1) {
+                                    taps.cancel();
                                     pin(two.getX(), two.getY());
+                                }
                                 return true;
                             }
                         });
+        drag.setOnDoubleTapListener(null);
+        drag.setIsLongpressEnabled(false);
         setContentDescription(
-                "Jade en 3D. Touche le sol pour la placer, pince pour modifier sa taille.");
+                "Jade en 3D. Touche le sol pour la placer, pince pour modifier sa taille. Touche"
+                        + " deux fois pour basculer le plein écran.");
     }
 
     private void problem(String message) {
@@ -135,20 +156,23 @@ final class ArScene extends FrameLayout
     public boolean onTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) scaling = false;
         pinch.onTouchEvent(event);
-        taps.onTouchEvent(event);
+        drag.onTouchEvent(event);
+        taps.touch(event);
         return true;
     }
 
     void reset() {
+        taps.cancel();
         floor.place(++placement, 0);
-        pinned = false;
+        anchor = null;
+        eye = ZERO;
+        support = previewLag = 0;
+        light = zoom = 1;
+        manualX = .5f;
+        manualY = -1;
+        hintUntil = 0;
+        project();
         placementStatus(0);
-        zoom = .66f;
-        renderer.x = .5f;
-        renderer.y = .86f;
-        renderer.size = zoom;
-        renderer.yaw = 0;
-        renderer.roll = 0;
     }
 
     void mouth(float v) {
@@ -156,7 +180,7 @@ final class ArScene extends FrameLayout
     }
 
     boolean ready() {
-        return playing && renderer.ready && preview.isAvailable();
+        return playing && renderer.ready && inView && lastPreview != 0 && preview.isAvailable();
     }
 
     void express(String next) {
@@ -166,14 +190,24 @@ final class ArScene extends FrameLayout
     void play(boolean on) {
         if (closed || playing == on) return;
         playing = on;
+        taps.cancel();
         renderer.play(on);
-        measured = false;
+        history.clear();
+        basis = null;
+        lastMatched = lastPreview = 0;
         reset();
         if (on) {
             if (sensor != null)
                 sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
-            if (preview.isAvailable()) open(preview.getSurfaceTexture());
+            Sensor gyro = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
+            if (sensor != null && gyro != null)
+                sensors.registerListener(this, gyro, SensorManager.SENSOR_DELAY_GAME);
+            Sensor motion = sensors.getDefaultSensor(Sensor.TYPE_LINEAR_ACCELERATION);
+            if (sensor != null && motion != null)
+                sensors.registerListener(this, motion, SensorManager.SENSOR_DELAY_GAME);
+            openWhenReady();
         } else {
+            requested = null;
             generation++;
             sensors.unregisterListener(this);
             worker.post(this::closeCamera);
@@ -229,104 +263,149 @@ final class ArScene extends FrameLayout
                         (dialog, choice) -> {
                             phoneCm = 65 + 5 * bar.getProgress();
                             DeviceAccess.prefs(a).edit().putInt("cameraHeight", phoneCm).apply();
-                            if (pinned) pin(renderer.x * getWidth(), renderer.y * getHeight());
-                            else placementStatus(0);
+                            placementStatus(support);
+                            if (anchor != null)
+                                a.notice(
+                                        "La nouvelle hauteur sera utilisée au prochain placement.");
                         })
                 .show();
     }
 
     private void placementStatus(int matches) {
-        String hint =
-                !pinned
-                        ? "Touche le sol"
-                        : renderer.x < 0 || renderer.x > 1
-                                ? "Hors champ"
-                                : matches < 7
-                                        ? "Suivi limité"
-                                        : String.format(
-                                                java.util.Locale.FRANCE,
-                                                "Sol ≈ %.1f m",
-                                                Math.hypot(
-                                                        point[0] * depth - east,
-                                                        point[1] * depth - north));
+        if (SystemClock.elapsedRealtime() < hintUntil) {
+            Ui.text(heightControl, "Vise le sol\nà moins de 4 m");
+            return;
+        }
+        String hint;
+        if (!renderer.ready) hint = "Chargement 3D…";
+        else if (lastPreview == 0) hint = "Ouverture caméra…";
+        else if (anchor == null) hint = sensor == null ? "Pose manuelle" : "Touche le sol";
+        else if (!inView) hint = "Hors champ";
+        else if (matches < 6) hint = "Suivi limité";
+        else
+            hint =
+                    String.format(
+                            java.util.Locale.FRANCE,
+                            "%.1f m · %d rep.",
+                            Math.hypot(eye.x - anchor.position.x, eye.z - anchor.position.z),
+                            matches);
         Ui.text(
                 heightControl,
                 String.format(java.util.Locale.FRANCE, "Haut. %.2f m\n%s", phoneCm / 100f, hint));
     }
 
-    private void track(long n, float x, float y, int matches) {
+    private void track(long n, Vec pose, int matches, float level, int lag) {
         post(
                 () -> {
-                    if (n != placement || !pinned || !playing || closed) return;
-                    east = x;
-                    north = y;
+                    if (n != placement || anchor == null || !playing || closed) return;
+                    if (pose != null) eye = pose;
+                    if (matches >= 6) {
+                        lastMatched = SystemClock.elapsedRealtime();
+                        support = matches;
+                        previewLag = lag;
+                        light += .075f * ((float) clamp(.58 + .0034 * level, .68, 1.075) - light);
+                    }
                     project();
-                    placementStatus(matches);
                 });
     }
 
     private void pin(float x, float y) {
+        if (!playing || closed || lastPreview == 0) return;
         float px = x / Math.max(1, getWidth()), py = y / Math.max(1, getHeight());
-        renderer.x = px;
-        renderer.y = py;
-        if (!measured) return;
-        float u = (2 * px - 1) * tx, v = (1 - 2 * py) * ty;
-        for (int i = 0; i < 3; i++)
-            point[i] = matrix[i * 3] * u + matrix[i * 3 + 1] * v - matrix[i * 3 + 2];
-        float height = phoneCm / 100f;
-        depth = height / Math.max(.05f, -point[2]);
-        // A ray that misses the floor keeps manual, rotation-only placement.
-        boolean grounded = point[2] < -.15f && depth * Math.hypot(point[0], point[1]) <= 4;
-        east = north = 0;
-        floor.place(++placement, grounded ? height : 0);
-        spin = (float) Math.atan2(matrix[2], matrix[5]);
-        pinned = true;
+        if (basis == null) {
+            manualX = px;
+            manualY = py;
+            project();
+            return;
+        }
+        Vec origin = new Vec(0, phoneCm / 100., 0);
+        Pin next = Pin.place(basis, origin, tx, ty, px, py);
+        if (next == null) {
+            hintUntil = SystemClock.elapsedRealtime() + 2300;
+            placementStatus(support);
+            return;
+        }
+        eye = origin;
+        hintUntil = 0;
+        anchor = next;
+        support = 0;
+        lastMatched = 0;
+        floor.place(++placement, phoneCm / 100f);
         project();
         placementStatus(0);
     }
 
     private void project() {
-        renderer.size = zoom;
-        if (!pinned || !measured) return;
-        float x = 0, y = 0, z = 0;
-        for (int i = 0; i < 3; i++) {
-            float v = point[i] - (i == 0 ? east : i == 1 ? north : 0) / depth;
-            x += v * matrix[i * 3];
-            y += v * matrix[i * 3 + 1];
-            z -= v * matrix[i * 3 + 2];
+        if (closed) return;
+        // Leave the soles above the microphone before the first placement.
+        // Never offset an explicit touch or a world-space anchor.
+        double feet = manualY;
+        if (feet < 0) {
+            feet =
+                    getWidth() > getHeight()
+                            ? .86
+                            : clamp(1. - a.ui.dp(103) / Math.max(1., getHeight()), .68, .82);
         }
-        if (z < .1) {
-            renderer.x = -3;
-            return;
+        Viewpoint view =
+                anchor != null && basis != null
+                        ? new Viewpoint(basis, eye, anchor, tx, ty, zoom)
+                        : new Viewpoint(
+                                manualX,
+                                feet,
+                                (manualY < 0 ? Math.min(.66, feet - .095) : .66) * zoom,
+                                tx,
+                                ty);
+        renderer.sight = view;
+        boolean visible = view.visible();
+        long now = SystemClock.elapsedRealtime();
+        // Allow short gaps between matches on slower phones. Geometry never
+        // extrapolates from this grace period. Only the label and gaze use it.
+        if (now - lastMatched > 750) support = 0;
+        renderer.tracking = anchor != null && support >= 6;
+        shadow.show(anchor == null || !visible ? null : view, light);
+        boolean available = renderer.ready && lastPreview != 0;
+        if (visible != inView || available != loaded || now - lastLabel >= 480) {
+            boolean changed = visible != inView || available != loaded;
+            inView = visible;
+            loaded = available;
+            placementStatus(support);
+            lastLabel = now;
+            if (changed && playing) visibility.run();
         }
-        renderer.x = .5f + x / (2 * tx * z);
-        renderer.y = .5f - y / (2 * ty * z);
-        renderer.size = zoom / Math.max(.5f, z);
-        renderer.yaw = .35f * (float) Math.sin(Math.atan2(matrix[2], matrix[5]) - spin);
-        renderer.roll = (float) Math.atan2(matrix[6], matrix[7]);
     }
 
     public void onSensorChanged(SensorEvent event) {
+        if (!playing || closed) return;
+        if (event.sensor.getType() == Sensor.TYPE_GYROSCOPE) {
+            history.angular(event.timestamp, event.values);
+            return;
+        }
+        if (event.sensor.getType() == Sensor.TYPE_LINEAR_ACCELERATION) {
+            history.acceleration(event.timestamp, event.values);
+            return;
+        }
         SensorManager.getRotationMatrixFromVector(rotation, event.values);
-        int d = displayRotation();
-        int x =
-                d == 1
-                        ? SensorManager.AXIS_Y
-                        : d == 2
-                                ? SensorManager.AXIS_MINUS_X
-                                : d == 3 ? SensorManager.AXIS_MINUS_Y : SensorManager.AXIS_X;
-        int y =
-                d == 1
-                        ? SensorManager.AXIS_MINUS_X
-                        : d == 2
-                                ? SensorManager.AXIS_MINUS_Y
-                                : d == 3 ? SensorManager.AXIS_X : SensorManager.AXIS_Y;
-        measured = SensorManager.remapCoordinateSystem(rotation, x, y, matrix);
-        if (measured) floor.orientation(matrix, d);
-        project();
+        Basis current = history.orientation(event.timestamp, rotation);
+        if (basis == null || SystemClock.elapsedRealtime() - lastPreview > 200) {
+            basis = current.turn(displayRotation());
+            project();
+        }
     }
 
     public void onAccuracyChanged(Sensor s, int value) {}
+
+    public void onSurfaceTextureUpdated(SurfaceTexture t) {
+        if (!playing || closed) return;
+        long arrival = SystemClock.elapsedRealtimeNanos(), exposure = t.getTimestamp();
+        long stamp =
+                SensorSync.shared(realtime, exposure, arrival)
+                        ? exposure
+                        : arrival - previewLag * 20000000L;
+        Basis matched = history.at(stamp);
+        if (matched != null) basis = matched.turn(displayRotation());
+        lastPreview = arrival / 1000000L;
+        project();
+    }
 
     private void transform() {
         if (size == null || getWidth() == 0 || getHeight() == 0) return;
@@ -342,12 +421,25 @@ final class ArScene extends FrameLayout
         m.postRotate(-90 * d, w / 2, h / 2);
         preview.setTransform(m);
         float denom = cover * Math.max(bw, bh);
-        tx = (float) (tangent * w / denom);
-        ty = (float) (tangent * h / denom);
+        tx = tangent * w / denom;
+        ty = tangent * h / denom;
+        project();
     }
 
     private boolean valid(long n) {
         return n == generation && !closed && playing;
+    }
+
+    // As in the Lite camera, wait for the renderer before taking camera buffers.
+    // On cold startup Filament is still compiling shaders and uploading textures.
+    // Both TextureView callbacks run on the UI thread, in either order.
+    private void openWhenReady() {
+        if (closed || !playing || !renderer.ready || !preview.isAvailable()) return;
+        SurfaceTexture surface = preview.getSurfaceTexture();
+        if (surface == null || requested == surface) return;
+        requested = surface;
+        placementStatus(support);
+        open(surface);
     }
 
     @SuppressLint("MissingPermission")
@@ -383,16 +475,42 @@ final class ArScene extends FrameLayout
                                     info.get(
                                             CameraCharacteristics
                                                     .LENS_INFO_AVAILABLE_FOCAL_LENGTHS);
+                            float horizontal = .70f, vertical = .525f;
                             if (sensorSize != null
                                     && focal != null
                                     && focal.length > 0
-                                    && focal[0] > 0)
-                                tangent = sensorSize.getWidth() / (2 * focal[0]);
+                                    && focal[0] > 0
+                                    && sensorSize.getWidth() > 0
+                                    && sensorSize.getHeight() > 0) {
+                                horizontal = sensorSize.getWidth() / (2 * focal[0]);
+                                vertical = sensorSize.getHeight() / (2 * focal[0]);
+                            }
+                            realtime =
+                                    Integer.valueOf(
+                                                    CameraCharacteristics
+                                                            .SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME)
+                                            .equals(
+                                                    info.get(
+                                                            CameraCharacteristics
+                                                                    .SENSOR_INFO_TIMESTAMP_SOURCE));
+                            tangent =
+                                    CameraFloor.field(
+                                            horizontal,
+                                            vertical,
+                                            size.getWidth(),
+                                            size.getHeight());
                             surface.setDefaultBufferSize(size.getWidth(), size.getHeight());
                             post(this::transform);
                             target = new Surface(surface);
                             floorTarget =
-                                    floor.open(map, size, worker, orientation, (float) tangent);
+                                    floor.open(
+                                            map,
+                                            size,
+                                            worker,
+                                            orientation,
+                                            horizontal,
+                                            vertical,
+                                            realtime);
                             cameras.openCamera(
                                     id,
                                     new CameraDevice.StateCallback() {
@@ -491,17 +609,17 @@ final class ArScene extends FrameLayout
     }
 
     public void onSurfaceTextureAvailable(SurfaceTexture t, int w, int h) {
-        if (playing) open(t);
+        openWhenReady();
     }
 
     public void onSurfaceTextureSizeChanged(SurfaceTexture t, int w, int h) {
         transform();
     }
 
-    public void onSurfaceTextureUpdated(SurfaceTexture t) {}
-
     public boolean onSurfaceTextureDestroyed(SurfaceTexture t) {
         if (closed) return true;
+        requested = null;
+        lastPreview = 0;
         generation++;
         worker.post(
                 () -> {

@@ -42,7 +42,7 @@ Un son entendu dans un canal privé ne doit pas être lu publiquement sur Discor
 
 ## 7. Application Android privée Jade
 
-**Sur Android**, connecte Tailscale sur le téléphone associé, ouvre le lien privé du PC terminé par `/android/Jade.apk` et choisis **Mettre à jour** ou **Installer**. Lance **Jade** depuis l’icône à la fleur. La version 2.0.0 remplace la 1.0.0. Elle ouvre directement ta pièce sans demander de code. Le raccourci web reste facultatif. [Mode d’emploi et jumelage](../../android/jade/README.md).
+**Sur Android**, connecte Tailscale sur le téléphone associé, ouvre le lien privé du PC terminé par `/android/Jade.apk` et choisis **Mettre à jour** ou **Installer**. Lance **Jade** depuis l’icône à la fleur. La version 2.0.1 met à jour les versions 2.0.0 et 1.0.0 sur place. Elle ouvre directement ta pièce sans demander de code. Touche deux fois la scène pour agrandir Jade ou en sortir. Le bouton cible recentre le modèle. En Live, le bleu foncé indique la veille entre deux prises de parole et le bleu clair un micro coupé. Vérifie ton profil Discord dans **Config → Comptes associés**. Le raccourci web reste facultatif. [Mode d’emploi et jumelage](../../android/jade/README.md).
 
 Le PC doit faire tourner Jade. Tailscale Serve HTTPS dessert le service mobile local `127.0.0.1:8766`. Les paramètres privés sont `JADE_MOBILE_OWNER_LOGIN`, `JADE_MOBILE_PUBLIC_ORIGIN` et le jeton distinct `JADE_MOBILE_TOKEN` de 32 à 256 caractères. L’adresse préremplie dans l’APK personnel ne contient aucun jeton.
 

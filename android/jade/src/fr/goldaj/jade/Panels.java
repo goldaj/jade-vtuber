@@ -221,7 +221,7 @@ final class Panels {
                                             choices.addView(
                                                     ui.label(
                                                             "Aucun résultat. Essaie une ville"
-                                                                + " proche.",
+                                                                    + " proche.",
                                                             15,
                                                             MUTED));
                                             return;
@@ -330,6 +330,42 @@ final class Panels {
     }
 
     private void link() {
+        request(
+                "/api/android/info",
+                null,
+                r -> {
+                    JSONObject accounts = r.optJSONObject("linked_accounts");
+                    if (accounts == null) {
+                        textLine("État des comptes indisponible sur le PC.");
+                    } else {
+                        int discord = accounts.optInt("discord");
+                        int twitch = accounts.optInt("twitch");
+                        metric("Discord", accountLabel(discord));
+                        metric("Twitch", accountLabel(twitch));
+                        if (discord > 0)
+                            textLine(
+                                    "Jade te reconnaît aussi sur Discord, à l’écrit et en vocal. La"
+                                        + " liaison est conservée sur le PC.");
+                        if (discord + twitch == 0) {
+                            linkForm();
+                            return;
+                        }
+                    }
+                    button(
+                            "Associer un autre compte",
+                            false,
+                            () -> {
+                                reset();
+                                linkForm();
+                            });
+                });
+    }
+
+    private static String accountLabel(int count) {
+        return count == 0 ? "Non associé" : count == 1 ? "Associé" : count + " comptes associés";
+    }
+
+    private void linkForm() {
         textLine("Partage ta mémoire avec Jade sur Discord ou Twitch.");
         EditText field = ui.field("Identifiant numérique du compte", 25);
         field.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -385,7 +421,7 @@ final class Panels {
                                                             ClipData.newPlainText("Jade", command));
                                             a.notice("Commande copiée.");
                                         });
-                                button("Autre compte", false, () -> show("link"));
+                                button("Vérifier la liaison", false, () -> show("link"));
                             });
                 });
     }

@@ -1,190 +1,250 @@
 package fr.goldaj.jade;
 
+import static fr.goldaj.jade.ArSpace.*;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
 /**
- * Translation of the rear camera over a horizontal, textured floor. Rotation comes from Android.
- * Everything here runs on the camera worker, on a small luma grid. There is no map or pixel data on
- * disk.
+ * Sparse visual odometry in the camera worker. A missing measurement keeps the last centre, never
+ * turns predicted motion into a real step and never moves the pin. The luma image and attitude
+ * input use the phone's natural axes across UI rotations.
  */
 final class FloorTrack {
     static final class Frame {
         final byte[] y;
         final int width, height;
-        final float[] basis;
-        final float tx, ty, metres;
+        final double tx, ty, metres;
+        final Basis[] bases;
+        final MotionScale.Sample[] samples;
+        final long time;
+
+        Frame(byte[] y, int width, int height, float[] rotation, float tx, float ty, float phone) {
+            this(y, width, height, new Basis[] {new Basis(rotation)}, tx, ty, phone, -1, null);
+        }
 
         Frame(
-                byte[] luma,
+                byte[] y,
                 int width,
                 int height,
-                float[] rotation,
-                float tx,
-                float ty,
-                float phone) {
-            y = luma;
+                Basis[] bases,
+                double tx,
+                double ty,
+                double phone,
+                long time,
+                MotionScale.Sample[] samples) {
+            this.y = y;
             this.width = width;
             this.height = height;
-            basis = rotation;
+            this.bases = bases;
             this.tx = tx;
             this.ty = ty;
             metres = phone;
-        }
-
-        // East, north and up. Reject points near the horizon: their
-        // intersection with the floor is too sensitive to slight pitch errors.
-        boolean ground(int x, int y, float[] out) {
-            float u = ((2 * x + 1f) / width - 1) * tx, v = (1 - (2 * y + 1f) / height) * ty;
-            float down = basis[8] - basis[6] * u - basis[7] * v;
-            if (down < .18f) return false;
-            float d = metres / down;
-            out[0] = (basis[0] * u + basis[1] * v - basis[2]) * d;
-            out[1] = (basis[3] * u + basis[4] * v - basis[5]) * d;
-            float r = out[0] * out[0] + out[1] * out[1];
-            return r < 20.25f && r > .04f;
-        }
-
-        boolean pixel(float east, float north, int[] out) {
-            float depth = -east * basis[2] - north * basis[5] + metres * basis[8];
-            if (depth < .12f) return false;
-            float u = east * basis[0] + north * basis[3] - metres * basis[6];
-            float v = east * basis[1] + north * basis[4] - metres * basis[7];
-            out[0] = Math.round(width * (1 + u / (depth * tx)) * .5f - .5f);
-            out[1] = Math.round(height * (1 - v / (depth * ty)) * .5f - .5f);
-            return out[0] >= 3 && out[0] < width - 3 && out[1] >= 3 && out[1] < height - 3;
+            this.time = time;
+            this.samples = samples;
         }
     }
 
-    private Frame key;
-    float east, north;
-    private float baseX, baseY;
-    private final float[] ex = new float[64],
-            ny = new float[64],
-            p = new float[2],
-            q = new float[2];
-    private final int[] pixel = new int[2];
+    private final List<Landmarks> keys = new ArrayList<>(24);
+    private MotionScale scale = new MotionScale();
+    private Landmarks root, active, last, previous, quiet;
+    private Odometry verification;
+    private Vec step;
+    private long checkedRoot = -10000;
+    private boolean turning, held;
+    int lag;
+    float east, north, height;
+    boolean acquired;
 
     void clear() {
-        key = null;
-        east = north = baseX = baseY = 0;
+        keys.clear();
+        root = active = last = previous = quiet = null;
+        scale = new MotionScale();
+        verification = null;
+        step = null;
+        checkedRoot = -10000;
+        turning = held = acquired = false;
+        lag = 0;
+        east = north = height = 0;
     }
 
-    private static int gray(Frame f, int i) {
-        return f.y[i] & 255;
+    int keyCount() {
+        return keys.size();
     }
 
-    private static int corner(Frame f, int x, int y) {
-        int w = f.width, xx = 0, yy = 0, xy = 0;
-        for (int r = y - 1; r <= y + 1; r++)
-            for (int s = x - 1; s <= x + 1; s++) {
-                int i = r * w + s,
-                        dx = gray(f, i + 1) - gray(f, i - 1),
-                        dy = gray(f, i + w) - gray(f, i - w);
-                xx += dx * dx;
-                yy += dy * dy;
-                xy += dx * dy;
+    private void remember(Landmarks key) {
+        active = key;
+        if (root == null) root = key;
+        if (!keys.contains(key)) keys.add(key);
+        if (keys.size() > 24) keys.remove(keys.get(0) == root ? 1 : 0);
+    }
+
+    private Vec predict(long dt) {
+        if (previous == null || dt <= 0 || dt >= 1650) return last.pose;
+        long stride = last.image.time - previous.image.time;
+        if (stride <= 0 || stride >= 350) return last.pose;
+        Vec velocity = last.pose.sub(previous.pose);
+        double frames = Math.min(14, .58 / Math.max(.001, velocity.norm()));
+        return last.pose.add(velocity.mul(Math.min((double) dt / stride, frames)));
+    }
+
+    private Odometry recover(FloorImage view, long dt, Vec predicted) {
+        Odometry fit = null;
+        if (dt > 350) fit = Odometry.estimate(last, view, predicted, true, true);
+        if (fit == null) fit = Odometry.estimate(last, view, predicted, true, false);
+        if (fit == null && dt < 255) {
+            Landmarks fresh = new Landmarks(last.image, last.pose, Collections.emptyList());
+            fit = Odometry.estimate(fresh, view, last.pose, false, false);
+        }
+        if (fit != null) return fit;
+        List<Landmarks> nearby = new ArrayList<>();
+        for (Landmarks key : keys) {
+            if (key != last && key != active && key.image.basis.back.dot(view.basis.back) > .9)
+                nearby.add(key);
+        }
+        nearby.sort(Comparator.comparingDouble(k -> k.pose.distance(predicted)));
+        for (int i = 0; i < Math.min(2, nearby.size()); i++) {
+            Landmarks candidate = nearby.get(i);
+            fit = Odometry.estimate(candidate, view, candidate.pose, true, false);
+            if (fit != null) return fit;
+        }
+        return null;
+    }
+
+    /**
+     * If the device has no shared sensor/camera clock, compare the same measured pixels against a
+     * short, bounded history. A better fit must actually win.
+     */
+    private Odometry synchronize(Odometry initial, Vec predicted, Basis[] bases) {
+        if (bases.length < 2 || initial.count < 8) return initial;
+        Odometry best = initial;
+        int prior = lag;
+        double score = best.score(predicted);
+        for (int i = 0; i < bases.length; i++) {
+            if (i == prior || initial.image.basis.alignment(bases[i]) > .9999996) continue;
+            Odometry result = initial.revised(new FloorImage(initial.image, bases[i]));
+            if (result == null) continue;
+            double quality = result.score(predicted) - .55 * Math.abs(i - prior);
+            if (quality > score + Math.max(1.25, .085 * score)) {
+                score = quality;
+                best = result;
+                lag = i;
             }
-        return (int) (((long) xx * yy - (long) xy * xy) / (xx + yy + 1));
+        }
+        return best;
     }
 
-    private static int difference(Frame a, int i, Frame b, int k) {
-        int sum = 0, squares = 0;
-        for (int dy = -2; dy <= 2; dy++)
-            for (int dx = -2; dx <= 2; dx++) {
-                int delta = gray(a, i + dy * a.width + dx) - gray(b, k + dy * b.width + dx);
-                sum += delta;
-                squares += delta * delta;
-            }
-        // Subtract a constant exposure shift in the patch.
-        return squares - sum * sum / 25;
+    private int accept(Frame frame) {
+        Vec pose = scale.apply(last.image, last.pose, frame.samples, lag, frame.metres);
+        east = (float) pose.x;
+        north = (float) -pose.z;
+        height = (float) pose.y;
+        acquired = true;
+        return last.count;
     }
 
-    private static int match(Frame a, int point, Frame b, int x, int y) {
-        int first = Integer.MAX_VALUE, runner = Integer.MAX_VALUE, at = -1;
-        int x0 = Math.max(2, x - 8), x1 = Math.min(b.width - 3, x + 8);
-        int y0 = Math.max(2, y - 8), y1 = Math.min(b.height - 3, y + 8);
-        for (int v = y0; v <= y1; v++)
-            for (int u = x0; u <= x1; u++) {
-                int i = v * b.width + u, c = difference(a, point, b, i);
-                if (c < first) {
-                    runner = first;
-                    first = c;
-                    at = i;
-                } else if (c < runner) runner = c;
-            }
-        return first < 25 * 26 * 26 && first < .82f * runner ? at : -1;
-    }
-
-    int advance(Frame now) {
-        if (key == null) {
-            key = now;
+    int advance(Frame frame) {
+        if (frame.width < 24
+                || frame.height < 24
+                || frame.y.length != frame.width * frame.height
+                || frame.bases.length == 0
+                || !(frame.tx > 0 && frame.ty > 0 && frame.metres > 0)) return 0;
+        if (lag >= frame.bases.length) lag = 0;
+        long time = frame.time >= 0 ? frame.time : last == null ? 0 : last.image.time + 100;
+        FloorImage image =
+                new FloorImage(
+                        frame.width,
+                        frame.height,
+                        frame.y,
+                        frame.tx,
+                        frame.ty,
+                        time,
+                        frame.bases[lag]);
+        if (image.repeated()) return 0;
+        if (root == null) {
+            Landmarks key =
+                    new Landmarks(image, new Vec(0, frame.metres, 0), Collections.emptyList());
+            int n = 0;
+            for (Landmarks.Point item : key.points) if (item.ground < 4.2) n++;
+            if (n < 7) return 0;
+            remember(key);
+            last = key;
+            return accept(frame);
+        }
+        double alignment = last.image.basis.alignment(image.basis);
+        Odometry revised = null;
+        if (alignment < .99998 && image.unchanged(last.image)) {
+            // Gyro samples and pixels can arrive in either order. Never apply
+            // the rotation of a fresh sensor sample to a duplicate exposure.
+            if (verification == null || time - verification.image.time >= 420 || quiet == root)
+                return 0;
+            revised = verification.revised(image);
+            if (revised == null
+                    || revised.count < 10
+                    || revised.quality
+                            <= verification.quality + Math.max(3, .16 * verification.quality))
+                return 0;
+        }
+        if (quiet != null
+                && quiet.image.basis.alignment(image.basis) > .999999
+                && image.unchanged(quiet.image)) {
+            previous = last;
+            last = new Landmarks(quiet, image);
+            return accept(frame);
+        }
+        long dt = time - last.image.time;
+        Vec predicted = predict(dt);
+        Odometry fit = revised;
+        if (fit == null
+                && active != root
+                && time - checkedRoot > 550
+                && root.image.basis.back.dot(image.basis.back) > .98
+                && last.pose.distance(root.pose) < .55) {
+            checkedRoot = time;
+            fit = Odometry.estimate(root, image, predicted, true, false);
+        }
+        if (fit == null)
+            fit = Odometry.estimate(active, image, predicted, previous == null || dt > 200, false);
+        if (fit == null && frame.bases.length >= 4 && dt < 280) {
+            int index = lag < 2 ? 3 : 0;
+            FloorImage other = new FloorImage(image, frame.bases[index]);
+            fit = Odometry.estimate(last, other, predicted, true, false);
+            if (fit != null) lag = index;
+        }
+        if (fit == null) fit = recover(image, dt, predicted);
+        if (fit == null) return 0;
+        if (revised == null) fit = synchronize(fit, predicted, frame.bases);
+        else if (quiet != root) keys.remove(quiet);
+        image = fit.image;
+        Vec delta = fit.pose.sub(last.pose);
+        if (revised == null
+                && !held
+                && turning
+                && alignment > .99999
+                && dt > 0
+                && dt < 145
+                && time - verification.image.time < 350
+                && delta.norm() > .065
+                && delta.dot(step) < -.001) {
+            held = true;
             return 0;
         }
-        Frame old = key;
-        int count = 0;
-        // A feature per grid cell prevents a single object dominating the fit.
-        for (int row = 0; row < 8; row++)
-            for (int col = 0; col < 8; col++) {
-                int best = 640, bx = -1, by = -1;
-                int y1 = Math.min(old.height - 3, old.height * (row + 1) / 8);
-                int x1 = Math.min(old.width - 3, old.width * (col + 1) / 8);
-                for (int y = Math.max(3, old.height * row / 8); y < y1; y += 3) {
-                    for (int x = Math.max(3, old.width * col / 8); x < x1; x += 3) {
-                        int score = corner(old, x, y);
-                        if (score > best && old.ground(x, y, p)) {
-                            best = score;
-                            bx = x;
-                            by = y;
-                        }
-                    }
-                }
-                if (bx < 0
-                        || !old.ground(bx, by, p)
-                        || !now.pixel(p[0] + baseX - east, p[1] + baseY - north, pixel)) continue;
-                int at = match(old, by * old.width + bx, now, pixel[0], pixel[1]);
-                if (at < 0 || !now.ground(at % now.width, at / now.width, q)) continue;
-                ex[count] = baseX + p[0] - q[0];
-                ny[count] = baseY + p[1] - q[1];
-                count++;
-            }
-        if (count < 7) return 0;
-        // Robust translation, in metres. Inconsistent matches freeze the last
-        // position instead of moving the model with a passing shoe or a wall.
-        int support = 0, centre = 0;
-        for (int i = 0; i < count; i++) {
-            int votes = 0;
-            for (int j = 0; j < count; j++) if (near(i, j)) votes++;
-            if (votes > support) {
-                support = votes;
-                centre = i;
-            }
-        }
-        if (support < 7 || support * 2 < count) return 0;
-        float x = 0, y = 0;
-        for (int j = 0; j < count; j++)
-            if (near(centre, j)) {
-                x += ex[j];
-                y += ny[j];
-            }
-        x /= support;
-        y /= support;
-        if (Math.hypot(x - east, y - north) > .38) return 0;
-        east = x;
-        north = y;
-        float rotation =
-                old.basis[2] * now.basis[2]
-                        + old.basis[5] * now.basis[5]
-                        + old.basis[8] * now.basis[8];
-        if (Math.hypot(east - baseX, north - baseY) > .065
-                || rotation < .998f
-                || old.width != now.width) {
-            key = now;
-            baseX = east;
-            baseY = north;
-        }
-        return support;
-    }
-
-    private boolean near(int a, int b) {
-        float dx = ex[a] - ex[b], dy = ny[a] - ny[b];
-        return dx * dx + dy * dy < .052f * .052f;
+        held = false;
+        turning = last.image.basis.alignment(image.basis) < .9999;
+        step = delta;
+        verification = fit;
+        Landmarks key = new Landmarks(image, fit.pose, fit.propagate());
+        key.count = fit.count;
+        key.estimateRange(last, fit.bridge);
+        Landmarks used = fit.reference;
+        if (key.pose.distance(used.pose) > .17
+                || used.image.basis.back.dot(image.basis.back) < .99
+                || fit.count < 12) remember(key);
+        else active = used;
+        previous = last;
+        last = quiet = key;
+        return accept(frame);
     }
 }

@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[DEV-044 · Gestes, voix et présence 3D sur Android](2026-12-20-codex-android-gestes-live-ar.md) · 20 décembre 2026.
+
 [DEV-044 · Client Android natif, r21 et accès sans saisie](2026-12-20-codex-android-natif.md) · 20 décembre 2026.
 
 [DEV-044 · Application Android unique](2026-12-16-codex-android-jade.md) · 16 décembre 2026.

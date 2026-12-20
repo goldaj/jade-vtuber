@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Double appui, Live, secousses, identité Discord et animation de Jade en 3D](../../operations/handoffs/2026-12-20-codex-android-gestes-live-ar.md#échanges-accessibles) · relevé du 20 décembre 2026.
+
 [Retour sur la version hybride et demande d’une application Android native](../../operations/handoffs/2026-12-20-codex-android-natif.md#échanges-accessibles) · relevé du 20 décembre 2026.
 
 [Passage du compagnon à l’application Android](../../operations/handoffs/2026-12-16-codex-android-jade.md#échanges-accessibles) · demande du 16 décembre.

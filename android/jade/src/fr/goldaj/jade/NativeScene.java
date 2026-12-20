@@ -20,10 +20,12 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
     private final SensorManager sensors;
     private final SharedPreferences prefs;
     private final ScaleGestureDetector pinch;
-    private final GestureDetector taps;
+    private final GestureDetector hold;
+    private final SceneTaps taps;
     private float scale, tx, ty, downX, downY;
     private boolean small, playing, drag, pinching, shake, registered;
-    private long shaken;
+    private final PhoneShake detector = new PhoneShake();
+    private boolean sensorWarning;
     private int sequence;
     private String intent = "neutral";
     private ArScene camera;
@@ -62,6 +64,7 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
                         info -> {
                             if (host.closed) return;
                             ready = info.isEmpty();
+                            monitor();
                             a.stageStatus(info);
                             observe();
                         });
@@ -95,7 +98,18 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
                                 return true;
                             }
                         });
+        pinch.setQuickScaleEnabled(false);
         taps =
+                new SceneTaps(
+                        this,
+                        a,
+                        (x, y) -> {
+                            if (small || !playing || camera != null) return;
+                            avatar.motion.clearGaze();
+                            look(2 * x / getWidth() - 1, 1 - 2 * y / getHeight());
+                            performClick();
+                        });
+        hold =
                 new GestureDetector(
                         a,
                         new GestureDetector.SimpleOnGestureListener() {
@@ -105,52 +119,43 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
                             }
 
                             @Override
-                            public boolean onDoubleTap(MotionEvent e) {
-                                reset();
-                                return true;
-                            }
-
-                            @Override
                             public void onLongPress(MotionEvent e) {
-                                if (!pinching) {
+                                if (playing && !pinching && !small) {
+                                    taps.cancel();
                                     drag = true;
                                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                                 }
                             }
-
-                            @Override
-                            public boolean onSingleTapConfirmed(MotionEvent e) {
-                                if (!pinching) {
-                                    avatar.motion.clearGaze();
-                                    look(
-                                            2 * e.getX() / getWidth() - 1,
-                                            1 - 2 * e.getY() / getHeight());
-                                    performClick();
-                                }
-                                return true;
-                            }
                         });
+        hold.setOnDoubleTapListener(null);
         setContentDescription(
-                "Jade. Pince pour zoomer, maintiens pour déplacer, touche deux fois pour"
-                    + " recentrer.");
+                "Jade. Touche deux fois pour basculer le plein écran, pince pour zoomer, maintiens"
+                    + " pour déplacer.");
     }
 
     void small(boolean value) {
+        if (small != value) taps.cancel();
         small = value;
+        monitor();
         avatar.small(small);
         invalidateOutline();
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (small || camera != null) return false;
+        if (camera != null || !playing) return false;
+        if (small) {
+            taps.touch(e);
+            return true;
+        }
         int kind = e.getActionMasked();
         if (kind == MotionEvent.ACTION_DOWN) {
             pinching = drag = false;
             getParent().requestDisallowInterceptTouchEvent(true);
         }
         pinch.onTouchEvent(e);
-        taps.onTouchEvent(e);
+        hold.onTouchEvent(e);
+        taps.touch(e);
         if (drag && kind == MotionEvent.ACTION_MOVE && !pinching) {
             tx += (e.getX() - downX) / getWidth();
             ty += (e.getY() - downY) / getHeight();
@@ -183,6 +188,9 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
     }
 
     void reset() {
+        taps.cancel();
+        detector.reset();
+        avatar.impulse = null;
         avatar.motion.interrupt();
         if (camera != null) {
             camera.reset();
@@ -201,16 +209,24 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
     }
 
     private void monitor() {
-        boolean start = playing && shake && camera == null;
-        if (start == registered || sensors == null) return;
+        boolean start =
+                playing && !small && shake && camera == null && ready && host.model.equals("next");
         if (!start) {
-            sensors.unregisterListener(this);
+            if (registered) sensors.unregisterListener(this);
             registered = false;
+            detector.reset();
+            avatar.impulse = null;
             return;
         }
-        Sensor sensor = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        if (registered) return;
+        Sensor sensor =
+                sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         if (sensor != null)
             registered = sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
+        if (!registered && !sensorWarning) {
+            sensorWarning = true;
+            a.notice("L’accéléromètre n’est pas disponible sur ce téléphone.");
+        }
     }
 
     @Override
@@ -218,17 +234,24 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
 
     @Override
     public void onSensorChanged(SensorEvent event) {
+        if (!registered) return;
         float[] v = event.values;
-        long now = SystemClock.elapsedRealtime();
-        if (now - shaken > 2500 && v[0] * v[0] + v[1] * v[1] + v[2] * v[2] > 390) {
-            shaken = now;
-            express("surprised");
-            avatar.gesture("shake_head");
-        }
+        PhoneShake.Impulse motion =
+                detector.sample(
+                        event.timestamp / 1000000L,
+                        v[0],
+                        v[1],
+                        v[2],
+                        a.getWindowManager().getDefaultDisplay().getRotation(),
+                        SystemClock.uptimeMillis());
+        if (motion != null) avatar.impulse = motion;
     }
 
     void play(boolean on) {
-        if (!on) avatar.motion.interrupt();
+        if (!on) {
+            taps.cancel();
+            avatar.motion.interrupt();
+        }
         playing = on;
         monitor();
         backdrop.active(on && camera == null);
@@ -341,12 +364,14 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
     }
 
     void toggleAr() {
+        taps.cancel();
         avatar.motion.interrupt();
         if (camera == null) {
             camera =
                     new ArScene(
                             a,
                             avatar.motion,
+                            this::observe,
                             err -> {
                                 a.notice(err);
                                 if (ar()) toggleAr();

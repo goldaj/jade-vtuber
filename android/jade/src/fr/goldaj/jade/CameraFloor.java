@@ -1,5 +1,7 @@
 package fr.goldaj.jade;
 
+import static fr.goldaj.jade.ArSpace.*;
+
 import android.graphics.ImageFormat;
 import android.hardware.camera2.params.StreamConfigurationMap;
 import android.media.Image;
@@ -12,32 +14,28 @@ import android.view.Surface;
 import java.nio.ByteBuffer;
 
 /**
- * Low-resolution luma stream parallel to the camera preview. Optional on devices that cannot
- * deliver both streams at once.
+ * An optional low-resolution secondary stream. Release each hardware image before solving the pose.
+ * No image, sensor trace or scene map leaves the phone.
  */
 final class CameraFloor {
     interface Update {
-        void accept(long placement, float east, float north, int matches);
+        void accept(long placement, Vec eye, int matches, float light, int lag);
     }
 
     private final FloorTrack tracker = new FloorTrack();
     private final Update update;
+    private final SensorSync history;
     private ImageReader reader;
     private long last, tracking;
-    private int rotation;
+    private int turn;
     private float lens;
-    private final float[] orientation = new float[9];
-    private int screen;
-    private float height;
+    private boolean realtime;
     private long placement;
+    private float height;
 
-    CameraFloor(Update update) {
+    CameraFloor(SensorSync history, Update update) {
+        this.history = history;
         this.update = update;
-    }
-
-    synchronized void orientation(float[] matrix, int screen) {
-        System.arraycopy(matrix, 0, orientation, 0, 9);
-        this.screen = screen;
     }
 
     synchronized void place(long n, float metres) {
@@ -45,23 +43,37 @@ final class CameraFloor {
         height = metres;
     }
 
+    static float field(float horizontal, float vertical, int width, int h) {
+        return Math.min(horizontal, vertical * width / h);
+    }
+
     Surface open(
-            StreamConfigurationMap map, Size preview, Handler worker, int degrees, float lens) {
+            StreamConfigurationMap map,
+            Size preview,
+            Handler worker,
+            int degrees,
+            float horizontal,
+            float vertical,
+            boolean realtime) {
         Size[] choices = map.getOutputSizes(ImageFormat.YUV_420_888);
         if (choices == null) return null;
         Size best = null;
-        float requested = preview.getWidth() / (float) preview.getHeight();
+        float score = Float.MAX_VALUE;
+        float aspect = preview.getWidth() / (float) preview.getHeight();
         for (Size s : choices) {
-            if (s.getWidth() < 240
-                    || s.getWidth() > 720
-                    || s.getHeight() < 120
-                    || Math.abs(s.getWidth() / (float) s.getHeight() - requested) > .045f) continue;
-            if (best == null || Math.abs(s.getWidth() - 424) < Math.abs(best.getWidth() - 424))
+            int w = s.getWidth(), h = s.getHeight();
+            if (w < 160 || w > 1280 || h < 112 || h > 800) continue;
+            // Keep tracking available if a phone advertises only 4:3 YUV and 16:9 preview.
+            float cost = Math.abs(w - 424) + 800 * Math.abs(w / (float) h - aspect);
+            if (cost < score) {
                 best = s;
+                score = cost;
+            }
         }
         if (best == null) return null;
-        rotation = degrees;
-        this.lens = lens;
+        turn = degrees / 90;
+        lens = field(horizontal, vertical, best.getWidth(), best.getHeight());
+        this.realtime = realtime;
         try {
             reader =
                     ImageReader.newInstance(
@@ -83,58 +95,89 @@ final class CameraFloor {
         last = 0;
     }
 
+    private static byte[] downsample(Image image, int cols, int rows, int turn) {
+        Image.Plane luma = image.getPlanes()[0];
+        ByteBuffer data = luma.getBuffer();
+        int stride = luma.getRowStride(), step = luma.getPixelStride(), origin = data.position();
+        int w = image.getWidth(), h = image.getHeight();
+        byte[] pixels = new byte[cols * rows];
+        // Average a 2x2 grid in each cell before the pyramid to avoid aliasing.
+        for (int y = 0; y < rows; y++) {
+            int top = origin + (4 * y + 1) * h / (4 * rows) * stride,
+                    bottom = origin + (4 * y + 3) * h / (4 * rows) * stride;
+            for (int x = 0; x < cols; x++) {
+                int left = (4 * x + 1) * w / (4 * cols) * step,
+                        right = (4 * x + 3) * w / (4 * cols) * step;
+                int value =
+                        (data.get(top + left) & 255)
+                                + (data.get(top + right) & 255)
+                                + (data.get(bottom + left) & 255)
+                                + (data.get(bottom + right) & 255);
+                int i =
+                        turn == 0
+                                ? y * cols + x
+                                : turn == 1
+                                        ? x * rows + (rows - 1 - y)
+                                        : turn == 2
+                                                ? (rows - 1 - y) * cols + cols - 1 - x
+                                                : (cols - 1 - x) * rows + y;
+                pixels[i] = (byte) ((value + 2) / 4);
+            }
+        }
+        return pixels;
+    }
+
     private void read(ImageReader source) {
         if (source != reader) return;
+        long n;
+        FloorTrack.Frame sample;
+        float light = 0;
         try (Image frame = source.acquireLatestImage()) {
-            long now = SystemClock.elapsedRealtime();
-            if (frame == null || now - last < 125) return;
+            long now = SystemClock.elapsedRealtimeNanos();
+            if (frame == null || now - last < 50000000L) return;
             last = now;
-            final long n;
-            final float[] basis;
-            final int turn;
-            final float phone;
+            float phone;
             synchronized (this) {
-                if (height <= 0) {
-                    tracker.clear();
-                    return;
-                }
                 n = placement;
-                basis = orientation.clone();
-                turn = (rotation / 90 - screen + 4) % 4;
                 phone = height;
             }
             if (tracking != n) {
                 tracker.clear();
                 tracking = n;
             }
-            int width = frame.getWidth(), h = frame.getHeight();
-            int cols = 208, rows = Math.round(cols * h / (float) width);
-            int w2 = turn % 2 == 0 ? cols : rows, h2 = turn % 2 == 0 ? rows : cols;
-            byte[] pixels = new byte[w2 * h2];
-            Image.Plane luma = frame.getPlanes()[0];
-            ByteBuffer data = luma.getBuffer();
-            // The camera sensor is landscape. Match the remapped display basis.
-            for (int y = 0; y < rows; y++) {
-                int row = y * h / rows * luma.getRowStride();
-                for (int x = 0; x < cols; x++) {
-                    int i =
-                            turn == 0
-                                    ? y * cols + x
-                                    : turn == 1
-                                            ? x * rows + (rows - 1 - y)
-                                            : turn == 2
-                                                    ? (rows - 1 - y) * cols + cols - 1 - x
-                                                    : (cols - 1 - x) * rows + y;
-                    pixels[i] = data.get(row + x * width / cols * luma.getPixelStride());
-                }
+            if (phone <= 0) return;
+            long stamp = frame.getTimestamp();
+            boolean shared = SensorSync.shared(realtime, stamp, now);
+            if (!shared) stamp = now;
+            Basis[] candidates = history.candidates(stamp, shared);
+            if (candidates.length == 0) return;
+            int cols = 160, rows = Math.round(cols * frame.getHeight() / (float) frame.getWidth());
+            int w = turn % 2 == 0 ? cols : rows, h = turn % 2 == 0 ? rows : cols;
+            byte[] pixels = downsample(frame, cols, rows, turn);
+            int count = 0;
+            for (int i = 0; i < pixels.length; i += 113) {
+                light += Math.min(215, Math.max(24, pixels[i] & 255));
+                count++;
             }
-            FloorTrack.Frame sample =
+            light /= count;
+            sample =
                     new FloorTrack.Frame(
-                            pixels, w2, h2, basis, lens * w2 / cols, lens * h2 / cols, phone);
-            int support = tracker.advance(sample);
-            update.accept(n, tracker.east, tracker.north, support);
+                            pixels,
+                            w,
+                            h,
+                            candidates,
+                            lens * w / cols,
+                            lens * h / cols,
+                            phone,
+                            stamp / 1000000L,
+                            history.motion());
         } catch (IllegalStateException | IndexOutOfBoundsException ignored) {
             // A capture can finish while the camera is shutting down.
+            return;
         }
+        int support = tracker.advance(sample);
+        if (SystemClock.elapsedRealtime() - sample.time > 310) return;
+        Vec eye = tracker.acquired ? new Vec(tracker.east, tracker.height, -tracker.north) : null;
+        update.accept(n, eye, support, light, tracker.lag);
     }
 }

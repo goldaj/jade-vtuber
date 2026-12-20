@@ -22,6 +22,7 @@ final class NativeLive {
     private WebSocket socket;
     private String thread = "", lease = "", session = "", turn = "";
     private boolean armed, ready, draining, opening, playing, tail, ending;
+    private String phase = "absent", displayed = "idle";
     private int generation, transfers;
     private long ack,
             sequence,
@@ -46,7 +47,17 @@ final class NativeLive {
     }
 
     String tone() {
-        return !armed ? "idle" : opening || !session.isEmpty() ? "red" : "standby";
+        displayed = indicator();
+        return displayed;
+    }
+
+    private String indicator() {
+        return LiveIndicator.tone(
+                armed, phase, opening, media != null && media.input.speaking, playing);
+    }
+
+    private void refreshIndicator() {
+        if (!indicator().equals(displayed)) host.render();
     }
 
     void volume() {
@@ -253,7 +264,8 @@ final class NativeLive {
     }
 
     private void snapshot(JSONObject state) {
-        String status = state.optString("lease_state"), phase = state.optString("session_state");
+        String status = state.optString("lease_state");
+        String phase = state.optString("session_state", this.phase);
         String reason = state.optString("reason");
         if ("opening_unknown".equals(phase) || "close_unconfirmed".equals(phase)) {
             fail("Le PC vérifie encore la fermeture du Live. Réessaie dans un instant.");
@@ -291,7 +303,9 @@ final class NativeLive {
         }
         if (!state.isNull("session_id") && session.isEmpty() && opening)
             session = state.optString("session_id", "");
-        if (phase.equals("absent") && !session.isEmpty()) endOfSpeech();
+        this.phase = phase;
+        if ((phase.equals("absent") || phase.equals("closed")) && !session.isEmpty()) endOfSpeech();
+        refreshIndicator();
     }
 
     private void endOfSpeech() {
@@ -346,6 +360,8 @@ final class NativeLive {
             };
 
     void pulse() {
+        // Local capture/playback transitions also matter between PC heartbeats.
+        refreshIndicator();
         if (!ready || socket == null || ending || now() - lastPulse < 90) return;
         lastPulse = now();
         socket.send(
@@ -499,7 +515,7 @@ final class NativeLive {
                                 JadeApi.problem(
                                         r.optString("reason"),
                                         "Le Live est encore indisponible sur le PC. Réessaie dans"
-                                            + " un instant."));
+                                                + " un instant."));
                     }
                 },
                 error -> {
@@ -562,6 +578,7 @@ final class NativeLive {
             host.a.setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
         }
         opening = playing = tail = false;
+        phase = "absent";
         session = turn = "";
     }
 

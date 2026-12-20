@@ -235,7 +235,7 @@ final class JadeSession {
                     }
                     if (r.optString("status").equals("accepted")) {
                         roomVersion++; // Ignore a presentation read begun before this
-                                       // acknowledgement.
+                        // acknowledgement.
                         roomRevision = r.optString("revision");
                     }
                     manualRoom = false;
@@ -789,7 +789,7 @@ final class JadeSession {
         panel(menus, "context", "Suivi du contexte");
         panel(menus, "billing", "Suivi OpenAI");
         panel(menus, "branches", "Gestion Git des branches");
-        panel(menus, "link", "Associer un compte");
+        panel(menus, "link", "Comptes associés");
         panel(menus, "notes", "Carnet de secours");
         boolean hot = voiceMode ? live.pressed() : classic.recording();
         a.changed(

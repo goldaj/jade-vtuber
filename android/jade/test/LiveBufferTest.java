@@ -21,6 +21,17 @@ public final class LiveBufferTest {
     }
 
     public static void main(String[] args) {
+        if (!"idle".equals(LiveIndicator.tone(false, "active", true, true, true))
+                || !"standby".equals(LiveIndicator.tone(true, "absent", false, false, false))
+                || !"red".equals(LiveIndicator.tone(true, "opening", false, false, false))
+                || !"red".equals(LiveIndicator.tone(true, "active", false, false, false))
+                || !"red".equals(LiveIndicator.tone(true, "standby", true, false, false))
+                || !"red".equals(LiveIndicator.tone(true, "standby", false, true, false))
+                || !"red".equals(LiveIndicator.tone(true, "standby", false, false, true))
+                || !"standby".equals(LiveIndicator.tone(true, "standby", false, false, false))) {
+            throw new AssertionError(
+                    "The live indicator must follow activity, not the peer lifetime");
+        }
         int[] events = {0, 0, 0};
         LiveBuffer f = new LiveBuffer(() -> events[0]++, () -> events[1]++, () -> events[2]++);
         for (int i = 0; i < 100; i++) check(frame(f, 32) == 0);

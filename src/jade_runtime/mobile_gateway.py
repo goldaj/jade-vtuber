@@ -335,7 +335,17 @@ class MobileGateway:
     async def _android_info(self, writer):
         package = await asyncio.to_thread(Companion.current, self.companion_dir)
         actions = getattr(self.runtime, "runtime_actions", None)
+        store = getattr(getattr(self.runtime, "memory_service", None), "store", None)
+        accounts = getattr(store, "owner_linked_accounts", None)
+        linked = None
+        if callable(accounts):
+            try:
+                linked = await asyncio.to_thread(accounts)
+            except (sqlite3.Error, OSError):
+                # The rest of the app must remain usable while SQLite is busy.
+                pass
         await self._json(writer, 200, {
+            "linked_accounts": linked,
             "version": package.version if package else "",
             "digest": package.digest if package else "",
             "notes": self.notebook_origin,

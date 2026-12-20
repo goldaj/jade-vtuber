@@ -39,6 +39,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     private boolean running;
     private volatile boolean small, floral, closed;
     private volatile float scale = 1, dx, dy, gazeX, gazeY, mouth;
+    volatile PhoneShake.Impulse impulse;
+    private final float maxTravel;
     private String selected;
     private final java.util.function.Consumer<String> status;
     final BodyMotion motion = new BodyMotion();
@@ -50,6 +52,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     Avatar(JadeActivity activity, String name, java.util.function.Consumer<String> status) {
         super(activity);
         this.status = status;
+        maxTravel = activity.ui.dp(82);
         selected = name;
         assets = activity.getApplicationContext().getAssets();
         setOpaque(false);
@@ -107,6 +110,13 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     void look(float x, float y) {
         gazeX = x;
         gazeY = y;
+    }
+
+    private static float shift(float delta, float anchor, float size) {
+        // At an edge allow a bounce inward only, without snapping a user crop.
+        return Math.max(
+                Math.min(0, .06f * size - anchor),
+                Math.min(delta, Math.max(0, .94f * size - anchor)));
     }
 
     void position(float x, float y, float zoom) {
@@ -409,6 +419,19 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             model.loadParameters();
             if (motionManager.isFinished()) play("idle");
             motionManager.updateMotion(model, dt);
+            PhoneShake.Impulse shake = impulse;
+            float swayX = 0, swayY = 0;
+            if (next && !small && shake != null) {
+                float spring = shake.spring(now);
+                swayX = shake.x * spring;
+                swayY = shake.y * spring;
+                // Feed the rig before physics so hair and clothing follow the movement.
+                model.addParameterValue(yaw, 30 * swayX);
+                model.addParameterValue(pitch, 26 * swayY);
+                model.addParameterValue(tilt, -22 * swayX);
+                model.addParameterValue(body, 15 * swayX);
+                model.addParameterValue(roll, -12 * swayX);
+            }
             if (physics != null) physics.evaluate(model, dt);
             float easing = 1 - (float) Math.exp(-dt * 12);
             eyeTargetX += (gazeX - eyeTargetX) * easing;
@@ -463,6 +486,10 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 x += dx * w;
                 y = h * .35f + (y - h * .35f) * scale + (dy + offset) * h;
                 size *= scale;
+                // Only offset the frame. Never persist an impulse as a new framing.
+                float travel = Math.min(maxTravel, .19f * Math.min(w, h));
+                x += shift(swayX * travel, x, w);
+                y += shift(swayY * travel * .8f, y - size * (2500 - 761) / 3840, h);
             }
             eyesX = x;
             eyesY = y - size * (2500 - 761) / 3840;

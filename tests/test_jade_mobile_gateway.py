@@ -835,6 +835,31 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((status, json.loads(body)), (200, summary))
         control.set_enabled.assert_awaited_once_with(True)
 
+    async def test_native_account_status_uses_existing_owner_and_follows_unlink(self):
+        store = MemoryStore(Path(self.temp.name) / "native-links.sqlite3")
+        owner, target = ("microphone", "goldaj"), ("discord", "90123456")
+        store.enable(owner)
+        store.enable(target)
+        store.enable(("discord", "90123457"))
+        memory = MemoryService(store, self.fake)
+        self.runtime.memory_service = memory
+        self.addAsyncCleanup(memory.close)
+
+        async def linked():
+            status, body, _ = await self.request(
+                "GET", "/api/android/info", headers=self.headers("application/json"))
+            self.assertEqual(status, 200)
+            self.assertNotIn(b"9012345", body)
+            return json.loads(body)["linked_accounts"]
+
+        self.assertEqual(await linked(), {"discord": 0, "twitch": 0})
+        self.assertTrue(store.complete_link(target, store.begin_link(owner, target=target)))
+        self.assertTrue(store.is_goldaj(target))
+        self.assertEqual(await linked(), {"discord": 1, "twitch": 0})
+        self.assertEqual(await linked(), {"discord": 1, "twitch": 0})
+        self.assertTrue(store.unlink(target))
+        self.assertEqual(await linked(), {"discord": 0, "twitch": 0})
+
     async def test_owner_link_endpoint_binds_target_without_public_token_issuance(self):
         store = MemoryStore(Path(self.temp.name) / "linked.sqlite3")
         owner, target = ("microphone", "goldaj"), ("twitch", "6001")

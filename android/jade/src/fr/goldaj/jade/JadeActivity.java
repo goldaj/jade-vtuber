@@ -367,6 +367,7 @@ public final class JadeActivity extends Activity {
         keyboardOff();
         if (fullscreen) fullMode(false);
         if (detail != null) panels.cancel();
+        if (!name.equals("home") && session.scene.ar()) click("ar-lite-toggle");
         detail = null;
         screen = name;
         layout();
@@ -382,6 +383,10 @@ public final class JadeActivity extends Activity {
         keyboardOff();
         layout();
         panels.show(name);
+    }
+
+    void toggleSceneFullscreen() {
+        if (connected && foreground) fullscreen(!fullscreen);
     }
 
     private void fullscreen(boolean value) {

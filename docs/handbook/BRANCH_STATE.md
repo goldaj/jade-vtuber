@@ -1,6 +1,6 @@
-## Jade pour Android 2.0.0 · 20 décembre 2026
+## Jade pour Android 2.0.1 · 20 décembre 2026
 
-[Installer ou mettre à jour](../../android/jade/README.md) depuis le téléphone associé. Le client dessine Jade et les pièces sur Android. Il dialogue avec le PC par HTTPS et WebRTC, sans navigateur intégré. Le Live reste au premier plan. La validation sur Redmi reste ouverte dans DEV-044. [Passation](../operations/handoffs/2026-12-20-codex-android-natif.md).
+[Installer ou mettre à jour](../../android/jade/README.md) depuis le téléphone associé. Le client dessine Jade et les pièces sur Android. Il dialogue avec le PC par HTTPS et WebRTC, sans navigateur intégré. La 2.0.1 reprend le double appui, la veille du micro, la secousse r21, l’état de la liaison Discord et le suivi de la caméra en perspective. Le Live reste au premier plan. La validation sur Redmi reste ouverte dans DEV-044. [Passation](../operations/handoffs/2026-12-20-codex-android-gestes-live-ar.md).
 
 ## Bilans locaux à la demande · 16 décembre 2026
 

@@ -386,6 +386,18 @@ class MemoryStore:
             """, key).fetchone()
         return row is not None
 
+    def owner_linked_accounts(self) -> dict[str, int]:
+        """Report shared profiles to the owner's phone without disclosing account IDs."""
+        with self._db() as db:
+            rows = db.execute("""
+                SELECT actor.platform, COUNT(*) AS total FROM identities AS actor
+                JOIN identities AS owner ON owner.person_id = actor.person_id
+                WHERE owner.platform='microphone' AND owner.account_id='goldaj'
+                  AND actor.platform IN ('discord', 'twitch')
+                GROUP BY actor.platform
+            """)
+            return {"discord": 0, "twitch": 0, **{r["platform"]: r["total"] for r in rows}}
+
     def auto_enable(self, key: tuple[str, str]) -> bool:
         """Enroll verified Discord users without an opt-out registry."""
         _validate_key(key)

@@ -1,3 +1,9 @@
+## 2026-12-20 · Jade pour Android 2.0.1
+
+Le double appui bascule le plein écran en 2D et en 3D. Le micro et la pastille Live reviennent au bleu en veille. Une secousse brève fait réagir r21. **Config → Comptes associés** indique si le PC reconnaît déjà le compte Discord.
+
+Dans la vue caméra, Jade garde son orientation lorsque tu tournes autour d’elle. Ses yeux peuvent te suivre et sa respiration se prolonge jusque dans les mains et le tissu. [Mise à jour de l’application](../../android/jade/README.md) et [essais sur émulateur et scènes simulées](handoffs/2026-12-20-codex-android-gestes-live-ar.md).
+
 ## 2026-12-20 · Jade pour Android 2.0.0
 
 [Une seule application Android](../../android/jade/README.md) dessine r21 et les trois pièces, gère les réglages, le plein écran, la conversation et l’AR avec les API natives. Le téléphone associé télécharge l’APK et ouvre sa session sans saisir de code. Le salon web reste disponible séparément. [Décisions, vérifications et limites](handoffs/2026-12-20-codex-android-natif.md).

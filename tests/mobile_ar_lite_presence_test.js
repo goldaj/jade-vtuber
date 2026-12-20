@@ -5,6 +5,49 @@ const assert = require("node:assert/strict");
 const C = require("../src/jade_runtime/mobile_web/ar-lite-core.js");
 const { room, orbit } = require("./fixtures/ar-lite-room.js");
 
+// Optional offline comparison with Android. Export the exact synthetic exposures
+// without writing anything during normal browser tests. No device is involved.
+function replayWriter(path) {
+    const fs = require("node:fs");
+    const file = fs.openSync(path, "wx");
+    const number = value => {
+        const word = Buffer.alloc(4);
+        word.writeInt32BE(value);
+        fs.writeSync(file, word);
+    };
+    const values = (...items) => {
+        const row = Buffer.alloc(8 * items.length);
+        items.forEach((v, i) => row.writeDoubleBE(v, i * 8));
+        fs.writeSync(file, row);
+    };
+    const basis = b => values(...b.right, ...b.up, ...b.back);
+    return {
+        start(name, count) {
+            number(count);
+            number(Buffer.byteLength(name));
+            fs.writeSync(file, name);
+        },
+        exposure(frame, p, initial) {
+            number(frame.time);
+            number(frame.w);
+            number(frame.h);
+            values(frame.optics.tx, frame.optics.ty);
+            const candidates = frame.candidates || [frame.basis];
+            number(candidates.length);
+            candidates.forEach(basis);
+            fs.writeSync(file, frame.grey);
+            // Ground truth follows the input. The estimator never reads it.
+            values(p.x - initial.x, p.height, p.z - initial.z, -initial.x, -initial.z);
+            basis(C.basis(p.yaw, p.tilt, 0));
+        },
+        close() {
+            number(-1);
+            fs.closeSync(file);
+        },
+    };
+}
+const replay = process.argv[2] === "--android-replay" ? replayWriter(process.argv[3]) : null;
+
 function exposure(scene, p, i) {
     return {
         w: scene.width,
@@ -28,10 +71,12 @@ function follow(name, next, options = {}, adjust = () => {}, length = 96) {
         offFloor = 0,
         nearest = Infinity;
     const target = { x: -initial.x, z: -initial.z, y: 0 };
+    replay?.start(name, length + 1);
     for (let i = 0; i <= length; i++) {
         const p = next(i);
         const frame = exposure(scene, p, i);
         adjust(frame, i, p);
+        replay?.exposure(frame, p, initial);
         const k = tracker.observe(frame);
         assert(k, name + " lost tracking at " + i);
         if (k.source === "scene") offFloor++;
@@ -153,6 +198,7 @@ const [walk, walkDelay] = withDelay(
 );
 const delayedOrbit = follow("varying presentation delay", walk, {}, walkDelay, 193);
 assert(delayedOrbit.peak < 0.11 && delayedOrbit.floorError < 3);
+replay?.close();
 
 // The opposite ordering also occurs: the first report of fresh pixels
 // carries the previous attitude and the next report reuses those pixels.

@@ -1,22 +1,25 @@
-# Jade pour Android 2.0.0
+# Jade pour Android 2.0.1
 
 ## Installer ou mettre à jour
 
 1. Laisse Jade en marche sur le PC. Connecte le téléphone associé au même réseau Tailscale.
 2. Sur ce téléphone, ouvre l’adresse HTTPS du PC terminée par `/android/Jade.apk`. Si le navigateur d’une messagerie ne propose pas le téléchargement, ouvre le lien dans Chrome.
-3. Ouvre l’APK téléchargée. Si Android le demande, autorise cette source pour l’installation. Choisis **Mettre à jour** quand Jade 1.0.0 ou le compagnon 0.1.0 est installé. Pour une première installation, choisis **Installer**.
+3. Ouvre l’APK téléchargée. Si Android le demande, autorise cette source pour l’installation. Choisis **Mettre à jour** quand Jade 2.0.0, Jade 1.0.0 ou le compagnon 0.1.0 est installé. Pour une première installation, choisis **Installer**.
 4. Lance **Jade** avec l’icône à la fleur. La version personnelle connaît l’adresse du PC. Sur le téléphone associé, la pièce s’ouvre sans code de connexion. **Config** indique la version installée et permet de chercher les mises à jour.
 
 Il suffit de garder cette application. Le raccourci web est facultatif. Les conversations utilisent les services du PC, y compris les éventuels appels payants. Le téléphone charge localement les modèles, les pièces, les paysages et les animations. Android 8 ou plus récent, processeur ARM64 ou x86-64. La vérification de référence porte sur Android 13 x86-64.
 
 ## Utilisation
 
-- **Accueil** · Choisis Chambre, Salon ou Cuisine. Pince pour changer la taille de Jade, maintiens puis glisse pour la déplacer. Touche deux fois pour recentrer. Le bouton à quatre coins agrandit la scène en portrait ou en paysage. Pour sortir, touche les flèches en haut à droite ou utilise Retour.
-- **Voix** · En classique, maintiens le micro pendant que tu parles. Refais l’appui long après la première autorisation Android. En Live, touche le micro pour l’ouvrir ou le couper. Bleu clair indique un micro coupé, bleu foncé une écoute en veille et rouge une conversation active. Les touches de volume pilotent le son de la communication pendant le Live. La voix et les sous-titres se règlent dans Config.
+- **Accueil** · Choisis Chambre, Salon ou Cuisine. Touche deux fois la scène pour passer en plein écran ou en sortir. Tu peux aussi utiliser les flèches ou Retour. Pince pour changer la taille de Jade. Maintiens puis glisse pour la déplacer en 2D. Le bouton en forme de cible rétablit le cadrage.
+- **Voix** · En classique, maintiens le micro pendant que tu parles. Refais l’appui long après la première autorisation Android. En Live, touche le micro pour l’ouvrir ou le couper. Bleu clair indique un micro coupé, bleu foncé une écoute en veille et rouge une conversation active. Quand la parole et la réponse audio s’arrêtent, le micro et la pastille peuvent redevenir bleu foncé pendant que la connexion reste ouverte. Tu peux reparler sans toucher le micro. Les touches de volume pilotent le son de la communication pendant le Live. La voix et les sous-titres se règlent dans Config.
 - **Chat** · Envoie un texte, consulte le dernier échange ou ouvre un nouveau fil. Envoyer un texte pendant le Live ferme le micro et garde la conversation. Le lecteur d’images dépend de sa disponibilité sur le PC. Les documents se sauvegardent depuis la réponse. **Partager → Écrire à Jade** prépare un brouillon. Un widget peut ouvrir l’accueil, le chat ou les rappels.
 - **Rappels** · Crée, modifie, reporte, annule ou confirme une échéance. Active **Config → Rappels sur ce téléphone** pour les notifications Android. Toucher une notification ouvre le rappel. Confirmer sa lecture reste une action séparée. Le téléphone programme les alertes et demande périodiquement une synchronisation au PC. Android peut les retarder selon le réseau et la batterie.
 - **Config** · Modèle r21, coiffure, animation, météo par position ou ville, streaming, suivi Discord, dépenses OpenAI, contexte, bilans si disponibles, association de comptes, gestion des branches et journal du PC. La chambre d’origine reste disponible sans position ni météo. Les changements de pièce conservent le micro et le fil.
-- **AR** · Autorise la caméra, touche le sol pour placer Jade en 3D, déplace-la et pince pour la redimensionner. Règle la hauteur du téléphone en bas à gauche. Un sol uni, un manque de lumière ou un déplacement rapide peuvent limiter le suivi. L’image de la caméra reste sur le téléphone. Touche à nouveau **AR** pour revenir en 2D.
+- **Comptes associés** · Dans Config, ouvre ce panneau pour vérifier si Jade te reconnaît aussi sur Discord. Le téléphone et le navigateur utilisent le même profil sur le PC. Si Discord indique **Associé**, tu n’as aucune commande à envoyer. **Associer un autre compte** reste disponible pour un deuxième compte ou pour Twitch.
+- **Réaction aux secousses** · Active-la dans Config et retourne sur Accueil avec r21. Fais un petit aller-retour du téléphone en moins de 0,4 s. Le corps et les mèches rebondissent puis retrouvent leur place. La réaction reste disponible en plein écran. Elle est suspendue dans les miniatures et avec la caméra AR.
+- **AR** · Autorise la caméra. Le modèle apparaît d’abord en aperçu. Indique en bas à gauche la hauteur du téléphone par rapport au sol. Vise un sol texturé à moins de 4 m et touche le point où poser les pieds. Approche-toi, recule ou tourne autour de Jade. Pince pour régler sa taille, touche ailleurs pour la replacer. Le double appui garde le placement. Le bouton cible revient à l’aperçu. Si tu modifies la hauteur, elle s’applique au prochain placement.
+- **Suivi 3D** · La distance et le nombre de repères apparaissent quand le téléphone retrouve assez de détails. Avec **Suivi limité**, vise de nouveau une partie déjà vue du sol. Avec **Hors champ**, reviens vers son emplacement. Une surface unie, un fort mouvement ou un capteur manquant peuvent limiter le suivi. L’image reste sur le téléphone. Touche **AR** ou change d’onglet pour revenir en 2D.
 
 Les échanges vocaux fonctionnent au premier plan. Changer d’onglet dans Jade garde la session. Quitter Jade ou verrouiller l’écran coupe la capture et la lecture. Une réponse écrite déjà demandée peut finir d’arriver si Android garde Jade en mémoire. Si le PC est indisponible, le **Carnet de secours** permet de conserver des brouillons locaux chiffrés. L’accès facultatif au carnet partagé demande sa propre clé lors de son association, indépendamment du salon.
 
@@ -34,7 +37,7 @@ Le fichier privé `android-peer.json` est à côté de la base des appareils. Le
 - **Se déconnecter** coupe les alertes et l’ouverture automatique sur ce téléphone. **Se connecter** rétablit l’accès d’un geste si le jumelage est encore valide.
 - Pour révoquer le jumelage et les tickets Android sur le PC, reprendre la commande avec `--revoke`. En cas de perte du téléphone, le retirer également du réseau Tailscale. Refaire le jumelage après un changement d’appareil ou de ses adresses.
 - En cas de refus, vérifier Jade sur le PC, Tailscale sur les deux appareils et le jumelage. **Adresse du salon** permet de changer de PC. Une compilation générique demande cette adresse au premier lancement.
-- Pour tester une nouvelle version, conserver le paquet précédent et sa signature. Une version antérieure du serveur qui ignore les routes Android ne peut pas ouvrir l’application 2.0.0.
+- Pour tester une nouvelle version, conserver le paquet précédent et sa signature. Une version antérieure du serveur qui ignore les routes Android ne peut pas ouvrir l’application 2.0.1.
 
 ## Construire
 
