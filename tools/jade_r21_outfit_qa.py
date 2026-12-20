@@ -41,7 +41,8 @@ SNAPSHOT = """() => {
 
 def expected(profile):
     rig = profile["rig"]
-    plan = {key: [0] for key in rig["original"]}
+    replaced = set(rig.get("replaced", []))
+    plan = {key: [] if key in replaced else [0] for key in rig["original"]}
     for sheet in profile["sheets"]:
         for piece in sheet["pieces"]:
             plan[piece["id"]] = piece["rig"]["show"]
@@ -84,7 +85,7 @@ def run(page, url, profile, output):
     assert options.locator("option").all_text_contents() == [labels[key] for key in ordered]
     for hair, haircut in enumerate(("classic", "floral-long-bob")):
         page.locator("#avatar-hairstyle-selector").select_option(haircut)
-        for i in [1, 0, 2, 1, 2, 0]:
+        for i in [*range(1, len(ids)), 0, *reversed(range(len(ids)))]:
             options.select_option(ids[i])
             check(i, hair)
     page.evaluate("""ids => {
@@ -93,13 +94,14 @@ def run(page, url, profile, output):
           choice.value=id; choice.dispatchEvent(new Event('change', {bubbles:true}));
         }
     }""", ids * 8)
-    check(2, 1)
+    last = len(ids) - 1
+    check(last, 1)
     page.screenshot(path=str(output/"config-tenue.png"))
     load()
-    check(2, 1)
-    page.screenshot(path=str(output/"chambre-gothique.png"))
+    check(last, 1)
+    page.screenshot(path=str(output/f"chambre-tenue-{last}.png"))
     assert not page.evaluate("JadeAvatar.setOutfit('inconnu')")
-    check(2, 1)
+    check(last, 1)
     page.locator('[data-view-target="profile"]').click()
     options.select_option("base")
     check(ids.index("base"), 1)

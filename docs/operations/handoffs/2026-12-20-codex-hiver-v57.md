@@ -18,6 +18,8 @@ La composition de la cinquième texture a changé. Avant de réactiver une varia
 
 ## Contrôle et diffusion
 
+L’[outil hors ligne](../../../tools/jade_r21_outfit_qa.py) suit le nombre de tenues du patron et tient compte des membres d’origine remplacés. Sur le moteur Web de Jade, les deux coiffures, l’ordre des choix et les 44 maillages concernés ont été contrôlés. Le choix du gilet reste actif après une rafale de 32 sélections et un rechargement.
+
 Le contrôle du modèle exporté couvre les quatre états et les deux coiffures, deux poses d’appui et les transitions discrètes. Les deux courses du tissu ont été mesurées sur le MOC3. Le paquet VTube Studio contient 21 mouvements, 9 expressions et 29 raccourcis. Le profil de travail local est distinct du paquet distribué.
 
 Le sélecteur Web, les commandes PC, les sources et les listes générées ont été vérifiés. Le paquet Android signé conserve son identité et passe au code 14. Après publication de `develop`, proposer la mise à jour privée dans Jade. L’installation sur le téléphone, la recette exhaustive des mouvements et l’essai sur un autre humanoïde restent hors de ce contrôle.
