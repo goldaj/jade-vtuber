@@ -1,3 +1,7 @@
+## 2026-12-20 · Jade 2.3.0 · Menu déroulant et disponibilité sur le PC associé
+
+L’application présente les robes dans l’ordre alphabétique, puis Sous-vêtements et, lorsque le PC le propose, Local. Le choix public persiste. L’application quitte la tenue privée en cas de perte de contact et revient au dernier choix public à l’ouverture. [Conditions de disponibilité, contrôle du modèle et essais](handoffs/2026-12-20-codex-tenue-locale.md). Android passe au code 9. Le paquet et le modèle public gardent leurs identités. La 2.2.1 a été proposée sur le canal privé après ses vérifications.
+
 ## 2026-12-20 · Jade 2.2.1 · Parure r21 v52
 
 Le modèle actif reprend la [parure approuvée](handoffs/2026-12-20-codex-parure-v52.md) sur quatre panneaux. L’export SDK 5.0 change le MOC3 et la cinquième texture. Le cache mobile identifie les deux nouveaux fichiers. La recette Web contrôle aussi le retour en parure après un rechargement. Le manifeste Android passe au code 8 avec le même nom de paquet.

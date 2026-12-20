@@ -30,7 +30,12 @@ def private_png(encoded: str) -> bytes:
         data = base64.b64decode(encoded, validate=True)
     except (ValueError, binascii.Error) as exc:
         raise ValueError("invalid base64 image") from exc
-    if not data.startswith(_SIGNATURE) or len(data) > MAX_PNG:
+    return validated_png(data, max_bytes=MAX_PNG, max_pixels=MAX_PIXELS)
+
+
+def validated_png(data: bytes, *, max_bytes: int, max_pixels: int) -> bytes:
+    """Validate already decoded PNG bytes with the calling channel's limits."""
+    if not data.startswith(_SIGNATURE) or len(data) > max_bytes:
         raise ValueError("invalid PNG")
     pos, count, header, ended, interrupted = 8, 0, None, False, False
     pixels, clean = [], bytearray(_SIGNATURE)
@@ -50,7 +55,7 @@ def private_png(encoded: str) -> bytes:
             if kind != b"IHDR" or length != 13:
                 raise ValueError("missing PNG header")
             w, h, depth, colour, compression, filtering, interlace = struct.unpack(">IIBBBBB", payload)
-            if (not 1 <= w <= 4096 or not 1 <= h <= 4096 or w * h > MAX_PIXELS
+            if (not 1 <= w <= 4096 or not 1 <= h <= 4096 or w * h > max_pixels
                     or depth != 8 or colour not in (2, 6) or any((compression, filtering, interlace))):
                 raise ValueError("unsupported PNG layout")
             stride = 1 + w * (3 if colour == 2 else 4)

@@ -21,7 +21,7 @@ ANDROID = ROOT / "android/jade/src/fr/goldaj/jade"
 def states(rig):
     ids, labels = rig["selector"]["states"], rig["labels"]
     if (rig["selector"]["id"] != "ParamJadeOutfit" or ids[:3] != ["green", "base", "gothic"]
-            or len(ids) != len(labels) or len(set(ids)) != len(ids)
+            or "local" in ids or len(ids) != len(labels) or len(set(ids)) != len(ids)
             or not all(re.fullmatch(r"[a-z][a-z0-9_-]{0,48}", item) for item in ids)
             or not all(isinstance(s, str) and s.isprintable() and s.strip() for s in labels)):
         raise ValueError("Invalid catalogue or changed r21 IDs")

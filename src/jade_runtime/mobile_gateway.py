@@ -33,6 +33,7 @@ from .incidents import incident_for_client
 from .session_logging import exception_detail
 from .mobile_access import ANDROID_ROUTE, DEVICE_ROUTE, MobileAccess, device_exchange, valid_header
 from .mobile_android import Companion
+from .mobile_local_outfit import LocalOutfit, ROUTE as LOCAL_OUTFIT_ROUTE
 from .intent_visuals import public_visual_contract
 from .world_weather import BEDROOM_EXTERIORS, WorldWeather
 from .mobile_live import LIVE_GET_ROUTES, LIVE_POST_ROUTES, LIVE_SDP_BODY_LIMIT
@@ -227,6 +228,8 @@ class MobileGateway:
         self.model_dir = Path(model_dir or DEFAULT_MODEL)
         # This slot is opt-in. Never search the repository for newer artwork.
         self.second_model_dir = Path(second_model_dir) if second_model_dir else None
+        self.local_outfit = (LocalOutfit(self.companion_dir, public=R21_MODEL)
+                             if self.companion_dir and self.second_model_dir is None else None)
         self._r21_index = None
         self.vendor_dir = Path(vendor_dir) if vendor_dir else None
         self.pending: dict[str, asyncio.Future] = {}
@@ -853,6 +856,13 @@ class MobileGateway:
                 result.cancel()
             self.release_classic(session)
 
+    async def _outfit_texture(self, writer):
+        data = (await asyncio.to_thread(self.local_outfit.current, download=True)
+                if self.local_outfit else None)
+        if data is None:
+            return await self._json(writer, 404, {"error": "outfit_unavailable"})
+        return await self._send(writer, 200, data, "image/png")
+
     async def _presentation(self, writer, headers, body=None):
         actions = getattr(self.runtime, "runtime_actions", None)
         if getattr(actions, "room", None) is None:
@@ -861,6 +871,10 @@ class MobileGateway:
         session = headers.get("x-jade-session", "")
         if body is None:
             presentation = {"hairstyle": actions.hairstyle.current(), "room": actions.room.current()}
+            if self.local_outfit:
+                available = await asyncio.to_thread(self.local_outfit.current)
+                if available:
+                    presentation["localOutfit"] = available
             home = getattr(actions, "home", None)
             if home is not None:
                 life = home.state()
@@ -1421,7 +1435,9 @@ class MobileGateway:
                             or not await asyncio.to_thread(self.devices.android_owner, headers)):
                         return await self._json(writer, 403, {"error": "phone_required"})
                     return await self._android_download(writer, headers, head_only=apk_head)
-                if route in LIVE_GET_ROUTES or route in ("/api/live/control", DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE, PRESENTATION_ROUTE):
+                if route in LIVE_GET_ROUTES or route in (
+                        "/api/live/control", DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE,
+                        PRESENTATION_ROUTE, LOCAL_OUTFIT_ROUTE):
                     if not self._origin_allowed(headers) or not headers.get("host"):
                         await self._json(writer, 403, {"error": "invalid_origin"})
                         return
@@ -1436,6 +1452,8 @@ class MobileGateway:
                         await self._stream_settings(writer)
                     elif route == PRESENTATION_ROUTE:
                         await self._presentation(writer, headers)
+                    elif route == LOCAL_OUTFIT_ROUTE:
+                        await self._outfit_texture(writer)
                     elif route == HAIRSTYLE_ROUTE:
                         await self._hairstyle(writer, headers)
                     else:

@@ -551,7 +551,8 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   const preferences = new Map([["avatarOutfit","unsupported"]]);
   const hair = await client({hairstyleParameter:true, outfitParameter:true, reactions:true, preferences});
   const hairRenderer = hair.avatar, hairModel = hair.models[0];
-  assert.deepEqual(Array.from(hairRenderer.outfits, choice => choice.id), ["green", "base", "gothic"]);
+  assert.deepEqual(Array.from(hairRenderer.outfits, choice => choice.id), ["gothic", "green", "base"]);
+  assert.equal(hairRenderer.setOutfit("local"), false);
   assert.equal(hairRenderer.outfit, "green");
   assert.equal(hairModel.outfitValue, 0);
   assert.deepEqual(Array.from(hairRenderer.hairstyles, style => style.id), ["classic", "floral-long-bob"]);

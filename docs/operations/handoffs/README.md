@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[Jade 2.3.0 · Menu déroulant et variante Local](2026-12-20-codex-tenue-locale.md) · 20 décembre 2026.
+
 [Jade 2.2.1 · Parure sauge v52 et retouche ciblée du patron](2026-12-20-codex-parure-v52.md) · 20 décembre 2026.
 
 [Jade pour Android 2.2.0 · Fusion des branches, tenues et mise à jour sur place](2026-12-20-codex-jade-unifiee.md) · 20 décembre 2026.

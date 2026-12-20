@@ -34,6 +34,13 @@ secrets/
 *.secret.toml
 *.env.backup
 
+# PC-only outfit registration, source and compiled bundle
+outfit-local.json
+jade_local.png
+Jade_local/
+config-local.png
+chambre-locale.png
+
 # Jade persistent local memories, migration archives and SQLite WAL
 *.sqlite3
 *.sqlite3-*

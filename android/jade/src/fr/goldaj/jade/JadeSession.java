@@ -33,6 +33,10 @@ final class JadeSession {
     boolean closed, online;
     String model, room, hair, sky = "", drawnSky = "", drawnRoom = "bedroom";
     String outfit;
+    private LocalOutfit local;
+    private boolean loadingLocal, wearingLocal;
+    private int outfitRequest, outfitEpoch;
+    private final Runnable expireLocal = () -> updateLocal(null, 0);
     private JSONObject info = new JSONObject();
     private JSONArray lines = new JSONArray();
     private String image, notice = "", offerId = "", offerText = "", offerUrl = "", hint = "";
@@ -161,6 +165,8 @@ final class JadeSession {
 
     void pause() {
         ui.removeCallbacks(tick);
+        outfitEpoch++;
+        updateLocal(null, 0);
         live.stop("background");
         classic.pause();
         scene.play(false);
@@ -313,11 +319,14 @@ final class JadeSession {
         polling = true;
         final int selected = roomVersion, cut = hairVersion;
         final String thread = api.thread;
+        final int epoch = outfitEpoch;
+        final long started = SystemClock.elapsedRealtime();
         api.get(
                 PRESENT,
                 out -> {
                     polling = false;
                     if (!a.foreground || closed || !thread.equals(api.thread)) return;
+                    if (epoch == outfitEpoch) updateLocal(out.optJSONObject("localOutfit"), started);
                     JSONObject choice = out.optJSONObject("room");
                     if (choice != null
                             && selected == roomVersion
@@ -346,7 +355,71 @@ final class JadeSession {
                         if (moves.optJSONObject(i) != null) scene.cue(moves.optJSONObject(i));
                     scene.observe();
                 },
-                e -> polling = false);
+                e -> {
+                    polling = false;
+                    if (epoch == outfitEpoch) updateLocal(null, 0);
+                });
+    }
+
+    private boolean supportsOutfits() {
+        return model.equals("next") && !scene.ar() && scene.avatar.hasOutfits();
+    }
+
+    private void updateLocal(JSONObject offer, long requested) {
+        long now = SystemClock.elapsedRealtime();
+        LocalOutfit next = offer != null && supportsOutfits() && a.foreground
+                ? LocalOutfit.renew(local, offer.optString("sha256"), offer.optInt("bytes"),
+                        offer.optString("moc"), scene.avatar.outfitMoc(), requested, now)
+                : null;
+        ui.removeCallbacks(expireLocal);
+        if (next != null) ui.postDelayed(expireLocal, next.until - now);
+        if (local == next) return;
+        if (local != null) local.until = 0;
+        local = next;
+        restoreOutfit();
+        render();
+    }
+
+    private void restoreOutfit() {
+        outfitRequest++;
+        loadingLocal = wearingLocal = false;
+        scene.avatar.outfit(outfit);
+    }
+
+    private void localFailed(int request) {
+        if (request != outfitRequest || closed) return;
+        updateLocal(null, 0);
+        if (a.foreground) a.notice("Tenue locale indisponible. Ta tenue précédente est conservée.");
+    }
+
+    private void chooseLocal() {
+        LocalOutfit offer = local;
+        if (offer == null || !offer.valid(SystemClock.elapsedRealtime()) || loadingLocal || wearingLocal)
+            return;
+        final int request = ++outfitRequest;
+        loadingLocal = true;
+        render();
+        api.async(
+                () -> {
+                    try (Response response = api.call(LocalOutfit.PATH, null, null, false, false, api.thread)) {
+                        if (!"image/png".equals(response.header("Content-Type")) || response.body() == null)
+                            throw new java.io.IOException("texture");
+                        return offer.read(response.body().byteStream());
+                    }
+                },
+                bytes -> {
+                    if (request != outfitRequest || closed || local != offer) return;
+                    if (!supportsOutfits() || !a.foreground || !offer.valid(SystemClock.elapsedRealtime())
+                            || !offer.moc.equals(scene.avatar.outfitMoc())) {
+                        updateLocal(null, 0);
+                        return;
+                    }
+                    loadingLocal = false;
+                    wearingLocal = true;
+                    scene.avatar.localOutfit(offer, bytes, () -> localFailed(request));
+                    render();
+                },
+                error -> localFailed(request));
     }
 
     private void offer(JSONObject pick) {
@@ -380,6 +453,8 @@ final class JadeSession {
                 break;
             case "avatar-model-selector":
                 if (!value.equals(model)) {
+                    outfitEpoch++;
+                    updateLocal(null, 0);
                     model = value;
                     prefs.edit().putString("model", model).apply();
                     scene.avatar.select(model);
@@ -392,11 +467,15 @@ final class JadeSession {
                 sendHair();
                 break;
             case "avatar-outfit-selector":
-                if (!model.equals("next") || scene.ar() || !scene.avatar.hasOutfits()
-                        || R21Outfits.index(value) < 0) return;
+                if (!supportsOutfits()) return;
+                if ("local".equals(value)) {
+                    chooseLocal();
+                    return;
+                }
+                if (R21Outfits.index(value) < 0) return;
                 outfit = value;
                 prefs.edit().putString("outfit", outfit).apply();
-                scene.avatar.outfit(outfit);
+                restoreOutfit();
                 break;
         }
         render();
@@ -449,6 +528,8 @@ final class JadeSession {
                 scene.reset();
                 break;
             case "ar-lite-toggle":
+                outfitEpoch++;
+                updateLocal(null, 0);
                 scene.toggleAr();
                 weather.report();
                 break;
@@ -761,6 +842,8 @@ final class JadeSession {
 
     void render() {
         if (!online || closed) return;
+        boolean available = local != null && local.valid(SystemClock.elapsedRealtime()) && supportsOutfits();
+        JSONObject clothing = choices(wearingLocal && available ? "local" : outfit, LocalOutfit.menu(available));
         JSONObject fields =
                 data(
                         "room-selector",
@@ -782,7 +865,7 @@ final class JadeSession {
                                         "floral-long-bob",
                                         "Carré long fleuri"),
                         "avatar-outfit-selector",
-                                choices(outfit, R21Outfits.options()),
+                                clothing,
                         "live-mode-toggle",
                                 data(
                                         "checked",
@@ -837,7 +920,9 @@ final class JadeSession {
                         "hair",
                         model.equals("next") && !scene.ar(),
                         "outfit",
-                        model.equals("next") && !scene.ar() && scene.avatar.hasOutfits(),
+                        supportsOutfits(),
+                        "loadingLocal",
+                        loadingLocal && available,
                         "offer",
                         offerText,
                         "boost",

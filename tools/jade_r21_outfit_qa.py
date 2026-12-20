@@ -10,8 +10,10 @@ import hashlib
 from http.server import ThreadingHTTPServer
 import json
 from pathlib import Path
+import sys
 import threading
 import time
+from urllib.parse import urlparse
 
 import jade_r21_visual_qa as qa
 
@@ -77,7 +79,9 @@ def run(page, url, profile, output):
     check(0, 0)
     page.locator('[data-view-target="profile"]').click()
     assert options.is_visible()
-    assert options.locator("option").all_text_contents() == profile["rig"]["labels"]
+    labels = dict(zip(ids, profile["rig"]["labels"]))
+    ordered = sorted(ids, key=lambda key: (key == "base", labels[key].casefold()))
+    assert options.locator("option").all_text_contents() == [labels[key] for key in ordered]
     for hair, haircut in enumerate(("classic", "floral-long-bob")):
         page.locator("#avatar-hairstyle-selector").select_option(haircut)
         for i in [1, 0, 2, 1, 2, 0]:
@@ -106,12 +110,135 @@ def run(page, url, profile, output):
             "exclusiveMeshes": len(plan), "maxOpacityError": max(deviations)}
 
 
+def check_local(page, url, profile_dir, output):
+    """Run the same WebGL loader against the PC's verified pack, entirely on loopback."""
+    sys.path.insert(0, str(qa.ROOT))
+    from src.jade_runtime.mobile_gateway import MobileGateway
+    from src.jade_runtime.mobile_local_outfit import LocalOutfit, ROUTE
+
+    if output.resolve().is_relative_to(qa.ROOT.resolve()):
+        raise ValueError("Choose a private output directory")
+    slot = LocalOutfit(profile_dir)
+    if not slot.current():
+        raise ValueError("Local material unavailable")
+    files, model = MobileGateway(None, None, token="offline" * 6)._second_model_files()
+    state = {"online": True, "available": True, "bad": False, "loads": 0}
+    pending = []
+
+    def assets(route):
+        name = urlparse(route.request.url).path.removeprefix("/models/next/")
+        if name == "Jade.model3.json":
+            return route.fulfill(json=model)
+        if name in files:
+            return route.fulfill(path=files[name][0])
+        route.abort()
+
+    def api(route):
+        path = urlparse(route.request.url).path
+        if not state["online"]:
+            return route.abort()
+        if path == "/api/avatar/presentation" and route.request.method == "GET":
+            return route.fulfill(json={"localOutfit": slot.current()} if state["available"] else {})
+        if path == ROUTE:
+            assert route.request.headers["authorization"] == "Bearer offline"
+            state["loads"] += 1
+            if state.get("hold"):
+                pending.append(route)
+                return
+            data = slot.current(download=True)
+            if state["bad"]:
+                data = data[:-1] + bytes([data[-1] ^ 1])
+            return route.fulfill(body=data, content_type="image/png", headers={"Cache-Control": "no-store"})
+        return route.fulfill(json={})
+
+    page.route("**/models/next/**", assets)
+    page.route("**/api/**", api)
+    page.goto(url, wait_until="domcontentloaded")
+    page.wait_for_function("window.JadeAvatar?.state.status === 'ready' && !!window.__qaModel", timeout=90000)
+    options = page.locator("#avatar-outfit-selector")
+    page.locator('[data-view-target="profile"]').click()
+    assert "Local" not in options.locator("option").all_text_contents()
+    options.select_option("gothic")
+    page.evaluate("""() => {
+        window.previousTexture = __qaModel.textures[4];
+        window.previousModel = __qaModel;
+        JadeMobileApp.login("offline");
+    }""")
+
+    def menu(visible):
+        page.wait_for_function("""on => Boolean(document.querySelector(
+            '#avatar-outfit-selector option[value="local"]')) === on""", arg=visible, timeout=16000)
+
+    def try_on():
+        menu(True)
+        options.select_option("local")
+        page.wait_for_function("JadeAvatar.outfit === 'local'", timeout=15000)
+        page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+        snap = page.evaluate(SNAPSHOT)
+        assert snap["value"] == 1 and snap["canvases"] == 1
+        assert page.evaluate("""() => previousModel === __qaModel && previousTexture !== __qaModel.textures[4]
+            && __qaModel.textures[4].valid && JadePreferences.get('avatarOutfit') === 'gothic'""")
+
+    def restored():
+        menu(False)
+        assert options.input_value() == "gothic"
+        assert page.evaluate("""() => previousModel === __qaModel && previousTexture === __qaModel.textures[4]
+            && previousTexture.valid && JadeAvatar.outfit === 'gothic'""")
+
+    menu(True)
+    labels = options.locator("option").all_text_contents()
+    assert labels[-2:] == ["Sous-vêtements", "Local"]
+    assert state["loads"] == 0
+    try_on()
+    page.screenshot(path=str(output/"config-local.png"))
+    page.locator('[data-view-target="home"]').click()
+    page.screenshot(path=str(output/"chambre-locale.png"))
+    state["available"] = False
+    restored()
+    state["available"] = True
+    page.locator('[data-view-target="profile"]').click()
+    try_on()
+    state["online"] = False
+    restored()
+    state["online"] = True
+    menu(True)
+    assert options.input_value() == "gothic"
+    state["hold"] = True
+    options.select_option("local")
+    for _ in range(50):
+        if pending:
+            break
+        page.wait_for_timeout(50)
+    assert pending
+    options.select_option("green")
+    state["hold"] = False
+    pending.pop().fulfill(body=slot.current(download=True), content_type="image/png")
+    page.wait_for_timeout(400)
+    assert options.input_value() == "green" and page.evaluate("JadeAvatar.outfit === 'green'")
+    options.select_option("gothic")
+    state["bad"] = True
+    options.select_option("local")
+    restored()
+    state["bad"] = False
+    try_on()
+    page.evaluate("window.dispatchEvent(new Event('offline'))")
+    restored()
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_function("window.JadeAvatar?.state.status === 'ready'", timeout=90000)
+    assert options.input_value() == "gothic"
+    assert "Local" not in options.locator("option").all_text_contents()
+    return {"labels": labels, "downloads": state["loads"], "firstLoadPublic": True,
+            "sameModel": True, "absence": True, "offline": True, "lateResponse": True,
+            "wrongDigest": True, "restoredPublicPreference": True}
+
+
 def main():
     from playwright.sync_api import sync_playwright
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk-dir", required=True, type=Path)
     parser.add_argument("--chromium", required=True)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--local-profile", type=Path, help="Optional PC registration. Keep output private.")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     pattern = qa.BUNDLE.parents[2] / "working_v005/tenues/patron.json"
@@ -136,6 +263,8 @@ def main():
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 try:
                     result = run(page, base, profile, args.output)
+                    if args.local_profile:
+                        result["local"] = check_local(page, base, args.local_profile, args.output)
                 except Exception:
                     print(json.dumps({"errors": errors[:3], "renderer": page.evaluate("window.JadeAvatar?.state")}))
                     raise

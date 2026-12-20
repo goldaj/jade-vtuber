@@ -165,7 +165,8 @@
           /network error|failed to fetch|failed to load|load error|http (502|503|504)/i.test(error?.message || "");
         throw error;
       } finally { restoreRuntime(); }
-      return Object.freeze({model:candidate, dispose});
+      const mocSha = refs.Moc.match(/(?:^|\/)public-v1\/([a-f0-9]{64})\/[^/]+\.moc3$/)?.[1];
+      return Object.freeze({model:candidate, dispose, mocSha});
     } catch (error) {
       dispose();
       if (error?.cleanupFailed) {

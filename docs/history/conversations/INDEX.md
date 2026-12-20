@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[ART-017 · Menu de tenues et disponibilité de Local](../../operations/handoffs/2026-12-20-codex-tenue-locale.md#échanges-accessibles) · 20 décembre 2026.
+
 [ART-017 · Ajustement de la parure r21 v52](../../operations/handoffs/2026-12-20-codex-parure-v52.md#échanges-accessibles) · 20 décembre 2026.
 
 [Une seule application Jade, intégration des branches et livraison de chaque version](../../operations/handoffs/2026-12-20-codex-jade-unifiee.md#échanges-accessibles) · [Conserver main et develop](../../operations/handoffs/2026-12-20-codex-jade-unifiee.md#branches-permanentes) · 20 décembre 2026.

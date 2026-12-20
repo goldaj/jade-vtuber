@@ -21,6 +21,13 @@
     Object.freeze({id:"gothic", label:"Robe rétro gothique", value:2}),
   ]);
   const NO_OUTFITS = Object.freeze([]);
+  const OUTFIT_MENU = Object.freeze([...R21_OUTFITS].sort((a,b) =>
+    a.id === b.id ? 0 : a.id === "base" ? 1 : b.id === "base" ? -1 : a.label.localeCompare(b.label, "fr")));
+  const LOCAL_CHOICE = Object.freeze({id:"local", label:"Local",
+    value:R21_OUTFITS.find(item => item.id === "base").value});
+  const LOCAL_MENU = Object.freeze([...OUTFIT_MENU, LOCAL_CHOICE]);
+  const LOCAL_PAGE = 4;
+  let localAvailable = false, localPage = null;
   let model = null;
   let modelLease = null;
   let activeProfile = null;
@@ -1070,6 +1077,15 @@
     visibilityObserver.observe(target);
   }
 
+  function releaseLocalPage() {
+    if (!localPage) return;
+    const {mounted, previous, choice, texture} = localPage;
+    localPage = null;
+    mounted.textures[LOCAL_PAGE] = previous;
+    if (model === mounted) r21Outfit?.select(choice);
+    texture.destroy(true);
+  }
+
   const avatar = {
     resize: () => resize(),
     selectModel,
@@ -1085,13 +1101,37 @@
       window.JadePreferences?.set("avatarHairstyle", id);
       return true;
     },
-    get outfits() { return !window.JadeARLite?.active && rendererState.status === "ready" && r21Outfit ? R21_OUTFITS : NO_OUTFITS; },
+    get outfits() {
+      if (window.JadeARLite?.active || rendererState.status !== "ready" || !r21Outfit) return NO_OUTFITS;
+      return localAvailable ? LOCAL_MENU : OUTFIT_MENU;
+    },
     get outfit() { return this.outfits.length ? r21Outfit.id : null; },
     setOutfit(id) {
-      const choice = this.outfits.find(candidate => candidate.id === id);
+      if (!this.outfits.length) return false;
+      const choice = R21_OUTFITS.find(candidate => candidate.id === id);
       if (!choice) return false;
+      releaseLocalPage();
       r21Outfit.select(choice);
       window.JadePreferences?.set("avatarOutfit", id);
+      return true;
+    },
+    allowLocalOutfit(moc) {
+      localAvailable = Boolean(moc && this.outfits.length && modelLease?.mocSha === moc &&
+        model?.textures?.[LOCAL_PAGE]?.valid);
+      if (!localAvailable) releaseLocalPage();
+      return localAvailable;
+    },
+    useLocalOutfit(image, moc) {
+      if (!localAvailable || localPage || !this.outfits.length || modelLease?.mocSha !== moc ||
+          image.naturalWidth !== 2048 || image.naturalHeight !== 2048) return false;
+      const choice = R21_OUTFITS.find(item => item.id === r21Outfit.id);
+      const previous = model.textures[LOCAL_PAGE];
+      // Private decoded pixels have no URL in Pixi's shared texture cache.
+      const texture = new window.PIXI.Texture(new window.PIXI.BaseTexture(image));
+      if (!texture.valid) { texture.destroy(true); return false; }
+      localPage = {mounted:model, previous, choice, texture};
+      model.textures[LOCAL_PAGE] = texture;
+      r21Outfit.select(LOCAL_CHOICE);
       return true;
     },
     get bodyState() { return bodyState; },
@@ -1598,6 +1638,8 @@
     } else {
       attempt(releaseAccent);
     }
+    localAvailable = false;
+    attempt(releaseLocalPage);
     attempt(() => releaseMotionBindings?.());
     releaseMotionBindings = null;
     r21Axes = [];

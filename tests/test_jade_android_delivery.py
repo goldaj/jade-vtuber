@@ -59,3 +59,14 @@ class AndroidDeliveryTests(unittest.IsolatedAsyncioTestCase):
             source.write_bytes(b"black")
             with self.assertRaisesRegex(ValueError, "coat.png"):
                 delivery.check_artwork(archive)
+
+    def test_refuses_unlisted_model_files_and_private_material_anywhere(self):
+        for path in ("assets/models/next/other.png", "assets/Jade_local/texture.png",
+                     "res/raw/jade_local.png", "assets/outfit-local.json"):
+            with self.subTest(path=path), zipfile.ZipFile(BytesIO(), "w") as archive, \
+                    patch.object(delivery, "read_manifest", return_value=(None, "")), \
+                    patch.object(delivery, "inventory", return_value=({}, {})):
+                archive.writestr("assets/models/next/Jade.model3.json", "{}")
+                archive.writestr(path, b"fixture")
+                with self.assertRaisesRegex(ValueError, "Unexpected r21 files|Private outfit"):
+                    delivery.check_artwork(archive)

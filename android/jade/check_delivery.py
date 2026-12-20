@@ -82,6 +82,13 @@ def check_artwork(archive: zipfile.ZipFile):
     prefix = "assets/models/next/"
     files, model = inventory(*read_manifest(R21_MODEL, R21_MANIFEST),
                              web_root=ROOT / "src/jade_runtime/mobile_web")
+    names = archive.namelist()
+    expected = {prefix + name for name in (*files, "Jade.model3.json")}
+    if sorted(name for name in names if name.startswith(prefix)) != sorted(expected):
+        raise ValueError("Unexpected r21 files in the APK")
+    reserved = {"jade_local", "jade_local.png", "outfit-local.json", "config-local.png", "chambre-locale.png"}
+    if any(reserved.intersection(name.casefold().split("/")) for name in names):
+        raise ValueError("Private outfit material in the APK")
     if json.loads(archive.read(prefix + "Jade.model3.json")) != model:
         raise ValueError("Unexpected r21 manifest in the APK")
     for name, (path, _) in files.items():

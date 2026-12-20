@@ -24,6 +24,9 @@ final class SettingsPage {
     private final SeekBar level;
     private String previous = "";
     private boolean adjusting;
+    private static final String OUTFIT = "avatar-outfit-selector";
+    private PopupMenu outfitMenu;
+    private JSONObject clothing;
 
     View view() {
         return root;
@@ -71,7 +74,10 @@ final class SettingsPage {
         LinearLayout display = ui.card(content);
         choose(display, "avatar-model-selector", "Modèle");
         choose(display, "avatar-hairstyle-selector", "Coiffure");
-        choose(display, "avatar-outfit-selector", "Tenue");
+        TextView wardrobe = link(display, "Tenue", this::showOutfits);
+        wardrobe.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.i_dropdown, 0);
+        wardrobe.setTag("Tenue");
+        choices.put(OUTFIT, wardrobe);
         toggle(display, "portrait-motion-enabled", "Animations du décor");
         toggle(display, "avatar-shake-enabled", "Réaction aux secousses");
         ui.section(content, "Notifications et diffusion");
@@ -148,6 +154,31 @@ final class SettingsPage {
         choices.put(name, button);
     }
 
+    private void showOutfits(View anchor) {
+        JSONArray options = clothing == null ? null : clothing.optJSONArray("options");
+        if (options == null || options.length() == 0) return;
+        if (outfitMenu != null) outfitMenu.dismiss();
+        PopupMenu popup = new PopupMenu(a, anchor, Gravity.END);
+        outfitMenu = popup;
+        Menu entries = popup.getMenu();
+        for (int i = 0; i < options.length(); i++) {
+            JSONArray row = options.optJSONArray(i);
+            String id = row.optString(0);
+            entries.add(1, i + 1, i, row.optString(1))
+                    .setCheckable(true)
+                    .setChecked(id.equals(clothing.optString("value")))
+                    .setOnMenuItemClickListener(item -> {
+                        if (outfitMenu == popup && a.session != null) a.session.choose(OUTFIT, id);
+                        return true;
+                    });
+        }
+        entries.setGroupCheckable(1, true, true);
+        popup.setOnDismissListener(ignored -> {
+            if (outfitMenu == popup) outfitMenu = null;
+        });
+        popup.show();
+    }
+
     void notificationStatus() {
         boolean on = Alerts.enabled(a);
         notifications.setChecked(on);
@@ -182,7 +213,14 @@ final class SettingsPage {
         for (String name : choices.keySet()) {
             TextView button = choices.get(name);
             JSONObject data = controls.optJSONObject(name);
-            text(button, button.getTag() + "   ·   " + selected(data));
+            boolean wardrobe = OUTFIT.equals(name);
+            if (wardrobe) {
+                if (outfitMenu != null && (!state.optBoolean("outfit") || data == null
+                        || !data.toString().equals(String.valueOf(clothing)))) outfitMenu.dismiss();
+                clothing = data;
+            }
+            text(button, button.getTag() + "   ·   " + (wardrobe && state.optBoolean("loadingLocal")
+                    ? "Chargement de Local…" : selected(data)));
             enable(button, data != null && !data.optBoolean("disabled"));
             visible(
                     button,

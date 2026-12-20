@@ -691,6 +691,84 @@
   const hairstyleChoice = $("avatar-hairstyle-choice"), hairstyleSelector = $("avatar-hairstyle-selector");
   const outfitChoice = $("avatar-outfit-choice"), outfitSelector = $("avatar-outfit-selector");
   let outfitOptions = null;
+  const OUTFIT_TTL = 5500;
+  const canAskLocal = () => avatar().allowLocalOutfit && avatar().outfits?.length;
+  let localOffer = null, localRequest = null, localTimer = null, localEpoch = 0;
+  function cancelLocalRequest() {
+    localRequest?.abort();
+    localRequest = null;
+    outfitSelector?.removeAttribute?.("aria-busy");
+  }
+  function forgetLocalOutfit() {
+    localEpoch++;
+    window.clearTimeout(localTimer);
+    localTimer = null;
+    localOffer = null;
+    cancelLocalRequest();
+    avatar().allowLocalOutfit?.(null);
+    renderOutfitSelector();
+  }
+  function refreshLocalOutfit(offer, started) {
+    const remaining = started + OUTFIT_TTL - Date.now();
+    if (!offer || !/^[0-9a-f]{64}$/.test(offer.sha256) || !/^[0-9a-f]{64}$/.test(offer.moc) ||
+        !Number.isInteger(offer.bytes) || offer.bytes < 32 || offer.bytes > 17000000 ||
+        remaining <= 0 || remaining > OUTFIT_TTL || document.hidden || !token) {
+      if (localOffer) forgetLocalOutfit();
+      return;
+    }
+    if (localOffer && (offer.sha256 !== localOffer.sha256 || offer.moc !== localOffer.moc ||
+        offer.bytes !== localOffer.bytes || Date.now() >= localOffer.until)) forgetLocalOutfit();
+    if (!avatar().allowLocalOutfit?.(offer.moc)) {
+      if (localOffer) forgetLocalOutfit();
+      return;
+    }
+    localOffer = {...offer, until:started + OUTFIT_TTL};
+    window.clearTimeout(localTimer);
+    localTimer = window.setTimeout(forgetLocalOutfit, remaining);
+    renderOutfitSelector();
+  }
+  async function wearLocalOutfit() {
+    const offer = localOffer, renderer = avatar();
+    if (!offer || document.hidden || !token || Date.now() >= offer.until) return forgetLocalOutfit();
+    if (renderer.outfit === "local" || localRequest) return;
+    const controller = new AbortController();
+    localRequest = controller;
+    outfitSelector.setAttribute("aria-busy", "true");
+    const current = () => controller === localRequest && localOffer?.sha256 === offer.sha256 &&
+      Date.now() < localOffer.until && !document.hidden && renderer === avatar();
+    const timeout = window.setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch("/api/avatar/outfit-local", {
+        method:"GET", mode:"same-origin", credentials:"omit", cache:"no-store", redirect:"error",
+        headers:{"Authorization":"Bearer " + token}, signal:controller.signal,
+      });
+      if (!current()) return;
+      if (!response.ok || response.headers.get("Content-Type") !== "image/png" ||
+          Number(response.headers.get("Content-Length")) !== offer.bytes) throw new Error("atlas");
+      const png = await response.arrayBuffer();
+      if (png.byteLength !== offer.bytes || !current()) throw new Error("size");
+      const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", png));
+      if (Array.from(hash, n => n.toString(16).padStart(2, "0")).join("") !== offer.sha256)
+        throw new Error("revision");
+      if (!current()) return;
+      const url = URL.createObjectURL(new Blob([png], {type:"image/png"}));
+      const image = new Image();
+      try { image.src = url; await image.decode(); }
+      finally { URL.revokeObjectURL(url); }
+      if (current() && !renderer.useLocalOutfit(image, offer.moc)) throw new Error("rig");
+    } catch (_) {
+      if (controller === localRequest) {
+        forgetLocalOutfit();
+        setStatus("Tenue locale indisponible. Ta tenue précédente est conservée.");
+      }
+    } finally {
+      window.clearTimeout(timeout);
+      if (controller === localRequest) {
+        cancelLocalRequest();
+        renderOutfitSelector();
+      }
+    }
+  }
   function renderOutfitSelector() {
     if (!outfitChoice || !outfitSelector) return;
     const renderer = avatar();
@@ -706,9 +784,11 @@
         return option;
       }));
     }
-    outfitSelector.value = renderer.outfit;
+    outfitSelector.value = localRequest ? "local" : renderer.outfit;
   }
   outfitSelector?.addEventListener("change", () => {
+    if (outfitSelector.value === "local") { void wearLocalOutfit(); return; }
+    cancelLocalRequest();
     avatar().setOutfit?.(outfitSelector.value);
     renderOutfitSelector();
   });
@@ -762,11 +842,12 @@
   }
 
   function canSyncHairstyle() {
-    return token && !document.hidden && (avatar().bodyState?.visible || avatar().hairstyles?.length || window.JadeRooms?.ready() ||
+    return token && !document.hidden && (canAskLocal() || avatar().bodyState?.visible || avatar().hairstyles?.length || window.JadeRooms?.ready() ||
       (phoneStatus && navigator.geolocation?.getCurrentPosition));
   }
 
   function resetHairstyleSync() {
+    forgetLocalOutfit();
     pendingHairstyle = null;
     if (hairstyleTimer !== null) window.clearTimeout(hairstyleTimer);
     hairstyleTimer = null;
@@ -802,10 +883,12 @@
     }
     try {
       let command;
-      if (!sent && (avatar().bodyState?.visible || window.JadeRooms?.ready() || (phoneStatus && navigator.geolocation?.getCurrentPosition))) {
+      if (!sent && (canAskLocal() || avatar().bodyState?.visible || window.JadeRooms?.ready() || (phoneStatus && navigator.geolocation?.getCurrentPosition))) {
         const route = "/api/avatar/presentation";
+        const started = Date.now(), epoch = localEpoch;
         const selection = await request(undefined, route);
         if (!current()) return;
+        if (epoch === localEpoch) refreshLocalOutfit(selection?.localOutfit, started);
         if (selection) {
           command = selection.hairstyle;
           handlePhonePosition(selection.position, session);
@@ -838,6 +921,7 @@
           preferences?.set("avatarHairstyleRevision", command.revision);
       }
     } catch (_) {
+      if (localOffer && hairstyleRequest === controller) forgetLocalOutfit();
       // Network failures in appearance sync cannot interrupt the conversation.
     } finally {
       window.clearTimeout(timeout);
@@ -2744,6 +2828,7 @@
   });
   window.addEventListener("blur", () => finishMicPress(false));
   window.addEventListener("offline", () => {
+    forgetLocalOutfit();
     if (!micPress && !voicePending && !liveClient?.active) return;
     cancelConversation("offline");
     setStatus("Connexion interrompue pendant le tour vocal.");
@@ -2751,6 +2836,7 @@
   document.addEventListener("visibilitychange", () => {
     scheduleHairstyleSync();
     if (document.hidden) {
+      forgetLocalOutfit();
       clearPhonePosition();
       const interrupted = Boolean(starting || busy || recording || liveClient?.active);
       cancelConversation("background");
@@ -2761,6 +2847,7 @@
       if (token && shell.dataset.view === "profile") refreshStreamMode();
     }
   });
+  window.addEventListener("pagehide", forgetLocalOutfit);
   window.addEventListener("pagehide", cancelConversation);
   voiceBoostSlider?.addEventListener("input", () => {
     const next = Number(voiceBoostSlider.value);
@@ -2863,12 +2950,14 @@
   const fullscreenButton = $("fullscreen");
   const scene = document.querySelector(".room");
   scene?.addEventListener("jade-avatar-state", () => {
+    if (!avatar().outfits?.length) forgetLocalOutfit();
     dispatchLiveCue();
     renderOutfitSelector();
     renderHairstyleSelector();
     scheduleHairstyleSync();
   });
   scene?.addEventListener("jade-ar-changed", () => {
+    if (window.JadeARLite?.active) forgetLocalOutfit();
     renderOutfitSelector();
     renderHairstyleSelector();
     scheduleHairstyleSync();

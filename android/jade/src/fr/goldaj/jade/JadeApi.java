@@ -238,7 +238,13 @@ final class JadeApi {
                 req.post(RequestBody.create(wav, WAV)).header("X-Jade-Speak", speak ? "1" : "0");
             else if (json != null) req.post(RequestBody.create(json.toString(), JSON));
             if (stream) req.header("X-Jade-Stream", "1");
-            Response response = HTTP.newCall(req.build()).execute();
+            Call request = HTTP.newCall(req.build());
+            // A stalled presentation poll must not suppress the next PC check for 70 seconds.
+            if (json == null && JadeSession.PRESENT.equals(path))
+                request.timeout().timeout(4, TimeUnit.SECONDS);
+            else if (LocalOutfit.PATH.equals(path))
+                request.timeout().timeout(15, TimeUnit.SECONDS);
+            Response response = request.execute();
             if (response.isSuccessful()) return response;
             try (Response error = response) {
                 if (error.code() == 401 && i == 0) {

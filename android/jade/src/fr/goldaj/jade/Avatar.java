@@ -40,6 +40,20 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     private volatile boolean small, floral, closed;
     private volatile int outfit;
     private volatile boolean hasOutfits;
+    private volatile String outfitMoc;
+    private volatile LocalPage localPage;
+
+    private static final class LocalPage {
+        final LocalOutfit offer;
+        final byte[] png;
+        final Runnable failed;
+
+        LocalPage(LocalOutfit offer, byte[] png, Runnable failed) {
+            this.offer = offer;
+            this.png = png;
+            this.failed = failed;
+        }
+    }
     private volatile float scale = 1, dx, dy, gazeX, gazeY, mouth;
     volatile PhoneShake.Impulse impulse;
     private final float maxTravel;
@@ -107,7 +121,20 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
 
     void outfit(String id) {
         int next = R21Outfits.index(id);
-        if (next >= 0) outfit = next;
+        if (next < 0) return;
+        outfit = next;
+        localPage = null;
+        gl.post(() -> {
+            if (rig != null && localPage == null) rig.dropLocal();
+        });
+    }
+
+    String outfitMoc() {
+        return hasOutfits ? outfitMoc : null;
+    }
+
+    void localOutfit(LocalOutfit offer, byte[] png, Runnable failed) {
+        localPage = new LocalPage(offer, png, failed);
     }
 
     boolean hasOutfits() {
@@ -154,6 +181,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
 
     void close() {
         closed = true;
+        localPage = null;
         gl.post(
                 () -> {
                     running = false;
@@ -240,11 +268,13 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             rig = null;
         }
         hasOutfits = false;
+        outfitMoc = null;
         state("Préparation de Jade…");
         Rig next = new Rig();
         try {
             next.open(selected);
             rig = next;
+            outfitMoc = next.mocHash;
             hasOutfits = next.outfitIndex >= 0;
             last = 0;
             if (running) gl.post(frame);
@@ -317,6 +347,9 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     }
 
     private final class Rig extends CubismUserModel {
+        private final int[] extra = new int[1];
+        private String mocHash;
+        private LocalPage bound;
         private final HashMap<String, CubismMotion[]> motions = new HashMap<>();
         private final CubismMatrix44 matrix = CubismMatrix44.create();
         private int[] textures;
@@ -337,7 +370,9 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             JSONObject files =
                     new JSONObject(new String(read(assets, root + "Jade.model3.json"), "UTF-8"))
                             .getJSONObject("FileReferences");
-            loadModel(read(assets, root + files.getString("Moc")), true);
+            byte[] binary = read(assets, root + files.getString("Moc"));
+            if (next) mocHash = LocalOutfit.sha(binary);
+            loadModel(binary, true);
             if (model == null) throw new IOException("MOC");
             setupRenderer(CubismRendererAndroid.create(width, height));
             CubismRendererAndroid renderer = getRenderer();
@@ -367,17 +402,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                     image = BitmapFactory.decodeStream(input, null, opts);
                 }
                 if (image == null) throw new IOException("texture");
-                glBindTexture(GL_TEXTURE_2D, textures[i]);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-                GLUtils.texImage2D(GL_TEXTURE_2D, 0, image, 0);
-                image.recycle();
-                // Cubism selects GL_LINEAR_MIPMAP_LINEAR before every draw.
-                // Without a complete chain, GLES samples transparent or black.
-                glGenerateMipmap(GL_TEXTURE_2D);
-                if (glGetError() != GL_NO_ERROR) throw new IOException("texture mipmaps");
+                upload(textures[i], image);
                 renderer.bindTexture(i, textures[i]);
             }
             if (files.has("Physics")) loadPhysics(read(assets, root + files.getString("Physics")));
@@ -421,6 +446,70 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             }
             model.saveParameters();
             play("idle");
+        }
+
+        private void upload(int texture, Bitmap image) throws IOException {
+            try {
+                glBindTexture(GL_TEXTURE_2D, texture);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                GLUtils.texImage2D(GL_TEXTURE_2D, 0, image, 0);
+                // Cubism selects GL_LINEAR_MIPMAP_LINEAR before every draw.
+                glGenerateMipmap(GL_TEXTURE_2D);
+                if (glGetError() != GL_NO_ERROR) throw new IOException("texture mipmaps");
+            } finally {
+                image.recycle();
+            }
+        }
+
+        void dropLocal() {
+            if (extra[0] == 0) return;
+            CubismRendererAndroid renderer = getRenderer();
+            renderer.bindTexture(LocalOutfit.PAGE, textures[LocalOutfit.PAGE]);
+            glDeleteTextures(1, extra, 0);
+            extra[0] = 0;
+            bound = null;
+        }
+
+        // All binding and the parameter write happen in the same EGL frame.
+        private int frameOutfit() {
+            LocalPage page = localPage;
+            if (page == null || !page.offer.valid(SystemClock.elapsedRealtime())
+                    || !page.offer.moc.equals(mocHash) || textures.length <= LocalOutfit.PAGE) {
+                dropLocal();
+                return outfit;
+            }
+            if (page == bound) return R21Outfits.index("base");
+            dropLocal();
+            try {
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inScaled = false;
+                opts.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(page.png, 0, page.png.length, opts);
+                if (opts.outWidth != LocalOutfit.EDGE || opts.outHeight != LocalOutfit.EDGE
+                        || !"image/png".equals(opts.outMimeType)) throw new IOException("atlas");
+                opts.inJustDecodeBounds = false;
+                Bitmap image = BitmapFactory.decodeByteArray(page.png, 0, page.png.length, opts);
+                if (image == null) throw new IOException("texture");
+                glGenTextures(1, extra, 0);
+                upload(extra[0], image);
+                if (extra[0] == 0) throw new IOException("texture");
+                if (localPage != page || !page.offer.valid(SystemClock.elapsedRealtime())) {
+                    dropLocal();
+                    return outfit;
+                }
+                CubismRendererAndroid renderer = getRenderer();
+                renderer.bindTexture(LocalOutfit.PAGE, extra[0]);
+                bound = page;
+                return R21Outfits.index("base");
+            } catch (IOException | RuntimeException | OutOfMemoryError error) {
+                dropLocal();
+                page.offer.until = 0;
+                post(page.failed);
+                return outfit;
+            }
         }
 
         void play(String intent) {
@@ -486,7 +575,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 model.setParameterValue(eyeRX, model.getParameterValue(eyeRX) * blink / .105f);
             }
             if (next) model.setParameterValue(hair, floral ? 1 : 0);
-            if (outfitIndex >= 0) model.setParameterValue(outfitIndex, outfit);
+            if (outfitIndex >= 0) model.setParameterValue(outfitIndex, frameOutfit());
             openness += (mouth - openness) * Math.min(1, dt * 22);
             if (openness > .01f) model.setParameterValue(mouthOpen, openness);
             model.update();
@@ -524,6 +613,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         }
 
         void free() {
+            dropLocal();
             if (textures != null) glDeleteTextures(textures.length, textures, 0);
             delete();
         }
