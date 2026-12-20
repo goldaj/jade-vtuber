@@ -1,5 +1,7 @@
 ## 2026-12-20 · Jade 2.2.0 · Une seule application
 
+Après la fusion `e731802`, le paquet signé testé a été proposé depuis le profil privé. Les guides de coordination et les [consignes du propriétaire](../../AGENTS.md) prévoient la suppression des branches de travail immédiatement après intégration. Le contrôle des dépôts Jade et Lab retrouve seulement `main` et `develop`. Les répertoires de travail liés et les deux historiques restent disponibles.
+
 Le propriétaire demande que toutes les branches rejoignent `develop` et que chaque version y soit intégrée avant la mise à disposition dans Jade. [Intégration et contrôles](handoffs/2026-12-20-codex-jade-unifiee.md). Le manifeste Android passe au code 7. Le choix de tenue de `SettingsPage` et `JadeSession` coexiste avec le panneau des mises à jour, les gestes et l’éclairage AR. Le nom du paquet et la lignée de signature restent les mêmes. Une installation peut interrompre Jade, selon le choix du téléphone. Les vérifications portent sur le catalogue, les tests Android et la continuité avec la version diffusée. Les guides Android et la consigne de livraison sont actualisés.
 
 `android/jade/check_delivery.py` vérifie le contenu r21 et le téléchargement repris en deux parties depuis le profil de livraison. Les tests de `tests/test_jade_android_delivery.py` couvrent aussi le cas où l’APK ou l’offre change. Sur Android 13 émulé, la 2.2.0 signée a remplacé la 2.1.0 sans créer de seconde application.

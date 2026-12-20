@@ -37,3 +37,12 @@ Dans Jade, ouvrir **Config → Application → Mises à jour** depuis la 2.1.0 e
 ## Livraison
 
 Version 2.2.0, code 7. Le numéro 2.1.1 est réservé aux essais de la version précédente. Conserver le certificat de la 2.1.0 et le paquet `fr.goldaj.jade.recette`. La [procédure de livraison](../../../android/jade/README.md#publier-une-mise-à-jour-privée) garde les fichiers signés dans le profil privé. Sur un téléphone déjà mis à jour, corriger en livrant une nouvelle version avec un code supérieur. Les vérifications de fonctionnement sur appareil réel restent ouvertes.
+
+Le [commit d’intégration](https://github.com/goldaj/jade-vtuber/commit/e73180274a985d9825ad3ce76b2499e94e1f107f) a rejoint `develop` avant la publication du paquet. Les [quatre vérifications Windows et Linux](https://github.com/goldaj/jade-vtuber/actions/runs/50656373747) et le [contrôle des secrets](https://github.com/goldaj/jade-vtuber/actions/runs/50656373738) ont réussi. L’APK signée testée a été proposée dans Jade. Le contrôle relancé sur le profil servi a retrouvé la version 2.2.0, le code 7, les 37 fichiers et les deux parties de l’APK intactes. L’ancienne APK et son descripteur sont conservés. L’installation sur le téléphone du propriétaire reste à constater.
+
+## Branches permanentes
+
+- **Propriétaire** · « tu peux supprimer toutes les branches locales et distantes autres que main et develop. » Précise qu’il faut le faire immédiatement après leur fusion dans `develop`, une fois le travail en cours terminé.
+- **Codex** · Relève trois branches de travail déjà intégrées dans le dépôt distinct de VTube Physics Lab et demande si la règle s’applique aussi au Lab.
+- **Propriétaire** · « Oui, ne garder que main et develop dans les deux dépôts ».
+- **Codex** · Après la livraison et les contrôles, vérifie chaque pointe dans `origin/develop` et détache quatre répertoires de travail sans modification de leur contenu. Supprime les six branches de travail locales et la branche distante de la PR 80 pour Jade. Supprime les trois branches de travail distantes du Lab. Les deux dépôts présentent ensuite uniquement `main` et `develop` en local et à distance. Les deux pointes de `main` sont inchangées. Les commits restent accessibles dans l’historique de `develop`.

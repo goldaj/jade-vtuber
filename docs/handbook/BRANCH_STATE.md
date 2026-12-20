@@ -1,5 +1,7 @@
 ## Jade pour Android 2.2.0 · 20 décembre 2026
 
+La 2.2.0 signée a été proposée dans Jade après intégration de [la PR 80](https://github.com/goldaj/jade-vtuber/pull/80) et vérification sur Android 13 émulé. Le profil de distribution a été relu. La confirmation sur le téléphone du propriétaire reste ouverte. Les deux branches permanentes sont `main` et `develop`.
+
 Sur `develop`, la [même application](../../android/jade/README.md) conserve les mises à jour et l’éclairage AR de la 2.1.0 et ajoute les trois tenues du modèle r21 v51. Choisir [Config → Tenue](USER_GUIDE.md#choisir-une-tenue) une fois Jade actuelle chargée. La sélection est locale et indépendante de la coiffure. Le modèle 3D en AR garde sa tenue propre. [Intégration des branches et méthode de livraison](../operations/handoffs/2026-12-20-codex-jade-unifiee.md).
 
 ## Tenues Live2D · 20 décembre 2026

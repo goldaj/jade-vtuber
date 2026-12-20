@@ -1,5 +1,9 @@
 # Contrat de collaboration entre les agents Jade
 
+## Après une fusion dans develop
+
+Le propriétaire conserve deux branches permanentes, `main` et `develop`. Dès la fusion, contrôler le dernier commit de la branche de travail par rapport à `origin/develop`. Vérifier le contenu repris en cas de regroupement des commits. Fermer la branche de travail sur le serveur et en local en protégeant les travaux en cours et les répertoires liés. Relire les branches restantes. [Décision et exemple du 20 décembre 2026](handoffs/2026-12-20-codex-jade-unifiee.md#branches-permanentes).
+
 ## Lecture dans l'ordre
 
 1. Lire [`AGENTS.md`](../../AGENTS.md), le code et la configuration de la **branche concernée** ; constater le SHA, `git status`, les PR et les travaux locaux non commités.
