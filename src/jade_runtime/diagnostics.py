@@ -89,8 +89,13 @@ def inspect_environment(settings, *, live=False, voice=False, mic=False,
         checks.append(Check("Playwright", _installed("playwright"),
                             "Module du navigateur local, démarrage de Chromium non testé", False))
     if live and settings.web_enabled:
-        checks.append(Check("Tavily API", bool(settings.tavily_api_key.strip()),
-                            "Clé présente (non affichée), accès réseau non testé"))
+        if settings.web_provider == "tavily":
+            checks.append(Check("Tavily API", bool(settings.tavily_api_key.strip()),
+                                "Clé présente (non affichée), accès réseau non testé"))
+        else:
+            local = settings.searxng_url != "wsl" or (
+                which("wsl.exe") and os.path.isfile("D:/Codex/tools/jade-searxng/settings.yml"))
+            checks.append(Check("SearXNG", bool(local), "Configuration locale, recherche non testée", False))
         checks.append(Check("Journal web", os.path.isabs(settings.web_log_dir),
                             "Dossier privé des journaux JSONL par session ; écriture non testée"))
     if voice:

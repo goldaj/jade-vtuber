@@ -43,6 +43,11 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(doc.sections[0], (0, "Début"))
         self.assertEqual(doc.title, "Le guide 🌼")
 
+    def test_large_contiguous_line_remains_readable_and_redacted(self):
+        blob = "A" * 150000
+        doc = extract(resource(text=blob + "\nWEB_PASSWORD=do-not-show\nFin", mime="text/plain"))
+        self.assertEqual(doc.text, blob + "\n[secret masqué]\nFin")
+
     def test_redirect_validated_before_the_second_connection(self):
         for url in ("file:///x", "https://user:pass@example.org", "https://localhost/",
                     "https://site.test/?api_key=example", "https://site.test:%23"):
@@ -131,6 +136,88 @@ class ReaderTests(unittest.IsolatedAsyncioTestCase):
                     incoming, web_action=service.for_turn(incoming, 1))
                 self.assertIn("12 mm", reply.text)
         self.assertEqual(len(self.calls), 6)
+
+    async def test_reader_journal_records_interrupted_and_failed_calls(self):
+        from unittest.mock import AsyncMock, Mock
+        journal = self.reader.journal = Mock()
+        params = json.dumps({"url": URL, "mode": "auto"})
+        for failure, status in ((ReadError("Page indisponible."), "failed"),
+                                (asyncio.CancelledError(), "cancelled")):
+            with patch.object(self.reader, "run", AsyncMock(side_effect=failure)):
+                if status == "failed":
+                    result = await self.reader.execute("A", "jade_web_open", params)
+                    self.assertNotEqual(result["status"], "ok")
+                else:
+                    with self.assertRaises(asyncio.CancelledError):
+                        await self.reader.execute("A", "jade_web_open", params)
+            start, end = (record.args[0] for record in journal.append.call_args_list[-2:])
+            self.assertEqual((start["status"], end["status"]), ("started", status))
+            self.assertEqual(end["id"], start["id"])
+
+    async def test_long_read_with_all_tools_and_conservative_counter(self):
+        from src.jade_runtime.assets import load_prompt
+        from src.jade_runtime.context_budget import CURRENT, fits, wire
+        from src.jade_runtime.runtime_actions import RuntimeActions
+        from src.jade_runtime.web_search import SearchJournal, WebSearchService
+
+        page = "Texte à lire dans cet article. " * 1820 + "Bilan de 443 euros."
+        self.reader.fetch = lambda url, **kw: resource(url, page, mime="text/plain")
+        service = WebSearchService(SimpleNamespace(name="fixture"),
+                                   SearchJournal(self.root / "all-tools.jsonl"))
+        service.reader = self.reader
+        incoming = Incoming("discord_voice", "Alice", "Lis toute la FAQ et donne-moi le bilan.",
+                            force_reply=True, input_modality="voice")
+        chunks, rounds = [], []
+
+        async def create(**kw):
+            plan = CURRENT.get()
+            self.assertTrue(fits(wire(kw), plan.available))
+            items = kw["input"]
+            if plan.mode == "analysis":
+                self.assertNotIn("tools", kw)
+                chunks.append(json.loads(items[-1]["content"])["passage"])
+                text = "443 euros." if chunks[-1].endswith("euros.") else "Article."
+                return dict(status="completed", output_text=text, output=[])
+            ids = [row["call_id"] for row in items if row.get("type") == "function_call"]
+            self.assertEqual(ids, [row["call_id"] for row in items
+                                   if row.get("type") == "function_call_output"])
+            self.assertEqual(len(ids), sum(row.get("type") == "reasoning" for row in items))
+            if not kw.get("tools"):
+                self.assertIn("443 euros", items[-1]["output"])
+                return dict(status="completed", output_text="[INTENT:neutral] Bilan de 443 euros.", output=[])
+            names = {tool["name"] for tool in kw["tools"]}
+            self.assertIn("jade_web_open", names)
+            self.assertEqual("jade_web_review" in names, bool(rounds))
+            rounds.append(len(names))
+            step = len(rounds)
+            if step == 1:
+                name, args = "open", dict(url=URL, mode="auto")
+            elif step < 10:
+                name, args = "read", dict(ref="", offset=(step-1)*5500)
+            elif step == 10:
+                name, args = "find", dict(ref="", query="Bilan", offset=0)
+            else:
+                name, args = "review", dict(ref="", question="Donne le bilan.")
+            return dict(status="completed", output_text="", output=[
+                dict(type="reasoning", encrypted_content="x"*800),
+                dict(type="function_call", name="jade_web_"+name,
+                     call_id="call-"+str(step), arguments=json.dumps(args))])
+
+        async def unused(*args, **kwargs):
+            self.fail("unexpected action")
+
+        backend = ResponsesChat(SimpleNamespace(responses=SimpleNamespace(create=create)), Settings())
+        dialogue = Dialogue(backend, load_prompt(Path(__file__).resolve().parents[1]))
+        with patch("src.jade_runtime.context_budget._encoding", None):
+            result = await dialogue.respond(incoming, delegated=True,
+                memory_action=SimpleNamespace(search=unused, write_enabled=True),
+                document_action=SimpleNamespace(allowed=True, owner_verified=True, create_document=unused),
+                reminder_action=SimpleNamespace(manage_reminder=unused), runtime_action=unused,
+                runtime_note=RuntimeActions().note(incoming),
+                web_action=service.for_turn(incoming, 1))
+        self.assertIn("443 euros", result.text)
+        self.assertEqual(len(rounds), 12)
+        self.assertEqual("".join(chunks), page)
 
     async def test_stream_acknowledgement_does_not_end_the_read(self):
         cfg = Settings(web_reader_enabled=True, web_log_dir=str(self.root))

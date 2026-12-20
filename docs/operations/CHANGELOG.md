@@ -1,3 +1,7 @@
+## 2026-12-20 · Visuels, recherche locale et suivi de pages
+
+DEV-117 à 119. Le paquet `web_reader` ajoute l’observation des graphiques, les commandes CLI et MCP et une veille explicite, sans inférence de fond. La configuration et `web_providers` proposent SearXNG sur le PC, installable par `tools/jade_install_searxng.py`. Le lecteur allège son menu initial, le gestionnaire de contexte préserve les paires d’appels, le filtrage des lignes de code compactes a été corrigé. Les erreurs et annulations sont tracées. L’OCR est approximatif, les pages dynamiques peuvent rester partielles et les services de recherche peuvent limiter leurs réponses. [Fonctionnement](../architecture/LECTURE_WEB.md) et [preuves](handoffs/2026-12-20-codex-lecture-web.md).
+
 ## 2026-12-20 · PDF, études et dépôts
 
 DEV-114 à 116, `develop`. Le lecteur isole l’extraction PDF, reprend une étude à la dernière synthèse confirmée et rapproche des sources datées. `web_reader/github.py` accède en lecture aux versions publiques de GitHub. `documents.py` précise l’encodage des PDF français. Les documents longs peuvent coûter plusieurs appels du modèle courant. Les PDF sans texte et les résultats Git tronqués sont signalés. [Preuves et limites](handoffs/2026-12-20-codex-lecture-web.md).

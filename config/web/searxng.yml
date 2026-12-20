@@ -1,0 +1,25 @@
+use_default_settings:
+  engines:
+    keep_only:
+      - duckduckgo
+      - wikipedia
+      - bing
+general:
+  enable_metrics: false
+  contact_url: https://github.com/goldaj/jade-vtuber
+server:
+  bind_address: "127.0.0.1"
+  limiter: false
+  public_instance: false
+search:
+  formats:
+    - html
+    - json
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 6.0
+engines:
+  - name: wikipedia
+    display_type: [list]
+  - name: bing
+    disabled: false

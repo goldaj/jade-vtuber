@@ -64,6 +64,7 @@ _LIVE_CONTRACT = (
     "sur un autre canal autorisé, résoudre une demande complexe, comparer des hypothèses ou vérifier les faits manquants. "
     "Délègue aussi la consultation d'un lien, d'un site, d'un PDF ou d'un dépôt Git, y compris si tu "
     "décides de vérifier une source. Transmets le lien exact si disponible. Distingue extrait et lecture complète. "
+    "Délègue la veille des pages, la lecture de graphiques et la comparaison de sources. "
     "Réponds directement si tu sais déjà. Pour structurer une idée dictée en projet, reste dans le fil. "
     "Délègue la création du document seulement si demandé. "
     "Ne prétends pas avoir effectué ces actions avant leur résultat. Les extraits "
@@ -1002,7 +1003,8 @@ class LiveConversationBridge:
         try:
             instructions, tool_note, revision = _opening_instructions(
                 self.config, identity, incoming, prepared.runtime_note, subject=subject, plan=plan,
-                mood=dialogue.mood.prompt(incoming.history_key))
+                mood=(getattr(getattr(prepared.web_action, "reader", None), "notice", "")
+                      + dialogue.mood.prompt(incoming.history_key)))
             budget = _INPUT_BYTES - (len(tool_note.encode()) + 24 if tool_note else 0)
             working = dialogue.working.setdefault(incoming.history_key, WorkingSet())
             parts = working.fragments(history, subject, plan)
@@ -1373,6 +1375,7 @@ class LiveConversationBridge:
                     web = prepared.web_action
                     prepared.web_action = guard.wrap("web", web)
                     prepared.web_action.search_enabled = getattr(web, "search_enabled", True)
+                    prepared.web_action.notice = getattr(getattr(web, "reader", None), "notice", "")
                     prepared.web_action.reader = guard.wrap("web_reader", getattr(web, "reader", None))
                 if prepared.document_action is not None:
                     prepared.document_action = _DocumentAction(prepared.document_action, guard)

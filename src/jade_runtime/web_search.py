@@ -214,11 +214,15 @@ class WebSearchService:
         self.journal = journal
         self.timeout_seconds = timeout_seconds
         self.max_per_turn = max_per_turn
+        self.owns_provider = False
         self.reader = None
 
     async def close(self):
         if self.reader is not None:
             await self.reader.close()
+
+        if self.owns_provider and self.provider is not None:
+            await self.provider.close()
 
     def for_turn(self, incoming, turn: int):
         calls = 0
@@ -330,6 +334,7 @@ class WebSearchService:
 
         invoke.search_enabled = self.provider is not None
         invoke.reader = self.reader.for_turn(incoming, turn) if self.reader is not None else None
+        invoke.notice = getattr(invoke.reader, "notice", "")
         return invoke
 
 
@@ -337,12 +342,16 @@ def build_web_search_service(settings, *, provider: SearchProvider | None = None
     """Single factory/extension point. Transport and dialogue never import Tavily."""
     if not settings.web_enabled and not settings.web_reader_enabled:
         return None
+    local_search = provider is None and settings.web_enabled and settings.web_provider == "searxng"
     if not settings.web_enabled:
         provider = None
     elif provider is None:
         if settings.web_provider == "tavily":
             from .web_providers.tavily import TavilyProvider
             provider = TavilyProvider(settings.tavily_api_key)
+        elif settings.web_provider == "searxng":
+            from .web_providers.searxng import SearxngProvider
+            provider = SearxngProvider(settings.searxng_url)
         else:
             raise ValueError("unsupported JADE_WEB_PROVIDER")
     if provider is not None and (not isinstance(getattr(provider, "name", None), str)
@@ -354,9 +363,11 @@ def build_web_search_service(settings, *, provider: SearchProvider | None = None
     event("web_search_journal_started", log_file=str(journal.path))
     service = WebSearchService(
         provider, journal,
-        timeout_seconds=settings.web_timeout_seconds,
+        timeout_seconds=(30 if local_search and settings.searxng_url == "wsl"
+                         else settings.web_timeout_seconds),
         max_per_turn=settings.web_max_per_turn,
     )
+    service.owns_provider = local_search
     if settings.web_reader_enabled:
         import sqlite3
         from .web_reader.service import Reader

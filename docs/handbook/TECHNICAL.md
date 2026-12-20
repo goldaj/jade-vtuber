@@ -1,5 +1,9 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
+## Consultation du Web · 20 décembre 2026
+
+[Flux, outils et limites](../architecture/LECTURE_WEB.md). `build_web_search_service` accepte un fournisseur de recherche, le lecteur ou les deux. `ToolActions` expose séparément `web_search` et `web_reader`. Les demandes Live transitent par la délégation habituelle. Le service ferme ses vérifications, Chromium et le processus SearXNG qu’il possède à la fin de la session. Les pièces et les journaux restent sur le PC. [Installation](INSTALLATION.md#lecture-du-web-sur-le-pc).
+
 ## Client Android natif · 20 décembre 2026
 
 [Construction et distribution](../../android/jade/README.md). `JadeActivity` gère les vues Android et `JadeSession` orchestre les requêtes. Le SDK Cubism Java anime r21 sur une surface OpenGL stable. Une couche distincte charge la pièce et le paysage. En AR, Camera2 et Filament affichent le modèle 3D. Le micro classique utilise AudioRecord et AudioTrack. Le Live associe WebRTC à la supervision WebSocket du PC. L’application n’exécute aucun fichier du client web.

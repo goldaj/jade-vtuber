@@ -50,11 +50,25 @@ Depuis la racine du projet, ajouter l’extra `web` aux extras Poetry habituels 
 ```powershell
 $env:PLAYWRIGHT_BROWSERS_PATH = 'D:\Codex\caches\playwright'
 $env:PLAYWRIGHT_SKIP_BROWSER_GC = '1'
-poetry install -E web
+poetry install -E all -E web-mcp
 poetry run python -m playwright install --only-shell chromium
 ```
 
 Dans la configuration privée, `JADE_WEB_READER_ENABLED=1` suffit pour les URL avec `JADE_WEB_ENABLED=0`. Par défaut le lecteur suit le réglage de la recherche. Un `0` explicite permet de garder uniquement la recherche. Les pages sont stockées dans `pages.sqlite3` sous `JADE_WEB_LOG_DIR`, hors dépôt. Redémarrer Jade après modification. La lecture directe reste disponible sans Chromium. Le service annonce les difficultés de rendu, l’accès refusé et les documents incomplets.
+
+### Recherche SearXNG sur le PC, facultative
+
+Les URL directes ne nécessitent aucun moteur. Pour trouver de nouvelles pages via SearXNG sur Windows, utiliser la distribution WSL `Ubuntu` existante et le dossier `D:\Codex`. Depuis la racine du dépôt, lancer une fois `poetry run python tools/jade_install_searxng.py`. Le script installe un environnement Python Linux et les paquets dans `D:\Codex\tools\jade-searxng`. Il laisse les services actuels en place et conserve une configuration locale existante. Le premier démarrage du moteur à la demande peut prendre une quinzaine de secondes. Il reste chaud 90 secondes après utilisation puis s’arrête. Aucune écoute réseau supplémentaire.
+
+Pour que Jade utilise ce moteur à la place du moteur actuel, définir ces valeurs dans le fichier privé puis redémarrer Jade.
+
+```dotenv
+JADE_WEB_ENABLED=1
+JADE_WEB_PROVIDER=searxng
+JADE_SEARXNG_URL=wsl
+```
+
+Pour une instance locale déjà installée avec la sortie JSON activée, remplacer `wsl` par son origine, par exemple `http://127.0.0.1:8888`. Les requêtes partent vers les moteurs configurés. La disponibilité des réponses dépend de ces moteurs. Il n’y a pas de bascule payante sur échec. La commande `poetry run python -m src.jade_runtime.web_reader search "documentation Python pathlib"` vérifie le moteur local indépendamment du choix effectué pour Jade. [CLI, MCP et limites](../architecture/LECTURE_WEB.md#réutilisation-locale).
 
 ### Recherche web Tavily, facultative
 
@@ -73,7 +87,7 @@ TAVILY_API_KEY=tvly-VOTRE_CLE_PRIVEE
 
 3. Exécuter `poetry run python main.py --preflight` (sans appel Tavily), puis redémarrer Jade. Avec le web activé, **chaque démarrage live** crée immédiatement un fichier `jade-web-search_YYYY-MM-DD_HH-MM-SS_microsecondes+fuseau_pid-XXXX.jsonl` dans `D:/Jade/private/jade-web-search/` (ou `JADE_WEB_LOG_DIR`), même sans recherche. Le chemin exact s'affiche via `web_search_journal_started` dans la console et les logs principaux.
 4. Chaque fichier commence par `session_started` puis les appels `started` et leur résultat (`success`/`failed`/`rejected`). Les anciens fichiers sont conservés. Le dossier **n'est jamais envoyé à GitHub** : requêtes, raisons, URL et extraits restent privés. Si `JADE_WEB_LOG_PATH=D:/Jade/private/jade-web-search.jsonl` existe encore dans la configuration, il reste accepté : sa valeur désigne le répertoire voisin `D:/Jade/private/jade-web-search/`, sans écraser ni migrer l'ancien fichier unique.
-5. Pour désactiver le web, mettre `JADE_WEB_ENABLED=0` et redémarrer. Pour changer de fournisseur plus tard, ajouter un adaptateur conforme à `SearchProvider` et le déclarer dans `build_web_search_service`, sans modifier l'orchestrateur ni l'outil LLM.
+5. Pour suspendre recherche, lecture et veilles, mettre `JADE_WEB_ENABLED=0` et `JADE_WEB_READER_ENABLED=0` puis redémarrer. Les veilles précédemment créées sont conservées. Pour n’en retirer qu’une, demander à Jade de l’arrêter avant de désactiver le lecteur.
 
 **Aucun paiement ni test externe n'est lancé par le préflight ou la suite de tests.** Le coût des crédits Tavily et celui de la continuation OpenAI ne sont pas confondus. `include_usage` fait remonter les crédits quand Tavily les renvoie.
 

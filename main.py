@@ -427,6 +427,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                     LOG.warning("Optional search adapter cleanup failed")
             LOG.warning("Optional web search unavailable; conversation preserved")
         if web_service is not None:
+            if web_service.reader is not None:
+                web_service.reader.watches.start()
             scopes.push_async_callback(web_service.close)
         if live and (mobile or discord):
             from src.jade_runtime.reminders import ReminderService
@@ -643,7 +645,7 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                         spend_collector = GlobalSpendCollector(
                             admin_key=config.billing_admin_key,
                             tavily_key=config.tavily_api_key,
-                            web_enabled=config.web_enabled,
+                            web_enabled=config.web_enabled and config.web_provider == "tavily",
                             db_path=Path(config.live.usage_db_path).with_name("jade-global-spend.sqlite3"))
                     else:
                         spend_collector = provider_scope.registered("spend", providers.spend, config)

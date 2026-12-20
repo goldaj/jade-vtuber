@@ -1,5 +1,7 @@
 # Schémas de référence de l'architecture de Jade
 
+**20 décembre 2026.** [Lecteur Web, navigateur local, dépôts Git et veille](LECTURE_WEB.md). Dialogue commun au texte, à la voix et aux délégations GPT-Live. Les instantanés plus anciens conservent leur état historique.
+
 **État du 16 décembre 2026** — [Bilans du PC et chemin de reprise](ORCHESTRATION_CONCURRENT.md#bilans-du-pc-sur-demande) · [Routage et lecture de photos](INTERACTION_ROUTING.md#lecture-locale-et-bilans-du-16-décembre-2026) · [Présence en AR](JADE_3D_AR_LITE.md) · [Reprise du chantier](../operations/handoffs/2026-12-16-codex-evolution-jade.md#reprise-après-interruption).
 
 **Mise à jour du 13 décembre 2026** — [Sélection du contexte, rappel pondéré et flux Live](GESTION_CONTEXTE.md) décrit le parcours du dernier tour, la mémoire et le suivi sur mobile.

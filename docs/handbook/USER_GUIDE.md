@@ -2,6 +2,19 @@
 
 **Documentation correspondant au runtime de develop.** [Installation](INSTALLATION.md), [démo Express](DEMO.md) et [état exact de cette branche](BRANCH_STATE.md). Le produit ne demande **jamais à l'utilisateur de choisir le support à activer** : le launcher démarre tous les canaux ensemble, Jade choisit l'ordre de traitement. Les drapeaux de services individuels demeurent dans le CLI pour les diagnostics, pas comme profils du launcher.
 
+## Parcourir le Web avec Jade
+
+Envoie un lien ou pose ta question normalement à l’écrit ou à la voix. Le lecteur tourne sur le PC, y compris si tu parles dans l’application Android ou en GPT-Live sur Discord. Le téléphone conserve l’application installée.
+
+- « Ouvre cette page, va jusqu’à la fin et retrouve le paragraphe sur les remboursements. »
+- « Lis ce PDF intégralement, dis-moi s’il manque des pages, puis résume les exceptions. » Pour reprendre, indique le même document et garde le même objectif dans le fil.
+- « Vérifie ce chiffre sur deux sources et explique pourquoi elles divergent. »
+- « Lis le graphique. Distingue les chiffres indiqués de ceux que tu estimes. »
+- « Regarde ton code sur develop et propose une amélioration. Cite le commit, le fichier et les lignes. »
+- « Surveille cette page toutes les six heures. » Puis « Qu’est-ce qui a changé ? » ou « Arrête de surveiller cette page. »
+
+Une vérification peut prendre plusieurs secondes. Une étude intégrale consomme plus de jetons et peut nécessiter plusieurs échanges. Jade doit signaler ce qu’elle n’a pas pu lire. Le lecteur consulte des pages publiques et les dépôts GitHub publics. Aucun accès à ta session personnelle de navigateur. Les propositions de code restent dans la conversation. [Fonctionnement et limites](../architecture/LECTURE_WEB.md).
+
 ## 1. Démonstration immédiate, sans compte
 
 Installer `Installer-Demo-Express.cmd` sur Windows, puis menu Démarrer → **Jade Demo Express**. Interface graphique, portrait dessiné et dialogues **simulés** ; aucun coût, voix, connexion ni données persistantes. Utilisation directe : `Lancer-Demo-Express.cmd`. Pour la simulation interne du vrai runtime, installer Python/Poetry et lancer `poetry run python main.py` (message « Mode démo »). Ces options sont des **démos**, pas une désactivation du multi-support dans le produit opérationnel.

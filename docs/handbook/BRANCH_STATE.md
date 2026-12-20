@@ -370,7 +370,7 @@ En GPT-Live mobile, Decisions peut préparer l’intention du visage pendant que
 
 ## Lecture du Web depuis le PC
 
-Le dialogue commun et les délégations GPT-Live mobile et Discord utilisent le même lecteur. Ouvrir une URL ne dépend pas de la clé de recherche. Le lecteur conserve les extraits par fil, parcourt les liens et passe à Chromium si le texte dépend du rendu. [Installation et limites](INSTALLATION.md#lecture-du-web-sur-le-pc). Le service enregistré dans le processus Jade reste sur le PC.
+Le dialogue commun et les délégations GPT-Live mobile et Discord utilisent le même lecteur. Ouvrir une URL ne dépend pas de la clé de recherche. Le lecteur conserve les extraits par fil, parcourt les liens et passe à Chromium si le texte dépend du rendu. [Installation et limites](INSTALLATION.md#lecture-du-web-sur-le-pc). Le service enregistré dans le processus Jade reste sur le PC. Les PDF, la reprise de lecture, la comparaison, les captures, la veille et les revues GitHub sont décrits dans [le guide du lecteur](../architecture/LECTURE_WEB.md). La recherche peut passer par Tavily ou par SearXNG sur le PC. Une veille ajoutée explicitement consulte sa source en arrière-plan tant que le lecteur est actif. Les modifications de code et créations de PR par Jade restent dans DEV-120.
 
 ## Recherche web facultative (REC-038, 22 novembre 2026)
 

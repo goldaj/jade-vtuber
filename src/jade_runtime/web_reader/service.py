@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from pathlib import Path
 import re
@@ -10,10 +11,11 @@ from uuid import uuid4
 
 from ..disclosure import redact_data
 from .browser import Browser
-from .extract import extract
+from .extract import Document, extract
 from .study import compare, study
 from .store import scope_for, Store
 from .tools import decode
+from .watch import Watches, watch_scope
 from .transport import fetch, public_url, ReadError
 
 LOG = logging.getLogger("jade.web.reader")
@@ -26,9 +28,11 @@ class Reader:
         self.browser = Browser(fetcher)
         self.journal = journal
         self.timeout = timeout
+        self.watches = Watches(self.store, self.load)
         self.slots = asyncio.Semaphore(2)
 
     async def close(self):
+        await self.watches.close()
         await self.browser.close()
 
     async def load(self, url, mode="auto"):
@@ -68,7 +72,11 @@ class Reader:
             result["aperçu_article"] = entry.doc.preview
         return {**result, "cache": cached}
 
-    async def run(self, scope, op, args, *, review=None):
+    async def run(self, scope, op, args, *, review=None, watcher=None):
+        if op == "watch":
+            if not watcher:
+                raise ReadError("La veille se gère depuis une conversation Jade.")
+            return await self.watches.manage(watcher, scope, **args)
         if op == "repository":
             from .github import repository
             async with self.slots:
@@ -88,6 +96,22 @@ class Reader:
             return await asyncio.to_thread(compare, entries, args["query"])
         entry = await asyncio.to_thread(self.store.get, scope, args["ref"])
         offset = args.get("offset", 0)
+        if op == "capture":
+            from .visual import describe
+            if entry.doc.kind not in ("html", "navigateur", "visuel"):
+                raise ReadError("La capture s’applique aux pages Web.")
+            async with self.slots:
+                resource = await asyncio.to_thread(self.fetch, entry.doc.url, timeout=self.timeout)
+                view = await self.browser.render(resource, capture=True, scroll=args["scroll"],
+                                                 index=args["index"], expand=True)
+            data = view.document.extra["visuel"]
+            ocr = await describe(view.png)
+            visual = Document(view.document.url, view.document.title, ocr + "\n" +
+                              json.dumps(data, ensure_ascii=False), kind="visuel",
+                              extra={"source": entry.ref, "numéro": args["index"]},
+                              gaps=view.document.gaps.copy()).clean()
+            analysis = await asyncio.to_thread(self.store.put, scope, visual)
+            return await self._first(scope, analysis)
         if op == "review":
             return await study(self.store, entry, args["question"], review)
         if op == "outline":
@@ -112,35 +136,52 @@ class Reader:
             return await self._first(scope, target, cached)
         raise ReadError("Opération de lecture inconnue.")
 
-    async def execute(self, scope, name, raw, *, call_id="", turn=0, review=None):
+    async def _record(self, audit, status, **fields):
+        if self.journal is None or not audit:
+            return
+        try:
+            await asyncio.to_thread(self.journal.append, {
+                **audit, **fields, "status": status, "timestamp": time.time()})
+        except OSError as exc:
+            LOG.warning("Web reader journal unavailable (%s)", type(exc).__name__)
+
+    async def execute(self, scope, name, raw, *, call_id="", turn=0, review=None, watcher=None):
+        audit = None
         try:
             op, args = decode(name, raw)
-            audit = {"action": op, "id": uuid4().hex, "turn": turn, "call_id": call_id,
-                     "timestamp": time.time()}
-            if self.journal:
-                await asyncio.to_thread(self.journal.append, {**audit, "status": "started"})
+            audit = {"action": op, "id": uuid4().hex, "turn": turn, "call_id": call_id}
+            await self._record(audit, "started")
             async with asyncio.timeout(32):
-                data = await self.run(scope, op, args, review=review)
-            if self.journal:
-                await asyncio.to_thread(self.journal.append, {**audit, "status": "success",
-                    "ref": data.get("ref"), "url": data.get("url"),
-                    "offset": data.get("offset"), "next_offset": data.get("next_offset")})
-            return {"status": "ok", **redact_data(data)}
+                data = await self.run(scope, op, args, review=review, watcher=watcher)
+            result = {"status": "ok", **redact_data(data)}
+            await self._record(audit, "success", ref=result.get("ref"), url=result.get("url"),
+                               offset=result.get("offset"), next_offset=result.get("next_offset"))
+            return result
+        except asyncio.CancelledError:
+            await self._record(audit, "cancelled")
+            raise
         except ReadError as exc:
-            return {"status": "inaccessible", "reason": str(exc)}
+            result = {"status": "inaccessible", "reason": str(exc)}
         except (ValueError, RecursionError):
-            return {"status": "indisponible", "reason": "Paramètres ou document illisibles."}
+            result = {"status": "indisponible", "reason": "Paramètres ou document illisibles."}
         except TimeoutError:
-            return {"status": "indisponible", "reason": "Délai de consultation dépassé."}
+            result = {"status": "indisponible", "reason": "Délai de consultation dépassé."}
         except Exception as exc:
             LOG.warning("Web reading failed (%s)", type(exc).__name__)
-            return {"status": "indisponible", "reason": "Échec du lecteur local."}
+            result = {"status": "indisponible", "reason": "Échec du lecteur local."}
+        await self._record(audit, "failed", reason=result["reason"])
+        return result
 
     def for_turn(self, incoming, turn):
+        watcher = watch_scope(incoming)
         scope = scope_for(incoming)
 
         async def invoke(raw, *, name, call_id="", review=None):
-            return await self.execute(scope, name, raw, call_id=call_id, turn=turn, review=review)
+            return await self.execute(scope, name, raw, call_id=call_id, turn=turn, review=review,
+                                      watcher=watcher)
+        invoke.notice = ("\nUne veille Web a changé. Consulte jade_web_watch (list puis changes) "
+                         "par délégation si besoin avant d’en parler, sans interrompre une demande."
+                         if watcher in self.watches.pending else "")
         return invoke
 
 

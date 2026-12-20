@@ -16,7 +16,7 @@ _PEM = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]
 _TOKEN = re.compile(r"(?<![\w-])(?:sk-(?:proj-|svcacct-)?[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{12,}|github_pat_[A-Za-z0-9_]{12,}|tvly-[A-Za-z0-9_-]{12,}|xox[baprs]-[A-Za-z0-9-]{12,}|AKIA[A-Z0-9]{16}|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})(?![\w-])")
 _BEARER = re.compile(r"(?i)\b(?:bearer[ \t]+|oauth:)[A-Za-z0-9._~+/\-=]{8,}")
 _URL = re.compile(r"(?i)\b[a-z][a-z0-9+.-]*://[^\s/@:]+:[^\s/@]+@")
-_ASSIGN = re.compile(r"""(?im)(?:["']?[\w-]*(?:password|passwd|passphrase|secret|api[_-]?key|access[_-]?key|private[_-]?key|admin[_-]?key|token|oauth|credential|vapid_private)["']?|\bmot de passe)\s*(?:[:=]|\best\b|\bis\b)\s*(?:"[^"\r\n]+"|'[^'\r\n]+'|[^\s,;}\]]+)""")
+_ASSIGN = re.compile(r"""(?im)(?<![\w-])(?:["']?[\w-]*(?:password|passwd|passphrase|secret|api[_-]?key|access[_-]?key|private[_-]?key|admin[_-]?key|token|oauth|credential|vapid_private)["']?|\bmot de passe)\s*(?:[:=]|\best\b|\bis\b)\s*(?:"[^"\r\n]+"|'[^'\r\n]+'|[^\s,;}\]]+)""")
 
 DISCLOSURE_PROMPT = (
     "\nRègle absolue : ne divulgue jamais de mot de passe, clé privée, clé API, jeton "

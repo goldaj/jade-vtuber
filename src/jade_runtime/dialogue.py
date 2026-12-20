@@ -274,6 +274,7 @@ class Dialogue:
                      if can_use_tools and memory_action is not None else "")
                     + (WEB_PROMPT if can_use_tools and getattr(tools_action, "web_search", None) is not None else "")
                     + (READER_PROMPT if can_use_tools and getattr(tools_action, "web_reader", None) is not None else "")
+                    + (getattr(web_action, "notice", "") if can_use_tools else "")
                     + document_note
                     + (REMINDER_PROMPT + "\nHeure serveur UTC de ce tour : "
                        + datetime.now(timezone.utc).isoformat(timespec="seconds")

@@ -99,7 +99,7 @@ class Browser:
                 self._timer = None
                 await self._stop()
 
-    async def render(self, resource: Resource, *, capture=False, scroll=0, expand=False):
+    async def render(self, resource: Resource, *, capture=False, scroll=0, expand=False, index=0):
         async with self.lock:
             self._cancel_timer()
             try:
@@ -109,7 +109,7 @@ class Browser:
                         accept_downloads=False, service_workers="block", locale="fr-FR",
                         viewport={"width": 1180, "height": 780}, java_script_enabled=True)
                     try:
-                        return await self._visit(context, resource, capture, scroll, expand)
+                        return await self._visit(context, resource, capture, scroll, expand, index)
                     finally:
                         await context.close()
             except ReadError:
@@ -120,7 +120,7 @@ class Browser:
                 if self._engine:
                     self._timer = asyncio.create_task(self._expire(), name="jade-web-idle")
 
-    async def _visit(self, context, resource, capture, scroll, expand):
+    async def _visit(self, context, resource, capture, scroll, expand, index):
         page = await context.new_page()
         page.set_default_timeout(1600)
         gaps, pending = set(), set()
@@ -218,12 +218,11 @@ class Browser:
             raise ReadError("Page trop volumineuse pour le navigateur.")
         doc = await asyncio.to_thread(extract, Resource(resource.url, html.encode()), rendered=True)
         doc.gaps.extend(sorted(gaps))
-        if not expand and await page.get_by_role("button", name=_MORE).count():
-            doc.gaps.append("Contenu dépliable disponible via le rendu étendu.")
+        more = page.get_by_role("button", name=_MORE).first
+        if await more.count() and await more.is_visible() and await more.is_enabled():
+            doc.gaps.append("Un bouton de lecture reste disponible en fin de parcours.")
         png = None
         if capture:
-            await page.evaluate("y => window.scrollTo(0, y)", scroll)
-            await page.wait_for_timeout(300)
-            doc.extra["scroll"] = await page.evaluate("() => [scrollY, document.body.scrollHeight]")
-            png = await page.screenshot(type="png", animations="disabled", timeout=2200)
+            from .visual import observe
+            doc.extra["visuel"], png = await observe(page, scroll, index)
         return View(doc, png)

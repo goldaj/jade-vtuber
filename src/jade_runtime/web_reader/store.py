@@ -111,7 +111,8 @@ class Store:
     def get(self, scope, ref="", *, url=None):
         with self.connect() as db:
             row = db.execute("""SELECT ref,created,payload,ranges FROM pages
-                  WHERE scope=? AND created>? AND (?='' OR ref=?) AND (? IS NULL OR url=?)
+                  WHERE scope=? AND created>? AND (?='' OR ref=?) AND (? IS NULL OR
+                  (url=? AND json_extract(CAST(payload AS TEXT),'$.kind') IN ('html','navigateur','texte','PDF')))
                   ORDER BY visited DESC,rowid DESC LIMIT 1""",
                              (scope, self.clock()-(FRESH if url else DAY), ref, ref, url, url)).fetchone()
         if row:
@@ -149,9 +150,10 @@ class Store:
                        (json.dumps(ranges), self.clock(), ref))
         first_missing = ranges[0][1] if ranges[0][0] == 0 else 0
         count = sum(b-a for a, b in ranges)
-        return {**entry.info(), "texte": doc.text[start:end], "offset": start,
+        return {**entry.info(), "offset": start,
                 "next_offset": end if end < n else None, "caractères_fournis": count,
                 "premier_manquant": first_missing if first_missing < n else None,
                 "extraction_entièrement_fournie": bool(n and count == n),
                 "ligne": 1 + doc.text.count("\n", 0, start),
-                "titres": [(pos, name) for pos, name in doc.sections if start <= pos < end][:12]}
+                "titres": [(pos, name) for pos, name in doc.sections if start <= pos < end][:12],
+                "texte": doc.text[start:end]}

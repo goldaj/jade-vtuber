@@ -14,7 +14,7 @@ import json
 import logging
 
 from .memory_actions import MEMORY_TOOL, MEMORY_SEARCH_TOOL, live_commit_result
-from .web_reader.tools import NAMES as READER_NAMES, TOOLS as READER_TOOLS
+from .web_reader.tools import NAMES as READER_NAMES, menu as reader_menu
 from .web_search import WEB_TOOL
 from .documents import DOCUMENT_TOOL
 from .reminders import REMINDER_TOOL
@@ -327,7 +327,7 @@ class ResponsesChat:
             if callable(getattr(memory_action, "web_search", None)):
                 available_tools.append(RESPONSES_WEB_TOOL)
             if callable(getattr(memory_action, "web_reader", None)):
-                available_tools.extend(READER_TOOLS)
+                available_tools.extend(reader_menu(messages))
             if callable(getattr(memory_action, "create_document", None)):
                 available_tools.append(RESPONSES_DOCUMENT_TOOL)
             if callable(getattr(memory_action, "manage_reminder", None)):

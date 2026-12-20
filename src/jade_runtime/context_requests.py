@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import time
 
-from .context_budget import (CURRENT, ContextJournal, ContextOverflow, count,
+from .context_budget import (CURRENT, MIN_OUTPUT_RESERVE, ContextJournal, ContextOverflow, count,
                              field, fingerprint, fits, size, wire)
 
 PAGE = "jade_read_result"
@@ -121,6 +121,20 @@ def _drop_groups(messages, plan):
     return sorted(groups.items(), key=lambda p: p[0][0])
 
 
+def _earlier_web_reads(messages, results):
+    """Only whole, replayable web lookups. Keep the latest answer and every mutation."""
+    start = max((i+1 for i, x in enumerate(messages) if field(x, "role") == "user"), default=0)
+    for end in results[:-1]:
+        response = messages[start:end]
+        calls = [x for x in response if field(x, "type") == "function_call"]
+        if (len(calls) == 1 and str(field(calls[0], "name")).startswith("jade_web_")
+                and field(calls[0], "name") != "jade_web_watch"
+                and field(calls[0], "call_id") == messages[end]["call_id"]
+                and all(field(x, "type") in ("message", "reasoning", "function_call") for x in response)):
+            yield range(start, end + 1)
+        start = end + 1
+
+
 def _check(plan, params):
     original = params["input"]
     messages = list(original)
@@ -161,6 +175,17 @@ def _check(plan, params):
             raw = render()
             if fits(raw, allowed):
                 break
+    # A long browsing chain can swamp the turn even after paging every output.
+    # Preserve complete call/reasoning/result groups and never evict a write.
+    # The full source remains in the reader, accessible via revisit and read.
+    ceiling = max(allowed, plan.limit - plan.margin - MIN_OUTPUT_RESERVE)
+    if len(results) > 1 and not fits(raw, ceiling):
+        for group in _earlier_web_reads(original, results):
+            removed.update(group)
+            plan.events["prior_web_reads_omitted"] += 1
+            raw = render()
+            if fits(raw, ceiling):
+                break
     if not fits(raw, allowed) and plan.fit_required(raw):
         params["max_output_tokens"] = plan.output
         allowed = plan.available
@@ -189,9 +214,10 @@ def _check(plan, params):
     if results:
         plan.parts["results"].clear()
         for i in results:
-            kept = messages[i]["output"]
+            kept = "" if i in removed else messages[i]["output"]
             plan.track("results", original[i]["output"], kept,
-                       reason="pages disponibles" if messages[i] is not original[i] else "résultat complet")
+                       reason="source Web à rouvrir" if i in removed else
+                       "pages disponibles" if messages[i] is not original[i] else "résultat complet")
     plan.request(raw)
     return params
 

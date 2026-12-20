@@ -10,6 +10,11 @@ from .transport import public_url, ReadError, Resource
 
 MAX_CHARS = 2_500_000
 MAX_LINKS = 6000
+# Ordinary side content is out of scope for a watch of the extracted text.
+FRAMES = "Cadres intégrés distincts à consulter séparément."
+MEDIA = "Médias ou graphique à examiner séparément."
+COLLAPSED = "Certaines sections repliées peuvent manquer."
+TEXT_ONLY_LIMITS = frozenset({FRAMES, MEDIA, COLLAPSED})
 _BLOCKS = frozenset("address article aside blockquote br caption dd details div dl dt fieldset "
                     "figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p "
                     "pre section summary table tr ul".split())
@@ -158,9 +163,9 @@ def extract(resource: Resource, *, rendered=False) -> Document:
         name = tag.get_text(" ", strip=True) or tag.get("aria-label") or tag.get("title") or link
         doc.links.append({"label": redact_text(name)[:150], "url": link})
     if body.find("iframe"):
-        doc.gaps.append("Cadres intégrés distincts à consulter séparément.")
+        doc.gaps.append(FRAMES)
     if body.find(["canvas", "video", "audio"]):
-        doc.gaps.append("Médias ou graphique à examiner séparément.")
+        doc.gaps.append(MEDIA)
     if re.search(r"captcha|just a moment\W*$|access denied|vérification de sécurité",
                  title + "\n" + text[:220], re.I):
         doc.gaps.append("Possible contrôle d'accès du site.")
@@ -168,6 +173,10 @@ def extract(resource: Resource, *, rendered=False) -> Document:
     doc.dynamic = bool(not rendered and (not text or (scripts and (
         len(text) < 100 or placeholder or body.find(attrs={"aria-busy": "true"})
         or body.find("button", string=re.compile("voir plus|lire la suite|show more|load more", re.I))))))
+    if body.find(attrs={"aria-expanded": "false", "aria-controls": True}):
+        doc.gaps.append(COLLAPSED)
+    if body.find(attrs={"aria-rowcount": "-1"}) or body.find(attrs={"aria-setsize": "-1"}):
+        doc.gaps.append("Liste de taille inconnue, éléments hors écran possiblement absents.")
     if rendered and (not text or placeholder and len(text) < 300):
         doc.gaps.append("Chargement incomplet.")
     if len(resource.data) < 1_500_000 and len(text) > 1600:
