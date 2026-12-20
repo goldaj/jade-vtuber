@@ -55,6 +55,10 @@ _ID = re.compile(r"[A-Za-z0-9_.:-]{1,256}\Z")
 _THREAD = re.compile(r"[A-Za-z0-9_-]{8,96}\Z")
 _MAX_EVENTS = 12000
 _MAX_TEXT = 160000
+_WEB_LIVE_GUIDE = (
+    "\nDélègue la consultation d'un lien, site, PDF, graphique ou dépôt Git, les veilles et comparaisons, "
+    "aussi à ton initiative. Transmets l’URL exacte si connue. Distingue extrait et lecture intégrale.\n"
+)
 _LIVE_CONTRACT = (
     "\n\nContrat de conversation vocale directe de Jade : parle naturellement en français. "
     "Les balises d'intention et les métadonnées restent hors de la parole ; ne prononce "
@@ -62,9 +66,6 @@ _LIVE_CONTRACT = (
     "seconde personnalité. Délègue au client pour consulter ou modifier explicitement "
     "un souvenir, faire une recherche actuelle, créer un rappel ou un document, agir "
     "sur un autre canal autorisé, résoudre une demande complexe, comparer des hypothèses ou vérifier les faits manquants. "
-    "Délègue aussi la consultation d'un lien, d'un site, d'un PDF ou d'un dépôt Git, y compris si tu "
-    "décides de vérifier une source. Transmets le lien exact si disponible. Distingue extrait et lecture complète. "
-    "Délègue la veille des pages, la lecture de graphiques et la comparaison de sources. "
     "Réponds directement si tu sais déjà. Pour structurer une idée dictée en projet, reste dans le fil. "
     "Délègue la création du document seulement si demandé. "
     "Ne prétends pas avoir effectué ces actions avant leur résultat. Les extraits "
@@ -232,7 +233,8 @@ def _bounded_text(text, byte_limit):
     return text.encode("utf-8")[:byte_limit].decode("utf-8", errors="ignore")
 
 
-def _opening_instructions(config, identity, incoming, runtime_note, *, subject="", plan=None, mood=""):
+def _opening_instructions(config, identity, incoming, runtime_note, *, subject="", plan=None, mood="",
+                          web_guide=""):
     """Measure the rendered native prompt, including the actual delivery profile."""
     prefix = identity.prompt + Dialogue.owner_note(incoming) + _LIVE_CONTRACT
     suffix = DISCLOSURE_PROMPT + (_DISCORD_CONTRACT if incoming.platform == "discord_voice" else "")
@@ -260,7 +262,11 @@ def _opening_instructions(config, identity, incoming, runtime_note, *, subject="
     else:
         style, chosen = select_rules(identity.rules, subject, cap, live=True, plan=plan)
     menu = tool_menu(runtime_note, subject, plan, live=True)
-    blocks = menu.splitlines(keepends=True)
+    # Web guidance is a trusted tool block, never a reason to evict a voice
+    # preference. A full profile can move it to the developer input intact.
+    if web_guide:
+        plan.track("tools", web_guide, reason="lecture Web active")
+    blocks = (web_guide + menu).splitlines(keepends=True)
     moved = []
 
     def compose():
@@ -1001,10 +1007,11 @@ class LiveConversationBridge:
         plan = dialogue.context_journal.begin(incoming.platform, "live", limit=24576,
                                              model=getattr(self.config, "model", ""))
         try:
+            reader = getattr(prepared.web_action, "reader", None)
+            web_guide = _WEB_LIVE_GUIDE + getattr(reader, "notice", "") if callable(reader) else ""
             instructions, tool_note, revision = _opening_instructions(
                 self.config, identity, incoming, prepared.runtime_note, subject=subject, plan=plan,
-                mood=(getattr(getattr(prepared.web_action, "reader", None), "notice", "")
-                      + dialogue.mood.prompt(incoming.history_key)))
+                web_guide=web_guide, mood=dialogue.mood.prompt(incoming.history_key))
             budget = _INPUT_BYTES - (len(tool_note.encode()) + 24 if tool_note else 0)
             working = dialogue.working.setdefault(incoming.history_key, WorkingSet())
             parts = working.fragments(history, subject, plan)

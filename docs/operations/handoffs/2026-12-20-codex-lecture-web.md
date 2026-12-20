@@ -51,3 +51,23 @@ Défauts relevés en cours de travail. Le compteur de secours saturait le contex
 **Installation de recette.** Les 15 paquets manquants de l’interpréteur PyCharm sont installés avec les empreintes du verrou sur D: et référencés par un fichier `.pth` dans son environnement existant. `pip check` sans conflit. Chromium installé sur D: avec coexistence des révisions 1228 et 1260. Pour un environnement neuf, [suivre le guide Poetry](../../handbook/INSTALLATION.md#lecture-du-web-sur-le-pc). Le moteur de découverte existant demeure configuré. Le PC n’a besoin d’aucune clé supplémentaire pour une URL ou pour SearXNG. Le moteur gratuit n’est pas un remplacement silencieux du moteur choisi.
 
 **Assistant, synthèse des dernières réponses.** Les contrôles portent sur la lecture, les transports simulés, les limites de contexte, la gratuité du lecteur et les essais de sources publiques. Le test de voix sur un téléphone réel est distinct. L’écriture Git reste prévue pour plus tard.
+
+### Relecture et contrôles distincts · 20 décembre 2026
+
+La version `0798623` perdait une préférence supervisée avec un profil Discord très chargé. Le guide Web, fourni seulement quand le lecteur est actif, peut maintenant être déplacé entier dans le bloc des outils. Le scénario vérifie le profil complet, les limites existantes et la présence unique du Web, de la météo et du trading. Suite ciblée après correction sur le PC, 60 réussites, Chromium et MCP compris.
+
+Contrôle séparé avec le Python de PyCharm. Un pilote a simulé les événements de la session native et les décisions du modèle. La délégation, le dialogue, le lecteur HTTP et le retour de commentaire sont réels. La recherche de `Path.write_text` dans la page française de la documentation Python a fourni la ligne 699 sur mobile et Discord. Chaque demande rejouée a produit une seule réponse et aucun envoi à la voix classique. Temps observés de 4,0 et 3,3 secondes, hors modèle et audio réels. Aucun endpoint de génération utilisé pour ces tests.
+
+| Carte | Critère contrôlé par Codex | Observation et limites |
+| --- | --- | --- |
+| DEV-111 | Lecture structurée | Texte complet de contrôle, tableau, code, lien, accents et commentaire. Pages publiques consultées. |
+| DEV-112 | Rendu dynamique | Scripts de Quotes to Scrape exécutés. Défilement progressif, bouton et arrêt sur inactivité vérifiés sur une page de contrôle. |
+| DEV-113 | Même lecteur dans les transports | Six sources de dialogue et deux délégations Live contrôlées. Retour unique même sur événement répété. Profil chargé avec les outils. |
+| DEV-114 | Longueur, PDF et reprise | Les portions confirmées reconstituent le texte sans trou. Interruption et reprise, PDF français et positions de pages vérifiés. |
+| DEV-115 | Recherche, cache et recoupement | Recherche au-delà de la première tranche, réouverture et isolation par fil. Comparaison de deux sources publiques et refus d’une seule source dupliquée. |
+| DEV-116 | Revue GitHub | Lecture réelle en version épinglée, arbre, fichier, historique et PR. Aucune modification du dépôt par le lecteur. |
+| DEV-117 | Graphiques | Lecture du SVG par Chromium, étiquettes et coordonnées relatives. OCR Windows essayé séparément, approximations signalées. |
+| DEV-118 | Recherche et clients locaux | SearXNG, CLI et MCP testés en réel. Les clients autonomes restent indépendants des données des dialogues. |
+| DEV-119 | Veille | Ajout, vérification, suppression en réel. Changement, panne de rendu, notification, redémarrage et fréquence vérifiés en test contrôlé. |
+
+La [recette REC-072](../../backlog/02-RECETTE.md) reste à valider sur téléphone et Discord avec l’IA et la voix effectives. Les résultats d’un modèle simulé ne mesurent ni la pertinence de ses choix, ni la latence audible. DEV-120 est une perspective ultérieure, sans accès d’écriture installé.

@@ -1,3 +1,7 @@
+## 2026-12-20 · Conserver les préférences vocales lors d’une lecture
+
+DEV-113. Sur le scénario Discord avec un profil chargé, la consigne Web fixe évinçait des préférences supervisées. `live_bridge.py` l’expose seulement si le lecteur est actif et peut la déplacer, entière, dans le bloc des outils. Le scénario sur les deux canaux vérifie maintenant le lecteur actif, le profil complet et les mentions uniques du Web, de la météo et du trading. [Passation](handoffs/2026-12-20-codex-lecture-web.md).
+
 ## 2026-12-20 · Visuels, recherche locale et suivi de pages
 
 DEV-117 à 119. Le paquet `web_reader` ajoute l’observation des graphiques, les commandes CLI et MCP et une veille explicite, sans inférence de fond. La configuration et `web_providers` proposent SearXNG sur le PC, installable par `tools/jade_install_searxng.py`. Le lecteur allège son menu initial, le gestionnaire de contexte préserve les paires d’appels, le filtrage des lignes de code compactes a été corrigé. Les erreurs et annulations sont tracées. L’OCR est approximatif, les pages dynamiques peuvent rester partielles et les services de recherche peuvent limiter leurs réponses. [Fonctionnement](../architecture/LECTURE_WEB.md) et [preuves](handoffs/2026-12-20-codex-lecture-web.md).

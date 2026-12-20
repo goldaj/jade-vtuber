@@ -1390,6 +1390,10 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
     async def test_full_voice_and_tools_fit_after_supervised_preference_on_both_channels(self):
         config = LiveConfig(voice_id="voice_fixture", voice_style="friponne")
         self.bridge.config = config
+        from src.jade_runtime.web_reader.service import Reader
+        self.runtime.web_service = WebSearchService(None, SearchJournal(self.root / "search.jsonl"))
+        self.runtime.web_service.reader = Reader(self.root / "pages.sqlite3")
+        self.addAsyncCleanup(self.runtime.web_service.close)
         # The isolated preview replaces prompt_chat.txt with a much shorter template.
         prompt = "Tu es Jade. " + "Voici une consigne de test. " * 100
         rules = ((1, "debit", "global", "rapide"),) + tuple(
@@ -1428,6 +1432,7 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                                          for m in messages), 8192)
                 self.assertEqual(messages[0]["role"], "developer")
                 tools = messages[0]["content"][0]["text"]
+                self.assertEqual((text + tools).count("consultation d'un lien"), 1)
                 self.assertNotIn("Question ", tools)
                 for tool in ("weather_status", "trading_status"):
                     self.assertEqual((text + tools).count(tool), 1)
