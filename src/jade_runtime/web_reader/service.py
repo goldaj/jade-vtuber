@@ -11,6 +11,7 @@ from uuid import uuid4
 from ..disclosure import redact_data
 from .browser import Browser
 from .extract import extract
+from .study import compare, study
 from .store import scope_for, Store
 from .tools import decode
 from .transport import fetch, public_url, ReadError
@@ -34,6 +35,11 @@ class Reader:
         async with self.slots:
             url = public_url(url)
             resource = await asyncio.to_thread(self.fetch, url, timeout=self.timeout)
+            if resource.mime == "application/pdf" or b"%PDF-" in resource.data[:24]:
+                from .pdf import extract_pdf
+                return await asyncio.to_thread(extract_pdf, resource)
+            if len(resource.data) > 5_000_000 and resource.mime in ("", "text/html", "application/xhtml+xml"):
+                raise ReadError("Page HTML trop lourde pour le lecteur local.")
             doc = await asyncio.to_thread(extract, resource)
             if mode == "navigateur" or doc.dynamic:
                 try:
@@ -62,14 +68,33 @@ class Reader:
             result["aperçu_article"] = entry.doc.preview
         return {**result, "cache": cached}
 
-    async def run(self, scope, op, args):
+    async def run(self, scope, op, args, *, review=None):
+        if op == "repository":
+            from .github import repository
+            async with self.slots:
+                doc = await asyncio.to_thread(repository, self.fetch, **args)
+            entry = await asyncio.to_thread(self.store.put, scope, doc)
+            return await self._first(scope, entry)
         if op == "open":
             entry, cached = await self.open(scope, args["url"], args["mode"])
             return await self._first(scope, entry, cached)
         if op == "revisit":
             return {"pages": await asyncio.to_thread(self.store.recent, scope)}
+        if op == "compare":
+            refs = list(dict.fromkeys(r.strip() for r in args["refs"].split(",") if r.strip()))
+            if not 2 <= len(refs) <= 4:
+                raise ReadError("Précise deux à quatre références de pages.")
+            entries = [await asyncio.to_thread(self.store.get, scope, ref) for ref in refs]
+            return await asyncio.to_thread(compare, entries, args["query"])
         entry = await asyncio.to_thread(self.store.get, scope, args["ref"])
         offset = args.get("offset", 0)
+        if op == "review":
+            return await study(self.store, entry, args["question"], review)
+        if op == "outline":
+            sections = entry.doc.sections
+            end = min(offset+30, len(sections))
+            return {**entry.info(), "titres": sections[offset:end],
+                    "next_offset": end if end < len(sections) else None}
         if op == "read":
             return await asyncio.to_thread(self.store.read, scope, entry, offset)
         if op == "find":
@@ -87,7 +112,7 @@ class Reader:
             return await self._first(scope, target, cached)
         raise ReadError("Opération de lecture inconnue.")
 
-    async def execute(self, scope, name, raw, *, call_id="", turn=0):
+    async def execute(self, scope, name, raw, *, call_id="", turn=0, review=None):
         try:
             op, args = decode(name, raw)
             audit = {"action": op, "id": uuid4().hex, "turn": turn, "call_id": call_id,
@@ -95,7 +120,7 @@ class Reader:
             if self.journal:
                 await asyncio.to_thread(self.journal.append, {**audit, "status": "started"})
             async with asyncio.timeout(32):
-                data = await self.run(scope, op, args)
+                data = await self.run(scope, op, args, review=review)
             if self.journal:
                 await asyncio.to_thread(self.journal.append, {**audit, "status": "success",
                     "ref": data.get("ref"), "url": data.get("url"),
@@ -114,8 +139,8 @@ class Reader:
     def for_turn(self, incoming, turn):
         scope = scope_for(incoming)
 
-        async def invoke(raw, *, name, call_id=""):
-            return await self.execute(scope, name, raw, call_id=call_id, turn=turn)
+        async def invoke(raw, *, name, call_id="", review=None):
+            return await self.execute(scope, name, raw, call_id=call_id, turn=turn, review=review)
         return invoke
 
 

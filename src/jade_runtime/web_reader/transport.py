@@ -9,13 +9,12 @@ import ipaddress
 import re
 import socket
 import ssl
-from functools import lru_cache
-
-import certifi
 import time
 from dataclasses import dataclass, field
+from functools import lru_cache
 from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
 
+import certifi
 import urllib3
 from requests.utils import requote_uri
 

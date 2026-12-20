@@ -1,3 +1,7 @@
+## 2026-12-20 · PDF, études et dépôts
+
+DEV-114 à 116, `develop`. Le lecteur isole l’extraction PDF, reprend une étude à la dernière synthèse confirmée et rapproche des sources datées. `web_reader/github.py` accède en lecture aux versions publiques de GitHub. `documents.py` précise l’encodage des PDF français. Les documents longs peuvent coûter plusieurs appels du modèle courant. Les PDF sans texte et les résultats Git tronqués sont signalés. [Preuves et limites](handoffs/2026-12-20-codex-lecture-web.md).
+
 ## 2026-12-20 · Lecteur Web sur le PC
 
 DEV-111 à 113, `develop`. Les extraits de recherche ne suffisent pas à vérifier un lien. Le paquet `src/jade_runtime/web_reader`, les dépendances Poetry, `config.py`, `diagnostics.py`, `main.py` et les adaptateurs de recherche, dialogue, réponses et Live ajoutent la lecture paginée et un navigateur à la demande. Les pages dynamiques peuvent rester partielles. Les tests de lecture et de délégation couvrent cache, accès sans recherche, navigation, interruption du flux par une annonce et fermeture de Chromium. [Vérifications et limites](handoffs/2026-12-20-codex-lecture-web.md).

@@ -198,7 +198,7 @@ def _xlsx(content: str) -> bytes:
 
 
 def _pdf(content: str) -> bytes:
-    # Portable stdlib fallback: readable, multi-page, Latin-1 text-only PDF.
+    # Portable stdlib fallback: readable, multi-page, Windows-1252 text-only PDF.
     # DOCX preserves full Unicode and is preferable for non-Latin documents.
     lines = []
     for line in content.splitlines() or [""]:
@@ -209,7 +209,7 @@ def _pdf(content: str) -> bytes:
     pages = [lines[i:i + 49] for i in range(0, len(lines), 49)] or [[]]
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>", b"", 
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
     ]
     kids = []
     for page in pages:
@@ -217,7 +217,7 @@ def _pdf(content: str) -> bytes:
         kids.append(f"{page_id} 0 R")
         instructions = [b"BT /F1 11 Tf 48 790 Td 14 TL"]
         for line in page:
-            safe = line.encode("latin-1", "replace").replace(b"\\", b"\\\\")
+            safe = line.encode("cp1252", "replace").replace(b"\\", b"\\\\")
             safe = safe.replace(b"(", b"\\(").replace(b")", b"\\)")
             instructions.append(b"(" + safe + b") Tj T*")
         instructions.append(b"ET")

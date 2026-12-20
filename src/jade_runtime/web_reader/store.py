@@ -63,12 +63,15 @@ class Store:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS pages (
                     ref TEXT PRIMARY KEY, scope TEXT NOT NULL, url TEXT NOT NULL,
-                    created REAL NOT NULL, payload BLOB NOT NULL, ranges TEXT DEFAULT '[]');
+                    created REAL NOT NULL, visited REAL NOT NULL, payload BLOB NOT NULL, ranges TEXT DEFAULT '[]');
                 CREATE INDEX IF NOT EXISTS pages_lookup ON pages(scope,created DESC);
                 CREATE TABLE IF NOT EXISTS notes (
                     ref TEXT REFERENCES pages ON DELETE CASCADE, task TEXT, pos INTEGER,
                     until_pos INTEGER, text TEXT, PRIMARY KEY(ref,task,pos));
             """)
+            if "visited" not in {r[1] for r in db.execute("PRAGMA table_info(pages)")}:
+                db.execute("ALTER TABLE pages ADD COLUMN visited REAL NOT NULL DEFAULT 0")
+                db.execute("UPDATE pages SET visited=created")
             self._purge(db)
 
     @contextmanager
@@ -100,8 +103,8 @@ class Store:
             raise ReadError("Document trop grand pour le cache.")
         ref, now = uuid4().hex[:16], self.clock()
         with self.connect() as db:
-            db.execute("INSERT INTO pages(ref,scope,url,created,payload) VALUES(?,?,?,?,?)",
-                       (ref, scope, doc.url, now, payload))
+            db.execute("INSERT INTO pages(ref,scope,url,created,visited,payload) VALUES(?,?,?,?,?,?)",
+                       (ref, scope, doc.url, now, now, payload))
             self._purge(db)
         return Entry(ref, now, doc, [])
 
@@ -109,7 +112,7 @@ class Store:
         with self.connect() as db:
             row = db.execute("""SELECT ref,created,payload,ranges FROM pages
                   WHERE scope=? AND created>? AND (?='' OR ref=?) AND (? IS NULL OR url=?)
-                  ORDER BY created DESC,rowid DESC LIMIT 1""",
+                  ORDER BY visited DESC,rowid DESC LIMIT 1""",
                              (scope, self.clock()-(FRESH if url else DAY), ref, ref, url, url)).fetchone()
         if row:
             return Entry(row[0], row[1], Document(**json.loads(row[2])), json.loads(row[3]))
@@ -121,7 +124,7 @@ class Store:
         with self.connect() as db:
             rows = db.execute("""SELECT ref,created,url,json_extract(CAST(payload AS TEXT),'$.title')
                             FROM pages WHERE scope=? AND created>?
-                            ORDER BY created DESC,rowid DESC LIMIT 10""",
+                            ORDER BY visited DESC,rowid DESC LIMIT 10""",
                               (scope, self.clock()-DAY,))
             return [{"ref": ref, "date_lecture": stamp(created), "url": url, "titre": title}
                     for ref, created, url, title in rows]
@@ -142,7 +145,8 @@ class Store:
             if not row:
                 raise ReadError("Page expirée.")
             ranges = _merge(json.loads(row[0]), start, end)
-            db.execute("UPDATE pages SET ranges=? WHERE ref=?", (json.dumps(ranges), ref))
+            db.execute("UPDATE pages SET ranges=?, visited=? WHERE ref=?",
+                       (json.dumps(ranges), self.clock(), ref))
         first_missing = ranges[0][1] if ranges[0][0] == 0 else 0
         count = sum(b-a for a, b in ranges)
         return {**entry.info(), "texte": doc.text[start:end], "offset": start,

@@ -176,7 +176,7 @@ def extract(resource: Resource, *, rendered=False) -> Document:
             import trafilatura
             article = trafilatura.extract(plain or resource.data, favor_recall=True,
                                            include_tables=True, fast=True)
-            doc.preview = (article or "")[:650]
+            doc.preview = redact_text(article or "")[:650]
         except (ValueError, TypeError, RecursionError, UnicodeError):
             pass
     return doc.clean()

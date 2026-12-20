@@ -29,3 +29,11 @@ Point de départ vérifié dans `web_search.py`, `web_providers/tavily.py`, `dia
 Le lecteur direct récupère les blocs HTML et les liens, le navigateur traite les scripts. Les deux utilisent la même politique de lecture HTTP. Le dialogue et GPT-Live partagent l’action du tour, y compris sans fournisseur de recherche. La suite d’une annonce orale attend les résultats avant la conclusion. Les sources restent dans un cache distinct du prompt.
 
 Sept tests ciblés passés sur Windows, dont Chromium réel sur contenu de contrôle, dialogue des six sources et délégations simulées mobile et Discord avec dédoublonnage. Deux anomalies reproduites puis corrigées, fragment HTML sans corps explicite et UTF-8 sans en-tête. Récupération publique sans appel au modèle de la documentation Python, du dépôt Jade et de la page dynamique de démonstration Quotes to Scrape. Sur cette dernière, 74 caractères directs et 1 485 après rendu. Aucun test matériel du téléphone déduit de ces contrôles.
+
+### P1 · DEV-114 à 116
+
+Le lot P0 est repéré par `1412163`. La première série Live a révélé un accès à un attribut manquant sur les tours avec outil mémoire seul. L’accès est devenu conditionnel et les deux tests concernés ont ensuite réussi.
+
+PDF en processus limité et correction WinAnsi des documents français créés par Jade. Étude progressive sans outil dans la sous-requête et sans tâche de fond facturée. La comparaison renvoie des preuves par source au dialogue. Examen GitHub public par référence de commit, chemins, historique et différences. La lecture ne modifie aucun dépôt. Les versions locales privées restent dans le périmètre des outils existants.
+
+Le 20 décembre, accès réel en lecture sur la version publique `806eb67` de Jade, à son arbre, à `web_search.py`, à l’historique et à la comparaison de la PR 80 (tête `ad1bb0b`). 27 tests de lecture et recherche passés sur Windows, dont PDF français de trois pages, reprise après une interruption artificielle et étude avec modèle simulé.
