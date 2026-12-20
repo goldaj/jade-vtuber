@@ -81,19 +81,19 @@ Au relevé du 18 novembre, aucune issue/PR de développement ouverte ; un lot de
 
 ## Lecture du Web
 
-Le [journal de la mission](../operations/handoffs/2026-12-20-codex-lecture-web.md) consigne les preuves. Le PC héberge tout le traitement local. Un serveur distant ou une API de navigation payante ne sont pas requis.
+Le [journal de la mission](../operations/handoffs/2026-12-20-codex-lecture-web.md) consigne les preuves. Validation logicielle Codex sur `develop@98592bb` le 20 décembre 2026 pour DEV-111 à DEV-119. Le [tableau de preuves](../operations/handoffs/2026-12-20-codex-lecture-web.md#relecture-et-contrôles-distincts--20-décembre-2026) détaille les contrôles par carte. L’écoute réelle reste en REC-072. Le PC héberge tout le traitement local. Un serveur distant ou une API de navigation payante ne sont pas requis.
 
 | ID | Prio | Jalon | Statut | Situation initiale | Tâche | Résultat attendu / vérification | Dépend de |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **DEV-111** | P0 | A | **En cours** | Extraits uniquement | Ouvrir et structurer une URL | Lecture directe même sans Tavily, liens, listes, titres, code, tableaux et commentaires. Signaler les limites. | REC-038 |
-| **DEV-112** | P0 | A | **À faire** | Contenu dynamique absent | Rendre avec Chromium à la demande | Navigateur isolé, défilement, détails, chargement progressif, budget de ressources et arrêt. | DEV-111 |
-| **DEV-113** | P0 | A | **À faire** | Recherche dans le dialogue | Raccorder le lecteur à Jade | Recherche puis ouverture, lecture par portions sans saturer le contexte, texte, voix et délégation GPT-Live sur PC, Discord, mobile et autres transports actifs. | DEV-111, DEV-112 |
-| **DEV-114** | P1 | A | **À faire** | Documents longs | Parcourir réellement toutes les sections et les PDF | Progression vérifiable, pages et lacunes distinctes, reprise après interruption, pagination et retour sur un lien. | DEV-113 |
-| **DEV-115** | P1 | A | **À faire** | Sources dispersées | Approfondir et recouper | Cache temporaire local, recherche dans le texte, comparaison de sources et divergences, provenance et dates. | DEV-114 |
-| **DEV-116** | P1 | A | **À faire** | Consultation du code local existante | Examiner des dépôts Git et proposer des changements | Arborescence, référence épinglée, fichier et lignes, évolutions et PR consultables en lecture. Aucune écriture Git. | DEV-115 |
-| **DEV-117** | P2 | B | **À faire** | Graphiques, captures | Observer visuellement une page | Lecture locale des légendes et données accessibles, capture ciblée, limites explicites sans inférence visuelle payante. | DEV-112 |
-| **DEV-118** | P2 | B | **À faire** | Recherche Tavily | Fournisseur SearXNG facultatif, CLI et MCP | Recherche interchangeable sans crédit, réutilisation hors de Jade, sans toucher au VPS. | DEV-115 |
-| **DEV-119** | P2 | B | **À faire** | Consultation ponctuelle | Suivre les pages choisies | Ajouter, consulter, comparer et arrêter une veille. Signaler les changements pertinents sans appel IA de fond. | DEV-115 |
+| **DEV-111** | P0 | A | **Done** | Extraits uniquement | Ouvrir et structurer une URL | Lecture directe même sans Tavily, liens, listes, titres, code, tableaux et commentaires. Signaler les limites. | REC-038 |
+| **DEV-112** | P0 | A | **Done** | Contenu dynamique absent | Rendre avec Chromium à la demande | Navigateur isolé, défilement, détails, chargement progressif, budget de ressources et arrêt. | DEV-111 |
+| **DEV-113** | P0 | A | **Done** | Recherche dans le dialogue | Raccorder le lecteur à Jade | Recherche puis ouverture, lecture par portions sans saturer le contexte, texte, voix et délégation GPT-Live sur PC, Discord, mobile et autres transports actifs. | DEV-111, DEV-112 |
+| **DEV-114** | P1 | A | **Done** | Documents longs | Parcourir réellement toutes les sections et les PDF | Progression vérifiable, pages et lacunes distinctes, reprise après interruption, pagination et retour sur un lien. | DEV-113 |
+| **DEV-115** | P1 | A | **Done** | Sources dispersées | Approfondir et recouper | Cache temporaire local, recherche dans le texte, comparaison de sources et divergences, provenance et dates. | DEV-114 |
+| **DEV-116** | P1 | A | **Done** | Consultation du code local existante | Examiner des dépôts Git et proposer des changements | Arborescence, référence épinglée, fichier et lignes, évolutions et PR consultables en lecture. Aucune écriture Git. | DEV-115 |
+| **DEV-117** | P2 | B | **Done** | Graphiques, captures | Observer visuellement une page | Lecture locale des légendes et données accessibles, capture ciblée, limites explicites sans inférence visuelle payante. | DEV-112 |
+| **DEV-118** | P2 | B | **Done** | Recherche Tavily | Fournisseur SearXNG facultatif, CLI et MCP | Recherche interchangeable sans crédit, réutilisation hors de Jade, sans toucher au VPS. | DEV-115 |
+| **DEV-119** | P2 | B | **Done** | Consultation ponctuelle | Suivre les pages choisies | Ajouter, consulter, comparer et arrêter une veille. Signaler les changements pertinents sans appel IA de fond. | DEV-115 |
 | **DEV-120** | P3 | B | **À faire** | Idée ultérieure | Préparer une contribution Git à partir d’une analyse | Futur chantier distinct. Définir les droits d’écriture, valider le diff, tester en branche et soumettre une PR avant mise à jour éventuelle, y compris sur Jade. | DEV-116 |
 
 **Transfert de DEV-091.** Le rappel pondéré demandé le 5 décembre et les budgets de contexte passent en [REC-057](02-RECETTE.md#rec-057--contexte-et-rappel-pondéré). Les critères de DEV-071 et de REC-033 déjà acceptés restent acquis.
