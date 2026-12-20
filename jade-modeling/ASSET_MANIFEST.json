@@ -1930,10 +1930,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/PROVENANCE.json",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 8892,
-    "sha256": "19c5407752bea4a21f371bdb304cb397fddc74c50d4b342f95947ff70dc5d2fb",
+    "bytes": 9629,
+    "sha256": "89ee094cda53443ffe008b27de6883cb13c55b86531e65a6313d3aa6a3f2609d",
     "storage": "git",
-    "selection_reason": "Provenance and verification of r21 releases through v53"
+    "selection_reason": "Provenance and verification of r21 releases through v54"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Sources/Jade_r21_v45_1.kra",
@@ -1978,10 +1978,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/SHA256SUMS.txt",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 13876,
-    "sha256": "18b641f0351c8db72c507e371d64fb7357177e2611c0794ec97d34cf8e459d28",
+    "bytes": 14268,
+    "sha256": "e96b9d1017d4909ac594a8a78764ada3b02ddc81a8895781fd90c2ba857512e5",
     "storage": "git",
-    "selection_reason": "Provenance and verification of r21 releases through v53"
+    "selection_reason": "Provenance and verification of r21 releases through v54"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_angry.psd2live-motions.json",
@@ -2002,10 +2002,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 3187,
-    "sha256": "274b4ba4527472073aba6a8da714252b85093da15b9fa711972fa387f8ce1277",
+    "bytes": 3192,
+    "sha256": "db3c027ea6b815ac96d4972680b0e941a783f6443df3dc19984e20cf9e098560",
     "storage": "git",
-    "selection_reason": "Active r21 v53, shared skin tone, unchanged v52 mesh and gestures"
+    "selection_reason": "Active r21 v54 with shared limbs, 53 parameters and 21 preserved motions"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json",
@@ -3394,10 +3394,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Parure.psd",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 1484824,
-    "sha256": "a7ed339cf67b54485b1588a0a2940497efbfbb24a0a3806713ae8953b5b44bcf",
+    "bytes": 1458457,
+    "sha256": "45de08cc6393fb2371bd8f72161eb92dc03e78afe87f9b1f417909aa8f02005f",
     "storage": "lfs",
-    "selection_reason": "Editable r21 v53 pattern, shared neckline underpaint and selective skin tones from the green dress reference"
+    "selection_reason": "Shared arms, hands and legs, clean shoulder and underarm seams, separable footwear"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Nocturne.psd",
@@ -3434,10 +3434,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/patron.json",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 38668,
-    "sha256": "7a7d09b9c57a98a52825227271a8bfd6feaa06b4faa0c412fbfc04f4a63ef881",
+    "bytes": 48205,
+    "sha256": "263d20bf967010dd300f7a21b28559659e6ca714083eb5da3b280a33aaa6ce17",
     "storage": "git",
-    "selection_reason": "Editable r21 v53 pattern, shared neckline underpaint and selective skin tones from the green dress reference"
+    "selection_reason": "Shared arms, hands and legs, clean shoulder and underarm seams, separable footwear"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/texture_03_vts.png",
@@ -3518,5 +3518,53 @@
     "sha256": "5b10d5c13da9a137971e8a363ad1039e2561efb71f94e3dda9577c3d8217cf5f",
     "storage": "lfs",
     "selection_reason": "r21 v53 shared skin page, original SDK 5.0 opacity and UV layout"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/contours-v54-9bd5879796/Jade_r21_mobile.moc3",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 3922432,
+    "sha256": "9bd58797964766079d00f95f27b4c17bc48dfb1a7fccdd30fe9a7c1789775c3d",
+    "storage": "lfs",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v54 with shared limbs and separate shoes"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/contours-v54-9bd5879796/Jade_r21_mobile.cdi3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 5172,
+    "sha256": "7ab271655aabf7e1b5e60eb576731ceb7dc715143bc1c5e64c550fd06e47403c",
+    "storage": "git",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v54 with shared limbs and separate shoes"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/contours-v54-9bd5879796/texture_04.png",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 1409340,
+    "sha256": "0fc89626522072897c28359c5606e8c8b7d9aa74a6d6c29035a966ce4061e419",
+    "storage": "lfs",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v54 with shared limbs and separate shoes"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v54_tenues.cmo3",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 67576925,
+    "sha256": "6f17eae70d7d2fb11bdc015e84b871c3abe23f2e7f9b22d7140877a2836559b3",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v54 wardrobe, original green shoes from Jade_r21_lowerbody_parts_v3.png (140, 772, 484, 438)"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Souliers.psd",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 455715,
+    "sha256": "bc4e03c69a229ced35c141bc80f62d8b198109c337355d21a42277912c91deaa",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v54 wardrobe, original green shoes from Jade_r21_lowerbody_parts_v3.png (140, 772, 484, 438)"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/Jade_Souliers_originaux.png",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 144923,
+    "sha256": "3e8713546fe3452563ccddd3f6844d092fc44bdeecf41df52c278bf468f8686c",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v54 wardrobe, original green shoes from Jade_r21_lowerbody_parts_v3.png (140, 772, 484, 438)"
   }
 ]

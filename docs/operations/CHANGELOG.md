@@ -1,3 +1,7 @@
+## 2026-12-20 · Jade 2.3.2 · Raccords des quatre tenues
+
+Les quatre tenues utilisent les mêmes bras et mains. Le haut des bras reste entier sous les manches gothiques. Les ombres imprimées sous les mèches sont retirées des épaules. La robe verte reprend les jambes de la parure et retrouve ses deux souliers complets. Elle reste sélectionnée par défaut.
+
 ## 2026-12-20 · Jade 2.3.1 · Raccord du cou et des épaules
 
 Avec la parure, la robe gothique et la variante Local, deux petites traces sous les mèches disparaissent. La peau du corps reprend les tons de la robe verte pour adoucir la démarcation sous le visage. La robe verte reste inchangée avec les deux coiffures.

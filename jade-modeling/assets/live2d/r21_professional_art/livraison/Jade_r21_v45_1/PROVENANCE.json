@@ -16,8 +16,17 @@
     },
     {
       "fichiers": [
-        "Jade_r21_v45/mobile/raccord-v53-5b10d5c13d/texture_04.png",
+        "Jade_r21_v45/mobile/contours-v54-9bd5879796/Jade_r21_mobile.moc3",
+        "Jade_r21_v45/mobile/contours-v54-9bd5879796/Jade_r21_mobile.cdi3.json",
+        "Jade_r21_v45/mobile/contours-v54-9bd5879796/texture_04.png",
         "Jade_r21_v45/Jade_r21_mobile.model3.json"
+      ],
+      "origine": "Jade_r21_v54_tenues.cmo3, patron de l’atelier 2824c46 et export natif Cubism PRO 5.3.05 pour SDK 5.0",
+      "detail": "Bras et mains communs dès la robe verte. Jambes communes avec la parure, pieds et souliers séparés. Les souliers proviennent de Jade_r21_lowerbody_parts_v3.png, rectangle (140, 772, 484, 438). Raccord des aisselles et des épaules sous les mèches. Conservation des quatre premières textures et des contrôles de mouvement."
+    },
+    {
+      "fichiers": [
+        "Jade_r21_v45/mobile/raccord-v53-5b10d5c13d/texture_04.png"
       ],
       "origine": "Jade_r21_v53_tenues.cmo3 et patron de l’atelier 898d60d, retouche de la page 04 sur le rig SDK 5.0 v52",
       "detail": "Deux réserves sous les mèches et courbes sélectives de la peau communes à la parure et au corsage noir. Le MOC3, les UV, les opacités, les quatre autres textures et le rendu de la robe verte restent inchangés. Les sources v52 sont conservées dans l’historique."

@@ -55,7 +55,10 @@ class Wardrobe(unittest.TestCase):
 
     def test_material_ownership_and_visible_sets(self):
         self.assertEqual(asset(CLOTHES/self.profile["source"])[0], self.rig["sourceSha256"])
-        plan = {key: [0] for key in self.rig["original"]}
+        replaced = set(self.rig["replaced"])
+        self.assertEqual(replaced, {f"JAD_R21_ARM_{side}_WHOLE" for side in "LR"} |
+                         {f"JAD_R21_LEG_FOOT_{side}_CONTINUOUS" for side in "LR"})
+        plan = {key: [] if key in replaced else [0] for key in self.rig["original"]}
         for sheet in self.profile["sheets"]:
             self.assertEqual(asset(CLOTHES/sheet["file"])[0], sheet["sha256"])
             for part in sheet["pieces"]:
@@ -63,16 +66,24 @@ class Wardrobe(unittest.TestCase):
                     ref = part["art"]
                     self.assertEqual(asset(CLOTHES/ref["file"])[0], ref["sha256"], part["id"])
                 self.assertNotIn(part["id"], plan)
-                self.assertNotIn(0, part["rig"]["show"])
+                if 0 in part["rig"]["show"]:
+                    self.assertIn(part["rig"]["donor"], replaced)
                 plan[part["id"]] = part["rig"]["show"]
         visible = [{k for k, values in plan.items() if i in values} for i in range(3)]
-        self.assertEqual(visible[0], set(self.rig["original"]))
+        arms = {f"JAD_R21_BARE_ARM_{side}" for side in "LR"}
+        legs = {f"JAD_R21_BARE_LEG_{side}" for side in "LR"}
+        shoes = {f"JAD_R21_GREEN_SHOE_{side}" for side in "LR"}
+        self.assertEqual(visible[0], (set(self.rig["original"]) - replaced) | arms | legs | shoes)
+        self.assertEqual(visible[0] & visible[1], arms | legs)
+        self.assertEqual(visible[0] & visible[2], arms)
         self.assertEqual(visible[1] & visible[2],
                          {"JAD_R21_BARE_ARM_L", "JAD_R21_BARE_ARM_R", "JAD_R21_BASE_NECKLINE"})
         self.assertIn("JAD_R21_BASE_BRIEF", visible[1])
         self.assertIn("JAD_R21_BASE_BRA", visible[1])
         for side in "LR":
             self.assertIn("JAD_R21_BARE_LEG_"+side, visible[1])
+            self.assertEqual(plan["JAD_R21_BARE_FOOT_"+side], [1])
+            self.assertEqual(plan["JAD_R21_GREEN_SHOE_"+side], [0])
             self.assertIn("JAD_R21_NOIR_BOOT_"+side, visible[2])
             self.assertIn("JAD_R21_NOIR_DROP_"+side, visible[2])
         for a, b, state in self.rig["seams"]:

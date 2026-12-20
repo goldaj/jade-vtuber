@@ -1,8 +1,8 @@
-# Jade pour Android 2.3.1
+# Jade pour Android 2.3.2
 
-La 2.3.1 retire deux traces sous les pointes des cheveux et rapproche le teint du cou et du corps de celui du visage. La robe verte, qui sert de référence, reste le choix initial. La variante Local reste disponible uniquement avec le PC associé et ses fichiers.
+La 2.3.2 corrige les raccords des bras et des épaules sous les cheveux. La robe verte reste le choix initial et partage les mêmes bras et mains que les autres tenues. Ses souliers sont séparés des jambes. La variante Local reste disponible uniquement avec le PC associé et ses fichiers.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.3.1** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.3.2** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
