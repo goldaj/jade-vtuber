@@ -14,6 +14,7 @@ import json
 import logging
 
 from .memory_actions import MEMORY_TOOL, MEMORY_SEARCH_TOOL, live_commit_result
+from .web_reader.tools import NAMES as READER_NAMES, TOOLS as READER_TOOLS
 from .web_search import WEB_TOOL
 from .documents import DOCUMENT_TOOL
 from .reminders import REMINDER_TOOL
@@ -325,6 +326,8 @@ class ResponsesChat:
                 available_tools.append(RESPONSES_MEMORY_SEARCH_TOOL)
             if callable(getattr(memory_action, "web_search", None)):
                 available_tools.append(RESPONSES_WEB_TOOL)
+            if callable(getattr(memory_action, "web_reader", None)):
+                available_tools.extend(READER_TOOLS)
             if callable(getattr(memory_action, "create_document", None)):
                 available_tools.append(RESPONSES_DOCUMENT_TOOL)
             if callable(getattr(memory_action, "manage_reminder", None)):
@@ -469,6 +472,13 @@ class ResponsesChat:
                 except Exception:
                     LOG.exception("Web search unavailable (query omitted)")
                     outcome = {"status": "indisponible", "results": []}
+            elif name in READER_NAMES and callable(getattr(action, "web_reader", None)):
+                try:
+                    outcome = await action.web_reader(
+                        call["arguments"], name=name, call_id=call["call_id"])
+                except Exception as exc:
+                    LOG.warning("Web reader unavailable (%s)", type(exc).__name__)
+                    outcome = {"status": "indisponible"}
             elif (name == "jade_create_document"
                   and callable(getattr(action, "create_document", None))):
                 outcome = await action.create_document(call["arguments"])
@@ -507,13 +517,15 @@ class ResponsesChat:
                 audit_outcome = {"status": outcome.get("status"),
                                  "count": len(outcome.get("results", ())),
                                  "search_id": outcome.get("search_id")}
+            if name in READER_NAMES:
+                audit_outcome = {"status": outcome.get("status"), "ref": outcome.get("ref")}
             if name == "jade_create_document":
                 audit_outcome = {"status": outcome.get("status")}
             if name in ("jade_manage_reminders", "jade_runtime_action"):
                 # Only a status enters audit logs, never private titles or IDs.
                 audit_outcome = {"status": outcome.get("status")}
             event("document_tool_result" if name == "jade_create_document" else
-                  "web_tool_result" if name == "jade_web_search" else
+                  "web_tool_result" if name == "jade_web_search" or name in READER_NAMES else
                   "reminder_tool_result" if name == "jade_manage_reminders" else "memory_tool_result",
                   call_index=index, name=name, call_id=call["call_id"],
                   outcome=audit_outcome, confirmation_waited=waited)
@@ -547,7 +559,8 @@ class ResponsesChat:
             # A native delegation may contain speech composed before a failed
             # write. Do not forward a premature acknowledgement to the voice.
             conversation = await self._after_tool(conversation, response, memory_action, plan)
-            if value and not any(call["name"] in (PAGE, "jade_search_memory", "jade_web_search",
+            if value and not any(call["name"] in READER_NAMES or call["name"] in (
+                                                     PAGE, "jade_search_memory", "jade_web_search",
                                                      "jade_create_document",
                                                      "jade_manage_reminders", "jade_runtime_action") for call in calls):
                 if _needs_live_commit(memory_action):
@@ -623,6 +636,7 @@ class ResponsesChat:
         """
         conversation = list(messages)
         plan = self._tool_plan()
+        web_acknowledged = False
         for round_index in range(MAX_MEMORY_TOOL_ROUNDS):
             operation = ("responses.stream_with_tools" if round_index == 0
                          else "responses.stream_with_tools.followup")
@@ -639,7 +653,8 @@ class ResponsesChat:
                         fragment = _field(update, "delta")
                         if isinstance(fragment, str) and fragment:
                             fragments.append(fragment)
-                            yield fragment
+                            if not web_acknowledged:
+                                yield fragment
                     elif kind == "response.completed":
                         completed = _field(update, "response")
                         _log_raw_response(operation, completed, provider_event=kind)
@@ -661,10 +676,21 @@ class ResponsesChat:
                 if not calls:
                     if not value:
                         raise ValueError("OpenAI returned no dialogue text")
-                    if not fragments:
+                    if web_acknowledged:
+                        yield " " + parse_reply(value).text
+                    elif not fragments:
                         yield value
                     return
                 conversation = await self._after_tool(conversation, completed, memory_action, plan)
+                # A spoken "je regarde" must not end a chain of search → open →
+                # read. Preserve the same round limit, plan and function-call pairs.
+                if web_acknowledged or any(c["name"] in READER_NAMES or c["name"] == "jade_web_search"
+                                          for c in calls):
+                    if value and not web_acknowledged:
+                        if not fragments:
+                            yield value
+                        web_acknowledged = True
+                    continue
                 if value:
                     if any(_needs_stream_read_followup(call) for call in calls):
                         # The spoken acknowledgement precedes the requested
@@ -687,6 +713,9 @@ class ResponsesChat:
                 await _close_stream(stream)
 
         # No unbounded tool loops or additional paid polling.
+        if web_acknowledged:
+            yield " " + parse_reply(await self.complete(conversation)).text
+            return
         async with aclosing(self._stream_text(
                 conversation, operation="responses.stream_with_tools.final")) as last:
             async for fragment in last:

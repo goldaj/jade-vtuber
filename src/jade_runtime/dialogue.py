@@ -17,6 +17,7 @@ from .intent_engine import INTENT_PROMPT, IntentStreamParser, parse_reply
 from .memory_actions import LIVE_MEMORY_PROMPT, MEMORY_PROMPT
 from .runtime_actions import RUNTIME_PROMPT
 from .conversation_mood import ConversationMood
+from .web_reader.tools import PROMPT as READER_PROMPT
 from .web_search import WEB_PROMPT, ToolActions
 from .documents import DOCUMENT_PROMPT, DOCUMENT_ALLOWED_PROMPT, DOCUMENT_DENIED_PROMPT
 from .reminders import REMINDER_PROMPT
@@ -271,7 +272,8 @@ class Dialogue:
                 tool_prompt = (
                     ((LIVE_MEMORY_PROMPT if delegated else MEMORY_PROMPT)
                      if can_use_tools and memory_action is not None else "")
-                    + (WEB_PROMPT if can_use_tools and web_action is not None else "")
+                    + (WEB_PROMPT if can_use_tools and getattr(tools_action, "web_search", None) is not None else "")
+                    + (READER_PROMPT if can_use_tools and getattr(tools_action, "web_reader", None) is not None else "")
                     + document_note
                     + (REMINDER_PROMPT + "\nHeure serveur UTC de ce tour : "
                        + datetime.now(timezone.utc).isoformat(timespec="seconds")

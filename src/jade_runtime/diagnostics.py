@@ -83,6 +83,11 @@ def inspect_environment(settings, *, live=False, voice=False, mic=False,
         except ValueError:
             prompt_ok = False
         checks.append(Check("Persona", prompt_ok, "Fichier lisible et non vide, contenu masqué"))
+    if live and settings.web_reader_enabled:
+        checks.append(Check("Lecteur Web", all(_installed(mod) for mod in ("bs4", "lxml", "pypdf")),
+                            "Lecture et PDF sur le PC, sans appel réseau", False))
+        checks.append(Check("Playwright", _installed("playwright"),
+                            "Module du navigateur local, démarrage de Chromium non testé", False))
     if live and settings.web_enabled:
         checks.append(Check("Tavily API", bool(settings.tavily_api_key.strip()),
                             "Clé présente (non affichée), accès réseau non testé"))

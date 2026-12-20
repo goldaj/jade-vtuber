@@ -368,6 +368,10 @@ En GPT-Live mobile, Decisions peut préparer l’intention du visage pendant que
 - **Prudence :** pas d'incident vocal payant envoyé en Discord/Twitch/OBS, pas d'intelligence factice du LLM sur une opération qu'il n'a pas vue. Le comportement détaillé et les limites sont décrits dans la [passation](../operations/handoffs/2026-11-22-new20-incidents-and-new25-retirement.md). **Recette matérielle encore requise avant Done.**
 - **Catalogue :** NEW-25 est retirée par décision explicite, aucune autre proposition multilingue active trouvée. Cette décision n'altère pas la langue française existante de Jade.
 
+## Lecture du Web depuis le PC
+
+Le dialogue commun et les délégations GPT-Live mobile et Discord utilisent le même lecteur. Ouvrir une URL ne dépend pas de la clé de recherche. Le lecteur conserve les extraits par fil, parcourt les liens et passe à Chromium si le texte dépend du rendu. [Installation et limites](INSTALLATION.md#lecture-du-web-sur-le-pc). Le service enregistré dans le processus Jade reste sur le PC.
+
 ## Recherche web facultative (REC-038, 22 novembre 2026)
 
 - `JADE_WEB_ENABLED=0` par défaut : aucune recherche web à l'installation ni en veille. Une fois activé, le modèle de dialogue peut appeler librement `jade_web_search` uniquement pendant un tour auquel Jade répond ; ses réponses sans recherche ne déclenchent pas d'appel supplémentaire.

@@ -62,6 +62,8 @@ _LIVE_CONTRACT = (
     "seconde personnalité. Délègue au client pour consulter ou modifier explicitement "
     "un souvenir, faire une recherche actuelle, créer un rappel ou un document, agir "
     "sur un autre canal autorisé, résoudre une demande complexe, comparer des hypothèses ou vérifier les faits manquants. "
+    "Délègue aussi la consultation d'un lien, d'un site, d'un PDF ou d'un dépôt Git, y compris si tu "
+    "décides de vérifier une source. Transmets le lien exact si disponible. Distingue extrait et lecture complète. "
     "Réponds directement si tu sais déjà. Pour structurer une idée dictée en projet, reste dans le fil. "
     "Délègue la création du document seulement si demandé. "
     "Ne prétends pas avoir effectué ces actions avant leur résultat. Les extraits "
@@ -1367,7 +1369,11 @@ class LiveConversationBridge:
                 guard = _GuardedAction(self, state, did, input_events)
                 if prepared.memory_action is not None:
                     prepared.memory_action = _MemoryAction(prepared.memory_action, guard)
-                prepared.web_action = guard.wrap("web", prepared.web_action)
+                if prepared.web_action is not None:
+                    web = prepared.web_action
+                    prepared.web_action = guard.wrap("web", web)
+                    prepared.web_action.search_enabled = getattr(web, "search_enabled", True)
+                    prepared.web_action.reader = guard.wrap("web_reader", getattr(web, "reader", None))
                 if prepared.document_action is not None:
                     prepared.document_action = _DocumentAction(prepared.document_action, guard)
                 if prepared.reminder_action is not None:

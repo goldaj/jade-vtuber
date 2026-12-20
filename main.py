@@ -426,6 +426,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 except (OSError, RuntimeError):
                     LOG.warning("Optional search adapter cleanup failed")
             LOG.warning("Optional web search unavailable; conversation preserved")
+        if web_service is not None:
+            scopes.push_async_callback(web_service.close)
         if live and (mobile or discord):
             from src.jade_runtime.reminders import ReminderService
             reminders = ReminderService(
@@ -500,7 +502,8 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 ("self.source", "Code et projets Git, recherche et comparaison locales", lambda: actions.source is not None),
                 ("self.diagnostic", "Autodiagnostic local agrégé", lambda: actions.health is not None),
                 ("continuity", "Continuité des tâches et transferts autorisés", lambda: cross_channel is not None),
-                ("web", "Recherche à la demande", lambda: web_service is not None),
+                ("web", "Recherche à la demande", lambda: web_service is not None and web_service.provider is not None),
+                ("web_reader", "Lecture des pages web", lambda: web_service is not None and web_service.reader is not None),
                 ("world.weather", "Météo actuelle et ambiance rendue dans le salon mobile",
                  lambda: world_weather is not None),
                 ("documents", "Documents", lambda: documents is not None),

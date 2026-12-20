@@ -43,6 +43,19 @@ Le cache suit `JADE_CONTEXT_CACHE`, sinon `D:/Codex/caches/jade-context` sur un 
 
 Le lancement ne télécharge rien pour ce module. Le compteur se replie sur une estimation UTF-8 et la mémoire fonctionne par mots et associations pendant le chargement du modèle local ou si les fichiers manquent. `JADE_SEMANTIC_RECALL=0` désactive le moteur au prochain démarrage sans toucher aux souvenirs. [Fonctionnement du sélecteur](../architecture/GESTION_CONTEXTE.md)
 
+### Lecture du Web sur le PC
+
+Depuis la racine du projet, ajouter l’extra `web` aux extras Poetry habituels et installer Chromium dans l’environnement de Jade. Le chemin du cache doit être le même à l’installation et au lancement.
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = 'D:\Codex\caches\playwright'
+$env:PLAYWRIGHT_SKIP_BROWSER_GC = '1'
+poetry install -E web
+poetry run python -m playwright install --only-shell chromium
+```
+
+Dans la configuration privée, `JADE_WEB_READER_ENABLED=1` suffit pour les URL avec `JADE_WEB_ENABLED=0`. Par défaut le lecteur suit le réglage de la recherche. Un `0` explicite permet de garder uniquement la recherche. Les pages sont stockées dans `pages.sqlite3` sous `JADE_WEB_LOG_DIR`, hors dépôt. Redémarrer Jade après modification. La lecture directe reste disponible sans Chromium. Le service annonce les difficultés de rendu, l’accès refusé et les documents incomplets.
+
 ### Recherche web Tavily, facultative
 
 1. Créer un compte sur [Tavily](https://app.tavily.com/) ; le forfait gratuit suffit pour commencer. Créer une clé de développement dédiée à Jade, conserver sa valeur privée.

@@ -1,3 +1,7 @@
+## 2026-12-20 · Lecteur Web sur le PC
+
+DEV-111 à 113, `develop`. Les extraits de recherche ne suffisent pas à vérifier un lien. Le paquet `src/jade_runtime/web_reader`, les dépendances Poetry, `config.py`, `diagnostics.py`, `main.py` et les adaptateurs de recherche, dialogue, réponses et Live ajoutent la lecture paginée et un navigateur à la demande. Les pages dynamiques peuvent rester partielles. Les tests de lecture et de délégation couvrent cache, accès sans recherche, navigation, interruption du flux par une annonce et fermeture de Chromium. [Vérifications et limites](handoffs/2026-12-20-codex-lecture-web.md).
+
 ## 2026-12-20 · Jade pour Android 2.0.1
 
 Le double appui bascule le plein écran en 2D et en 3D. Le micro et la pastille Live reviennent au bleu en veille. Une secousse brève fait réagir r21. **Config → Comptes associés** indique si le PC reconnaît déjà le compte Discord.

@@ -178,7 +178,8 @@ class ToolActions:
         self.runtime_action = runtime_action
         self.memory_action = memory_action
         self.search = getattr(memory_action, "search", None)
-        self.web_search = web_action
+        self.web_search = web_action if getattr(web_action, "search_enabled", True) else None
+        self.web_reader = getattr(web_action, "reader", None)
         self.document_action = document_action
         self.manage_reminder = (reminder_action.manage_reminder
                                 if reminder_action is not None else None)
@@ -205,7 +206,7 @@ class ToolActions:
 class WebSearchService:
     """Bounded per-turn searches, with observed outcome and persistent provenance."""
 
-    def __init__(self, provider: SearchProvider, journal: SearchJournal,
+    def __init__(self, provider: SearchProvider | None, journal: SearchJournal,
                  *, timeout_seconds: float = 8.0, max_per_turn: int = 10):
         if timeout_seconds <= 0 or not 1 <= max_per_turn <= 10:
             raise ValueError("invalid web search limits")
@@ -213,6 +214,11 @@ class WebSearchService:
         self.journal = journal
         self.timeout_seconds = timeout_seconds
         self.max_per_turn = max_per_turn
+        self.reader = None
+
+    async def close(self):
+        if self.reader is not None:
+            await self.reader.close()
 
     def for_turn(self, incoming, turn: int):
         calls = 0
@@ -222,6 +228,8 @@ class WebSearchService:
 
         async def invoke(arguments: str, *, call_id: str = "") -> dict:
             nonlocal calls
+            if self.provider is None:
+                return {"status": "indisponible", "results": []}
             request_id = uuid4().hex
             start = time.monotonic()
             base = {
@@ -320,27 +328,43 @@ class WebSearchService:
                 return {"status": "indisponible", "search_id": request_id,
                         "results": []}
 
+        invoke.search_enabled = self.provider is not None
+        invoke.reader = self.reader.for_turn(incoming, turn) if self.reader is not None else None
         return invoke
 
 
 def build_web_search_service(settings, *, provider: SearchProvider | None = None) -> WebSearchService | None:
     """Single factory/extension point. Transport and dialogue never import Tavily."""
-    if not settings.web_enabled:
+    if not settings.web_enabled and not settings.web_reader_enabled:
         return None
-    if provider is None:
+    if not settings.web_enabled:
+        provider = None
+    elif provider is None:
         if settings.web_provider == "tavily":
             from .web_providers.tavily import TavilyProvider
             provider = TavilyProvider(settings.tavily_api_key)
         else:
             raise ValueError("unsupported JADE_WEB_PROVIDER")
-    if not isinstance(getattr(provider, "name", None), str) or not provider.name.strip():
+    if provider is not None and (not isinstance(getattr(provider, "name", None), str)
+                                 or not provider.name.strip()):
         raise ValueError("search provider requires a stable name")
     journal = SearchJournal.start_session(settings.web_log_dir)
     from .session_logging import event, summary
     summary("web_search_journal_started", log_file=str(journal.path))
     event("web_search_journal_started", log_file=str(journal.path))
-    return WebSearchService(
+    service = WebSearchService(
         provider, journal,
         timeout_seconds=settings.web_timeout_seconds,
         max_per_turn=settings.web_max_per_turn,
     )
+    if settings.web_reader_enabled:
+        import sqlite3
+        from .web_reader.service import Reader
+        try:
+            service.reader = Reader(Path(settings.web_log_dir) / "pages.sqlite3",
+                                    journal=journal, timeout=settings.web_timeout_seconds)
+        except (OSError, sqlite3.Error):
+            if provider is None:
+                raise RuntimeError("local web reader unavailable") from None
+            event("web_reader_unavailable")
+    return service

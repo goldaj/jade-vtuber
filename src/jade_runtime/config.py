@@ -85,6 +85,7 @@ class Settings:
     api_key: str = ""
     # Optional web search: no external request until Jade explicitly calls the tool.
     web_enabled: bool = False
+    web_reader_enabled: bool = False
     web_provider: str = "tavily"
     tavily_api_key: str = field(default="", repr=False)
     web_log_dir: str = field(default_factory=lambda: str(
@@ -177,6 +178,8 @@ class Settings:
             tts_pitch_semitones=float(environ("JADE_TTS_PITCH_SEMITONES", "2.0")),
             api_key=str(environ("OPENAI_API_KEY", "")),
             web_enabled=_enabled(str(environ("JADE_WEB_ENABLED", "0")).lower()),
+            web_reader_enabled=_enabled(str(environ(
+                "JADE_WEB_READER_ENABLED", environ("JADE_WEB_ENABLED", "0"))).lower()),
             web_provider=str(environ("JADE_WEB_PROVIDER", "tavily")).strip().lower(),
             tavily_api_key=str(environ("TAVILY_API_KEY", "")).strip(),
             web_log_dir=(str(environ("JADE_WEB_LOG_DIR", "")).strip()
@@ -269,7 +272,7 @@ class Settings:
                 or not math.isfinite(self.tts_pitch_semitones)
                 or not -6 <= self.tts_pitch_semitones <= 6):
             raise ValueError("pitch semitones must be between -6 and 6")
-        if (type(self.web_enabled) is not bool
+        if (type(self.web_enabled) is not bool or type(self.web_reader_enabled) is not bool
                 or self.web_provider not in ("tavily",)
                 or not math.isfinite(self.web_timeout_seconds)
                 or not 2 <= self.web_timeout_seconds <= 30

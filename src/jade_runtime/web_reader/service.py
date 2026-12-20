@@ -1,0 +1,135 @@
+"""One reader per host and a capability bound to the current conversation."""
+from __future__ import annotations
+
+import asyncio
+import logging
+from pathlib import Path
+import re
+import time
+from uuid import uuid4
+
+from ..disclosure import redact_data
+from .browser import Browser
+from .extract import extract
+from .store import scope_for, Store
+from .tools import decode
+from .transport import fetch, public_url, ReadError
+
+LOG = logging.getLogger("jade.web.reader")
+
+
+class Reader:
+    def __init__(self, path: Path, *, fetcher=fetch, journal=None, timeout=10.0):
+        self.store = Store(path)
+        self.fetch = fetcher
+        self.browser = Browser(fetcher)
+        self.journal = journal
+        self.timeout = timeout
+        self.slots = asyncio.Semaphore(2)
+
+    async def close(self):
+        await self.browser.close()
+
+    async def load(self, url, mode="auto"):
+        async with self.slots:
+            url = public_url(url)
+            resource = await asyncio.to_thread(self.fetch, url, timeout=self.timeout)
+            doc = await asyncio.to_thread(extract, resource)
+            if mode == "navigateur" or doc.dynamic:
+                try:
+                    view = await self.browser.render(resource, expand=True)
+                    if view.document.text:
+                        return view.document
+                    doc.gaps.append("Le navigateur n’a pas rendu de contenu.")
+                except ReadError as exc:
+                    doc.gaps.append(str(exc))
+            if not doc.text:
+                raise ReadError("Aucun texte lisible sur cette page.")
+            return doc
+
+    async def open(self, scope, url, mode="auto"):
+        url = public_url(url)
+        if mode == "auto":
+            hit = await asyncio.to_thread(self.store.get, scope, url=url)
+            if hit:
+                return hit, True
+        doc = await self.load(url, mode)
+        return await asyncio.to_thread(self.store.put, scope, doc), False
+
+    async def _first(self, scope, entry, cached=False):
+        result = await asyncio.to_thread(self.store.read, scope, entry, 0)
+        if result["next_offset"] and entry.doc.preview:
+            result["aperçu_article"] = entry.doc.preview
+        return {**result, "cache": cached}
+
+    async def run(self, scope, op, args):
+        if op == "open":
+            entry, cached = await self.open(scope, args["url"], args["mode"])
+            return await self._first(scope, entry, cached)
+        if op == "revisit":
+            return {"pages": await asyncio.to_thread(self.store.recent, scope)}
+        entry = await asyncio.to_thread(self.store.get, scope, args["ref"])
+        offset = args.get("offset", 0)
+        if op == "read":
+            return await asyncio.to_thread(self.store.read, scope, entry, offset)
+        if op == "find":
+            return await asyncio.to_thread(find, entry, args["query"], offset)
+        if op == "links":
+            links = entry.doc.links
+            end = min(offset+16, len(links))
+            return {**entry.info(), "items": [{"index": i, **links[i]} for i in range(offset, end)],
+                    "next_offset": end if end < len(links) else None}
+        if op == "navigate":
+            index = args["index"]
+            if index >= len(entry.doc.links):
+                raise ReadError("Lien inconnu.")
+            target, cached = await self.open(scope, entry.doc.links[index]["url"])
+            return await self._first(scope, target, cached)
+        raise ReadError("Opération de lecture inconnue.")
+
+    async def execute(self, scope, name, raw, *, call_id="", turn=0):
+        try:
+            op, args = decode(name, raw)
+            audit = {"action": op, "id": uuid4().hex, "turn": turn, "call_id": call_id,
+                     "timestamp": time.time()}
+            if self.journal:
+                await asyncio.to_thread(self.journal.append, {**audit, "status": "started"})
+            async with asyncio.timeout(32):
+                data = await self.run(scope, op, args)
+            if self.journal:
+                await asyncio.to_thread(self.journal.append, {**audit, "status": "success",
+                    "ref": data.get("ref"), "url": data.get("url"),
+                    "offset": data.get("offset"), "next_offset": data.get("next_offset")})
+            return {"status": "ok", **redact_data(data)}
+        except ReadError as exc:
+            return {"status": "inaccessible", "reason": str(exc)}
+        except (ValueError, RecursionError):
+            return {"status": "indisponible", "reason": "Paramètres ou document illisibles."}
+        except TimeoutError:
+            return {"status": "indisponible", "reason": "Délai de consultation dépassé."}
+        except Exception as exc:
+            LOG.warning("Web reading failed (%s)", type(exc).__name__)
+            return {"status": "indisponible", "reason": "Échec du lecteur local."}
+
+    def for_turn(self, incoming, turn):
+        scope = scope_for(incoming)
+
+        async def invoke(raw, *, name, call_id=""):
+            return await self.execute(scope, name, raw, call_id=call_id, turn=turn)
+        return invoke
+
+
+def find(entry, query, offset):
+    if not query.strip():
+        raise ReadError("Précise le passage à chercher.")
+    text = entry.doc.text
+    hits = []
+    end = None
+    for hit in re.compile(re.escape(query.strip()), re.I).finditer(text, offset):
+        if len(hits) >= 8:
+            end = hit.start()
+            break
+        pos = hit.start()
+        hits.append({"offset": pos, "ligne": 1 + text.count("\n", 0, pos),
+                     "passage": text[max(pos-170, 0):hit.end()+260]})
+    return {**entry.info(), "items": hits, "next_offset": end}

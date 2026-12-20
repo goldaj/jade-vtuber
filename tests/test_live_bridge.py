@@ -773,6 +773,51 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(spoken, [answer])
         self.assertEqual(calls, [True, True])
 
+    async def test_web_reader_delegation_on_mobile_and_discord_without_tavily(self):
+        from src.jade_runtime.web_reader.service import Reader
+        from src.jade_runtime.web_reader.transport import Resource
+        reads = []
+
+        def fixture(url, **kwargs):
+            reads.append(url)
+            return Resource(url, b"<h1>Test</h1><p>Texte complet sur la page.</p>")
+
+        reader = Reader(self.root / "pages.sqlite3", fetcher=fixture)
+        self.addAsyncCleanup(reader.close)
+        self.runtime.web_service = WebSearchService(None, SearchJournal(self.root / "search.jsonl"))
+        self.runtime.web_service.reader = reader
+        answer = "La page contient bien le paragraphe."
+
+        async def script(action):
+            self.assertIsNone(action.web_search)
+            for _ in range(2):
+                result = await action.web_reader(json.dumps({
+                    "url": "https://example.test/guide", "mode": "actualiser",
+                }), name="jade_web_open", call_id="lecture")
+                self.assertIn("Texte complet", result["texte"])
+            return "[INTENT:neutral] " + answer
+
+        self.use_model(ToolModel(script))
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        discord_context = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                               session_id="discord-native-session", generation=2, source=discord)
+        for context in (self.ctx, discord_context):
+            seed = await self.bridge.prepare_context(
+                context["owner"], context["thread_id"], source=context.get("source"))
+            self.assertIn("consultation d'un lien", seed["instructions"])
+            await self.bridge.open_session(context)
+            await self.transcript("user", "Lis le site", context=context)
+            did = "web-" + context["session_id"]
+            await self.delegation(did, context=context)
+            await self.delegation(did, context=context)
+            self.assertEqual([e["content"] for e in self.sent
+                              if e["type"] == "session.commentary.append"
+                              and e["delegation_id"] == did], [answer])
+        self.assertEqual(len(reads), 2)
+        self.assertEqual(self.classic, [])
+
     async def test_weather_delegation_uses_the_same_reader_for_mobile_and_discord(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
         answer = "Mon décor montre de la neige à l’aube. Open-Meteo signale un ciel couvert."
