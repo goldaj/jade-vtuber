@@ -1930,10 +1930,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/PROVENANCE.json",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 8069,
-    "sha256": "c376b680a39f748c4ea0438fcb1a8428e15e8eba56610e2662a203bea4f3b6ae",
+    "bytes": 8892,
+    "sha256": "19c5407752bea4a21f371bdb304cb397fddc74c50d4b342f95947ff70dc5d2fb",
     "storage": "git",
-    "selection_reason": "Provenance and verification of r21 releases through v52"
+    "selection_reason": "Provenance and verification of r21 releases through v53"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Sources/Jade_r21_v45_1.kra",
@@ -1978,10 +1978,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/SHA256SUMS.txt",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 13752,
-    "sha256": "e7fe364aefef03a378a72b4b21c3390b8693be4c8775a4f406fc0454aac14f88",
+    "bytes": 13876,
+    "sha256": "18b641f0351c8db72c507e371d64fb7357177e2611c0794ec97d34cf8e459d28",
     "storage": "git",
-    "selection_reason": "Provenance and verification of r21 releases through v52"
+    "selection_reason": "Provenance and verification of r21 releases through v53"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_angry.psd2live-motions.json",
@@ -2002,10 +2002,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 3186,
-    "sha256": "d849cee7f9b20877cd0343918673209132be75ce68a1a3c5dbd422c942f043a8",
+    "bytes": 3187,
+    "sha256": "274b4ba4527472073aba6a8da714252b85093da15b9fa711972fa387f8ce1277",
     "storage": "git",
-    "selection_reason": "Active r21 v52 with independent outfits and hairstyles and twenty preserved intent gestures"
+    "selection_reason": "Active r21 v53, shared skin tone, unchanged v52 mesh and gestures"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json",
@@ -3394,10 +3394,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Parure.psd",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 1612371,
-    "sha256": "0b7570161be2a7867f6eff643cc7579821bac9723901212e3f87c3ae139ed763",
+    "bytes": 1484824,
+    "sha256": "a7ed339cf67b54485b1588a0a2940497efbfbb24a0a3806713ae8953b5b44bcf",
     "storage": "lfs",
-    "selection_reason": "Editable r21 v52 set and pattern with four selectively revised panels"
+    "selection_reason": "Editable r21 v53 pattern, shared neckline underpaint and selective skin tones from the green dress reference"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Nocturne.psd",
@@ -3434,10 +3434,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/patron.json",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 34433,
-    "sha256": "2716f489fefa87dcf263c58555f46e5b24dfa6222c4560cdda7811f10cce7e7c",
+    "bytes": 38668,
+    "sha256": "7a7d09b9c57a98a52825227271a8bfd6feaa06b4faa0c412fbfc04f4a63ef881",
     "storage": "git",
-    "selection_reason": "Editable r21 v52 set and pattern with four selectively revised panels"
+    "selection_reason": "Editable r21 v53 pattern, shared neckline underpaint and selective skin tones from the green dress reference"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/texture_03_vts.png",
@@ -3502,5 +3502,21 @@
     "sha256": "7b656d1028838fc5b00ac2b88582a8a697c13eb6f2611ae2f7a6ce567a6a4533",
     "storage": "lfs",
     "selection_reason": "Editable r21 v52 set and pattern with four selectively revised panels"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v53_tenues.cmo3",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 67275979,
+    "sha256": "85938820635ef8f2784e415d5c745b6a8627bc711b5e593cdf285c081f02fa1d",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v53 pattern, shared neckline underpaint and selective skin tones from the green dress reference"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/raccord-v53-5b10d5c13d/texture_04.png",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 938442,
+    "sha256": "5b10d5c13da9a137971e8a363ad1039e2561efb71f94e3dda9577c3d8217cf5f",
+    "storage": "lfs",
+    "selection_reason": "r21 v53 shared skin page, original SDK 5.0 opacity and UV layout"
   }
 ]

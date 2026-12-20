@@ -16,8 +16,15 @@
     },
     {
       "fichiers": [
-        "Jade_r21_v45/mobile/tenues-v52-610e9f20ac/",
+        "Jade_r21_v45/mobile/raccord-v53-5b10d5c13d/texture_04.png",
         "Jade_r21_v45/Jade_r21_mobile.model3.json"
+      ],
+      "origine": "Jade_r21_v53_tenues.cmo3 et patron de l’atelier 898d60d, retouche de la page 04 sur le rig SDK 5.0 v52",
+      "detail": "Deux réserves sous les mèches et courbes sélectives de la peau communes à la parure et au corsage noir. Le MOC3, les UV, les opacités, les quatre autres textures et le rendu de la robe verte restent inchangés. Les sources v52 sont conservées dans l’historique."
+    },
+    {
+      "fichiers": [
+        "Jade_r21_v45/mobile/tenues-v52-610e9f20ac/"
       ],
       "origine": "Jade_r21_v52_tenues.cmo3, export natif Cubism PRO 5.3.05 au format SDK 5.0",
       "detail": "La parure de la valeur 1 reprend le dessin sauge validé avec un buste plus discret. Deux bretelles, le haut et le bas utilisent la feuille de retouche du patron. Les deux robes, le visage, les coiffures, les membres, les gestes et la physique sont préservés. La v51 reste un jalon antérieur."
@@ -39,16 +46,46 @@
         "exports": "Jade_r21_v45/mobile/"
       },
       "paires": {
-        "Jade_neutral.psd2live-motions.json": ["Jade_neutral_A_indication.motion3.json", "Jade_neutral_B_virgule.motion3.json"],
-        "Jade_playful.psd2live-motions.json": ["Jade_playful_A_clin.motion3.json", "Jade_playful_B_air_de_rien.motion3.json"],
-        "Jade_excited.psd2live-motions.json": ["Jade_excited_A_bonne_nouvelle.motion3.json", "Jade_excited_B_impatience.motion3.json"],
-        "Jade_curious.psd2live-motions.json": ["Jade_curious_A_relais.motion3.json", "Jade_curious_B_question.motion3.json"],
-        "Jade_tender.psd2live-motions.json": ["Jade_tender_A_etreinte.motion3.json", "Jade_tender_B_mot_offert.motion3.json"],
-        "Jade_reassuring.psd2live-motions.json": ["Jade_reassuring_A_acquiescement.motion3.json", "Jade_reassuring_B_presence.motion3.json"],
-        "Jade_serious.psd2live-motions.json": ["Jade_serious_A_point_precis.motion3.json", "Jade_serious_B_pese_ses_mots.motion3.json"],
-        "Jade_sad.psd2live-motions.json": ["Jade_sad_A_ourlet.motion3.json", "Jade_sad_B_larme_retenue.motion3.json"],
-        "Jade_angry.psd2live-motions.json": ["Jade_angry_A_indignation.motion3.json", "Jade_angry_B_refus.motion3.json"],
-        "Jade_surprised.psd2live-motions.json": ["Jade_surprised_A.motion3.json", "Jade_surprised_B.motion3.json"]
+        "Jade_neutral.psd2live-motions.json": [
+          "Jade_neutral_A_indication.motion3.json",
+          "Jade_neutral_B_virgule.motion3.json"
+        ],
+        "Jade_playful.psd2live-motions.json": [
+          "Jade_playful_A_clin.motion3.json",
+          "Jade_playful_B_air_de_rien.motion3.json"
+        ],
+        "Jade_excited.psd2live-motions.json": [
+          "Jade_excited_A_bonne_nouvelle.motion3.json",
+          "Jade_excited_B_impatience.motion3.json"
+        ],
+        "Jade_curious.psd2live-motions.json": [
+          "Jade_curious_A_relais.motion3.json",
+          "Jade_curious_B_question.motion3.json"
+        ],
+        "Jade_tender.psd2live-motions.json": [
+          "Jade_tender_A_etreinte.motion3.json",
+          "Jade_tender_B_mot_offert.motion3.json"
+        ],
+        "Jade_reassuring.psd2live-motions.json": [
+          "Jade_reassuring_A_acquiescement.motion3.json",
+          "Jade_reassuring_B_presence.motion3.json"
+        ],
+        "Jade_serious.psd2live-motions.json": [
+          "Jade_serious_A_point_precis.motion3.json",
+          "Jade_serious_B_pese_ses_mots.motion3.json"
+        ],
+        "Jade_sad.psd2live-motions.json": [
+          "Jade_sad_A_ourlet.motion3.json",
+          "Jade_sad_B_larme_retenue.motion3.json"
+        ],
+        "Jade_angry.psd2live-motions.json": [
+          "Jade_angry_A_indignation.motion3.json",
+          "Jade_angry_B_refus.motion3.json"
+        ],
+        "Jade_surprised.psd2live-motions.json": [
+          "Jade_surprised_A.motion3.json",
+          "Jade_surprised_B.motion3.json"
+        ]
       }
     },
     {

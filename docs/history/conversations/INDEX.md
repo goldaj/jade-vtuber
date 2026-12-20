@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[ART-017 · Nettoyage et harmonisation des trois variantes](../../operations/handoffs/2026-12-20-codex-raccords-v53.md#échanges-accessibles) · 20 décembre 2026.
+
 [ART-017 · Menu de tenues et disponibilité de Local](../../operations/handoffs/2026-12-20-codex-tenue-locale.md#échanges-accessibles) · 20 décembre 2026.
 
 [ART-017 · Ajustement de la parure r21 v52](../../operations/handoffs/2026-12-20-codex-parure-v52.md#échanges-accessibles) · 20 décembre 2026.

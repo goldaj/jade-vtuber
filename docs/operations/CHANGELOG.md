@@ -1,3 +1,7 @@
+## 2026-12-20 · Jade 2.3.1 · Raccord du cou et des épaules
+
+Avec la parure, la robe gothique et la variante Local, deux petites traces sous les mèches disparaissent. La peau du corps reprend les tons de la robe verte pour adoucir la démarcation sous le visage. La robe verte reste inchangée avec les deux coiffures.
+
 ## 2026-12-20 · Jade 2.3.0 · Menu déroulant et disponibilité sur le PC associé
 
 L’application présente les robes dans l’ordre alphabétique, puis Sous-vêtements et, lorsque le PC le propose, Local. Le choix public persiste. L’application quitte la tenue privée en cas de perte de contact et revient au dernier choix public à l’ouverture. [Conditions de disponibilité, contrôle du modèle et essais](handoffs/2026-12-20-codex-tenue-locale.md). Android passe au code 9. Le paquet et le modèle public gardent leurs identités. La 2.2.1 a été proposée sur le canal privé après ses vérifications.

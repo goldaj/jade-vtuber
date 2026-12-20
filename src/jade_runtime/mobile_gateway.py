@@ -48,7 +48,7 @@ HERE = Path(__file__).resolve().parent
 WEB_ROOT = HERE / "mobile_web"
 ROOT = HERE.parents[1]
 DEFAULT_MODEL = ROOT / "jade-modeling/runtime-installed/Jade_professional_r20_idle_complete"
-# Only the exact six published r21 v52 LFS objects may be kept on a
+# Only the exact six published r21 v53 LFS objects may be kept on a
 # phone. Local replacements and custom bundles always stay network-only.
 # Update these from the approved public LFS pointers on a model release.
 R21_PUBLIC_ASSETS = {
@@ -62,8 +62,8 @@ R21_PUBLIC_ASSETS = {
         ("86089957b4c3539ffcd147a23722c5efe6f678bf31a75196b5c4ad5d2987d909", 7290964),
     "mobile/carre-long-fleuri-v50-1-5a6b9dac3f/texture_03.png":
         ("90358d4bd6e0299cfe41d1dd72260f6273c997dccaf115a175503e6a8ccaf8ab", 1893386),
-    "mobile/tenues-v52-610e9f20ac/texture_04.png":
-        ("f75294252aa2a0b0e47e2d02b9710f40a4bda7a56664b4efc52c621f28cad26d", 1238742),
+    "mobile/raccord-v53-5b10d5c13d/texture_04.png":
+        ("5b10d5c13da9a137971e8a363ad1039e2561efb71f94e3dda9577c3d8217cf5f", 938442),
 }
 R21_PUBLIC_ROUTE = re.compile(r"public-v1/([0-9a-f]{64})/[A-Za-z0-9_.-]+\.(?:png|moc3)\Z")
 R21_PART_BYTES = 1_048_576
