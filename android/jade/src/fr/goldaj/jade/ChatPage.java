@@ -105,6 +105,10 @@ final class ChatPage {
         }
     }
 
+    boolean drafting() {
+        return message.length() > 0 || !pendingDraft.isEmpty() || image;
+    }
+
     void draft(String value) {
         if (value.isEmpty() || value.contentEquals(message.getText())) return;
         if (message.length() != 0 || image) {

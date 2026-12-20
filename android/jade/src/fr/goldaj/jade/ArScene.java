@@ -33,7 +33,8 @@ final class ArScene extends FrameLayout
     private CameraCaptureSession stream;
     private Surface target, floorTarget;
     private final SensorSync history = new SensorSync();
-    private final CameraFloor floor = new CameraFloor(history, this::track);
+    private final CameraLight meter = new CameraLight(this::illuminate);
+    private final CameraFloor floor = new CameraFloor(history, meter, this::track);
     private final ContactShadow shadow;
     private final Runnable visibility;
     private final android.widget.TextView heightControl;
@@ -44,7 +45,10 @@ final class ArScene extends FrameLayout
     private volatile boolean realtime;
     private int support, previewLag;
     private long lastMatched, lastPreview, lastLabel, hintUntil;
-    private float light = 1, manualX = .5f, manualY = -1;
+    private RoomLight measuredLight = RoomLight.NEUTRAL;
+    private long lightTime;
+    private float fixedAperture;
+    private float manualX = .5f, manualY = -1;
     private long placement;
     private int phoneCm;
     private volatile long generation;
@@ -167,7 +171,8 @@ final class ArScene extends FrameLayout
         anchor = null;
         eye = ZERO;
         support = previewLag = 0;
-        light = zoom = 1;
+        zoom = 1;
+        refreshLight();
         manualX = .5f;
         manualY = -1;
         hintUntil = 0;
@@ -194,11 +199,16 @@ final class ArScene extends FrameLayout
         renderer.play(on);
         history.clear();
         basis = null;
+        measuredLight = RoomLight.NEUTRAL;
+        lightTime = 0;
+        meter.lux(Float.NaN);
         lastMatched = lastPreview = 0;
         reset();
         if (on) {
             if (sensor != null)
                 sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME);
+            Sensor lux = sensors.getDefaultSensor(Sensor.TYPE_LIGHT);
+            if (lux != null) sensors.registerListener(this, lux, SensorManager.SENSOR_DELAY_NORMAL);
             Sensor gyro = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
             if (sensor != null && gyro != null)
                 sensors.registerListener(this, gyro, SensorManager.SENSOR_DELAY_GAME);
@@ -294,7 +304,27 @@ final class ArScene extends FrameLayout
                 String.format(java.util.Locale.FRANCE, "Haut. %.2f m\n%s", phoneCm / 100f, hint));
     }
 
-    private void track(long n, Vec pose, int matches, float level, int lag) {
+    private void refreshLight() {
+        renderer.light = measuredLight.forModel(anchor, basis);
+    }
+
+    private void illuminate(long n, RoomLight light) {
+        post(
+                () -> {
+                    if (!valid(n)) return;
+                    long now = SystemClock.elapsedRealtime();
+                    measuredLight = light;
+                    renderer.light =
+                            light.forModel(anchor, basis)
+                                    .fromDirection(
+                                            renderer.light.source,
+                                            lightTime == 0 ? 120 : now - lightTime);
+                    lightTime = now;
+                    project();
+                });
+    }
+
+    private void track(long n, Vec pose, int matches, int lag) {
         post(
                 () -> {
                     if (n != placement || anchor == null || !playing || closed) return;
@@ -303,7 +333,6 @@ final class ArScene extends FrameLayout
                         lastMatched = SystemClock.elapsedRealtime();
                         support = matches;
                         previewLag = lag;
-                        light += .075f * ((float) clamp(.58 + .0034 * level, .68, 1.075) - light);
                     }
                     project();
                 });
@@ -328,6 +357,7 @@ final class ArScene extends FrameLayout
         eye = origin;
         hintUntil = 0;
         anchor = next;
+        refreshLight();
         support = 0;
         lastMatched = 0;
         floor.place(++placement, phoneCm / 100f);
@@ -362,7 +392,7 @@ final class ArScene extends FrameLayout
         // extrapolates from this grace period. Only the label and gaze use it.
         if (now - lastMatched > 750) support = 0;
         renderer.tracking = anchor != null && support >= 6;
-        shadow.show(anchor == null || !visible ? null : view, light);
+        shadow.show(anchor == null || !visible ? null : view, renderer.light);
         boolean available = renderer.ready && lastPreview != 0;
         if (visible != inView || available != loaded || now - lastLabel >= 480) {
             boolean changed = visible != inView || available != loaded;
@@ -376,6 +406,10 @@ final class ArScene extends FrameLayout
 
     public void onSensorChanged(SensorEvent event) {
         if (!playing || closed) return;
+        if (event.sensor.getType() == Sensor.TYPE_LIGHT) {
+            meter.lux(event.values[0]);
+            return;
+        }
         if (event.sensor.getType() == Sensor.TYPE_GYROSCOPE) {
             history.angular(event.timestamp, event.values);
             return;
@@ -469,6 +503,12 @@ final class ArScene extends FrameLayout
                             if (selected == null) continue;
                             size = selected;
                             orientation = info.get(CameraCharacteristics.SENSOR_ORIENTATION);
+                            float[] apertures =
+                                    info.get(CameraCharacteristics.LENS_INFO_AVAILABLE_APERTURES);
+                            fixedAperture =
+                                    apertures != null && apertures.length == 1
+                                            ? apertures[0]
+                                            : Float.NaN;
                             android.util.SizeF sensorSize =
                                     info.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE);
                             float[] focal =
@@ -562,7 +602,8 @@ final class ArScene extends FrameLayout
                                         device.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW);
                                 request.addTarget(target);
                                 if (floorTarget != null) request.addTarget(floorTarget);
-                                session.setRepeatingRequest(request.build(), null, worker);
+                                session.setRepeatingRequest(
+                                        request.build(), meter.start(n, fixedAperture), worker);
                             } catch (Exception e) {
                                 session.close();
                                 fallback(n);
@@ -592,6 +633,7 @@ final class ArScene extends FrameLayout
     }
 
     private void closeCamera() {
+        meter.stop();
         if (stream != null) {
             stream.close();
             stream = null;

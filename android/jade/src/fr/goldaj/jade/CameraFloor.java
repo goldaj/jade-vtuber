@@ -19,11 +19,12 @@ import java.nio.ByteBuffer;
  */
 final class CameraFloor {
     interface Update {
-        void accept(long placement, Vec eye, int matches, float light, int lag);
+        void accept(long placement, Vec eye, int matches, int lag);
     }
 
     private final FloorTrack tracker = new FloorTrack();
     private final Update update;
+    private final CameraLight meter;
     private final SensorSync history;
     private ImageReader reader;
     private long last, tracking;
@@ -33,7 +34,8 @@ final class CameraFloor {
     private long placement;
     private float height;
 
-    CameraFloor(SensorSync history, Update update) {
+    CameraFloor(SensorSync history, CameraLight meter, Update update) {
+        this.meter = meter;
         this.history = history;
         this.update = update;
     }
@@ -131,7 +133,6 @@ final class CameraFloor {
         if (source != reader) return;
         long n;
         FloorTrack.Frame sample;
-        float light = 0;
         try (Image frame = source.acquireLatestImage()) {
             long now = SystemClock.elapsedRealtimeNanos();
             if (frame == null || now - last < 50000000L) return;
@@ -145,21 +146,19 @@ final class CameraFloor {
                 tracker.clear();
                 tracking = n;
             }
-            if (phone <= 0) return;
             long stamp = frame.getTimestamp();
             boolean shared = SensorSync.shared(realtime, stamp, now);
             if (!shared) stamp = now;
             Basis[] candidates = history.candidates(stamp, shared);
-            if (candidates.length == 0) return;
+            Basis measured =
+                    candidates.length == 0
+                            ? null
+                            : candidates[Math.min(candidates.length - 1, Math.max(0, tracker.lag))];
+            meter.read(frame, turn, lens, measured);
+            if (phone <= 0 || candidates.length == 0) return;
             int cols = 160, rows = Math.round(cols * frame.getHeight() / (float) frame.getWidth());
             int w = turn % 2 == 0 ? cols : rows, h = turn % 2 == 0 ? rows : cols;
             byte[] pixels = downsample(frame, cols, rows, turn);
-            int count = 0;
-            for (int i = 0; i < pixels.length; i += 113) {
-                light += Math.min(215, Math.max(24, pixels[i] & 255));
-                count++;
-            }
-            light /= count;
             sample =
                     new FloorTrack.Frame(
                             pixels,
@@ -178,6 +177,6 @@ final class CameraFloor {
         int support = tracker.advance(sample);
         if (SystemClock.elapsedRealtime() - sample.time > 310) return;
         Vec eye = tracker.acquired ? new Vec(tracker.east, tracker.height, -tracker.north) : null;
-        update.accept(n, eye, support, light, tracker.lag);
+        update.accept(n, eye, support, tracker.lag);
     }
 }

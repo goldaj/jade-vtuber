@@ -1,6 +1,6 @@
 # Se connecter à Jade avec Authenticator
 
-**Application Android 2.0.1** · Le [jumelage du téléphone sur le PC](../../android/jade/README.md) dispense de saisir un code dans Jade. La procédure Authenticator ci-dessous concerne le navigateur. Les deux accès se révoquent séparément.
+**Application Android 2.1.0** · Le [jumelage du téléphone sur le PC](../../android/jade/README.md) dispense de saisir un code dans Jade. La procédure Authenticator ci-dessous concerne le navigateur. Les deux accès se révoquent séparément. Pour les prochaines versions, [autorise Jade à installer ses mises à jour](../../android/jade/README.md#mises-à-jour-depuis-jade). Cette autorisation Android est indépendante du jumelage.
 
 **Une seule association sur le PC suffit pour ouvrir le salon depuis le téléphone.** Ensuite, Jade doit tourner sur le PC et les deux appareils doivent être sur le même réseau privé Tailscale. Le jeton d’origine et les clients existants restent utilisables. Il n’y a jamais de code à envoyer dans le chat.
 

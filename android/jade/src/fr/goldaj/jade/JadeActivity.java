@@ -32,6 +32,9 @@ public final class JadeActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     final Ui ui = new Ui(this);
     JadeSession session;
+    AppUpdates updates;
+    private LinearLayout updateBar;
+    private TextView updateText;
     private JSONObject state = new JSONObject();
     private final TextView[] tabs = new TextView[4];
     FrameLayout stage;
@@ -58,6 +61,7 @@ public final class JadeActivity extends Activity {
                     if (!connected || !foreground) return;
                     if (screen.equals("reminders")) reminders.load();
                     sync(false);
+                    updates.check(false);
                     main.postDelayed(this, 30000);
                 }
             };
@@ -67,6 +71,7 @@ public final class JadeActivity extends Activity {
         super.onCreate(saved);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         DeviceAccess.migrate(this);
+        updates = AppUpdates.get(this);
         base = new FrameLayout(this);
         base.setBackgroundColor(PAPER);
         if (Build.VERSION.SDK_INT >= 30) {
@@ -111,6 +116,7 @@ public final class JadeActivity extends Activity {
 
     void launch() {
         dispose();
+        updates.reset();
         state = new JSONObject();
         connected = false;
         detail = null;
@@ -152,6 +158,24 @@ public final class JadeActivity extends Activity {
                 ui.dp(45),
                 ui.dp(45));
         visible(offer, false);
+        updateBar = ui.row();
+        ui.pad(updateBar, 10, 3);
+        ui.add(content, updateBar, 0);
+        updateText =
+                ui.action(
+                        "",
+                        false,
+                        v -> {
+                            navigate("profile");
+                            detail("android-package", "Jade pour Android");
+                        });
+        updateText.setMaxLines(2);
+        ui.weighted(updateBar, updateText);
+        updateBar.addView(
+                ui.icon(R.drawable.i_close, "Plus tard", v -> updates.later()),
+                ui.dp(45),
+                ui.dp(45));
+        visible(updateBar, false);
         stage = new FrameLayout(this);
         content.addView(stage, new LinearLayout.LayoutParams(MATCH, 0, 1));
         session = new JadeSession(this);
@@ -441,6 +465,58 @@ public final class JadeActivity extends Activity {
     public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
         if (focus && fullscreen) fullMode(true);
+        if (focus && updates != null) updates.focused(this);
+    }
+
+    void updateChanged() {
+        if (!connected) return;
+        drawUpdate();
+        settings.updateVersion();
+        panels.updateVersion();
+    }
+
+    private void drawUpdate() {
+        boolean shown =
+                connected
+                        && updates.banner()
+                        && screen.equals("home")
+                        && detail == null
+                        && !fullscreen
+                        && !state.optBoolean("ar")
+                        && !state.optBoolean("pressed")
+                        && state.optString("offer").isEmpty();
+        visible(updateBar, shown);
+        if (shown) text(updateText, updates.bannerLabel());
+    }
+
+    boolean canUpdate(boolean automatic) {
+        return hasWindowFocus() && (quietHome() || !automatic && panels.updating() && idle());
+    }
+
+    boolean quietHome() {
+        return screen.equals("home")
+                && detail == null
+                && !fullscreen
+                && idle()
+                && state.optString("offer").isEmpty();
+    }
+
+    private boolean idle() {
+        return connected
+                && foreground
+                && session != null
+                && !session.closed
+                && !session.scene.ar()
+                && !session.busy()
+                && !session.live.active()
+                && !state.optBoolean("pressed")
+                && !chat.drafting();
+    }
+
+    @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        if (updates != null) updates.interaction();
     }
 
     private void layout() {
@@ -495,6 +571,7 @@ public final class JadeActivity extends Activity {
         lp.leftMargin = lp.rightMargin = fullscreen ? 0 : ui.dp(12);
         stage.setLayoutParams(lp);
         visible(offer, !state.optString("offer").isEmpty() && !fullscreen && detail == null);
+        drawUpdate();
         text(heading, detail == null ? "Jade" : detail);
         heading.setTextSize(detail == null ? 26 : 19);
         for (int i = 0; i < tabs.length; i++) {
@@ -680,7 +757,8 @@ public final class JadeActivity extends Activity {
     @Override
     protected void onActivityResult(int request, int result, Intent intent) {
         super.onActivityResult(request, result, intent);
-        if (files != null) files.result(request, result, intent);
+        if (request == AppUpdates.SETTINGS) updates.returned(this);
+        else if (files != null) files.result(request, result, intent);
     }
 
     @Override
@@ -755,6 +833,7 @@ public final class JadeActivity extends Activity {
         settings.render(s);
         badge();
         if (redraw) layout();
+        else drawUpdate();
         deliver();
     }
 
@@ -781,6 +860,7 @@ public final class JadeActivity extends Activity {
     protected void onResume() {
         super.onResume();
         foreground = true;
+        updates.resume(this);
         if (session != null) session.resume();
         if (connected) {
             settings.notificationStatus();
@@ -792,7 +872,14 @@ public final class JadeActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        updates.pause(this);
+        super.onPause();
+    }
+
+    @Override
     protected void onStop() {
+        updates.stopped(this);
         foreground = false;
         main.removeCallbacks(tick);
         if (session != null) session.pause();

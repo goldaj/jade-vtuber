@@ -60,20 +60,20 @@ final class JadeApi {
                 return "La connexion OpenAI n’est pas configurée sur Jade.";
             case "live_unavailable":
                 return "Le service Live de Jade n’est pas disponible. Vérifie que Jade est à jour"
-                           + " et relancée.";
+                        + " et relancée.";
             case "live_state_unavailable":
                 return "Jade ne peut pas vérifier l’état de la conversation Live. Réessaie dans"
-                           + " quelques instants.";
+                        + " quelques instants.";
             case "server_stopping":
                 return "Jade est en cours d’arrêt. Réessaie après son redémarrage.";
             case "microphone_owned_by_other_client":
                 return "Le micro Live est déjà ouvert sur un autre appareil.";
             case "previous_session_not_closed":
                 return "La conversation Live précédente se ferme encore. Réessaie dans quelques"
-                           + " instants.";
+                        + " instants.";
             case "close_unconfirmed":
                 return "La fermeture de l’ancienne conversation n’a pas été confirmée. Appuie sur"
-                           + " Réessayer pour reprendre.";
+                        + " Réessayer pour reprendre.";
             case "creation_unconfirmed":
                 return "Jade attend de confirmer l’ouverture précédente. Le micro est coupé.";
             case "live_mode_off":
@@ -84,12 +84,12 @@ final class JadeApi {
                 return "L’autorisation du micro a expiré. Touche le micro pour reprendre.";
             case "live_auth_failed":
                 return "OpenAI refuse l’authentification de Jade. Vérifie sa connexion OpenAI côté"
-                           + " serveur.";
+                        + " serveur.";
             case "live_access_denied":
                 return "Le compte OpenAI de Jade n’a pas accès au Live.";
             case "live_model_unavailable":
                 return "Le modèle Live configuré n’est pas disponible pour le compte OpenAI de"
-                           + " Jade.";
+                        + " Jade.";
             case "live_quota_exceeded":
                 return "Le quota du compte OpenAI est épuisé. Vérifie le compte utilisé par Jade.";
             case "live_rate_limited":
@@ -98,10 +98,10 @@ final class JadeApi {
                 return "Jade ne parvient pas à joindre OpenAI. Réessaie dans quelques instants.";
             case "live_open_failed":
                 return "OpenAI n’a pas pu ouvrir la conversation Live. Réessaie dans quelques"
-                           + " instants.";
+                        + " instants.";
             case "live_start_rate_limit":
                 return "Plusieurs connexions Live en une minute. Patiente un instant puis touche le"
-                           + " micro.";
+                        + " micro.";
             default:
                 return fallback;
         }
@@ -151,6 +151,10 @@ final class JadeApi {
         post(path, value, r -> {}, err -> {});
     }
 
+    boolean closed() {
+        return closed;
+    }
+
     void close() {
         closed = true;
     }
@@ -174,7 +178,7 @@ final class JadeApi {
                         r.code(),
                         r.code() == 403
                                 ? "Ce téléphone n’est pas reconnu. Vérifie le compte Tailscale et"
-                                      + " le jumelage sur le PC."
+                                        + " le jumelage sur le PC."
                                 : "Jade sur le PC n’est pas prête pour l’application Android.");
             String key = new JSONObject(r.body().string()).getString("ticket");
             if (!key.startsWith("jda2.") || key.length() > 256) throw new IOException();
@@ -191,13 +195,45 @@ final class JadeApi {
     Response call(
             String path, JSONObject json, byte[] wav, boolean stream, boolean speak, String session)
             throws IOException, JSONException {
+        return call(path, json, wav, stream, speak, session, null, 0);
+    }
+
+    Response apk(UpdatePackage update, long offset) throws IOException, JSONException {
+        return call(
+                "/api/android/" + update.digest + ".apk",
+                null,
+                null,
+                false,
+                false,
+                thread,
+                update.digest,
+                offset);
+    }
+
+    private Response call(
+            String path,
+            JSONObject json,
+            byte[] wav,
+            boolean stream,
+            boolean speak,
+            String session,
+            String digest,
+            long offset)
+            throws IOException, JSONException {
         for (int i = 0; i < 2; i++) {
+            if (digest != null && closed) throw new IOException("Session fermée");
             String key = token();
             Request.Builder req =
                     base(path)
                             .header("Authorization", "Bearer " + key)
                             .header("X-Jade-Session", session)
                             .header("X-Jade-Body", bodyId);
+            if (digest != null) {
+                req.header("Accept-Encoding", "identity");
+                if (offset > 0)
+                    req.header("Range", "bytes=" + offset + "-")
+                            .header("If-Range", "\"" + digest + "\"");
+            }
             if (wav != null)
                 req.post(RequestBody.create(wav, WAV)).header("X-Jade-Speak", speak ? "1" : "0");
             else if (json != null) req.post(RequestBody.create(json.toString(), JSON));

@@ -8,6 +8,8 @@ import sys
 import urllib.request
 import zipfile
 
+from relight import android_model
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 CUBISM = "CubismSdkForJava-5-r.5"
@@ -223,9 +225,9 @@ def package_assets(apk, work, run):
         for name, (path, _) in files.items():
             if name != "Jade.model3.json":
                 apk.write(path, base + name)
-    apk.write(
-        REPO / "jade-modeling/3d/model/jade.glb",
+    apk.writestr(
         "assets/jade.glb",
+        android_model((REPO / "jade-modeling/3d/model/jade.glb").read_bytes()),
         compress_type=zipfile.ZIP_DEFLATED,
         compresslevel=2,
     )

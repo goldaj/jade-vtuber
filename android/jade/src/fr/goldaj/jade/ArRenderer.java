@@ -24,6 +24,9 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
     private Engine engine;
     private Scene scene;
     private Renderer renderer;
+    private ColorGrading grading;
+    private ArLighting lighting;
+    volatile RoomLight light = RoomLight.NEUTRAL;
     private View view;
     private Camera camera;
     private int cameraEntity, width, height, clip = -1, head, chest;
@@ -70,7 +73,18 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
         view = engine.createView();
         view.setScene(scene);
         view.setBlendMode(View.BlendMode.TRANSLUCENT);
-        view.setPostProcessingEnabled(false);
+        // glTF textures are decoded to linear light. TextureView expects the same
+        // display transfer as the sRGB canvas in the salon. PBR Neutral rolls off
+        // highlights near a bright window. Offset its linear toe by 0.11 stops.
+        grading =
+                new ColorGrading.Builder()
+                        .exposure(.11f)
+                        .toneMapper(new ToneMapper.PBRNeutral())
+                        .build(engine);
+        view.setColorGrading(grading);
+        view.setPostProcessingEnabled(true);
+        view.setAntiAliasing(View.AntiAliasing.NONE);
+        view.setDithering(View.Dithering.NONE);
         View.MultiSampleAntiAliasingOptions aa = new View.MultiSampleAntiAliasingOptions();
         aa.enabled = true;
         aa.sampleCount = 4;
@@ -82,6 +96,7 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
         renderer.setClearOptions(options);
         cameraEntity = EntityManager.get().create();
         camera = engine.createCamera(cameraEntity);
+        camera.setExposure(1f);
         view.setCamera(camera);
         materials = new UbershaderProvider(engine);
         loader = new AssetLoader(engine, materials, EntityManager.get());
@@ -98,6 +113,7 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
         if (asset == null) throw new IOException();
         resources.loadResources(asset);
         scene.addEntities(asset.getEntities());
+        lighting = new ArLighting(engine, scene, asset);
         animator = asset.getInstance().getAnimator();
         try {
             face =
@@ -190,7 +206,10 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
                         Vec p = v.eye, b = v.back, u = v.up;
                         camera.lookAt(
                                 p.x, p.y, p.z, p.x - b.x, p.y - b.y, p.z - b.z, u.x, u.y, u.z);
-                        if (v.visible()) update(time, v);
+                        if (v.visible()) {
+                            lighting.apply(light);
+                            update(time, v);
+                        }
                         if (renderer.beginFrame(chain, System.nanoTime())) {
                             renderer.render(view);
                             submitted = head != 0;
@@ -288,6 +307,7 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
                 () -> {
                     detach();
                     if (engine != null) {
+                        if (lighting != null) lighting.close(engine, scene);
                         if (asset != null) {
                             scene.removeEntities(asset.getEntities());
                             loader.destroyAsset(asset);
@@ -303,6 +323,7 @@ final class ArRenderer implements TextureView.SurfaceTextureListener {
                             EntityManager.get().destroy(cameraEntity);
                         }
                         if (view != null) engine.destroyView(view);
+                        if (grading != null) engine.destroyColorGrading(grading);
                         if (scene != null) engine.destroyScene(scene);
                         if (renderer != null) engine.destroyRenderer(renderer);
                         engine.destroy();

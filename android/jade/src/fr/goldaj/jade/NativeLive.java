@@ -46,6 +46,10 @@ final class NativeLive {
         return armed;
     }
 
+    boolean active() {
+        return armed || opening || draining || playing || tail || ending || transfers > 0;
+    }
+
     String tone() {
         displayed = indicator();
         return displayed;

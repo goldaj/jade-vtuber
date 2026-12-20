@@ -99,7 +99,7 @@ final class SettingsPage {
                                 .setTitle("Se déconnecter de Jade ?")
                                 .setMessage(
                                         "Les alertes seront désactivées. Tu pourras te reconnecter"
-                                            + " d’un geste sur ce téléphone.")
+                                                + " d’un geste sur ce téléphone.")
                                 .setNegativeButton("Garder", null)
                                 .setPositiveButton("Déconnecter", (d, i) -> a.forget())
                                 .show());
@@ -190,15 +190,7 @@ final class SettingsPage {
         if (!adjusting) level.setProgress(state.optInt("boost"));
         notificationStatus();
         JSONArray panels = state.optJSONArray("panels");
-        String remote = state.optString("version");
-        visible(version, true);
-        text(
-                version,
-                remote.isEmpty()
-                        ? "Version " + Installation.VERSION
-                        : Installation.VERSION.equals(remote)
-                                ? "Jade " + remote + "   ·   Installée"
-                                : "Télécharger Jade " + remote);
+        updateVersion();
         if (panels == null || panels.toString().equals(previous)) return;
         previous = panels.toString();
         details.removeAllViews();
@@ -208,5 +200,15 @@ final class SettingsPage {
             if (key.equals("android-package")) continue;
             link(details, text, v -> a.detail(key, text));
         }
+    }
+
+    void updateVersion() {
+        AppUpdates updates = a.updates;
+        visible(version, true);
+        text(
+                version,
+                updates.available()
+                        ? "Mise à jour · Jade " + updates.offer().version
+                        : "Jade " + Installation.VERSION + "   ·   Mises à jour");
     }
 }

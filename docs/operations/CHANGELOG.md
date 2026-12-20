@@ -1,3 +1,11 @@
+## 2026-12-20 · Jade pour Android 2.1.0
+
+En AR, Jade apparaissait sombre sur Android. `ArRenderer` rétablit la conversion des couleurs pour l’écran. `relight.py` adapte les matériaux et les normales dans l’APK. `CameraLight`, `LightProbe`, `RoomLight`, `ArLighting` et `ContactShadow` font réagir le visage, les plis et l’ombre au sol à la lumière estimée sur le téléphone. La direction reste approximative si la source sort du champ.
+
+Le téléchargement seul obligeait à retrouver le fichier. `AppUpdates`, `ApkInstaller`, `JadeApi` et le manifeste ajoutent l’installation depuis Jade, la reprise après coupure et une option automatique dès Android 12. Android peut exiger une confirmation et fermer l’application. La 2.0.1 nécessite encore une ouverture manuelle du fichier.
+
+Branche `codex/jade-android-lumiere-maj` · [Mode d’emploi](../../android/jade/README.md#mises-à-jour-depuis-jade) et [essais sur Android 13 émulé](handoffs/2026-12-20-codex-android-lumiere-maj.md). Comparaison des rendus, 12 trajets simulés, refus des fichiers invalides et remplacement sur place vérifiés. Lumière, autonomie et installation sur Redmi à valider.
+
 ## 2026-12-20 · Jade pour Android 2.0.1
 
 Le double appui bascule le plein écran en 2D et en 3D. Le micro et la pastille Live reviennent au bleu en veille. Une secousse brève fait réagir r21. **Config → Comptes associés** indique si le PC reconnaît déjà le compte Discord.
