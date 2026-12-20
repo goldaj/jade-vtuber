@@ -31,6 +31,10 @@ Pour changer de matière, préparer un nouveau dossier et ajouter `--replace` à
 
 ## Vérification et limites
 
+La mise à jour privée 2.2.1 vers 2.3.0 a été installée sur Android 13 isolé. L’identifiant du paquet, le certificat, l’UID et la date de première installation sont restés identiques. Les deux versions ont démarré. Le paquet candidat contient les 37 fichiers publics r21 attendus. Son contrôle n’a retrouvé ni fichiers personnels ni transport de test.
+
+La première passe GitHub a signalé un échec du test de geste sur le micro sans session active. Le client Web appelait la minuterie du dressing même lorsqu’elle n’avait pas démarré. Après correction dans le client, les 31 commandes JavaScript distinctes des deux workflows passent localement, sans modification du test. Le client Android natif n’embarque pas ce script.
+
 - **Code** · `JadeSession`, `LocalOutfit`, `Avatar` et `SettingsPage` dans le client Android. Chargeur, rendu et menu de `mobile_web`. Le catalogue de l’atelier réserve l’identifiant `local` sans renuméroter le sélecteur. Le validateur de PNG est partagé avec le lecteur d’image, dont les plafonds restent inchangés.
 - **Passerelle** · `tests/test_jade_local_outfit.py` utilise une application locale de test, une identité fictive et des échantillons synthétiques. Couvre le contrôle d’origine, les fichiers absents ou remplacés, le changement de poste, l’atlas invalide, le modèle incompatible et l’absence de stockage HTTP. Le test de traitement de l’image originale ne transmet jamais celle-ci.
 - **Web** · `tools/jade_r21_outfit_qa.py` vérifie les changements rapides, le paramètre, les 28 maillages concernés et la restauration des choix. Avec `--local-profile` et un dossier de sortie privé, contrôle supplémentaire sur WebGL du même modèle, des coupures et du retrait de la variante, des réponses tardives, de la mauvaise empreinte et du rechargement. Pas de connexion à un compte pendant cette recette.

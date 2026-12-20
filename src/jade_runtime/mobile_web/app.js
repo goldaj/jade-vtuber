@@ -701,7 +701,7 @@
   }
   function forgetLocalOutfit() {
     localEpoch++;
-    window.clearTimeout(localTimer);
+    if (localTimer !== null) window.clearTimeout(localTimer);
     localTimer = null;
     localOffer = null;
     cancelLocalRequest();
@@ -723,7 +723,7 @@
       return;
     }
     localOffer = {...offer, until:started + OUTFIT_TTL};
-    window.clearTimeout(localTimer);
+    if (localTimer !== null) window.clearTimeout(localTimer);
     localTimer = window.setTimeout(forgetLocalOutfit, remaining);
     renderOutfitSelector();
   }
