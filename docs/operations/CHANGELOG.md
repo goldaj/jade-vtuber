@@ -1,3 +1,7 @@
+## 2026-12-20 · Jade 2.3.3 · Manches de la robe gothique
+
+La dentelle suit le haut du bras de chaque côté. Le bouffant reste en place et le bord du corsage est net sous les manches. Les bras communs, la robe verte, la parure et la variante Local conservent leur dessin.
+
 ## 2026-12-20 · Jade 2.3.2 · Raccords des quatre tenues
 
 Les quatre tenues utilisent les mêmes bras et mains. Le haut des bras reste entier sous les manches gothiques. Les ombres imprimées sous les mèches sont retirées des épaules. La robe verte reprend les jambes de la parure et retrouve ses deux souliers complets. Elle reste sélectionnée par défaut.

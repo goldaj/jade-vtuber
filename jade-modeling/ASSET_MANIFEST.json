@@ -1930,10 +1930,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/PROVENANCE.json",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 9629,
-    "sha256": "89ee094cda53443ffe008b27de6883cb13c55b86531e65a6313d3aa6a3f2609d",
+    "bytes": 10289,
+    "sha256": "9e69863b98fdccc8b4c72792c814a55a8e81e014bb5bc20e94bda831d9e52c76",
     "storage": "git",
-    "selection_reason": "Provenance and verification of r21 releases through v54"
+    "selection_reason": "Provenance and verification of r21 releases through v55"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Sources/Jade_r21_v45_1.kra",
@@ -1978,10 +1978,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/SHA256SUMS.txt",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 14268,
-    "sha256": "e96b9d1017d4909ac594a8a78764ada3b02ddc81a8895781fd90c2ba857512e5",
+    "bytes": 14657,
+    "sha256": "6ce6919c3d74eff9c6656d0436246a3d38cd23b853e4635c76a88e205a387dba",
     "storage": "git",
-    "selection_reason": "Provenance and verification of r21 releases through v54"
+    "selection_reason": "Provenance and verification of r21 releases through v55"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_angry.psd2live-motions.json",
@@ -2002,10 +2002,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 3192,
-    "sha256": "db3c027ea6b815ac96d4972680b0e941a783f6443df3dc19984e20cf9e098560",
+    "bytes": 3189,
+    "sha256": "ba0b34ba15f776fe13ec5fac0391c39d539ebb3ccae36439f7aeff56eb8013ab",
     "storage": "git",
-    "selection_reason": "Active r21 v54 with shared limbs, 53 parameters and 21 preserved motions"
+    "selection_reason": "Active r21 v55 with fitted gothic sleeves, 53 parameters and 21 preserved motions"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json",
@@ -3402,10 +3402,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Nocturne.psd",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 1719676,
-    "sha256": "570166140769ea9a022b16b48cc5f2669139d2551d83aa8c594ed9855a9436d4",
+    "bytes": 1719531,
+    "sha256": "d38ee6f1cfcdfef64526019ea64d3aca15b55da7c8873506959d767d520bf208",
     "storage": "lfs",
-    "selection_reason": "Editable r21 v51 outfit project, original artwork, patterns and VTube Studio color page"
+    "selection_reason": "Gothic bodice edge and progressive sleeve fit, unchanged shared limbs"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/Jade_Nocturne_source.png",
@@ -3434,10 +3434,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/patron.json",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 48205,
-    "sha256": "263d20bf967010dd300f7a21b28559659e6ca714083eb5da3b280a33aaa6ce17",
+    "bytes": 49258,
+    "sha256": "1a88adaf9c00a09e8b7b5faef573d2bb50dbdccd7e009999d910978fc8a7de0c",
     "storage": "git",
-    "selection_reason": "Shared arms, hands and legs, clean shoulder and underarm seams, separable footwear"
+    "selection_reason": "Gothic bodice edge and progressive sleeve fit, unchanged shared limbs"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/texture_03_vts.png",
@@ -3566,5 +3566,37 @@
     "sha256": "3e8713546fe3452563ccddd3f6844d092fc44bdeecf41df52c278bf468f8686c",
     "storage": "lfs",
     "selection_reason": "Editable r21 v54 wardrobe, original green shoes from Jade_r21_lowerbody_parts_v3.png (140, 772, 484, 438)"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/manches-v55-74a445c90d/Jade_r21_mobile.moc3",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 3922432,
+    "sha256": "74a445c90db46ac7de60574ff0239b305179d45c14b14968dd58d37101ea235f",
+    "storage": "lfs",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v55 with fitted gothic sleeve cuffs"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/manches-v55-74a445c90d/Jade_r21_mobile.cdi3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 5172,
+    "sha256": "7ab271655aabf7e1b5e60eb576731ceb7dc715143bc1c5e64c550fd06e47403c",
+    "storage": "git",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v55 with fitted gothic sleeve cuffs"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/manches-v55-74a445c90d/texture_04.png",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 1409204,
+    "sha256": "1fb91d43efaa7b5d1f6646b726f3026ce6fa85992075dbb6739c59297620f980",
+    "storage": "lfs",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v55 with fitted gothic sleeve cuffs"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v55_tenues.cmo3",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 67576818,
+    "sha256": "9069cd6e4c5b1ed172ca313b6bfe69f98a51c6167ac898e1815dbadbc6c6d2ae",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v55 wardrobe with fitted sleeves and independent UV reference"
   }
 ]

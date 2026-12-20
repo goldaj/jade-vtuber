@@ -16,10 +16,19 @@
     },
     {
       "fichiers": [
+        "Jade_r21_v45/mobile/manches-v55-74a445c90d/Jade_r21_mobile.moc3",
+        "Jade_r21_v45/mobile/manches-v55-74a445c90d/Jade_r21_mobile.cdi3.json",
+        "Jade_r21_v45/mobile/manches-v55-74a445c90d/texture_04.png",
+        "Jade_r21_v45/Jade_r21_mobile.model3.json"
+      ],
+      "origine": "Jade_r21_v55_tenues.cmo3, patron du Lab avec taper et edgeFit et export natif Cubism PRO 5.3.05 pour SDK 5.0",
+      "detail": "Les deux poignets en dentelle rejoignent les bras communs. Le bord du corsage est séparé du tissu sous les manches. Les points du dessin source restent distincts des formes du rig. Les seuls panneaux modifiés appartiennent à la tenue gothique."
+    },
+    {
+      "fichiers": [
         "Jade_r21_v45/mobile/contours-v54-9bd5879796/Jade_r21_mobile.moc3",
         "Jade_r21_v45/mobile/contours-v54-9bd5879796/Jade_r21_mobile.cdi3.json",
-        "Jade_r21_v45/mobile/contours-v54-9bd5879796/texture_04.png",
-        "Jade_r21_v45/Jade_r21_mobile.model3.json"
+        "Jade_r21_v45/mobile/contours-v54-9bd5879796/texture_04.png"
       ],
       "origine": "Jade_r21_v54_tenues.cmo3, patron de l’atelier 2824c46 et export natif Cubism PRO 5.3.05 pour SDK 5.0",
       "detail": "Bras et mains communs dès la robe verte. Jambes communes avec la parure, pieds et souliers séparés. Les souliers proviennent de Jade_r21_lowerbody_parts_v3.png, rectangle (140, 772, 484, 438). Raccord des aisselles et des épaules sous les mèches. Conservation des quatre premières textures et des contrôles de mouvement."
