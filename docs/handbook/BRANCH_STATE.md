@@ -1,3 +1,9 @@
+## Lecture du Web et version de référence · 20 décembre 2026
+
+Le propriétaire a [validé le fonctionnement du lecteur Web](../operations/handoffs/2026-12-20-codex-lecture-web.md#validation-du-propriétaire) sur `develop@5a9600c` et autorisé la mise à jour de `main`. REC-072 est clôturée. Les évolutions continuent sur `develop`.
+
+Le dialogue commun et les délégations GPT-Live mobile et Discord utilisent le même lecteur. Ouvrir une URL ne dépend pas de la clé de recherche. Le lecteur conserve les extraits par fil, parcourt les liens et passe à Chromium si le texte dépend du rendu. [Installation et limites](INSTALLATION.md#lecture-du-web-sur-le-pc). Le service enregistré dans le processus Jade reste sur le PC. Les PDF, la reprise de lecture, la comparaison, les captures, la veille et les revues GitHub sont décrits dans [le guide du lecteur](../architecture/LECTURE_WEB.md). La recherche peut passer par Tavily ou par SearXNG sur le PC. Une veille ajoutée explicitement consulte sa source en arrière-plan tant que le lecteur est actif. Les modifications de code et créations de PR par Jade restent dans DEV-120.
+
 ## Jade pour Android 2.0.1 · 20 décembre 2026
 
 [Installer ou mettre à jour](../../android/jade/README.md) depuis le téléphone associé. Le client dessine Jade et les pièces sur Android. Il dialogue avec le PC par HTTPS et WebRTC, sans navigateur intégré. La 2.0.1 reprend le double appui, la veille du micro, la secousse r21, l’état de la liaison Discord et le suivi de la caméra en perspective. Le Live reste au premier plan. La validation sur Redmi reste ouverte dans DEV-044. [Passation](../operations/handoffs/2026-12-20-codex-android-gestes-live-ar.md).
@@ -367,10 +373,6 @@ En GPT-Live mobile, Decisions peut préparer l’intention du visage pendant que
 - **Mobile / HTTP local :** JSON d'erreur authentifié enrichi sans rompre les anciens champs ; le client affiche le motif et garde le texte lorsque seul l'audio échoue.
 - **Prudence :** pas d'incident vocal payant envoyé en Discord/Twitch/OBS, pas d'intelligence factice du LLM sur une opération qu'il n'a pas vue. Le comportement détaillé et les limites sont décrits dans la [passation](../operations/handoffs/2026-11-22-new20-incidents-and-new25-retirement.md). **Recette matérielle encore requise avant Done.**
 - **Catalogue :** NEW-25 est retirée par décision explicite, aucune autre proposition multilingue active trouvée. Cette décision n'altère pas la langue française existante de Jade.
-
-## Lecture du Web depuis le PC
-
-Le dialogue commun et les délégations GPT-Live mobile et Discord utilisent le même lecteur. Ouvrir une URL ne dépend pas de la clé de recherche. Le lecteur conserve les extraits par fil, parcourt les liens et passe à Chromium si le texte dépend du rendu. [Installation et limites](INSTALLATION.md#lecture-du-web-sur-le-pc). Le service enregistré dans le processus Jade reste sur le PC. Les PDF, la reprise de lecture, la comparaison, les captures, la veille et les revues GitHub sont décrits dans [le guide du lecteur](../architecture/LECTURE_WEB.md). La recherche peut passer par Tavily ou par SearXNG sur le PC. Une veille ajoutée explicitement consulte sa source en arrière-plan tant que le lecteur est actif. Les modifications de code et créations de PR par Jade restent dans DEV-120.
 
 ## Recherche web facultative (REC-038, 22 novembre 2026)
 

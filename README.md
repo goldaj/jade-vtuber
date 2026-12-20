@@ -1,16 +1,16 @@
 # Jade — un personnage virtuel capable de dialoguer
 
-**Version de référence.** `main` conserve le point de retour du 16 décembre (`1e742881`). Les évolutions et leurs recettes se trouvent sur `develop`. [Maintenance des branches](docs/handbook/BRANCH_MAINTENANCE.md)
+**Version de référence du 20 décembre 2026.** `main` reprend la version validée de Jade, avec l’application Android native et la lecture du Web en GPT-Live. Les développements et les recettes se poursuivent sur `develop`. [Maintenance des branches](docs/handbook/BRANCH_MAINTENANCE.md)
 
 L’[architecture actuelle](docs/handbook/TECHNICAL.md) décrit le moteur, la mémoire et les flux audio. Les [diagrammes d’architecture](docs/architecture/README.md) donnent les repères et leurs dates.
 
 **Pour les agents et la collaboration :** [AGENTS.md](AGENTS.md), [centre opérationnel](docs/operations/README.md), [passations actives](docs/operations/handoffs/README.md) et [historique](docs/history/README.md).
 
-**Documentation complète et spécifique à cette branche develop :** [installation depuis un poste neuf](docs/handbook/INSTALLATION.md), [Démo Express sans installation Python](docs/handbook/DEMO.md), [guide utilisateur de toutes les fonctions](docs/handbook/USER_GUIDE.md), [architecture et algorithmes](docs/handbook/TECHNICAL.md), [passation agents IA](docs/handbook/AI_HANDOFF.md), [état précis de develop](docs/handbook/BRANCH_STATE.md).
+**Documentation du projet** · [installation depuis un poste neuf](docs/handbook/INSTALLATION.md), [Démo Express sans installation Python](docs/handbook/DEMO.md), [guide utilisateur de toutes les fonctions](docs/handbook/USER_GUIDE.md), [architecture et algorithmes](docs/handbook/TECHNICAL.md), [passation agents IA](docs/handbook/AI_HANDOFF.md), [état des fonctionnalités](docs/handbook/BRANCH_STATE.md).
 
 **Travaux opérationnels et recettes en attente :** [backlog priorisé et file de reprise](docs/backlog/README.md) · [Definition of Done officielle](docs/backlog/DEFINITION_OF_DONE.md). Les agents y retrouvent les tâches réalisables et les validations réelles à effectuer.
 
-**Pour découvrir les nouveautés sur `develop`**, ouvre le [guide du salon mobile](docs/handbook/USER_GUIDE.md#7-application-android-privée-jade). Tu peux reprendre un dialogue sur un autre canal, demander à Jade de regarder un objet de la pièce et vérifier ses composants dans **Config → Bilans du PC**. Sur téléphone, [installe Jade pour Android](android/jade/README.md) depuis le salon. Le [carnet de secours chiffré](ops/jade-notes/README.md) reste facultatif. Les [19 axes et leurs priorités](docs/backlog/README.md) distinguent les fonctionnalités intégrées des validations encore attendues.
+**Pour découvrir Jade**, ouvre le [guide du salon mobile](docs/handbook/USER_GUIDE.md#7-application-android-privée-jade). Tu peux reprendre un dialogue sur un autre canal, demander à Jade de regarder un objet de la pièce et vérifier ses composants dans **Config → Bilans du PC**. Sur téléphone, [installe Jade pour Android](android/jade/README.md) depuis le salon. Le [carnet de secours chiffré](ops/jade-notes/README.md) reste facultatif. Les [19 axes et leurs priorités](docs/backlog/README.md) distinguent les fonctionnalités intégrées des validations encore attendues.
 
 Le [catalogue des améliorations](docs/ameliorations/README.md) recense les idées à étudier.
 
@@ -30,13 +30,14 @@ par le propriétaire le 20 novembre 2026, à partir des plus anciens fichiers
 locaux qu'il a retrouvés, datés du 1er février 2025. Il s'agit de la date
 symbolique retenue pour Jade, et non d'une date de création Git vérifiée.
 
-**État de develop :** les fonctions raccordées sont implémentées ; leur activation sur le PC dépend des paramètres privés, comptes et dépendances installés.
+L’activation des fonctions sur le PC dépend des paramètres privés, des comptes et des dépendances installées.
 
 ## Ce que fait Jade
 
-- Reçoit les échanges sur Discord, Twitch, le micro Windows, l’API HTTP locale et la PWA Android privée. Le launcher ouvre les connecteurs configurés dans une seule instance.
+- Reçoit les échanges sur Discord, Twitch, le micro Windows, l’API HTTP locale, l’application Android native et le salon Web privé. Le launcher ouvre les connecteurs configurés dans une seule instance.
 - Arbitre les tours en attente, sélectionne le contexte utile et dirige chaque réponse vers son canal.
-- Utilise OpenAI pour le dialogue, la transcription et la synthèse. GPT-Live propose une conversation vocale directe sur PWA et Discord. Le mode vocal classique reste disponible.
+- Utilise OpenAI pour le dialogue, la transcription et la synthèse. GPT-Live propose une conversation vocale directe sur Android, dans le salon Web et sur Discord. Le mode vocal classique reste disponible.
+- [Lit des pages Web et des PDF](docs/handbook/USER_GUIDE.md#parcourir-le-web-avec-jade), compare des sources, surveille les pages choisies et examine les dépôts GitHub publics en lecture seule.
 - Synchronise la bouche et les gestes avec la parole. Le r21 joue dix intentions avec deux variantes par intention. VTube Studio et OBS disposent de sorties dédiées.
 
 ```text
@@ -81,7 +82,7 @@ Le projet fournit un fichier de dépendances verrouillé `poetry.lock`. Installe
 Poetry et les dépendances nécessite un accès au registre de paquets ; une fois
 installées, la démo et les tests n’appellent pas de service IA distant.
 
-## Fonctions implémentées sur develop
+## Affichage du modèle r21
 
 La PWA ouvre Jade r21 par défaut. La fenêtre Windows `--avatar` charge les mêmes ressources. Seul le rendu Web demande le SDK JavaScript. [Inventaire du code](docs/handbook/BRANCH_STATE.md)
 

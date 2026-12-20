@@ -2,6 +2,12 @@
 
 `develop` reçoit les changements courants. Le propriétaire autorise explicitement chaque mise à jour de `main`.
 
+## Version de référence du 20 décembre 2026
+
+Après la [validation du lecteur Web en GPT-Live](../operations/handoffs/2026-12-20-codex-lecture-web.md#validation-du-propriétaire), le propriétaire a demandé de reprendre tout `develop` dans `main`. La version testée [`5a9600c`](https://github.com/goldaj/jade-vtuber/commit/5a9600cc9b689385c36bb1e95b2b3ab46baea894) inclut notamment le client Android natif 2.0.1, les évolutions du dialogue et la lecture Web sur le PC. Le dernier commit de préparation consigne la validation sans modifier le code.
+
+L’[ancienne référence du 16 décembre](https://github.com/goldaj/jade-vtuber/commit/1e742881247f4425c094109e80891f734f8fe282) reste dans l’historique de la version livrée. La mise à jour se fait par avance rapide. Les branches de travail non intégrées gardent leur historique distinct.
+
 ## Point de retour avant le nettoyage du 27 novembre 2026
 
 La fusion `e5dd826` sur `main` contient exactement l’arbre de `develop@56eb108`. Elle réunit les historiques des deux branches et fixe l’état du produit avant le nettoyage. [Instantané GitHub](https://github.com/goldaj/jade-vtuber/commit/e5dd826)

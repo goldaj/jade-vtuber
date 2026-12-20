@@ -1,6 +1,6 @@
 # Lecture du Web et analyse des dépôts sur PC
 
-Codex, 20 décembre 2026. [Backlog et critères](../../backlog/01-DEVELOPPEMENT.md#lecture-du-web). Départ de `develop@806eb67`, intégration sur `develop`. Travail isolé de la PR Android nº 80. La recherche d’extraits existante, la configuration privée, les services distants et `main` sont conservés.
+Codex, 20 décembre 2026. [Backlog et critères](../../backlog/01-DEVELOPPEMENT.md#lecture-du-web). Départ de `develop@806eb67`, intégration sur `develop`. Travail isolé de la PR Android nº 80. La première livraison a conservé la recherche existante, la configuration privée, les services distants et la référence `main`. Le propriétaire a ensuite autorisé la [mise à jour de `main`](#validation-du-propriétaire).
 
 ## Échanges accessibles
 
@@ -18,7 +18,14 @@ Maintenant lance toi et ne t'arrête pas tant que tu n'es pas arrivé au bout de
 
 **Assistant, synthèse.** Inscription de la lecture Web en trois priorités, de l’examen des dépôts et du chantier ultérieur d’écriture Git. Le moteur commun réside sur le PC.
 
-Ces deux demandes et les synthèses des réponses concernent le fil accessible. Pas d’horodatage individuel fiable pour ces messages. Échanges absents, traces brutes, configuration personnelle et données d’accès exclus. La date de travail ne reconstitue pas les dates de messages manquantes.
+**Assistant, synthèse.** Livraison sur `develop@5a9600c`, redémarrage du poste via PyCharm et confirmation des connexions mobile et Discord. Le lecteur Web est disponible. L’écoute avec le modèle réel est laissée au propriétaire dans REC-072.
+
+**Utilisateur.** « tu peux mettre tout develop sur main. Le fonctionnement est validé.
+N'oublie pas de mettre la backlog à jour d'abord et la documentation aussi »
+
+**Assistant, synthèse.** Clôture de REC-072 et préparation de la mise à jour de la branche de référence. Les travaux suivants restent sur `develop`.
+
+Ces trois demandes et les synthèses des réponses concernent le fil accessible. Pas d’horodatage individuel fiable pour ces messages. Échanges absents, traces brutes, configuration personnelle et données d’accès exclus. La date de travail ne reconstitue pas les dates de messages manquantes.
 
 ## Réalisation et vérifications
 
@@ -70,8 +77,16 @@ Contrôle séparé avec le Python de PyCharm. Un pilote a simulé les événemen
 | DEV-118 | Recherche et clients locaux | SearXNG, CLI et MCP testés en réel. Les clients autonomes restent indépendants des données des dialogues. |
 | DEV-119 | Veille | Ajout, vérification, suppression en réel. Changement, panne de rendu, notification, redémarrage et fréquence vérifiés en test contrôlé. |
 
-La [recette REC-072](../../backlog/02-RECETTE.md) reste à valider sur téléphone et Discord avec l’IA et la voix effectives. Les résultats d’un modèle simulé ne mesurent ni la pertinence de ses choix, ni la latence audible. DEV-120 est une perspective ultérieure, sans accès d’écriture installé.
+Lors de cette passe technique, la [recette REC-072](../../backlog/02-RECETTE.md) restait ouverte pour l’écoute sur téléphone et Discord avec l’IA et la voix effectives. Les résultats d’un modèle simulé ne mesurent ni la pertinence de ses choix, ni la latence audible. DEV-120 est une perspective ultérieure, sans accès d’écriture installé.
 
 **Décision Codex du 20 décembre 2026.** Après la passe distincte, validation du développement pour les neuf cartes du tableau sur `develop@98592bb`, PC Windows, Python 3.11. Le premier passage local de la suite complète a exécuté 1 438 tests. Un échec dans le profil Discord chargé avant correction, un cas de lien symbolique ignoré par Windows. Les 60 tests de la passe ciblée exécutée après correction sont passés, y compris le scénario en échec renforcé avec le nouveau lecteur actif. Compilation Python, contrat des documents, contrôle des sources suivies et vérification du verrou Poetry effectués. La vérification continue de la version livrée est consultable sur [GitHub Actions](https://github.com/goldaj/jade-vtuber/actions/workflows/jade-rebuild.yml?query=branch%3Adevelop).
 
-**Repli.** Pour isoler le seul lecteur, configurer `JADE_WEB_READER_ENABLED=0` dans l’environnement privé et redémarrer le processus Jade supervisé. Revenir au fournisseur antérieur avec `JADE_WEB_PROVIDER=tavily` s’il était actif. Les anciennes données de conversation n’ont pas été migrées. Le point de départ se trouve sur `806eb67`. Aucun changement de `main` ni de la branche Android, aucun déploiement sur le VPS.
+**Repli.** Pour isoler le seul lecteur, configurer `JADE_WEB_READER_ENABLED=0` dans l’environnement privé et redémarrer le processus Jade supervisé. Revenir au fournisseur antérieur avec `JADE_WEB_PROVIDER=tavily` s’il était actif. Les anciennes données de conversation n’ont pas été migrées. Le point de départ se trouve sur `806eb67`. La première livraison n’a modifié ni `main` ni la branche Android. Aucun déploiement sur le VPS.
+
+## Validation du propriétaire
+
+Le 20 décembre 2026, le propriétaire a validé le fonctionnement de la version [`5a9600c`](https://github.com/goldaj/jade-vtuber/commit/5a9600cc9b689385c36bb1e95b2b3ab46baea894). Cette confirmation clôt REC-072. Elle ne détaille ni les phrases essayées ni les temps de réponse sur chaque appareil. Les mesures précédentes restent celles des essais techniques.
+
+Sur cette version, la [CI du lecteur](https://github.com/goldaj/jade-vtuber/actions/runs/50626262698) a abouti sur Windows et Linux, dépôt et export. Le parcours Windows du dépôt a été relancé après deux délais d’attente en test. Les deux scénarios ont réussi trois fois chacun sur le PC. Les contrôles [des secrets](https://github.com/goldaj/jade-vtuber/actions/runs/50626262686) et [des réponses](https://github.com/goldaj/jade-vtuber/actions/runs/50626262693) ont réussi.
+
+La mise à jour autorisée reprend tout `develop` après la clôture documentaire. L’ancienne référence `main@1e74288` reste dans l’historique. La PR Android nº 80, extérieure à `develop`, conserve son propre suivi. Aucune autre recette n’est clôturée par cette décision.

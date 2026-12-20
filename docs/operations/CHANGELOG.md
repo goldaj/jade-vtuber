@@ -1,3 +1,7 @@
+## 2026-12-20 · Validation du lecteur Web et mise à jour de main
+
+Le propriétaire a validé le fonctionnement de la [lecture Web en GPT-Live](handoffs/2026-12-20-codex-lecture-web.md#validation-du-propriétaire) sur `5a9600c`. REC-072 passe à Done. Cette livraison reprend tous les changements de `develop` depuis `1e74288` et la clôture documentaire. Les prochaines évolutions se poursuivent sur `develop`. [Historique des versions de référence](../handbook/BRANCH_MAINTENANCE.md).
+
 ## 2026-12-20 · Conserver les préférences vocales lors d’une lecture
 
 DEV-113. Sur le scénario Discord avec un profil chargé, la consigne Web fixe évinçait des préférences supervisées. `live_bridge.py` l’expose seulement si le lecteur est actif et peut la déplacer, entière, dans le bloc des outils. Le scénario sur les deux canaux vérifie maintenant le lecteur actif, le profil complet et les mentions uniques du Web, de la météo et du trading. [Passation](handoffs/2026-12-20-codex-lecture-web.md).

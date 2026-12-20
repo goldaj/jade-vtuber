@@ -1,6 +1,6 @@
 # Priorité du 20 décembre 2026 · Navigation et lecture sur le PC
 
-La [vue DEV](01-DEVELOPPEMENT.md#lecture-du-web) détaille les critères. [Journal et vérifications](../operations/handoffs/2026-12-20-codex-lecture-web.md). La recherche d’extraits REC-038 reste acquise. REC-072 suit l’essai sur les appareils réels.
+La [vue DEV](01-DEVELOPPEMENT.md#lecture-du-web) détaille les critères. [Journal et vérifications](../operations/handoffs/2026-12-20-codex-lecture-web.md). La recherche d’extraits REC-038 reste acquise. Le propriétaire a validé le fonctionnement du lecteur Web le 20 décembre 2026. [REC-072](02-RECETTE.md) est clôturée. La contribution Git par Jade reste à développer en DEV-120.
 
 | Ordre | Résultat | Cartes d’origine |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Le propriétaire a validé ces dix-neuf axes. Les cartes des [vues DEV](01-DEVEL
 | P2 · 18 | Expliquer les coûts et ménager les ressources | DEV-104, 106 |
 | P3 · 19 | Percevoir des scènes et mener des missions longues | DEV-033 à 035, 072, 073, 109, 110 |
 
-**Exécution.** Commencer par les changements utiles que l’on peut vérifier avec l’existant. Pour chaque lot stable, sauvegarder le travail sur `develop`, vérifier les contrôles puis relancer une fois depuis PyCharm. Garder `main` à son point de retour. Aucun nouveau coût, achat ou abonnement. La réouverture des sujets utiles lève les suspensions historiques dans cette limite. L’hébergement Jade reste conditionné à la capacité et à l’isolation sur le VPS existant. Les essais physiques sans matériel disponible restent à valider.
+**Exécution.** Commencer par les changements utiles que l’on peut vérifier avec l’existant. Pour chaque lot stable, sauvegarder le travail sur `develop`, vérifier les contrôles puis relancer une fois depuis PyCharm. Actualiser `main` uniquement sur demande explicite du propriétaire. Aucun nouveau coût, achat ou abonnement. La réouverture des sujets utiles lève les suspensions historiques dans cette limite. L’hébergement Jade reste conditionné à la capacité et à l’isolation sur le VPS existant. Les essais physiques sans matériel disponible restent à valider.
 
 **Lecture des décisions datées.** Les sections historiques qui suivent retracent les priorités antérieures. Le tableau ci-dessus et la [vue globale](#vue-globale-ordonnée) donnent l’ordre actuel.
 
