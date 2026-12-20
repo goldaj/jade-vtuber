@@ -20,8 +20,10 @@ class AvatarControlsTests(unittest.TestCase):
         controls = AvatarControls()
         self.assertEqual(controls.outfit(), 0)
         controls.accept('{"type":"expression","value":"Sad"}')
-        for value in ("base", "green", "gothic"):
+        for value in ("base", "green", "winter", "gothic"):
             self.assertTrue(controls.accept(json.dumps({"type": "outfit", "value": value})))
+            if value == "winter":
+                self.assertEqual(controls.outfit(), 3)
         for value in ("other", 0.5, None, False, [], {}):
             self.assertFalse(controls.accept(json.dumps({"type": "outfit", "value": value})))
         model = Mock()

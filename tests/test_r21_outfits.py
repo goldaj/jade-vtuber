@@ -38,7 +38,7 @@ class Wardrobe(unittest.TestCase):
         for file, text in catalogue.outputs().items():
             self.assertEqual(file.read_text(encoding="utf-8"), text, file.name)
         self.assertEqual(list(R21_OUTFITS), self.rig["selector"]["states"])
-        self.assertEqual(R21_OUTFITS[:3], ("green", "base", "gothic"))
+        self.assertEqual(R21_OUTFITS[:4], ("green", "base", "gothic", "winter"))
 
     def test_unchanged_runtime_excluding_the_new_outfit_materials(self):
         from src.jade_runtime.avatar_r21 import R21_MANIFEST, R21_MODEL
@@ -69,7 +69,8 @@ class Wardrobe(unittest.TestCase):
                 if 0 in part["rig"]["show"]:
                     self.assertIn(part["rig"]["donor"], replaced)
                 plan[part["id"]] = part["rig"]["show"]
-        visible = [{k for k, values in plan.items() if i in values} for i in range(3)]
+        visible = [{k for k, values in plan.items() if i in values}
+                   for i, _ in enumerate(self.rig["selector"]["states"])]
         arms = {f"JAD_R21_BARE_ARM_{side}" for side in "LR"}
         legs = {f"JAD_R21_BARE_LEG_{side}" for side in "LR"}
         shoes = {f"JAD_R21_GREEN_SHOE_{side}" for side in "LR"}
@@ -80,7 +81,14 @@ class Wardrobe(unittest.TestCase):
                          {"JAD_R21_BARE_ARM_L", "JAD_R21_BARE_ARM_R", "JAD_R21_BASE_NECKLINE"})
         self.assertIn("JAD_R21_BASE_BRIEF", visible[1])
         self.assertIn("JAD_R21_BASE_BRA", visible[1])
+        winter = {key for key in plan if key.startswith("JAD_R21_HIVER_")}
+        self.assertEqual(visible[3], winter | arms | {"JAD_R21_BASE_NECKLINE"})
+        self.assertTrue(winter.isdisjoint(set().union(*visible[:3])))
+        self.assertIn("JAD_R21_HIVER_MAILLE", winter)
+        self.assertIn("JAD_R21_HIVER_RUBAN", winter)
         for side in "LR":
+            for name in ("MANCHE", "REVERS", "FLANELLE", "CHAUSSON", "RESERVE"):
+                self.assertIn(f"JAD_R21_HIVER_{name}_{side}", winter)
             self.assertIn("JAD_R21_BARE_LEG_"+side, visible[1])
             self.assertEqual(plan["JAD_R21_BARE_FOOT_"+side], [1])
             self.assertEqual(plan["JAD_R21_GREEN_SHOE_"+side], [0])

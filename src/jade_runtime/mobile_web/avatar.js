@@ -19,6 +19,7 @@
     Object.freeze({id:"green", label:"Robe verte", value:0}),
     Object.freeze({id:"base", label:"Sous-vêtements", value:1}),
     Object.freeze({id:"gothic", label:"Robe rétro gothique", value:2}),
+    Object.freeze({id:"winter", label:"Gilet sauge et flanelle", value:3}),
   ]);
   const NO_OUTFITS = Object.freeze([]);
   const OUTFIT_MENU = Object.freeze([...R21_OUTFITS].sort((a,b) =>

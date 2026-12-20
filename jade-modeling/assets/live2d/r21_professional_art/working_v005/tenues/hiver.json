@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "id": "winter",
+  "label": "Gilet sauge et flanelle",
+  "model": "Jade_r21",
+  "description": "Tenue d’intérieur d’hiver choisie par le propriétaire. Long gilet souple vert sauge à torsades et poches, haut écru à boutons grenat, pantalon ample en flanelle à carreaux rose brun, cordon de velours rouge sang et chaussons écrus bouclés.",
+  "palette": [
+    "sauge",
+    "ivoire",
+    "brun rosé",
+    "rouge sang",
+    "miel"
+  ],
+  "materials": [
+    "laine à torsades",
+    "coton gaufré",
+    "velours",
+    "flanelle",
+    "laine bouclée",
+    "bois"
+  ],
+  "pieces": [
+    {
+      "name": "Gilet et haut gaufré",
+      "region": "bust",
+      "fit": "free"
+    },
+    {
+      "name": "Manche et revers gauche",
+      "region": "armLeft",
+      "fit": "fitted"
+    },
+    {
+      "name": "Manche et revers droit",
+      "region": "armRight",
+      "fit": "fitted"
+    },
+    {
+      "name": "Taille et cordon de velours",
+      "region": "waist",
+      "fit": "free"
+    },
+    {
+      "name": "Pantalon gauche",
+      "region": "legLeft",
+      "fit": "fitted"
+    },
+    {
+      "name": "Pantalon droit",
+      "region": "legRight",
+      "fit": "fitted"
+    },
+    {
+      "name": "Chausson gauche",
+      "region": "legLeft",
+      "fit": "attached"
+    },
+    {
+      "name": "Chausson droit",
+      "region": "legRight",
+      "fit": "attached"
+    }
+  ],
+  "visibility": "exclusive",
+  "artDirection": [
+    "Une seule marguerite sur la poche gauche de l’image, avec les surpiqûres rouges des deux poches.",
+    "Garder les deux boutons grenat sur la patte écrue unie. Aucun motif sur les chaussons.",
+    "Préserver les mains, le cou et les proportions de la v56."
+  ],
+  "base": "base",
+  "preserve": [
+    "visage",
+    "cheveux",
+    "expressions",
+    "appuis",
+    "respiration",
+    "suivi",
+    "mains"
+  ],
+  "default": "green",
+  "targets": [
+    "vts",
+    "web",
+    "android"
+  ]
+}

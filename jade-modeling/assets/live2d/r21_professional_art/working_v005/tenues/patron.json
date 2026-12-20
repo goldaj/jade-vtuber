@@ -9,7 +9,8 @@
       "states": [
         "green",
         "base",
-        "gothic"
+        "gothic",
+        "winter"
       ]
     },
     "sourceSha256": "4ff88ce4b3b75ee3624ff6c02e9294de5e41859e9baacaf6c16ac27246982f23",
@@ -39,7 +40,8 @@
     "labels": [
       "Robe verte",
       "Sous-vêtements",
-      "Robe rétro gothique"
+      "Robe rétro gothique",
+      "Gilet sauge et flanelle"
     ],
     "regions": {
       "bust": "JAD_R21_RESTORED_TORSO",
@@ -155,6 +157,86 @@
         "JAD_R21_BARE_LEG_R",
         "JAD_R21_GREEN_SHOE_R",
         0
+      ],
+      [
+        "JAD_R21_HIVER_FLANELLE_L",
+        "JAD_R21_HIVER_CHAUSSON_L",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_FLANELLE_L",
+        "JAD_R21_HIVER_RUBAN",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_FLANELLE_R",
+        "JAD_R21_HIVER_CHAUSSON_R",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_FLANELLE_R",
+        "JAD_R21_HIVER_RUBAN",
+        3
+      ],
+      [
+        "JAD_R21_BARE_ARM_L",
+        "JAD_R21_HIVER_MANCHE_L",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_REVERS_L",
+        "JAD_R21_HIVER_MANCHE_L",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_MAILLE",
+        "JAD_R21_HIVER_MANCHE_L",
+        3
+      ],
+      [
+        "JAD_R21_BARE_ARM_R",
+        "JAD_R21_HIVER_MANCHE_R",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_REVERS_R",
+        "JAD_R21_HIVER_MANCHE_R",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_MAILLE",
+        "JAD_R21_HIVER_MANCHE_R",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_MAILLE",
+        "JAD_R21_HIVER_RUBAN",
+        3
+      ],
+      [
+        "JAD_R21_BASE_NECKLINE",
+        "JAD_R21_HIVER_MAILLE",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_RESERVE_L",
+        "JAD_R21_HIVER_FLANELLE_L",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_RESERVE_L",
+        "JAD_R21_HIVER_MAILLE",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_RESERVE_R",
+        "JAD_R21_HIVER_FLANELLE_R",
+        3
+      ],
+      [
+        "JAD_R21_HIVER_RESERVE_R",
+        "JAD_R21_HIVER_MAILLE",
+        3
       ]
     ],
     "replaced": [
@@ -919,7 +1001,8 @@
             "show": [
               0,
               1,
-              2
+              2,
+              3
             ],
             "part": "PartJadeBase",
             "cell": 13,
@@ -1130,7 +1213,8 @@
             "show": [
               0,
               1,
-              2
+              2,
+              3
             ],
             "part": "PartJadeBase",
             "cell": 13,
@@ -1255,7 +1339,8 @@
             "order": 500,
             "show": [
               1,
-              2
+              2,
+              3
             ],
             "part": "PartJadeBase",
             "cell": 13
@@ -2676,6 +2761,1161 @@
           }
         }
       ]
+    },
+    {
+      "id": "Jade_Hiver",
+      "file": "Jade_Hiver_source.png",
+      "size": [
+        778,
+        2020
+      ],
+      "transform": [
+        2.14,
+        1.88,
+        1090.75,
+        823
+      ],
+      "alpha": [
+        34,
+        222
+      ],
+      "pieces": [
+        {
+          "id": "JAD_R21_HIVER_RESERVE_R",
+          "rows": [
+            [
+              918,
+              465,
+              595
+            ],
+            [
+              984,
+              470,
+              598
+            ],
+            [
+              1008,
+              484,
+              598
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 482,
+            "cell": 18,
+            "limbFit": {
+              "rootY": 2000,
+              "lockY": 2680,
+              "ramp": 130,
+              "joint": [
+                2100,
+                4150
+              ],
+              "lengthScale": 1.144,
+              "blendY": 3900,
+              "tipScale": 1,
+              "drift": [
+                [
+                  2870,
+                  4000,
+                  -9
+                ]
+              ]
+            },
+            "donor": "JAD_R21_LEG_FOOT_L_CONTINUOUS",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75,
+          "fade": [
+            7,
+            8
+          ],
+          "extend": [
+            1008,
+            2019
+          ]
+        },
+        {
+          "id": "JAD_R21_HIVER_RESERVE_L",
+          "rows": [
+            [
+              918,
+              174,
+              309
+            ],
+            [
+              984,
+              169,
+              299
+            ],
+            [
+              1008,
+              168,
+              296
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 484,
+            "cell": 18,
+            "limbFit": {
+              "rootY": 2000,
+              "lockY": 2680,
+              "ramp": 130,
+              "joint": [
+                1725,
+                4150
+              ],
+              "lengthScale": 1.144,
+              "blendY": 3900,
+              "tipScale": 1,
+              "drift": [
+                [
+                  2870,
+                  4000,
+                  -4
+                ]
+              ]
+            },
+            "donor": "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75,
+          "fade": [
+            7,
+            8
+          ],
+          "extend": [
+            1008,
+            2019
+          ]
+        },
+        {
+          "id": "JAD_R21_HIVER_CHAUSSON_L",
+          "rows": [
+            [
+              1741,
+              139,
+              383
+            ],
+            [
+              1952,
+              139,
+              383
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 485,
+            "cell": 13,
+            "limbFit": {
+              "rootY": 2000,
+              "lockY": 2680,
+              "ramp": 130,
+              "joint": [
+                1725,
+                4150
+              ],
+              "lengthScale": 1.144,
+              "blendY": 3900,
+              "tipScale": 1,
+              "drift": [
+                [
+                  2870,
+                  4000,
+                  -4
+                ]
+              ]
+            },
+            "donor": "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75
+        },
+        {
+          "id": "JAD_R21_HIVER_FLANELLE_L",
+          "rows": [
+            [
+              808,
+              306,
+              416
+            ],
+            [
+              900,
+              292,
+              414
+            ],
+            [
+              972,
+              289,
+              403
+            ],
+            [
+              984,
+              227,
+              402
+            ],
+            [
+              991,
+              180,
+              399
+            ],
+            [
+              1003,
+              120,
+              397
+            ],
+            [
+              1018,
+              120,
+              388
+            ],
+            [
+              1040,
+              120,
+              386
+            ],
+            [
+              1150,
+              120,
+              384
+            ],
+            [
+              1470,
+              114,
+              381
+            ],
+            [
+              1630,
+              116,
+              377
+            ],
+            [
+              1675,
+              116,
+              382
+            ],
+            [
+              1710,
+              116,
+              381
+            ],
+            [
+              1760,
+              116,
+              381
+            ],
+            [
+              1775,
+              116,
+              381
+            ],
+            [
+              1779,
+              116,
+              381
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 486,
+            "cell": 18,
+            "limbFit": {
+              "rootY": 2000,
+              "lockY": 2680,
+              "ramp": 130,
+              "joint": [
+                1725,
+                4150
+              ],
+              "lengthScale": 1.144,
+              "blendY": 3900,
+              "tipScale": 1,
+              "drift": [
+                [
+                  2870,
+                  4000,
+                  -4
+                ]
+              ]
+            },
+            "donor": "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75,
+          "fade": [
+            15,
+            5
+          ]
+        },
+        {
+          "id": "JAD_R21_HIVER_CHAUSSON_R",
+          "rows": [
+            [
+              1741,
+              383,
+              645
+            ],
+            [
+              1952,
+              383,
+              645
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 483,
+            "cell": 13,
+            "limbFit": {
+              "rootY": 2000,
+              "lockY": 2680,
+              "ramp": 130,
+              "joint": [
+                2100,
+                4150
+              ],
+              "lengthScale": 1.144,
+              "blendY": 3900,
+              "tipScale": 1,
+              "drift": [
+                [
+                  2870,
+                  4000,
+                  -9
+                ]
+              ]
+            },
+            "donor": "JAD_R21_LEG_FOOT_L_CONTINUOUS",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75
+        },
+        {
+          "id": "JAD_R21_HIVER_FLANELLE_R",
+          "rows": [
+            [
+              808,
+              359,
+              469
+            ],
+            [
+              900,
+              358,
+              489
+            ],
+            [
+              972,
+              366,
+              492
+            ],
+            [
+              984,
+              370,
+              545
+            ],
+            [
+              991,
+              372,
+              598
+            ],
+            [
+              1003,
+              373,
+              663
+            ],
+            [
+              1018,
+              384,
+              660
+            ],
+            [
+              1040,
+              386,
+              660
+            ],
+            [
+              1150,
+              384,
+              654
+            ],
+            [
+              1470,
+              380,
+              655
+            ],
+            [
+              1630,
+              377,
+              661
+            ],
+            [
+              1675,
+              381,
+              654
+            ],
+            [
+              1710,
+              381,
+              654
+            ],
+            [
+              1760,
+              381,
+              659
+            ],
+            [
+              1775,
+              381,
+              659
+            ],
+            [
+              1779,
+              381,
+              659
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 484,
+            "cell": 18,
+            "limbFit": {
+              "rootY": 2000,
+              "lockY": 2680,
+              "ramp": 130,
+              "joint": [
+                2100,
+                4150
+              ],
+              "lengthScale": 1.144,
+              "blendY": 3900,
+              "tipScale": 1,
+              "drift": [
+                [
+                  2870,
+                  4000,
+                  -9
+                ]
+              ]
+            },
+            "donor": "JAD_R21_LEG_FOOT_L_CONTINUOUS",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75,
+          "fade": [
+            15,
+            5
+          ]
+        },
+        {
+          "id": "JAD_R21_HIVER_RUBAN",
+          "rows": [
+            [
+              540,
+              287,
+              493
+            ],
+            [
+              650,
+              293,
+              493
+            ],
+            [
+              856,
+              273,
+              510
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 502,
+            "cell": 10,
+            "sway": {
+              "parameter": "ParamJadeSkirtSway",
+              "zones": [
+                {
+                  "x": [
+                    1780,
+                    1852,
+                    1995,
+                    2058
+                  ],
+                  "y": [
+                    1935,
+                    2220,
+                    2234,
+                    2342
+                  ],
+                  "delta": [
+                    11,
+                    -0.8
+                  ]
+                }
+              ]
+            },
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75,
+          "fade": [
+            8,
+            17
+          ]
+        },
+        {
+          "id": "JAD_R21_HIVER_REVERS_L",
+          "rows": [
+            [
+              813,
+              21,
+              140
+            ],
+            [
+              838,
+              20,
+              137
+            ],
+            [
+              856,
+              24,
+              132
+            ],
+            [
+              868,
+              24,
+              129
+            ],
+            [
+              876,
+              24,
+              126
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 498,
+            "cell": 10,
+            "taper": [
+              255,
+              842,
+              329,
+              0.135
+            ],
+            "donor": "JAD_R21_ARM_L_WHOLE",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75,
+          "fade": [
+            6,
+            0
+          ]
+        },
+        {
+          "id": "JAD_R21_HIVER_MANCHE_L",
+          "rows": [
+            [
+              165,
+              34,
+              237
+            ],
+            [
+              210,
+              28,
+              260
+            ],
+            [
+              305,
+              11,
+              266
+            ],
+            [
+              417,
+              16,
+              252
+            ],
+            [
+              535,
+              18,
+              226
+            ],
+            [
+              640,
+              15,
+              211
+            ],
+            [
+              680,
+              14,
+              181
+            ],
+            [
+              728,
+              12,
+              168
+            ],
+            [
+              778,
+              10,
+              160
+            ],
+            [
+              812,
+              10,
+              151
+            ],
+            [
+              850,
+              10,
+              143
+            ],
+            [
+              863,
+              10,
+              135
+            ],
+            [
+              877,
+              10,
+              131
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 501,
+            "cell": 17,
+            "taper": [
+              255,
+              842,
+              329,
+              0.135
+            ],
+            "edgeFit": {
+              "against": "JAD_R21_BARE_ARM_L",
+              "side": "left",
+              "band": [
+                2350,
+                2382
+              ],
+              "limits": [
+                12,
+                96
+              ]
+            },
+            "donor": "JAD_R21_ARM_L_WHOLE",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75,
+          "holes": [
+            [
+              [
+                839,
+                78,
+                79
+              ],
+              [
+                840,
+                69,
+                90
+              ],
+              [
+                842,
+                63,
+                101
+              ],
+              [
+                846,
+                57,
+                109
+              ],
+              [
+                850,
+                54,
+                116
+              ],
+              [
+                855,
+                49,
+                121
+              ],
+              [
+                861,
+                40,
+                128
+              ],
+              [
+                866,
+                36,
+                142
+              ],
+              [
+                883,
+                19,
+                161
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "JAD_R21_HIVER_REVERS_R",
+          "rows": [
+            [
+              813,
+              637,
+              756
+            ],
+            [
+              838,
+              640,
+              757
+            ],
+            [
+              856,
+              645,
+              753
+            ],
+            [
+              868,
+              648,
+              753
+            ],
+            [
+              876,
+              651,
+              753
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 498,
+            "cell": 10,
+            "taper": [
+              255,
+              842,
+              446,
+              0.139
+            ],
+            "donor": "JAD_R21_ARM_R_WHOLE",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75,
+          "fade": [
+            6,
+            0
+          ]
+        },
+        {
+          "id": "JAD_R21_HIVER_MANCHE_R",
+          "rows": [
+            [
+              165,
+              538,
+              741
+            ],
+            [
+              210,
+              515,
+              747
+            ],
+            [
+              305,
+              509,
+              764
+            ],
+            [
+              417,
+              523,
+              759
+            ],
+            [
+              535,
+              549,
+              757
+            ],
+            [
+              640,
+              564,
+              760
+            ],
+            [
+              680,
+              594,
+              761
+            ],
+            [
+              728,
+              607,
+              763
+            ],
+            [
+              778,
+              615,
+              765
+            ],
+            [
+              812,
+              624,
+              765
+            ],
+            [
+              850,
+              632,
+              765
+            ],
+            [
+              863,
+              640,
+              765
+            ],
+            [
+              877,
+              644,
+              765
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 501,
+            "cell": 17,
+            "taper": [
+              255,
+              842,
+              446,
+              0.139
+            ],
+            "edgeFit": {
+              "against": "JAD_R21_BARE_ARM_R",
+              "side": "right",
+              "band": [
+                2350,
+                2382
+              ],
+              "limits": [
+                12,
+                96
+              ]
+            },
+            "donor": "JAD_R21_ARM_R_WHOLE",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75,
+          "holes": [
+            [
+              [
+                839,
+                698,
+                699
+              ],
+              [
+                840,
+                687,
+                708
+              ],
+              [
+                842,
+                676,
+                714
+              ],
+              [
+                846,
+                668,
+                720
+              ],
+              [
+                850,
+                661,
+                723
+              ],
+              [
+                855,
+                656,
+                728
+              ],
+              [
+                861,
+                649,
+                737
+              ],
+              [
+                866,
+                635,
+                741
+              ],
+              [
+                883,
+                616,
+                758
+              ]
+            ]
+          ]
+        },
+        {
+          "id": "JAD_R21_HIVER_MAILLE",
+          "rows": [
+            [
+              162,
+              210,
+              567
+            ],
+            [
+              212,
+              211,
+              566
+            ],
+            [
+              245,
+              213,
+              561
+            ],
+            [
+              292,
+              223,
+              555
+            ],
+            [
+              353,
+              223,
+              555
+            ],
+            [
+              459,
+              216,
+              562
+            ],
+            [
+              538,
+              203,
+              577
+            ],
+            [
+              613,
+              189,
+              589
+            ],
+            [
+              669,
+              166,
+              610
+            ],
+            [
+              706,
+              154,
+              624
+            ],
+            [
+              773,
+              144,
+              632
+            ],
+            [
+              834,
+              140,
+              636
+            ],
+            [
+              880,
+              129,
+              649
+            ],
+            [
+              926,
+              129,
+              652
+            ],
+            [
+              961,
+              132,
+              648
+            ],
+            [
+              970,
+              146,
+              635
+            ],
+            [
+              977,
+              165,
+              607
+            ],
+            [
+              984,
+              197,
+              573
+            ],
+            [
+              990,
+              237,
+              540
+            ],
+            [
+              995,
+              253,
+              527
+            ],
+            [
+              998,
+              269,
+              513
+            ],
+            [
+              1000,
+              279,
+              502
+            ]
+          ],
+          "rig": {
+            "part": "PartJadeHiver",
+            "order": 503,
+            "cell": 15,
+            "sway": {
+              "parameter": "ParamJadeSkirtSway",
+              "zones": [
+                {
+                  "x": [
+                    1100,
+                    1330,
+                    1560,
+                    1850
+                  ],
+                  "y": [
+                    1830,
+                    2680,
+                    2740,
+                    2880
+                  ],
+                  "delta": [
+                    13,
+                    1.8
+                  ]
+                },
+                {
+                  "x": [
+                    1990,
+                    2250,
+                    2520,
+                    2780
+                  ],
+                  "y": [
+                    1830,
+                    2680,
+                    2740,
+                    2880
+                  ],
+                  "delta": [
+                    13,
+                    -1.8
+                  ]
+                }
+              ]
+            },
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "show": [
+              3
+            ]
+          },
+          "feather": 1.75,
+          "holes": [
+            [
+              [
+                554,
+                382,
+                390
+              ],
+              [
+                557,
+                336,
+                437
+              ],
+              [
+                560,
+                331,
+                448
+              ],
+              [
+                571,
+                328,
+                451
+              ],
+              [
+                620,
+                326,
+                453
+              ],
+              [
+                681,
+                321,
+                455
+              ],
+              [
+                712,
+                318,
+                457
+              ],
+              [
+                781,
+                313,
+                462
+              ],
+              [
+                846,
+                307,
+                468
+              ],
+              [
+                904,
+                303,
+                472
+              ],
+              [
+                944,
+                297,
+                478
+              ],
+              [
+                969,
+                292,
+                483
+              ],
+              [
+                989,
+                286,
+                488
+              ],
+              [
+                996,
+                282,
+                493
+              ],
+              [
+                1002,
+                265,
+                509
+              ]
+            ]
+          ]
+        }
+      ],
+      "sha256": "098a0e5e287c38c468495ce73e1b944320aef056516db304950ab9adf111135b"
     }
   ],
   "profile": "Jade_r21",
@@ -2688,8 +3928,8 @@
     "web",
     "android"
   ],
-  "output": "Jade_r21_v56_tenues",
-  "brief": "parure.json",
+  "output": "Jade_r21_v57_tenues",
+  "brief": "hiver.json",
   "poses": {
     "appui-gauche": {
       "ParamBodyAngleX": 8,

@@ -1,3 +1,7 @@
+## 2026-12-20 · Jade 2.4.0 · Tenue d’hiver
+
+**Gilet sauge et flanelle** rejoint le menu des tenues. Le gilet en maille, le pantalon à carreaux et les chaussons suivent les mouvements de Jade. Le nœud et les deux pans du gilet bougent avec le corps. La robe verte reste le choix initial et les tenues précédentes gardent leurs proportions.
+
 ## 2026-12-20 · Jade 2.3.4 · Bras et mains
 
 Sur les quatre tenues, les bras de Jade sont raccourcis de 6 % de l’épaule au poignet et les mains réduites de 10 %. Les épaules, les manches et le dessin des doigts sont conservés. Le modèle v56 devient la référence des prochaines tenues.

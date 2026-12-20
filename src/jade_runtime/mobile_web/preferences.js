@@ -21,7 +21,7 @@
     avatarR21Migrated: value => typeof value === "boolean",
     avatarModel: value => ["classic", "next"].includes(value),
     avatarHairstyle: value => ["classic", "floral-long-bob"].includes(value),
-    avatarOutfit: value => ["green", "base", "gothic"].includes(value),
+    avatarOutfit: value => ["green", "base", "gothic", "winter"].includes(value),
     avatarHairstyleRevision: value => typeof value === "string" && /^[a-f0-9]{32}$/.test(value),
     deploymentLevel: value => ["all", "warning", "error"].includes(value)
   });

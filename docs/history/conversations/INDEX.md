@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[ART-017 · Gilet sauge et flanelle v57](../../operations/handoffs/2026-12-20-codex-hiver-v57.md#échanges-accessibles) · 20 décembre 2026.
+
 [ART-017 · Proportions des bras et mains v56](../../operations/handoffs/2026-12-20-codex-proportions-v56.md#échanges-accessibles) · 20 décembre 2026.
 
 [ART-017 · Manches gothiques et retour vers le Lab](../../operations/handoffs/2026-12-20-codex-manches-v55.md#échanges-accessibles) · 20 décembre 2026.

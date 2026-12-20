@@ -23,6 +23,8 @@ public final class LocalOutfitTest {
         check("local".equals(all[all.length - 2]) && "Local".equals(all[all.length - 1]));
         check(Arrays.equals(standard, Arrays.copyOf(all, standard.length)));
         check(R21Outfits.index("local") < 0 && "green".equals(R21Outfits.restored("local")));
+        check(Arrays.asList(standard).indexOf("winter") >= 0);
+        check(Arrays.asList(standard).indexOf("winter") < Arrays.asList(standard).indexOf("gothic"));
         check(Arrays.asList(standard).indexOf("gothic") < Arrays.asList(standard).indexOf("green"));
         String[] future = {"base", "Base", "z", "Zèbre", "e", "Été", "a", "Astral"};
         check(Arrays.equals(LocalOutfit.ordered(future),

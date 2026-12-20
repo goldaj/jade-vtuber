@@ -1,8 +1,8 @@
-# Jade pour Android 2.3.4
+# Jade pour Android 2.4.0
 
-La 2.3.4 raccourcit les bras de Jade de 6 % de l’épaule au poignet et réduit les mains de 10 % sur toutes les tenues. Les épaules et les manches restent en place. La robe verte reste le choix initial. Local apparaît uniquement avec le PC associé et ses fichiers.
+La 2.4.0 ajoute **Gilet sauge et flanelle** au début du menu des tenues. Les manches suivent les bras et le ruban accompagne le mouvement du gilet. Jade conserve les proportions de la 2.3.4 et ton choix de tenue. Au premier lancement elle porte la robe verte. Sous-vêtements reste en fin de liste, suivi de Local uniquement avec le PC associé et ses fichiers.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.3.4** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.4.0** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 

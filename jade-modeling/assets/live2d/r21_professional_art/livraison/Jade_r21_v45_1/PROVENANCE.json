@@ -16,10 +16,19 @@
     },
     {
       "fichiers": [
+        "Jade_r21_v45/mobile/hiver-v57-2719fd3995/Jade_r21_mobile.moc3",
+        "Jade_r21_v45/mobile/hiver-v57-2719fd3995/Jade_r21_mobile.cdi3.json",
+        "Jade_r21_v45/mobile/hiver-v57-2719fd3995/texture_04.png",
+        "Jade_r21_v45/Jade_r21_mobile.model3.json"
+      ],
+      "origine": "Jade_r21_v57_tenues.cmo3, patron d’hiver du Lab et export natif Cubism PRO 5.3.05 pour SDK 5.0",
+      "detail": "Gilet sauge et flanelle à la position 3. Douze pièces, manches et revers articulés, ourlets et ruban liés à la physique existante. Les bras, mains et le raccord du cou reprennent la v56. Les 26 pièces antérieures changent de place dans la cinquième texture sans changement de leur dessin."
+    },
+    {
+      "fichiers": [
         "Jade_r21_v45/mobile/bras-v56-aeb3837b51/Jade_r21_mobile.moc3",
         "Jade_r21_v45/mobile/bras-v56-aeb3837b51/Jade_r21_mobile.cdi3.json",
-        "Jade_r21_v45/mobile/bras-v56-aeb3837b51/texture_04.png",
-        "Jade_r21_v45/Jade_r21_mobile.model3.json"
+        "Jade_r21_v45/mobile/bras-v56-aeb3837b51/texture_04.png"
       ],
       "origine": "Jade_r21_v56_tenues.cmo3, patron du Lab avec limbFit et export natif Cubism PRO 5.3.05 pour SDK 5.0",
       "detail": "Bras communs raccourcis de 6 % de l’épaule au poignet et mains réduites de 10 % sur les deux axes. Les manches, les épaules et les textures de la v55 sont conservées. Les mesures sur le modèle de face correspondent à la proposition approuvée."

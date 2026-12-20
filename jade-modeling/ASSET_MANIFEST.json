@@ -1930,10 +1930,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/PROVENANCE.json",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 10935,
-    "sha256": "a7f664e00a1e18cf7a21799a1fa27092b840cc2fc5a21c62be3ddd8c73a22654",
+    "bytes": 11626,
+    "sha256": "bece5ebdf24babbc7eec97c08d6334dfae5fe2d00fece46ae1d9a7e6a436b645",
     "storage": "git",
-    "selection_reason": "Provenance and verification of r21 releases through v56"
+    "selection_reason": "Provenance and verification of r21 releases through v57"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Sources/Jade_r21_v45_1.kra",
@@ -1978,10 +1978,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/SHA256SUMS.txt",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 15037,
-    "sha256": "ffc33fe684d1ceec989f91cf68221c85725c2807cc5274543ba9834161fdf661",
+    "bytes": 15420,
+    "sha256": "e7bc5f2473f82674e82fef0b6b7298775f13e2e359d52ea98b184166d3ee7dd4",
     "storage": "git",
-    "selection_reason": "Provenance and verification of r21 releases through v56"
+    "selection_reason": "Provenance and verification of r21 releases through v57"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_angry.psd2live-motions.json",
@@ -2002,10 +2002,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 3180,
-    "sha256": "d3dbd6d5dc78efc665243febc271686f03118322bf4633cbf8fad39aead5c46e",
+    "bytes": 3183,
+    "sha256": "1b4539656ccb7a81a20e199a603a4d4455400ca0707b82f658894421ccb5c33c",
     "storage": "git",
-    "selection_reason": "Active r21 v56 with resized arms and hands, 53 parameters and 21 preserved motions"
+    "selection_reason": "Active r21 v57 with four public outfits, 53 parameters and 21 preserved motions"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json",
@@ -3434,10 +3434,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/patron.json",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 50441,
-    "sha256": "736215b6c75363320241e69ce864366a94d738c08a04ef4d7a8efed6382fdab5",
+    "bytes": 74462,
+    "sha256": "2602f76e0c5dd0aa1d6a68ae602ac39b45d9b26212b730656b450a025c515de6",
     "storage": "git",
-    "selection_reason": "Approved shared arm length, hand scale and fixed upper sleeve area"
+    "selection_reason": "Winter pattern, shared arms and neckline, cuffs, leg attachments and native sway zones"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/texture_03_vts.png",
@@ -3630,5 +3630,61 @@
     "sha256": "4e96be1eb4178b86757c22dac3b4e7bc3a41876d2a3b11ef14d2a909b1255b3a",
     "storage": "lfs",
     "selection_reason": "Editable r21 v56 wardrobe with continuous fitted arms and hands"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/hiver-v57-2719fd3995/Jade_r21_mobile.moc3",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 5441920,
+    "sha256": "2719fd399510cb17f2daf4ee0ffc4bd19c635813c28fa986ef559a7296dbdbcc",
+    "storage": "lfs",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v57 with the winter outfit and localized hem movement"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/hiver-v57-2719fd3995/Jade_r21_mobile.cdi3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 5234,
+    "sha256": "ca7aaa3776ec681080b5fe62c4b892c00009e90faa4e451fc801b304e2ee3e86",
+    "storage": "git",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v57 with the winter outfit and localized hem movement"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/hiver-v57-2719fd3995/texture_04.png",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 3946189,
+    "sha256": "eb0bac26fe594645d83579b9ac152d7967bf582ef4dbf762b7804879acd10819",
+    "storage": "lfs",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v57 with the winter outfit and localized hem movement"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v57_tenues.cmo3",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 73576367,
+    "sha256": "bec11052bd503ba77bacd0ab37bb2cb30e18d98ee0899a261b660cf5e4bb5011",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v57 wardrobe with shared hands, separate cuffs and localized hem movement"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/Jade_Hiver_source.png",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 2014299,
+    "sha256": "098a0e5e287c38c468495ce73e1b944320aef056516db304950ab9adf111135b",
+    "storage": "lfs",
+    "selection_reason": "Original winter outfit sheet with plain slippers and one daisy on the pocket"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/hiver.json",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 1947,
+    "sha256": "21225c9c33e18aaf02bb795071ac7250c351be8d647b679b30b4ba4230dc086b",
+    "storage": "git",
+    "selection_reason": "Approved winter outfit design and coverage"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Hiver.psd",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 5679780,
+    "sha256": "c4f7c86a365f74f617dce6004a6c8b9272b71bbb79adb3bd45c3888e74e1de03",
+    "storage": "lfs",
+    "selection_reason": "Twelve separated layers for the winter outfit"
   }
 ]
