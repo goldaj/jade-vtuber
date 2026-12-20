@@ -26,9 +26,12 @@ SHARES = {
     "reply": 7, "margin": 5,
 }
 DEFAULT_BUDGET = 16_384
+# The initial selector stays small. Follow-up calls also carry schemas, source
+# excerpts and provider items that do not exist at selection time.
+TOOL_BUDGET = 65_536
 DEFAULT_OUTPUT = 4_096
 MIN_OUTPUT_RESERVE = 2_048  # Keep the original reserve even on a very full turn.
-MAX_WIRE_BYTES = 65_536
+MAX_WIRE_BYTES = 4 * TOOL_BUDGET
 CURRENT: ContextVar[TurnPlan | None] = ContextVar("jade_turn_plan", default=None)
 _encoding = None
 _counts = OrderedDict()
@@ -113,16 +116,19 @@ class ContextJournal:
         self._errors = {}
         self._refs = {}
 
-    def begin(self, source, mode="classic", *, output_tokens=DEFAULT_OUTPUT, limit=DEFAULT_BUDGET, model=""):
+    def begin(self, source, mode="classic", *, output_tokens=DEFAULT_OUTPUT, limit=None, model=""):
         if type(output_tokens) is not int:
             output_tokens = DEFAULT_OUTPUT
         if not isinstance(model, str):
             model = ""
+        adaptive = limit is None and mode not in ("live", "analysis")
+        if limit is None:
+            limit = DEFAULT_BUDGET
         with self._lock:
             errors = self._errors.get(model, ())
             # Adapt conservatively to observed positive estimation errors.
             extra = min(limit // 8, max(errors, default=0))
-        return TurnPlan(self, source, mode, output_tokens, limit, model, extra)
+        return TurnPlan(self, source, mode, output_tokens, limit, model, extra, adaptive=adaptive)
 
     def publish(self, plan):
         data = plan.snapshot()
@@ -186,9 +192,10 @@ class ContextJournal:
 
 
 class TurnPlan:
-    def __init__(self, journal, source, mode, output_tokens, limit, model, extra):
+    def __init__(self, journal, source, mode, output_tokens, limit, model, extra, *, adaptive=False):
         self.journal, self.source, self.mode, self.model = journal, source, mode, model
         self.limit = limit
+        self.adaptive = adaptive
         self.targets = {key: limit * share // 100 for key, share in SHARES.items()}
         self.margin = self.targets["margin"] + extra
         self.output = output_tokens
@@ -219,6 +226,19 @@ class TurnPlan:
         self.consulted = {}
         self.semantic = "off"
         self.published = False
+
+    def expand_for_tools(self):
+        """Lend space to this turn only. Never select extra history to fill it."""
+        if not self.adaptive or self.limit >= TOOL_BUDGET:
+            return
+        extra = TOOL_BUDGET - self.limit
+        self.limit = TOOL_BUDGET
+        margin = extra * SHARES["margin"] // 100
+        self.margin += margin
+        self.targets["margin"] = self.margin
+        self.targets["results"] += extra - margin
+        self.available = self.limit - self.output - self.margin
+        self.events["tool_budget_expanded"] += 1
 
     def fit_required(self, text):
         """Only lend output above the usual reserve, after optional inputs."""
@@ -320,4 +340,4 @@ class ContextOverflow(ValueError):
 
 
 def fits(text, allowed):
-    return len(text.encode()) <= MAX_WIRE_BYTES and size(text) <= allowed
+    return len(text.encode()) <= min(MAX_WIRE_BYTES, 4 * allowed) and size(text) <= allowed

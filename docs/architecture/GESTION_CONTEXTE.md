@@ -11,7 +11,9 @@ flowchart TD
     D --> E
     E --> F["Texte, voix classique ou délégation"]
     F --> G["Contrôle du corps Responses et de la réserve de sortie"]
-    G --> H["Réponse ou appel d’outil"]
+    G -->|schémas ou résultats trop volumineux| W["Extension du tour puis pagination si nécessaire"]
+    W --> H["Réponse ou appel d’outil"]
+    G -->|le corps tient déjà| H
     H -->|résultat ou page suivante| G
     E --> I["Live · consignes et entrées séparées"]
     I --> J["Conversation audio native"]
@@ -25,7 +27,7 @@ flowchart TD
 
 ## Les budgets du dialogue
 
-Dans [context_budget.py](../../src/jade_runtime/context_budget.py), le point de départ est **16 384 unités de budget local** par requête Responses. Ce choix vise des entrées courtes. Le fournisseur possède ses propres limites. Les parts initiales ci-dessous totalisent 100 %. La demande actuelle, les consignes obligatoires et les choix d’autorité sont prioritaires. La place inutilisée des catégories souples est redistribuée.
+Dans [context_budget.py](../../src/jade_runtime/context_budget.py), le point de départ est **16 384 unités de budget local** par requête Responses. Le sélecteur conserve ce point de départ pour les conversations ordinaires. Quand le corps réel avec schémas ou résultats ne tient plus, le tour peut passer à **65 536 unités locales**, y compris en délégation Live sur mobile ou Discord. Le moteur réserve la place supplémentaire aux outils et à la marge. Il ne recharge pas l’historique pour remplir cette place. Le tour suivant repart au budget habituel. Les plafonds explicites, la session audio native, les sous-lectures isolées et le maximum de sortie restent indépendants. Le fournisseur possède ses propres limites. Les parts initiales ci-dessous totalisent 100 %. La demande actuelle, les consignes obligatoires et les choix d’autorité sont prioritaires. La place inutilisée des catégories souples est redistribuée.
 
 | Part | Éléments | Politique |
 |---:|---|---|
@@ -50,7 +52,7 @@ Si les éléments indispensables ne tiennent toujours pas après la sélection, 
 
 La consigne de longueur est commune au dialogue classique, aux délégations et au Live natif. Jade privilégie une ou deux phrases et peut aller jusqu’à environ 240 mots si le sujet le mérite. Le modèle interprète la demande. Le programme ne coupe pas la réponse au milieu d’une phrase pour respecter un compte de mots. Les 4 096 jetons concernent les appels Responses. Le Live natif garde ses propres limites.
 
-Le compteur local utilise `o200k_base` quand ses ressources sont présentes. Sinon, il estime un jeton pour trois octets UTF-8. Le contrôle final retient le maximum entre l’estimation et le quart de la taille UTF-8 arrondi au supérieur, avec un plafond supplémentaire de 65 536 octets. Il s’agit du corps JSON logique avant transport. La sérialisation du SDK et le décompte du fournisseur peuvent différer. Les valeurs d’usage observées apparaissent séparément, conformément au [guide de comptage OpenAI](https://developers.openai.com/api/docs/guides/token-counting).
+Le compteur local utilise `o200k_base` quand ses ressources sont présentes. Sinon, il estime un jeton pour trois octets UTF-8. Le contrôle final retient le maximum entre l’estimation et le quart de la taille UTF-8 arrondi au supérieur, avec un plafond absolu de 262 144 octets en mode étendu. La marge et la réserve de sortie réduisent la taille d’entrée disponible. Il s’agit du corps JSON logique avant transport. La sérialisation du SDK et le décompte du fournisseur peuvent différer. Les valeurs d’usage observées apparaissent séparément, conformément au [guide de comptage OpenAI](https://developers.openai.com/api/docs/guides/token-counting).
 
 ## D’une question à une réponse
 
@@ -59,7 +61,7 @@ Le compteur local utilise `o200k_base` quand ses ressources sont présentes. Sin
 3. [context_working.py](../../src/jade_runtime/context_working.py) propose les cinq derniers échanges et jusqu’à quatre anciens liés au sujet. Les notes sur les autres tours reprennent des extraits courts, par exemple un choix, une demande ou une suite envisagée. Elles sont présentées comme des citations à vérifier, dans le rôle utilisateur. La synthèse est locale, réutilise les extraits inchangés et suit l’invalidation du fil. Désactiver `JADE_SELECTIVE_CONTEXT_ENABLED` propose tout l’historique classique sans supprimer les plafonds.
 4. [context_dialogue.py](../../src/jade_runtime/context_dialogue.py) répartit la place entre les groupes, garde les échanges complets dans l’ordre et évite de répéter un échange N1 déjà proposé à l’identique. Un lien de provenance nécessaire à une association est conservé.
 5. [context_requests.py](../../src/jade_runtime/context_requests.py) recontrôle chaque requête après inclusion des outils, des identifiants d’appel, des résultats et des éléments opaques du fournisseur. Si nécessaire, Jade reçoit d’abord les champs prioritaires, les unités, la date et les totaux d’un rapport. `jade_read_result` lit la suite avec une référence, un décalage et un filtre facultatif. Cette lecture locale réutilise le résultat du tour et respecte le nombre maximal de tours d’outils. Une nouvelle passe du modèle peut être facturée.
-6. Si la requête reste trop grande, des groupes facultatifs entiers sont retirés. Une demande et des consignes indispensables qui dépassent à elles seules la limite donnent lieu à un message explicite avant l’appel impossible. Une action déjà exécutée n’est jamais rejouée pour récupérer de la place.
+6. Un résultat individuel de plus de 32 Kio est paginé d’emblée pour qu’un seul tableau ne prenne pas tout le tour. Si l’ensemble reste trop grand après extension, les anciens résultats sont réduits avant le plus récent, puis des groupes facultatifs entiers sont retirés. En dernier recours, des consultations antérieures de pages, de mémoire ou de résultats paginés peuvent sortir avec leurs éléments de raisonnement opaques et leur retour. La consultation la plus récente et les actions susceptibles de modifier un état restent appariées. Le journal signale `tool_budget_expanded`, les groupes retirés et, en cas de refus, la taille et les unités du corps refusé. Une demande et des consignes indispensables qui dépassent à elles seules la limite donnent lieu à un message explicite avant l’appel impossible. Une action déjà exécutée n’est jamais rejouée pour récupérer de la place.
 
 ## DEV-091, le rappel pondéré
 

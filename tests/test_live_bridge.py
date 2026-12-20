@@ -818,6 +818,61 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(reads), 2)
         self.assertEqual(self.classic, [])
 
+    async def test_google_card_and_followup_on_mobile_and_discord_live(self):
+        from unittest.mock import AsyncMock
+        from src.jade_runtime.config import Settings
+        from src.jade_runtime.web_reader.google import Google, _document
+        from src.jade_runtime.web_reader.service import Reader
+
+        reader = Reader(self.root / "pages.sqlite3")
+        reader.google = Google(self.root)
+        reader.google.read = AsyncMock(return_value=_document("conversion", {
+            "values": ["Mile 1", "Kilomètre 1,60934"], "links": [],
+            "blocks": ["Convertisseur de distance", "Détails. " * 800 + "Dernier renseignement"]}))
+        backup = SimpleNamespace(name="backup", search=AsyncMock())
+        self.runtime.web_service = WebSearchService(backup, SearchJournal(self.root / "search.jsonl"))
+        self.runtime.web_service.reader = reader
+        result = "Un mile vaut environ 1,61 kilomètre."
+
+        async def create(**request):
+            last = request["input"][-1]
+            tools = {t["name"] for t in request["tools"]}
+            if last.get("type") != "function_call_output":
+                name = "jade_web_search"
+                args = {"query": "un mile en kilomètres", "reason": "Conversion demandée"}
+            elif last["call_id"] == "jade_web_search":
+                content = json.loads(last["output"])
+                self.assertEqual(content["provider"], "google")
+                self.assertIn("1,60934", content["page"]["texte"])
+                name = "jade_web_read"
+                args = {"ref": content["page"]["ref"], "offset": content["page"]["next_offset"]}
+            else:
+                self.assertIn("Dernier renseignement", last["output"])
+                return dict(status="completed", output_text="[INTENT:neutral] " + result, output=[])
+            self.assertIn(name, tools)
+            return dict(status="completed", output_text="", output=[
+                dict(type="reasoning", encrypted_content="opaque-" * 1600),
+                dict(type="function_call", name=name, call_id=name, arguments=json.dumps(args))])
+
+        self.use_model(ResponsesChat(SimpleNamespace(responses=SimpleNamespace(create=create)), Settings()))
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        dc = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                  session_id="discord-native-session", generation=2, source=discord)
+        for context in (self.ctx, dc):
+            await self.bridge.open_session(context)
+            await self.transcript("user", "Vérifie sur Google combien fait un mile en kilomètres.",
+                                  context=context)
+            did = "google-" + context["session_id"]
+            await self.delegation(did, context=context)
+            self.assertEqual([e["content"] for e in self.sent
+                              if e["type"] == "session.commentary.append"
+                              and e["delegation_id"] == did], [result])
+        self.assertEqual(reader.google.read.await_count, 2)
+        backup.search.assert_not_awaited()
+        self.assertEqual(self.classic, [])
+
     async def test_weather_delegation_uses_the_same_reader_for_mobile_and_discord(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
         answer = "Mon décor montre de la neige à l’aube. Open-Meteo signale un ciel couvert."

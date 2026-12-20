@@ -56,6 +56,20 @@ poetry run python -m playwright install --only-shell chromium
 
 Dans la configuration privée, `JADE_WEB_READER_ENABLED=1` suffit pour les URL avec `JADE_WEB_ENABLED=0`. Par défaut le lecteur suit le réglage de la recherche. Un `0` explicite permet de garder uniquement la recherche. Les pages sont stockées dans `pages.sqlite3` sous `JADE_WEB_LOG_DIR`, hors dépôt. Redémarrer Jade après modification. La lecture directe reste disponible sans Chromium. Le service annonce les difficultés de rendu, l’accès refusé et les documents incomplets.
 
+### Vérification Google sur le PC
+
+Lorsque `JADE_WEB_ENABLED=1` et `JADE_WEB_READER_ENABLED=1`, la recherche de Jade commence sur Google. Le fournisseur `JADE_WEB_PROVIDER` prend le relais en cas de besoin. Pour utiliser uniquement ce fournisseur, définir `JADE_WEB_GOOGLE_ENABLED=0` dans la configuration privée et redémarrer. Les clients autonomes CLI et MCP conservent leur recherche SearXNG.
+
+Le navigateur de recherche utilise Edge sur Windows s’il est disponible. Ailleurs, installer le navigateur complet avec `poetry run python -m playwright install chromium` pour permettre une vérification visible. Son profil dédié et son état de vérification restent dans `JADE_WEB_LOG_DIR` hors dépôt. Ne pas s’y connecter avec un compte personnel.
+
+Si Google demande un contrôle humain, les recherches passent au moteur de secours. Attendre la fermeture de la fenêtre automatique, au plus tôt après 35 secondes sans recherche, puis lancer depuis la racine du dépôt avec l’environnement qui exécute Jade sur ce PC.
+
+```powershell
+poetry run python -m tools.jade_google_check
+```
+
+Terminer la vérification dans la fenêtre qui s’ouvre et laisser l’outil constater l’affichage des résultats. Il réactive alors la recherche, sans redémarrage de Jade. Le [centre d’aide de Google](https://support.google.com/websearch/answer/86640?hl=fr) décrit ce contrôle. Un refus ultérieur reste possible.
+
 ### Recherche SearXNG sur le PC, facultative
 
 Les URL directes ne nécessitent aucun moteur. Pour trouver de nouvelles pages via SearXNG sur Windows, utiliser la distribution WSL `Ubuntu` existante et le dossier `D:\Codex`. Depuis la racine du dépôt, lancer une fois `poetry run python tools/jade_install_searxng.py`. Le script installe un environnement Python Linux et les paquets dans `D:\Codex\tools\jade-searxng`. Il laisse les services actuels en place et conserve une configuration locale existante. Le premier démarrage du moteur à la demande peut prendre une quinzaine de secondes. Il reste chaud 90 secondes après utilisation puis s’arrête. Aucune écoute réseau supplémentaire.

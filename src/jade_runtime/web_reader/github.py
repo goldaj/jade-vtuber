@@ -55,7 +55,7 @@ def repository(fetch, *, repo, action, revision, path, base):
     """No personal GitHub identity. Resolve branches once, including PR comparisons."""
     repo = repo.removeprefix("https://github.com/").rstrip("/").removesuffix(".git")
     if repo.lower() == "jade":
-        repo = JADE
+        repo = JADE.split("/")[0] if action == "repos" else JADE
     if action == "repos":
         if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9-]{0,38}", repo):
             raise ReadError("Indique uniquement le nom public du compte GitHub.")

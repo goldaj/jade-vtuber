@@ -1,8 +1,12 @@
+## Recherche Google et contexte des outils · 20 décembre 2026
+
+Sur `develop` après `ab666b5`, Jade lit les réponses directes et les liens Google, puis les sources qu’elle décide d’ouvrir. Le lecteur suit davantage de pages dynamiques. Un tour chargé en outils peut utiliser quatre fois le budget de départ. Le moteur de recherche configuré reste disponible en secours. [État, preuves et limites](../operations/handoffs/2026-12-20-codex-contexte-web-dynamique.md) · [Utilisation et vérification](INSTALLATION.md#vérification-google-sur-le-pc). La référence `main` reste à `ab666b5`.
+
 ## Lecture du Web et version de référence · 20 décembre 2026
 
 Le propriétaire a [validé le fonctionnement du lecteur Web](../operations/handoffs/2026-12-20-codex-lecture-web.md#validation-du-propriétaire) sur `develop@5a9600c` et autorisé la mise à jour de `main`. REC-072 est clôturée. Les évolutions continuent sur `develop`.
 
-Le dialogue commun et les délégations GPT-Live mobile et Discord utilisent le même lecteur. Ouvrir une URL ne dépend pas de la clé de recherche. Le lecteur conserve les extraits par fil, parcourt les liens et passe à Chromium si le texte dépend du rendu. [Installation et limites](INSTALLATION.md#lecture-du-web-sur-le-pc). Le service enregistré dans le processus Jade reste sur le PC. Les PDF, la reprise de lecture, la comparaison, les captures, la veille et les revues GitHub sont décrits dans [le guide du lecteur](../architecture/LECTURE_WEB.md). La recherche peut passer par Tavily ou par SearXNG sur le PC. Une veille ajoutée explicitement consulte sa source en arrière-plan tant que le lecteur est actif. Les modifications de code et créations de PR par Jade restent dans DEV-120.
+Le dialogue commun et les délégations GPT-Live mobile et Discord utilisent le même lecteur. Ouvrir une URL ne dépend pas de la clé de recherche. Le lecteur conserve les extraits par fil, parcourt les liens et passe à Chromium si le texte dépend du rendu. [Installation et limites](INSTALLATION.md#lecture-du-web-sur-le-pc). Le service enregistré dans le processus Jade reste sur le PC. Les PDF, la reprise de lecture, la comparaison, les captures, la veille et les revues GitHub sont décrits dans [le guide du lecteur](../architecture/LECTURE_WEB.md). Sur cette version de référence, la recherche passe par Tavily ou par SearXNG sur le PC. Une veille ajoutée explicitement consulte sa source en arrière-plan tant que le lecteur est actif. Les modifications de code et créations de PR par Jade restent dans DEV-120.
 
 ## Jade pour Android 2.0.1 · 20 décembre 2026
 

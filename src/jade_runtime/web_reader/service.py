@@ -26,6 +26,7 @@ class Reader:
         self.store = Store(path)
         self.fetch = fetcher
         self.browser = Browser(fetcher)
+        self.google = None
         self.journal = journal
         self.timeout = timeout
         self.watches = Watches(self.store, self.load)
@@ -33,6 +34,8 @@ class Reader:
 
     async def close(self):
         await self.watches.close()
+        if self.google is not None:
+            await self.google.close()
         await self.browser.close()
 
     async def load(self, url, mode="auto"):
@@ -45,28 +48,39 @@ class Reader:
             if len(resource.data) > 5_000_000 and resource.mime in ("", "text/html", "application/xhtml+xml"):
                 raise ReadError("Page HTML trop lourde pour le lecteur local.")
             doc = await asyncio.to_thread(extract, resource)
-            if mode == "navigateur" or doc.dynamic:
+            if doc.kind == "html" and (mode == "navigateur" or doc.dynamic):
                 try:
                     view = await self.browser.render(resource, expand=True)
                     if view.document.text:
                         return view.document
-                    doc.gaps.append("Le navigateur n’a pas rendu de contenu.")
+                    raise ReadError("Le navigateur n’a pas rendu de contenu.")
                 except ReadError as exc:
+                    if doc.dynamic and (len(doc.text) < 100 or not doc.text.strip()):
+                        raise
                     doc.gaps.append(str(exc))
+                    doc.extra["rendu"] = "Texte HTML initial uniquement. Données dynamiques non confirmées."
             if not doc.text:
                 raise ReadError("Aucun texte lisible sur cette page.")
             return doc
 
     async def open(self, scope, url, mode="auto"):
         url = public_url(url)
+        if self.google is not None:
+            from .google import search_query
+            if query := search_query(url):
+                return await self.google_page(scope, query), False
         if mode == "auto":
             hit = await asyncio.to_thread(self.store.get, scope, url=url)
-            if hit:
+            if hit and not hit.doc.dynamic and "rendu" not in hit.doc.extra:
                 return hit, True
         doc = await self.load(url, mode)
         return await asyncio.to_thread(self.store.put, scope, doc), False
 
-    async def _first(self, scope, entry, cached=False):
+    async def google_page(self, scope, query):
+        doc = await self.google.read(query)
+        return await asyncio.to_thread(self.store.put, scope, doc)
+
+    async def first(self, scope, entry, cached=False):
         result = await asyncio.to_thread(self.store.read, scope, entry, 0)
         if result["next_offset"] and entry.doc.preview:
             result["aperçu_article"] = entry.doc.preview
@@ -82,10 +96,10 @@ class Reader:
             async with self.slots:
                 doc = await asyncio.to_thread(repository, self.fetch, **args)
             entry = await asyncio.to_thread(self.store.put, scope, doc)
-            return await self._first(scope, entry)
+            return await self.first(scope, entry)
         if op == "open":
             entry, cached = await self.open(scope, args["url"], args["mode"])
-            return await self._first(scope, entry, cached)
+            return await self.first(scope, entry, cached)
         if op == "revisit":
             return {"pages": await asyncio.to_thread(self.store.recent, scope)}
         if op == "compare":
@@ -111,7 +125,7 @@ class Reader:
                               extra={"source": entry.ref, "numéro": args["index"]},
                               gaps=view.document.gaps.copy()).clean()
             analysis = await asyncio.to_thread(self.store.put, scope, visual)
-            return await self._first(scope, analysis)
+            return await self.first(scope, analysis)
         if op == "review":
             return await study(self.store, entry, args["question"], review)
         if op == "outline":
@@ -133,7 +147,7 @@ class Reader:
             if index >= len(entry.doc.links):
                 raise ReadError("Lien inconnu.")
             target, cached = await self.open(scope, entry.doc.links[index]["url"])
-            return await self._first(scope, target, cached)
+            return await self.first(scope, target, cached)
         raise ReadError("Opération de lecture inconnue.")
 
     async def _record(self, audit, status, **fields):

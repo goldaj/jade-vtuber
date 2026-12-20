@@ -107,7 +107,7 @@ class WebTools(unittest.IsolatedAsyncioTestCase):
 
     async def test_local_metasearch_replaces_only_the_search_provider(self):
         cfg = Settings(web_enabled=True, web_provider="searxng", web_reader_enabled=True,
-                       searxng_url="http://127.0.0.1:8888", web_log_dir=str(self.root))
+                       web_google_enabled=False, searxng_url="http://127.0.0.1:8888", web_log_dir=str(self.root))
         cfg.validate()
         service = build_web_search_service(cfg)
         self.addAsyncCleanup(service.close)

@@ -6,34 +6,12 @@ from contextlib import suppress
 from dataclasses import dataclass
 import os
 from pathlib import Path
-import re
+from urllib.parse import urlsplit
 
 from ..avatar import child_environment
-from .extract import Document, extract
+from .browser_dom import SNAPSHOT, STEP
+from .extract import Document, FRAMES, MAX_LINKS, extract
 from .transport import fetch, public_url, ReadError, Resource
-
-_MORE = re.compile(r"^(?:(?:voir|afficher|lire|charger|montrer) (?:plus|la suite|davantage)|"
-                   r"(?:read|show|load|view) more|expand all|tout déplier|"
-                   r"plus de (?:commentaires|résultats)|more (?:comments|results))\s*[…\.›»]*$", re.I)
-_LIMIT = 14
-_SNAPSHOT = """() => {
-    const copy = document.documentElement.cloneNode(true);
-    function walk(original, target) {
-        const children = [...original.querySelectorAll("*")];
-        const clones = [...target.querySelectorAll("*")];
-        children.forEach((element, index) => {
-            if (element.shadowRoot && clones[index]) {
-                const section = document.createElement('section');
-                section.innerHTML = element.shadowRoot.innerHTML;
-                walk(element.shadowRoot, section);
-                clones[index].append(section);
-            }
-        });
-    }
-    walk(document.documentElement, copy);
-    copy.querySelectorAll("script,style,noscript,template,[hidden]").forEach(el => el.remove());
-    return copy.outerHTML;
-}"""
 
 
 @dataclass
@@ -124,46 +102,63 @@ class Browser:
         page = await context.new_page()
         page.set_default_timeout(1600)
         gaps, pending = set(), set()
-        loaded = False
+        navigations = 0
         requests, remaining = 0, 20 * 1024 * 1024
         slots = asyncio.Semaphore(3)
 
+        failures = []
+
         async def route_read(route):
-            nonlocal loaded, requests, remaining
+            nonlocal navigations, requests, remaining
             req = route.request
             kind = req.resource_type
             if (req.method != "GET" or kind in ("media", "eventsource", "websocket")
                     or (not capture and kind in ("image", "font"))):
-                if kind in ("xhr", "fetch") and req.method != "GET":
+                if kind in ("xhr", "fetch", "document", "eventsource"):
                     gaps.add("Certaines requêtes interactives sont hors lecture seule.")
                 return await route.abort()
+            main = False
             try:
+                main = kind == "document" and req.frame == page.main_frame
                 url = public_url(req.url)
-                if kind == "document":
-                    if loaded or url != resource.url or req.frame != page.main_frame:
-                        gaps.add("Navigation supplémentaire à consulter séparément.")
-                        return await route.abort()
-                    loaded = True
+                if main:
+                    navigations += 1
+                    if navigations > 5:
+                        raise ReadError("Trop de redirections du navigateur.")
+                if main and navigations == 1 and url == resource.url.partition("#")[0]:
                     result = resource
                 else:
                     if requests >= 75 or remaining <= 0:
-                        gaps.add("Limite de ressources du navigateur.")
-                        return await route.abort()
+                        raise ReadError("Limite de ressources du navigateur.")
                     requests += 1
                     async with slots:
-                        result = await asyncio.to_thread(self.fetch, url, timeout=5.0,
-                                                         limit=min(remaining, 4_000_000))
+                        # Only the new context's first-party site state is
+                        # eligible. The personal browser is never consulted.
+                        headers = req.headers
+                        first_party = urlsplit(url)[:2] == urlsplit(resource.url)[:2]
+                        cookie = await req.header_value("cookie") if first_party else None
+                        result = await asyncio.to_thread(
+                            self.fetch, url, timeout=5.0, limit=min(remaining, 4_000_000),
+                            accept=headers.get("accept", "*/*"), browser_cookie=cookie,
+                            origin=headers.get("origin"))
                         remaining -= len(result.data)
                         if remaining < 0:
                             raise ReadError("Limite de ressources du navigateur.")
+                        if urlsplit(result.url)[:2] != urlsplit(url)[:2]:
+                            # Do not execute a different site's document or
+                            # scripts in the original origin.
+                            raise ReadError("Lien redirigé vers un autre site à consulter séparément.")
                 headers = {"content-type": result.mime, **result.headers}
                 if result.mime.startswith("text/") and "charset" not in headers["content-type"].lower():
                     with suppress(UnicodeDecodeError):
                         result.data.decode("utf-8")
                         headers["content-type"] = result.mime + "; charset=utf-8"
                 await route.fulfill(status=result.status, body=result.data, headers=headers)
-            except Exception:
-                if kind in ("xhr", "fetch", "script", "document"):
+            except Exception as exc:
+                if main:
+                    failures.append(exc if isinstance(exc, ReadError) else
+                                    ReadError("La navigation du site a échoué."))
+                elif kind in ("xhr", "fetch", "script", "document"):
                     gaps.add("Certaines ressources dynamiques sont inaccessibles.")
                 with suppress(Exception):
                     await route.abort()
@@ -171,58 +166,138 @@ class Browser:
         await context.route("**/*", route_read)
         await context.route_web_socket("**/*", lambda ws: ws.close())
         page.on("popup", lambda popup: asyncio.create_task(popup.close()))
-        page.on("request", lambda r: pending.add(r) if r.resource_type in ("xhr", "fetch") else None)
+        page.on("request", lambda r: pending.add(r) if r.resource_type in
+                ("xhr", "fetch", "script", "document") else None)
         page.on("requestfinished", pending.discard)
         page.on("requestfailed", pending.discard)
-        await page.goto(resource.url, wait_until="domcontentloaded", timeout=9500)
-        await page.wait_for_timeout(380)
-        try:
-            await page.wait_for_function(
-                "() => document.body && document.body.innerText.trim().length > 32",
-                timeout=1500)
-        except Exception:
-            pass
-        if not loaded:
+        # A script can navigate before DOMContentLoaded. Follow the main
+        # frame through the transition instead of sampling a redirect page.
+        await page.goto(resource.url, wait_until="commit", timeout=8000)
+        rows = await _settle(page, pending, gaps, expand, failures)
+        if failures:
+            raise failures[0]
+        if not navigations:
             raise ReadError("Document absent du navigateur.")
-        initial_url = page.url
-        previous = None
-        stable = 0
-        for _ in range(_LIMIT):
-            await page.evaluate("""() => {
-                for (const d of document.querySelectorAll("details")) d.open = true;
-                window.scrollBy(0, Math.max(innerHeight * 1.5, document.body.scrollHeight / 7));
-            }""")
-            if expand:
-                button = page.get_by_role("button", name=_MORE).first
-                if await button.count() and await button.is_visible() and await button.is_enabled():
-                    try:
-                        await button.click(timeout=650)
-                    except Exception:
-                        gaps.add("Un bouton de lecture n’a pas pu être ouvert.")
-                        expand = False
-            await page.wait_for_timeout(180)
-            size = await page.evaluate("""() => [document.body.innerText.length,
-                document.documentElement.scrollHeight, Math.ceil(scrollY + innerHeight)]""")
-            stable = stable + 1 if size == previous and size[2] >= size[1]-2 and not pending else 0
-            previous = size
-            if stable >= 2:
-                break
-        else:
-            gaps.add("Défilement ou chargement non terminé.")
-        if page.url != initial_url:
-            gaps.add("La navigation a changé pendant le rendu.")
-        if pending:
-            gaps.add("Des requêtes de contenu restent en cours.")
-        html = await page.evaluate(_SNAPSHOT)
-        if len(html) > 10_000_000:
+        url = public_url(page.url)
+        html = await page.evaluate(SNAPSHOT)
+        if html is None:
             raise ReadError("Page trop volumineuse pour le navigateur.")
-        doc = await asyncio.to_thread(extract, Resource(resource.url, html.encode()), rendered=True)
+        doc = await asyncio.to_thread(extract, Resource(url, html.encode()), rendered=True)
+        if rows:
+            await asyncio.to_thread(_include_rows, doc, rows)
+        if len(page.frames) > 1:
+            await _frames(page, doc, 10_000_000 - len(html), gaps)
         doc.gaps.extend(sorted(gaps))
-        more = page.get_by_role("button", name=_MORE).first
-        if await more.count() and await more.is_visible() and await more.is_enabled():
-            doc.gaps.append("Un bouton de lecture reste disponible en fin de parcours.")
         png = None
         if capture:
             from .visual import observe
             doc.extra["visuel"], png = await observe(page, scroll, index)
         return View(doc, png)
+
+
+async def _settle(page, pending, gaps, expand, failures):
+    """Wait for useful document stability, with a deadline even for live feeds."""
+    from playwright.async_api import Error
+
+    start = asyncio.get_running_loop().time()
+    previous = current = None
+    opened, rows = set(), {}
+    stable = clicks = 0
+    for _ in range(38):
+        await page.wait_for_timeout(200)
+        if failures:
+            raise failures[0]
+        if current != page.url:
+            current = page.url
+            previous = None
+            stable = clicks = 0
+            opened.clear()
+            rows.clear()
+        try:
+            state = await page.evaluate(STEP, {
+                "expand": expand and clicks < 12, "opened": list(opened),
+                "advance": not pending and stable == 0})
+        except Error as exc:
+            if "execution context was destroyed" in str(exc).casefold() or "navigation" in str(exc).lower():
+                continue
+            raise
+        if not state:
+            continue
+        if state["openedId"]:
+            opened.add(state["openedId"])
+        if state["clicked"]:
+            clicks += 1
+        for line in state["rows"]:
+            if len(rows) < 1200:
+                rows[line] = None
+            else:
+                gaps.add("Limite de lignes défilantes atteinte.")
+                break
+        signature = state["signature"]
+        settled = (signature == previous and signature[-1] != "loading" and state["atEnd"]
+                   and not state["busy"] and not state["clicked"] and not pending)
+        stable = stable + 1 if settled else 0
+        previous = signature
+        if stable >= 3 and asyncio.get_running_loop().time() - start >= 2.4:
+            break
+    else:
+        gaps.add("Défilement ou chargement non terminé.")
+    if clicks >= 12:
+        gaps.add("Limite de dépliage des sections atteinte.")
+    if pending:
+        gaps.add("Des requêtes de contenu restent en cours.")
+    return rows
+
+
+def _include_rows(doc, rows):
+    """Recover rows already removed by a virtual list without duplicating the final view."""
+    visible = " ".join(doc.text.split())
+    missing = [line for line in rows if line not in visible]
+    if missing:
+        label = "Éléments lus pendant le défilement"
+        doc.sections.append((len(doc.text) + 1, label))
+        doc.text += "\n" + label + "\n" + "\n".join(missing)
+        doc.extra["lignes_supplémentaires"] = len(missing)
+        doc.clean()
+
+
+async def _frames(page, doc, remaining, gaps):
+    """Read accessible child documents under their own URL and link base."""
+    from playwright.async_api import Error
+
+    children = page.frames[1:]
+    count = 0
+    known = {link["url"] for link in doc.links}
+    for frame in children[:5]:
+        try:
+            element = await frame.frame_element()
+            if not await element.is_visible():
+                continue
+            url = doc.url if frame.url == "about:srcdoc" else public_url(frame.url)
+            html = await frame.evaluate(SNAPSHOT)
+            if not html or len(html) > remaining:
+                gaps.add("Un cadre intégré dépasse la taille disponible.")
+                continue
+            remaining -= len(html)
+            child = await asyncio.to_thread(extract, Resource(url, html.encode()), rendered=True)
+        except (Error, ReadError):
+            gaps.add("Un cadre intégré reste inaccessible.")
+            continue
+        if not child.text:
+            continue
+        label = "Cadre intégré · " + child.title
+        doc.sections.append((len(doc.text) + 1, label))
+        doc.text += "\n" + label + "\n" + url + "\n"
+        doc.sections.extend((len(doc.text) + pos, name) for pos, name in child.sections)
+        doc.text += child.text
+        for link in child.links:
+            if link["url"] not in known and len(doc.links) < MAX_LINKS:
+                known.add(link["url"])
+                doc.links.append(link)
+        doc.gaps.extend(child.gaps)
+        count += 1
+    if count:
+        doc.extra["cadres_lus"] = count
+        if count == len(children) and FRAMES in doc.gaps:
+            doc.gaps.remove(FRAMES)
+        doc.clean()

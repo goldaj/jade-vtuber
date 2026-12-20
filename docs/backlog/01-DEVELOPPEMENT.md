@@ -81,6 +81,8 @@ Au relevé du 18 novembre, aucune issue/PR de développement ouverte ; un lot de
 
 ## Lecture du Web
 
+**Complément du 20 décembre après le signalement en GPT-Live.** DEV-112 couvre désormais les transitions JavaScript et les contenus défilants. DEV-113 étend le budget du tour avec outils si nécessaire et donne accès aux réponses directes. DEV-118 utilise le navigateur dédié à Google avec repli vers le moteur configuré. [Contrôles du correctif et limites](../operations/handoffs/2026-12-20-codex-contexte-web-dynamique.md#contrôles).
+
 Le [journal de la mission](../operations/handoffs/2026-12-20-codex-lecture-web.md) consigne les preuves. Validation logicielle Codex sur `develop@98592bb` le 20 décembre 2026 pour DEV-111 à DEV-119. Le [tableau de preuves](../operations/handoffs/2026-12-20-codex-lecture-web.md#relecture-et-contrôles-distincts--20-décembre-2026) détaille les contrôles par carte. Le propriétaire a validé le fonctionnement de la lecture Web en GPT-Live le 20 décembre 2026. [Recette REC-072](02-RECETTE.md) clôturée sur `5a9600c`. Le PC héberge tout le traitement local. Un serveur distant ou une API de navigation payante ne sont pas requis.
 
 | ID | Prio | Jalon | Statut | Situation initiale | Tâche | Résultat attendu / vérification | Dépend de |

@@ -138,6 +138,54 @@ class BudgetTests(unittest.TestCase):
         self.assertIn("SYM4999", wire(more))
         self.assertEqual(len(json.loads(result["output"])["items"]), 5000)
 
+    def test_web_continuations_borrow_space_without_refilling_history_or_live(self):
+        question = {"role": "user", "content": "Compare les dernières sources."}
+        params = dict(input=[question], model="test", max_output_tokens=4096,
+                      tools=[{"name": "jade_web_search"}])
+        guard_request(params)
+        self.assertEqual(self.plan.limit, 16_384)
+        items = [question]
+        for i, name in enumerate(("jade_web_search", "jade_runtime_action", "jade_web_repository",
+                                  "jade_search_memory", "jade_web_read", "jade_read_result")):
+            items.extend([
+                dict(type="reasoning", encrypted_content="opaque-" * 860),
+                dict(type="function_call", call_id=str(i), name=name, arguments="{}"),
+                dict(type="function_call_output", call_id=str(i),
+                     output=wire({"texte": "contenu de la source " * 245 + str(i)}))])
+        guard_request(params := dict(params, input=items))
+        self.assertEqual(params["input"], items)
+        self.assertEqual((self.plan.limit, params["max_output_tokens"]), (65_536, 4096))
+        self.assertEqual(self.plan.available + self.plan.output + self.plan.margin, self.plan.limit)
+        self.assertEqual(self.plan.events["tool_budget_expanded"], 1)
+        self.assertTrue(fits(wire(params), self.plan.available))
+        self.assertFalse(self.plan.pages)
+        self.assertEqual(self.journal.begin("mobile").limit, 16_384)
+        for mode, limit in (("delegated", 12_000), ("live", 24_576)):
+            pinned = self.journal.begin("mobile", mode, limit=limit)
+            pinned.expand_for_tools()
+            self.assertEqual(pinned.limit, limit)
+
+    def test_extreme_tool_pressure_keeps_the_latest_text_and_never_orphans_a_write(self):
+        items = [{"role": "user", "content": "Garde ma note et lis la fin."}]
+        names = ["jade_save_memory", "jade_web_watch", "jade_search_memory", "jade_read_result"] + [
+            "jade_web_read"] * 8
+        for i, name in enumerate(names):
+            items.extend([
+                dict(type="reasoning", encrypted_content="x" * 24_000),
+                dict(type="function_call", name=name, call_id=str(i), arguments="{}"),
+                dict(type="function_call_output", call_id=str(i), output=wire({"texte": "lu " * 1000}))])
+        params = dict(input=items, model="test", max_output_tokens=4096, tools=[])
+        guard_request(params)
+        kept = params["input"]
+        self.assertEqual(kept[:3], items[:3])
+        self.assertEqual(kept[4:6], items[4:6])
+        self.assertEqual(kept[-3:], items[-3:])
+        self.assertGreater(self.plan.events["prior_lookups_omitted"], 0)
+        self.assertTrue(fits(wire(params), self.plan.available))
+        for index in range(1, len(kept), 3):
+            self.assertEqual(kept[index]["type"], "reasoning")
+            self.assertEqual(kept[index+1]["call_id"], kept[index+2]["call_id"])
+
     def test_impossible_mandatory_input_stops_before_transport(self):
         with self.assertRaises(ContextOverflow):
             guard_request(dict(input=[{"role": "system", "content": "long " * 35000},

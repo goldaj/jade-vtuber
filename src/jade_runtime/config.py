@@ -86,6 +86,7 @@ class Settings:
     # Optional web search: no external request until Jade explicitly calls the tool.
     web_enabled: bool = False
     web_reader_enabled: bool = False
+    web_google_enabled: bool = True
     searxng_url: str = "wsl"
     web_provider: str = "tavily"
     tavily_api_key: str = field(default="", repr=False)
@@ -179,6 +180,7 @@ class Settings:
             tts_pitch_semitones=float(environ("JADE_TTS_PITCH_SEMITONES", "2.0")),
             api_key=str(environ("OPENAI_API_KEY", "")),
             web_enabled=_enabled(str(environ("JADE_WEB_ENABLED", "0")).lower()),
+            web_google_enabled=_enabled(str(environ("JADE_WEB_GOOGLE_ENABLED", "1")).lower()),
             web_reader_enabled=_enabled(str(environ(
                 "JADE_WEB_READER_ENABLED", environ("JADE_WEB_ENABLED", "0"))).lower()),
             searxng_url=str(environ("JADE_SEARXNG_URL", "wsl")).strip(),
@@ -275,6 +277,7 @@ class Settings:
                 or not -6 <= self.tts_pitch_semitones <= 6):
             raise ValueError("pitch semitones must be between -6 and 6")
         if (type(self.web_enabled) is not bool or type(self.web_reader_enabled) is not bool
+                or type(self.web_google_enabled) is not bool
                 or self.web_provider not in ("tavily", "searxng")
                 or not math.isfinite(self.web_timeout_seconds)
                 or not 2 <= self.web_timeout_seconds <= 30

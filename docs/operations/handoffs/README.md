@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[DEV-112, DEV-113 et DEV-118 · Contexte des recherches, Google et rendu dynamique](2026-12-20-codex-contexte-web-dynamique.md) · 20 décembre 2026.
+
 [DEV-111 à 120 · Lecture du Web et dépôts](2026-12-20-codex-lecture-web.md) · 20 décembre 2026.
 
 [DEV-044 · Gestes, voix et présence 3D sur Android](2026-12-20-codex-android-gestes-live-ar.md) · 20 décembre 2026.

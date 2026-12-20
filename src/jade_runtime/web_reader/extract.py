@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 import re
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlsplit
 
 from ..disclosure import redact_text
 from .transport import public_url, ReadError, Resource
@@ -15,6 +15,11 @@ FRAMES = "Cadres intégrés distincts à consulter séparément."
 MEDIA = "Médias ou graphique à examiner séparément."
 COLLAPSED = "Certaines sections repliées peuvent manquer."
 TEXT_ONLY_LIMITS = frozenset({FRAMES, MEDIA, COLLAPSED})
+_JS_DATA = re.compile(
+    r"\b(?:fetch|XMLHttpRequest|setTimeout|setInterval|IntersectionObserver|attachShadow"
+    r"|import|createApp|createRoot|hydrateRoot|customElements\.define)\s*\(|"
+    r"\b(?:window\.)?location(?:\.href\s*=|\.(?:assign|replace)\s*\(|\s*=)|"
+    r"\b(?:__NEXT_DATA__|__NUXT__|__INITIAL_STATE__)\b", re.I)
 _BLOCKS = frozenset("address article aside blockquote br caption dd details div dl dt fieldset "
                     "figcaption figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p "
                     "pre section summary table tr ul".split())
@@ -56,7 +61,7 @@ class Document:
 
 def _link(base, value):
     try:
-        if value and not value.startswith("#"):
+        if value and (not value.startswith("#") or value.startswith(("#/", "#!/"))):
             return public_url(urljoin(base, value))
     except (ValueError, ReadError):
         pass
@@ -140,7 +145,13 @@ def extract(resource: Resource, *, rendered=False) -> Document:
         raise ReadError("Type de document non pris en charge.")
     soup = BeautifulSoup(plain if plain is not None else resource.data, "lxml")
     title = soup.title.get_text(" ", strip=True) if soup.title else ""
-    scripts = bool(soup.find("script"))
+    scripts = [] if rendered else soup.find_all("script")
+    reactive = not rendered and (
+        urlsplit(url).fragment or soup.find("meta", attrs={"http-equiv": re.compile("^refresh$", re.I)})
+        or soup.find("iframe")
+        or any(tag.get("type") == "module" or tag.get("id") == "__NEXT_DATA__"
+               or _JS_DATA.search(str(tag.string or "")[:200_000]) for tag in scripts))
+    bundles = any(tag.get("src") for tag in scripts)
     base = _link(url, soup.base.get("href")) if soup.base else ""
     # libxml can put article markup inside <head> if the body tag was omitted.
     # html.parser preserves those HTML fragments instead of dropping the page.
@@ -170,9 +181,13 @@ def extract(resource: Resource, *, rendered=False) -> Document:
                  title + "\n" + text[:220], re.I):
         doc.gaps.append("Possible contrôle d'accès du site.")
     placeholder = re.search(r"(?:enable|activer|activez) javascript|loading[.…]|chargement[.…]", text, re.I)
-    doc.dynamic = bool(not rendered and (not text or (scripts and (
-        len(text) < 100 or placeholder or body.find(attrs={"aria-busy": "true"})
-        or body.find("button", string=re.compile("voir plus|lire la suite|show more|load more", re.I))))))
+    # A perfectly readable navigation bar or server-side preview can be much
+    # longer than the actual content that is loaded later.
+    doc.dynamic = bool(not rendered and (not text or reactive or placeholder or
+        (bundles and (not body.find("article") or body.select_one(
+            "#app, #root, #__next, [data-reactroot], [aria-live], [data-src]"))) or
+        (scripts and (len(text) < 100 or body.select_one(
+            'button, [role="tab"], [aria-busy="true"], [aria-expanded="false"]')))))
     if body.find(attrs={"aria-expanded": "false", "aria-controls": True}):
         doc.gaps.append(COLLAPSED)
     if body.find(attrs={"aria-rowcount": "-1"}) or body.find(attrs={"aria-setsize": "-1"}):

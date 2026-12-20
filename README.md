@@ -37,7 +37,7 @@ L’activation des fonctions sur le PC dépend des paramètres privés, des comp
 - Reçoit les échanges sur Discord, Twitch, le micro Windows, l’API HTTP locale, l’application Android native et le salon Web privé. Le launcher ouvre les connecteurs configurés dans une seule instance.
 - Arbitre les tours en attente, sélectionne le contexte utile et dirige chaque réponse vers son canal.
 - Utilise OpenAI pour le dialogue, la transcription et la synthèse. GPT-Live propose une conversation vocale directe sur Android, dans le salon Web et sur Discord. Le mode vocal classique reste disponible.
-- [Lit des pages Web et des PDF](docs/handbook/USER_GUIDE.md#parcourir-le-web-avec-jade), compare des sources, surveille les pages choisies et examine les dépôts GitHub publics en lecture seule.
+- [Lit les résultats Google, les pages Web dynamiques et les PDF](docs/handbook/USER_GUIDE.md#parcourir-le-web-avec-jade), compare des sources, surveille les pages choisies et examine les dépôts GitHub publics en lecture seule.
 - Synchronise la bouche et les gestes avec la parole. Le r21 joue dix intentions avec deux variantes par intention. VTube Studio et OBS disposent de sorties dédiées.
 
 ```text

@@ -37,6 +37,8 @@ secrets/
 # Jade persistent local memories, migration archives and SQLite WAL
 *.sqlite3
 *.sqlite3-*
+google-public/
+google-verification
 *.jade-memory.zip
 jade-memory-backup*.zip
 

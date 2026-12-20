@@ -1,7 +1,7 @@
 """Read public HTTP resources. Use the same policy for HTML, redirects and Chromium.
 
-The address actually dialled is the one validated here. Never use cookies,
-system proxy credentials or the user's browser profile.
+The address actually dialled is the one validated here. No personal browser
+profile or system proxy. Only an isolated rendering context has site state.
 """
 from __future__ import annotations
 
@@ -47,7 +47,10 @@ def public_url(raw: str) -> str:
         name = f"[{host}]" if ":" in host else host
         if port and port != (443 if scheme == "https" else 80):
             name += f":{port}"
-        return requote_uri(urlunsplit((scheme, name, parts.path or "/", parts.query, "")))
+        # A hash router changes the application being read. Ordinary in-page
+        # anchors still refer to the same document. Never send either to HTTP.
+        route = parts.fragment if parts.fragment.startswith(("/", "!/")) else ""
+        return requote_uri(urlunsplit((scheme, name, parts.path or "/", parts.query, route)))
     except (ValueError, UnicodeError) as exc:
         raise ReadError("Seule une adresse Web publique est consultable.") from exc
 
@@ -85,13 +88,17 @@ def _tls():
     return context
 
 
-def _get(url, limit, deadline, accept, agent):
+def _get(url, limit, deadline, accept, agent, browser_cookie=None, origin=None):
     parts = urlsplit(url)
     secure = parts.scheme == "https"
     port = parts.port or (443 if secure else 80)
     target = urlunsplit(("", "", parts.path, parts.query, ""))
     headers = {"Host": parts.netloc, "User-Agent": agent, "Accept": accept,
                "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8", "Accept-Encoding": "identity"}
+    if browser_cookie:
+        headers["Cookie"] = browser_cookie
+    if origin:
+        headers["Origin"] = origin
     for address in _addresses(parts.hostname, port)[:3]:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
@@ -112,7 +119,8 @@ def _get(url, limit, deadline, accept, agent):
             with response:
                 meta = {k.lower(): v for k, v in response.headers.items() if k.lower() in {
                     "content-type", "location", "last-modified", "etag", "content-language",
-                    "content-security-policy", "access-control-allow-origin", "x-frame-options"}}
+                    "content-security-policy", "access-control-allow-origin",
+                    "access-control-allow-credentials", "x-frame-options"}}
                 mime = meta.get("content-type", "").split(";")[0].strip().lower()
                 if response.status in REDIRECTS or not 200 <= response.status < 300:
                     return Resource(url, b"", mime, response.status, meta)
@@ -127,12 +135,15 @@ def _get(url, limit, deadline, accept, agent):
     raise ReadError("Connexion impossible au site.")
 
 
-def fetch(url: str, *, timeout=10.0, limit=MAX_BYTES, accept="*/*", agent=AGENT) -> Resource:
+def fetch(url: str, *, timeout=10.0, limit=MAX_BYTES, accept="*/*", agent=AGENT,
+          browser_cookie=None, origin=None) -> Resource:
     deadline = time.monotonic() + timeout
     try:
         for _ in range(7):
             url = public_url(url)
-            resource = _get(url, limit, deadline, accept, agent)
+            resource = _get(url, limit, deadline, accept, agent, browser_cookie, origin)
+            # Only the ephemeral browser can select cookies for another URL.
+            browser_cookie = origin = None
             if resource.status in REDIRECTS:
                 if not resource.headers.get("location"):
                     raise ReadError("Redirection incomplète.")

@@ -31,6 +31,23 @@ def resource(url=URL, text=HTML, **kwargs):
 
 
 class ParseTests(unittest.TestCase):
+    def test_long_static_shell_can_still_require_javascript(self):
+        long_text = "<article>" + ("Sommaire du jour. " * 85) + "</article>"
+        self.assertFalse(extract(resource(text=long_text)).dynamic)
+        for item in ('<script>fetch("/data")</script>', '<script type="module" src="/app.js"></script>',
+                     '<iframe src="/widget"></iframe>', '<meta http-equiv="refresh" content="0;url=/next">'):
+            self.assertTrue(extract(resource(text=long_text + item)).dynamic)
+        self.assertEqual(public_url(URL + "#/actualite"), URL + "#/actualite")
+        self.assertEqual(public_url(URL + "#titre"), URL)
+
+    def test_browser_state_is_not_forwarded_on_http_redirect(self):
+        next_url = "https://example.org/article"
+        with patch("src.jade_runtime.web_reader.transport._get", side_effect=[
+                Resource(URL, b"", status=302, headers={"location": next_url}),
+                resource(next_url)]) as get:
+            fetch(URL, browser_cookie="test=anonymous", origin="https://example.test")
+            self.assertEqual(get.call_args_list[1].args[-2:], (None, None))
+
     def test_complete_html_with_links_and_tables(self):
         doc = extract(resource())
         self.assertIn("pièce claire", doc.text)
@@ -252,6 +269,63 @@ class ReaderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(out, "[INTENT:neutral] Je vérifie. 12 mm à Lyon.")
         self.assertEqual(len(sent), 3)
         self.assertIn("Lyon", sent[-1]["input"][-1]["output"])
+
+    @unittest.skipUnless(os.environ.get("JADE_TEST_BROWSER") == "1", "requires installed Chromium")
+    async def test_dynamic_route_delayed_fetch_frame_and_virtual_rows(self):
+        # A long navigation shell that the old heuristic considered complete.
+        start = "<p>" + "Rubrique " * 120 + """</p><script>
+            document.cookie='lecture=anonyme; path=/';
+            setTimeout(() => location.replace('/app#/cours'), 100);
+        </script>"""
+        app = """<p>Table des résultats publiée par la rédaction.</p>
+        <div id="liste" style="height:100px;overflow:auto"><div style="height:700px">
+            <p role="listitem" id="ligne">Ligne du début</p></div></div>
+        <div id="chiffre">En attente</div><iframe src="/encart"></iframe>
+        <script>
+          liste.onscroll=()=>{ligne.textContent = 'Ligne du bas'};
+          setTimeout(async () => {
+            const response = await fetch('/donnees');
+            chiffre.textContent = location.hash + ' ' + (await response.json()).mesure;
+          }, 1650);
+        </script>"""
+        seen = []
+
+        def dynamic(url, **kw):
+            seen.append((url, kw.get("browser_cookie")))
+            if url == URL:
+                return resource(url, start)
+            if url == "https://example.test/app":
+                return resource(url, app)
+            if url == "https://example.test/donnees":
+                return resource(url, '{"mesure":"Valeur courante 721"}', mime="application/json")
+            if url == "https://example.test/encart":
+                return resource(url, '<p>Tableau du cadre</p><a href="/detail">Description</a>')
+            raise AssertionError("unexpected URL")
+
+        self.reader.fetch = self.reader.browser.fetch = dynamic
+        page = await self.invoke("open", url=URL, mode="auto")
+        self.assertEqual(page["status"], "ok", page)
+        self.assertEqual(page["url"], "https://example.test/app#/cours")
+        self.assertEqual(page["format"], "navigateur")
+        for part in ("#/cours Valeur courante 721", "Ligne du début", "Ligne du bas", "Tableau du cadre"):
+            self.assertIn(part, page["texte"])
+        self.assertIn(("https://example.test/app", "lecture=anonyme"), seen)
+        self.assertEqual(page["cadres_lus"], 1)
+        links = await self.invoke("links", ref=page["ref"], offset=0)
+        self.assertIn("https://example.test/detail", {item["url"] for item in links["items"]})
+
+    @unittest.skipUnless(os.environ.get("JADE_TEST_BROWSER") == "1", "requires installed Chromium")
+    async def test_an_interstitial_is_not_reported_as_a_successful_read(self):
+        def denied(url, **kwargs):
+            if url == URL:
+                return resource(url, '<p>Patientez</p><script>location.replace("/suite")</script>')
+            raise ReadError("Accès refusé ou limité par le site (HTTP 429).")
+
+        self.reader.fetch = self.reader.browser.fetch = denied
+        page = await self.invoke("open", url=URL, mode="auto")
+        self.assertEqual(page["status"], "inaccessible")
+        self.assertIn("429", page["reason"])
+        self.assertEqual((await self.invoke("revisit"))["pages"], [])
 
     @unittest.skipUnless(os.environ.get("JADE_TEST_BROWSER") == "1", "requires installed Chromium")
     async def test_actual_chromium_with_lazy_content_and_expiry(self):

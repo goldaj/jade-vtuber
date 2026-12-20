@@ -97,6 +97,15 @@ class AnalysisTests(unittest.IsolatedAsyncioTestCase):
         repeated = await self.call("compare", refs=refs[0]+","+refs[0], query="vent")
         self.assertNotEqual(repeated["status"], "ok")
 
+    async def test_github_alias_also_selects_the_owner_for_public_repos(self):
+        def fixture(url, **kwargs):
+            self.assertTrue(url.startswith("https://api.github.com/users/goldaj/repos?"))
+            return Resource(url, b'[{"full_name":"goldaj/jade-vtuber","default_branch":"main"}]',
+                            "application/json")
+        self.reader.fetch = fixture
+        document = await self.call("repository", action="repos", repo="jade", revision="", path="", base="")
+        self.assertIn("goldaj/jade-vtuber", document["texte"])
+
     async def test_github_pins_before_reading_and_retains_truncation(self):
         sha, tree = "a"*40, "b"*40
         urls = []

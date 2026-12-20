@@ -1,3 +1,9 @@
+## 2026-12-20 · Éviter les refus locaux lors des recherches et lire Google
+
+Le [diagnostic des délégations GPT-Live](handoffs/2026-12-20-codex-contexte-web-dynamique.md) a identifié une limite locale atteinte même après une recherche réussie. Le contexte des tours avec outils peut désormais atteindre 65 536 unités. Les résultats très longs restent consultables par portions et les anciennes lectures cèdent la place en premier. La sélection de mémoire initiale reste stable. Les tours complexes peuvent consommer plus de jetons d’entrée.
+
+La recherche lit les résultats Google, les valeurs des convertisseurs et les liens dans un navigateur dédié. En cas de blocage, Jade identifie le moteur de secours. [Procédure de reprise](../handbook/INSTALLATION.md#vérification-google-sur-le-pc). Le lecteur suit les transitions JavaScript, le défilement progressif et les cadres. Le raccourci GitHub `jade` identifie le bon compte pour lister les dépôts. Contrôles sur le PC et tests hors ligne du dialogue, de la lecture et des délégations vocales. Cette évolution concerne `develop`.
+
 ## 2026-12-20 · Validation du lecteur Web et mise à jour de main
 
 Le propriétaire a validé le fonctionnement de la [lecture Web en GPT-Live](handoffs/2026-12-20-codex-lecture-web.md#validation-du-propriétaire) sur `5a9600c`. REC-072 passe à Done. Cette livraison reprend tous les changements de `develop` depuis `1e74288` et la clôture documentaire. Les prochaines évolutions se poursuivent sur `develop`. [Historique des versions de référence](../handbook/BRANCH_MAINTENANCE.md).

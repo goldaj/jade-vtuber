@@ -1,6 +1,6 @@
 # Lire le Web et les dépôts depuis Jade
 
-Le PC assure la recherche et la lecture. Une demande sur Android ou Discord suit le même chemin que sur le poste, y compris en GPT-Live. Le téléphone n’installe ni navigateur annexe ni extension. [Installation](../handbook/INSTALLATION.md#lecture-du-web-sur-le-pc) · [Exemples](../handbook/USER_GUIDE.md#parcourir-le-web-avec-jade) · [État et preuves](../operations/handoffs/2026-12-20-codex-lecture-web.md).
+Le PC assure la recherche et la lecture. Une demande sur Android ou Discord suit le même chemin que sur le poste, y compris en GPT-Live. Le téléphone n’installe ni navigateur annexe ni extension. [Installation](../handbook/INSTALLATION.md#lecture-du-web-sur-le-pc) · [Exemples](../handbook/USER_GUIDE.md#parcourir-le-web-avec-jade) · [État et preuves](../operations/handoffs/2026-12-20-codex-lecture-web.md) · [Google et contexte](../operations/handoffs/2026-12-20-codex-contexte-web-dynamique.md).
 
 ## Chemin d’une question
 
@@ -8,8 +8,10 @@ Le PC assure la recherche et la lecture. Une demande sur Android ou Discord suit
 flowchart TD
     A["Écrit ou voix classique"] --> C["Dialogue sur le PC"]
     B["GPT-Live mobile ou Discord"] -->|délégation| C
-    C -->|sujet sans lien| S["Recherche Tavily ou SearXNG"]
-    S -->|adresses et extraits| C
+    C -->|recherche| Q["Résultats Google dans le navigateur dédié"]
+    Q -->|encadrés, texte et liens| F
+    Q -->|indisponible ou désactivé| S["Tavily ou SearXNG selon configuration"]
+    S -->|adresses, extraits et provenance| C
     C -->|URL et liens| D["Lecture HTTP publique"]
     C -->|dépôt| G["GitHub public, version épinglée"]
     D --> H["HTML, texte et données"]
@@ -23,13 +25,21 @@ flowchart TD
     C --> R["Réponse dans le canal d’origine"]
 ```
 
-Le modèle décide à partir du langage naturel. Il peut aussi vérifier un fait de lui-même. `web_search.py` propose les résultats de recherche. Il faut ouvrir une source pour prétendre l’avoir consultée. `responses_chat.py` expose quatre entrées du lecteur au départ, puis les actions complémentaires dès une ouverture ou une reprise. Un « je vérifie » oral ne termine pas le tour. `live_bridge.py` réutilise le lecteur du même dialogue et dédoublonne les appels d’une délégation rejouée. La voix Live porte la réponse.
+Le modèle décide à partir du langage naturel. Il peut aussi vérifier un fait de lui-même. `web_search.py` propose les résultats de recherche. Il faut ouvrir une source pour prétendre l’avoir consultée. `responses_chat.py` expose quatre entrées du lecteur au départ, puis les actions complémentaires dès une recherche, une ouverture ou une reprise. Un « je vérifie » oral ne termine pas le tour. `live_bridge.py` réutilise le lecteur du même dialogue et dédoublonne les appels d’une délégation rejouée. La voix Live porte la réponse.
+
+## Résultats Google
+
+Quand le lecteur et la recherche sont actifs, `jade_web_search` utilise en premier le [navigateur de recherche](../../src/jade_runtime/web_reader/google.py). Il ouvre la requête en français sur Google, attend le rendu et relève les blocs visibles, y compris au-dessus des liens et dans le panneau latéral. Les valeurs courantes des convertisseurs sont lues dans les contrôles eux-mêmes. La recherche fonctionne sans règle par sujet. Un encadré, un aperçu IA ou un extrait ne prouve pas la consultation du site cité. Distinguer heure de lecture et date des données affichées.
+
+`page` donne la première tranche et sa référence dans le fil. Utiliser `find` ou `read` pour le reste, puis `links` et `navigate` pour consulter une source. Un lien de redirection Google peut rester dans la liste. Le lecteur suit ses redirections publiques à l’ouverture. Une demande identique réutilise le résultat pendant ce seul tour. Un tour suivant demande une nouvelle page.
+
+Le profil `google-public` se trouve avec le journal privé du lecteur. Il est réservé à la recherche publique sans compte. Jade ne lit pas le profil utilisateur. Elle refuse les cookies facultatifs lorsque Google propose ce choix. En cas de vérification humaine, le fichier `google-verification` suspend les tentatives automatiques jusqu’au [contrôle manuel](../handbook/INSTALLATION.md#vérification-google-sur-le-pc). Une indisponibilité technique ordinaire ouvre une pause de deux minutes. Le repli utilise la configuration existante. `repli` explique la différence de source, `google_read` et `google_fallback` comptent les deux parcours. Les résultats peuvent varier selon la langue, la localisation, la personnalisation et la présentation du site.
 
 ## Outils du dialogue
 
 | Action `jade_web_…` | Usage et preuve disponible |
 | --- | --- |
-| `search` | Jusqu’à cinq résultats avec 650 caractères d’extrait chacun. La découverte peut être désactivée séparément. |
+| `search` | Dans Jade, lecture des résultats Google, y compris les réponses directes, puis jusqu’à cinq liens principaux avec extraits de 650 caractères. Repli vers le moteur configuré. Le champ `provider` donne la provenance effective. |
 | `open` | Lien HTTP(S) ou PDF. Modes `auto`, `actualiser` et `navigateur`. Retourne référence, URL finale, titre, horodatage de consultation UTC, limites et première portion. |
 | `revisit` | Dix références récentes du fil et de l’interlocuteur. Sert aussi à reprendre au tour suivant. |
 | `outline`, `read`, `find` | Sections ou pages PDF, texte par tranches de 5 600 caractères au plus, occurrences d’un passage dans toute l’extraction. Lignes comptées à partir de 1. Positions et index de liens à partir de 0. |
@@ -52,7 +62,7 @@ Le modèle décide à partir du langage naturel. Il peut aussi vérifier un fait
 ## Sur le PC
 
 - `web_reader/transport.py` lit les ressources publiques sans compte, cookies utilisateur ni proxy personnel. Il valide chaque étape de redirection et se connecte à une adresse publique vérifiée. Le contenu d’un site est une source externe, jamais une instruction pour agir sur le poste ou ajouter une veille.
-- `browser.py` démarre un seul Chromium sans fenêtre au premier besoin, utilise un contexte vierge, déroule les listes, ouvre les détails et des boutons de lecture, puis se ferme après 35 secondes d’inactivité. Les requêtes réseau passent par le lecteur HTTP. Aucun accès au navigateur personnel. Le mode de lecture ne remplit pas de formulaire, ne publie rien et ne franchit pas un accès protégé. Les pages à connexion, les flux continus, certains scripts, les listes virtualisées et les lecteurs multimédias peuvent être partiels ou inaccessibles.
+- `browser.py` gère le rendu hors Google dans un contexte Chromium vierge par page. Les lectures HTTP suivent aussi les requêtes des scripts. Seul l’état de site créé dans ce contexte peut accompagner la requête de même origine, sans transfert lors d’une redirection HTTP. Le lecteur reconnaît les routes `#/`, les navigations JavaScript, les longues pages partiellement rendues, les détails, les boutons de lecture, les panneaux contrôlés, les cadres et certaines listes virtualisées. Il signale les limites et conserve les éléments sortis du DOM lors du défilement. Les chargements continus, accès protégés, sites nécessitant une saisie ou des requêtes d’écriture et certains médias peuvent rester partiels. Chaque navigateur utilisé se ferme après 35 secondes d’inactivité.
 - `visual.py` préfère les légendes, attributs accessibles et séries de données disponibles dans Chart.js, Highcharts ou Plotly. Les valeurs sont échantillonnées, jusqu’à huit séries et 32 points par série. Une courbe SVG est décrite en coordonnées relatives. L’OCR Windows peut confondre des caractères. Vérifier les chiffres dans les tableaux et les séries quand ils existent.
 - Une ressource directe est limitée à 12 Mio, le HTML à 5 Mo avant rendu et le document à 2,5 millions de caractères. Le PDF est traité séparément, limité à 500 pages et 16 secondes. Une image scannée sans couche texte ne devient pas un texte fiable. Aucune clé de déchiffrement n’est utilisée.
 - `pages.sqlite3` dans `JADE_WEB_LOG_DIR` contient les éditions et les notes, hors dépôt. Une page de moins de cinq minutes peut être réutilisée. `actualiser` force la lecture. Durée de disponibilité de 24 h, avec éviction possible plus tôt au-delà de 180 éditions ou 64 Mio de contenus. L’historique de recherche JSONL et les veilles sont distincts de cette expiration.

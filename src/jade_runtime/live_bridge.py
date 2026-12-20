@@ -57,7 +57,9 @@ _MAX_EVENTS = 12000
 _MAX_TEXT = 160000
 _WEB_LIVE_GUIDE = (
     "\nDélègue la consultation d'un lien, site, PDF, graphique ou dépôt Git, les veilles et comparaisons, "
-    "aussi à ton initiative. Transmets l’URL exacte si connue. Distingue extrait et lecture intégrale.\n"
+    "aussi à ton initiative. Transmets l’URL exacte si connue. Distingue extrait et lecture intégrale. "
+    "Délègue les recherches Google et données actuelles. Le lecteur rend les pages dynamiques. "
+    "Respecte la source réelle et la date du résultat, y compris si Google était indisponible.\n"
 )
 _LIVE_CONTRACT = (
     "\n\nContrat de conversation vocale directe de Jade : parle naturellement en français. "

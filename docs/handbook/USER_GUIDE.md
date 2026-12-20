@@ -6,6 +6,8 @@
 
 Envoie un lien ou pose ta question normalement à l’écrit ou à la voix. Le lecteur tourne sur le PC, y compris si tu parles dans l’application Android ou en GPT-Live sur Discord. Le téléphone conserve l’application installée.
 
+Quand la recherche et le lecteur sont actifs, Jade peut lire les encadrés affichés par Google, les valeurs d’un convertisseur et les liens proposés. Tu peux dire « Regarde sur Google combien fait un mile en kilomètres », puis « Ouvre la deuxième source ». Jade peut relire le résultat dans le même fil. Un site ouvert est distinct d’un extrait du moteur. Si Google est indisponible, le moteur configuré prend le relais. Pour réactiver Google après une demande de vérification, [suivre ces étapes sur le PC](INSTALLATION.md#vérification-google-sur-le-pc).
+
 - « Ouvre cette page, va jusqu’à la fin et retrouve le paragraphe sur les remboursements. »
 - « Lis ce PDF intégralement, dis-moi s’il manque des pages, puis résume les exceptions. » Pour reprendre, indique le même document et garde le même objectif dans le fil.
 - « Vérifie ce chiffre sur deux sources et explique pourquoi elles divergent. »

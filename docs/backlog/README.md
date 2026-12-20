@@ -1,5 +1,7 @@
 # Priorité du 20 décembre 2026 · Navigation et lecture sur le PC
 
+**Correctif sur develop après la validation de REC-072.** Les [travaux complémentaires de DEV-112, DEV-113 et DEV-118](../operations/handoffs/2026-12-20-codex-contexte-web-dynamique.md) couvrent les refus de contexte, les pages dynamiques et les résultats Google dans les dialogues écrits et vocaux.
+
 La [vue DEV](01-DEVELOPPEMENT.md#lecture-du-web) détaille les critères. [Journal et vérifications](../operations/handoffs/2026-12-20-codex-lecture-web.md). La recherche d’extraits REC-038 reste acquise. Le propriétaire a validé le fonctionnement du lecteur Web le 20 décembre 2026. [REC-072](02-RECETTE.md) est clôturée. La contribution Git par Jade reste à développer en DEV-120.
 
 | Ordre | Résultat | Cartes d’origine |

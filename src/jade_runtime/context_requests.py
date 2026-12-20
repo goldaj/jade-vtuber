@@ -121,17 +121,18 @@ def _drop_groups(messages, plan):
     return sorted(groups.items(), key=lambda p: p[0][0])
 
 
-def _earlier_web_reads(messages, results):
-    """Only whole, replayable web lookups. Keep the latest answer and every mutation."""
+def _earlier_reads(messages, results):
+    """Whole read-only groups only. Retain the newest result and all possible writes."""
     start = max((i+1 for i, x in enumerate(messages) if field(x, "role") == "user"), default=0)
     for end in results[:-1]:
         response = messages[start:end]
         calls = [x for x in response if field(x, "type") == "function_call"]
-        if (len(calls) == 1 and str(field(calls[0], "name")).startswith("jade_web_")
-                and field(calls[0], "name") != "jade_web_watch"
+        name = str(field(calls[0], "name")) if len(calls) == 1 else ""
+        if ((name in (PAGE, "jade_search_memory")
+             or (name.startswith("jade_web_") and name != "jade_web_watch"))
                 and field(calls[0], "call_id") == messages[end]["call_id"]
                 and all(field(x, "type") in ("message", "reasoning", "function_call") for x in response)):
-            yield range(start, end + 1)
+            yield name, range(start, end + 1)
         start = end + 1
 
 
@@ -156,14 +157,22 @@ def _check(plan, params):
             params["tools"] = [*tools, PAGE_TOOL]
         return wire(params)
 
-    # Results borrow the remaining room unless they would crowd out the
-    # whole conversation. Apply progressive disclosure before evicting N1.
+    # One huge table must not consume the whole extended budget. Keep it
+    # pageable. Ordinary Web pages and search results stay intact by default.
+    for i in results:
+        if len(original[i]["output"].encode()) > 32_768:
+            messages[i] = _reduce_output(plan, original[i], 1100 if i == results[-1] else 380)
     raw = render()
-    if not fits(raw, allowed) and results:
-        for i in sorted(results, key=lambda n: len(original[n]["output"]), reverse=True):
-            if len(original[i]["output"].encode()) < 800:
+    if (results or tools) and not fits(raw, allowed):
+        plan.expand_for_tools()
+        allowed = plan.available
+    if results and not fits(raw, allowed):
+        # Older excerpts can be reopened. Do not lose the newest source
+        # just because it happens to be the largest result.
+        for i in results[:-1]:
+            if messages[i] is not original[i] or len(original[i]["output"].encode()) < 800:
                 continue
-            compact = _reduce_output(plan, original[i], 1100 if i == results[-1] else 380)
+            compact = _reduce_output(plan, original[i], 380)
             if len(compact["output"]) < len(original[i]["output"]):
                 messages[i] = compact
                 raw = render()
@@ -180,17 +189,27 @@ def _check(plan, params):
     # The full source remains in the reader, accessible via revisit and read.
     ceiling = max(allowed, plan.limit - plan.margin - MIN_OUTPUT_RESERVE)
     if len(results) > 1 and not fits(raw, ceiling):
-        for group in _earlier_web_reads(original, results):
+        for name, group in _earlier_reads(original, results):
             removed.update(group)
-            plan.events["prior_web_reads_omitted"] += 1
+            plan.events["prior_web_reads_omitted" if name.startswith("jade_web_")
+                        else "prior_lookups_omitted"] += 1
             raw = render()
             if fits(raw, ceiling):
                 break
+    if results and not fits(raw, ceiling):
+        i = results[-1]
+        if messages[i] is original[i] and len(original[i]["output"].encode()) >= 800:
+            compact = _reduce_output(plan, original[i], 1100)
+            if len(compact["output"]) < len(original[i]["output"]):
+                messages[i] = compact
+                raw = render()
     if not fits(raw, allowed) and plan.fit_required(raw):
         params["max_output_tokens"] = plan.output
         allowed = plan.available
         raw = render()
     if not fits(raw, allowed):
+        plan.events["rejected_bytes"] = len(raw.encode())
+        plan.events["rejected_budget_units"] = size(raw)
         plan.status = "limite locale"
         raise ContextOverflow("Le contenu indispensable dépasse le budget du tour")
     plan.omitted.clear()
@@ -216,7 +235,7 @@ def _check(plan, params):
         for i in results:
             kept = "" if i in removed else messages[i]["output"]
             plan.track("results", original[i]["output"], kept,
-                       reason="source Web à rouvrir" if i in removed else
+                       reason="consultation antérieure écartée" if i in removed else
                        "pages disponibles" if messages[i] is not original[i] else "résultat complet")
     plan.request(raw)
     return params
