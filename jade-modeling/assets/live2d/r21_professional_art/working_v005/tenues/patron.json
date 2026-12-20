@@ -922,7 +922,32 @@
               2
             ],
             "part": "PartJadeBase",
-            "cell": 13
+            "cell": 13,
+            "limbFit": {
+              "rootY": 1260,
+              "lockY": 1615,
+              "ramp": 120,
+              "joint": [
+                1342,
+                2475
+              ],
+              "lengthScale": 0.94,
+              "tipScale": 0.9,
+              "blendY": 2170,
+              "axisSlope": -0.32,
+              "drift": [
+                [
+                  1615,
+                  1915,
+                  3
+                ],
+                [
+                  1870,
+                  2475,
+                  11
+                ]
+              ]
+            }
           },
           "feather": 1.35,
           "art": {
@@ -1108,7 +1133,32 @@
               2
             ],
             "part": "PartJadeBase",
-            "cell": 13
+            "cell": 13,
+            "limbFit": {
+              "rootY": 1260,
+              "lockY": 1615,
+              "ramp": 120,
+              "joint": [
+                2500,
+                2475
+              ],
+              "lengthScale": 0.94,
+              "tipScale": 0.9,
+              "blendY": 2170,
+              "axisSlope": 0.32,
+              "drift": [
+                [
+                  1615,
+                  1915,
+                  -3
+                ],
+                [
+                  1870,
+                  2475,
+                  -11
+                ]
+              ]
+            }
           },
           "feather": 1.35,
           "art": {
@@ -2638,7 +2688,7 @@
     "web",
     "android"
   ],
-  "output": "Jade_r21_v55_tenues",
+  "output": "Jade_r21_v56_tenues",
   "brief": "parure.json",
   "poses": {
     "appui-gauche": {

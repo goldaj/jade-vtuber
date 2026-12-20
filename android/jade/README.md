@@ -1,8 +1,8 @@
-# Jade pour Android 2.3.3
+# Jade pour Android 2.3.4
 
-La 2.3.3 ajuste le bord en dentelle des manches gothiques sur les bras de Jade. Le bouffant des épaules, les mains et les autres tenues restent identiques. La robe verte reste le choix initial. Local apparaît uniquement avec le PC associé et ses fichiers.
+La 2.3.4 raccourcit les bras de Jade de 6 % de l’épaule au poignet et réduit les mains de 10 % sur toutes les tenues. Les épaules et les manches restent en place. La robe verte reste le choix initial. Local apparaît uniquement avec le PC associé et ses fichiers.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.3.3** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.3.4** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 

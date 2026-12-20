@@ -16,10 +16,19 @@
     },
     {
       "fichiers": [
+        "Jade_r21_v45/mobile/bras-v56-aeb3837b51/Jade_r21_mobile.moc3",
+        "Jade_r21_v45/mobile/bras-v56-aeb3837b51/Jade_r21_mobile.cdi3.json",
+        "Jade_r21_v45/mobile/bras-v56-aeb3837b51/texture_04.png",
+        "Jade_r21_v45/Jade_r21_mobile.model3.json"
+      ],
+      "origine": "Jade_r21_v56_tenues.cmo3, patron du Lab avec limbFit et export natif Cubism PRO 5.3.05 pour SDK 5.0",
+      "detail": "Bras communs raccourcis de 6 % de l’épaule au poignet et mains réduites de 10 % sur les deux axes. Les manches, les épaules et les textures de la v55 sont conservées. Les mesures sur le modèle de face correspondent à la proposition approuvée."
+    },
+    {
+      "fichiers": [
         "Jade_r21_v45/mobile/manches-v55-74a445c90d/Jade_r21_mobile.moc3",
         "Jade_r21_v45/mobile/manches-v55-74a445c90d/Jade_r21_mobile.cdi3.json",
-        "Jade_r21_v45/mobile/manches-v55-74a445c90d/texture_04.png",
-        "Jade_r21_v45/Jade_r21_mobile.model3.json"
+        "Jade_r21_v45/mobile/manches-v55-74a445c90d/texture_04.png"
       ],
       "origine": "Jade_r21_v55_tenues.cmo3, patron du Lab avec taper et edgeFit et export natif Cubism PRO 5.3.05 pour SDK 5.0",
       "detail": "Les deux poignets en dentelle rejoignent les bras communs. Le bord du corsage est séparé du tissu sous les manches. Les points du dessin source restent distincts des formes du rig. Les seuls panneaux modifiés appartiennent à la tenue gothique."

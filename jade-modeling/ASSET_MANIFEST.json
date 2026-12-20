@@ -1930,10 +1930,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/PROVENANCE.json",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 10289,
-    "sha256": "9e69863b98fdccc8b4c72792c814a55a8e81e014bb5bc20e94bda831d9e52c76",
+    "bytes": 10935,
+    "sha256": "a7f664e00a1e18cf7a21799a1fa27092b840cc2fc5a21c62be3ddd8c73a22654",
     "storage": "git",
-    "selection_reason": "Provenance and verification of r21 releases through v55"
+    "selection_reason": "Provenance and verification of r21 releases through v56"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Sources/Jade_r21_v45_1.kra",
@@ -1978,10 +1978,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/SHA256SUMS.txt",
     "source_group": "jade-r21-release-v45.1",
-    "bytes": 14657,
-    "sha256": "6ce6919c3d74eff9c6656d0436246a3d38cd23b853e4635c76a88e205a387dba",
+    "bytes": 15037,
+    "sha256": "ffc33fe684d1ceec989f91cf68221c85725c2807cc5274543ba9834161fdf661",
     "storage": "git",
-    "selection_reason": "Provenance and verification of r21 releases through v55"
+    "selection_reason": "Provenance and verification of r21 releases through v56"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Edition/mobile-intentions/Jade_angry.psd2live-motions.json",
@@ -2002,10 +2002,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 3189,
-    "sha256": "ba0b34ba15f776fe13ec5fac0391c39d539ebb3ccae36439f7aeff56eb8013ab",
+    "bytes": 3180,
+    "sha256": "d3dbd6d5dc78efc665243febc271686f03118322bf4633cbf8fad39aead5c46e",
     "storage": "git",
-    "selection_reason": "Active r21 v55 with fitted gothic sleeves, 53 parameters and 21 preserved motions"
+    "selection_reason": "Active r21 v56 with resized arms and hands, 53 parameters and 21 preserved motions"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json",
@@ -3434,10 +3434,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/patron.json",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 49258,
-    "sha256": "1a88adaf9c00a09e8b7b5faef573d2bb50dbdccd7e009999d910978fc8a7de0c",
+    "bytes": 50441,
+    "sha256": "736215b6c75363320241e69ce864366a94d738c08a04ef4d7a8efed6382fdab5",
     "storage": "git",
-    "selection_reason": "Gothic bodice edge and progressive sleeve fit, unchanged shared limbs"
+    "selection_reason": "Approved shared arm length, hand scale and fixed upper sleeve area"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/texture_03_vts.png",
@@ -3598,5 +3598,37 @@
     "sha256": "9069cd6e4c5b1ed172ca313b6bfe69f98a51c6167ac898e1815dbadbc6c6d2ae",
     "storage": "lfs",
     "selection_reason": "Editable r21 v55 wardrobe with fitted sleeves and independent UV reference"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/bras-v56-aeb3837b51/Jade_r21_mobile.moc3",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 3922432,
+    "sha256": "aeb3837b513815836ce6b458e8241279f8e93441576bfccf418d15cebf01dece",
+    "storage": "lfs",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v56 with adjusted shared arms and hands"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/bras-v56-aeb3837b51/Jade_r21_mobile.cdi3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 5172,
+    "sha256": "7ab271655aabf7e1b5e60eb576731ceb7dc715143bc1c5e64c550fd06e47403c",
+    "storage": "git",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v56 with adjusted shared arms and hands"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/bras-v56-aeb3837b51/texture_04.png",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 1409204,
+    "sha256": "1fb91d43efaa7b5d1f6646b726f3026ce6fa85992075dbb6739c59297620f980",
+    "storage": "lfs",
+    "selection_reason": "Cubism 5.3.05 SDK 5.0 export of r21 v56 with adjusted shared arms and hands"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v56_tenues.cmo3",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 67579705,
+    "sha256": "4e96be1eb4178b86757c22dac3b4e7bc3a41876d2a3b11ef14d2a909b1255b3a",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v56 wardrobe with continuous fitted arms and hands"
   }
 ]

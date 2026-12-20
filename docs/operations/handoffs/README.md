@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[Jade 2.3.4 · Proportions communes v56](2026-12-20-codex-proportions-v56.md) · 20 décembre 2026.
+
 [Jade 2.3.3 · Manches gothiques v55](2026-12-20-codex-manches-v55.md) · 20 décembre 2026.
 
 [Jade 2.3.2 · Bras communs et souliers séparés v54](2026-12-20-codex-contours-v54.md) · 20 décembre 2026.

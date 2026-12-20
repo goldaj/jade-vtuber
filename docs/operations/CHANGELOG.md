@@ -1,3 +1,7 @@
+## 2026-12-20 · Jade 2.3.4 · Bras et mains
+
+Sur les quatre tenues, les bras de Jade sont raccourcis de 6 % de l’épaule au poignet et les mains réduites de 10 %. Les épaules, les manches et le dessin des doigts sont conservés. Le modèle v56 devient la référence des prochaines tenues.
+
 ## 2026-12-20 · Jade 2.3.3 · Manches de la robe gothique
 
 La dentelle suit le haut du bras de chaque côté. Le bouffant reste en place et le bord du corsage est net sous les manches. Les bras communs, la robe verte, la parure et la variante Local conservent leur dessin.
