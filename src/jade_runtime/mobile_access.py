@@ -11,6 +11,7 @@ import base64
 from contextlib import contextmanager
 from hashlib import sha256
 import hmac
+import ipaddress
 from http.cookies import SimpleCookie, CookieError
 import json
 from pathlib import Path
@@ -19,6 +20,8 @@ import secrets
 import sqlite3
 import time
 
+ANDROID_ROUTE = "/api/android/session"
+ANDROID_TICKET = "jda2."
 DEVICE_ROUTE = "/api/auth/device"
 COOKIE = "__Host-JadeDevice"
 ACCESS = "jdt1."
@@ -142,7 +145,56 @@ class MobileAccess:
             pass
         return False
 
+    def _android_peer(self):
+        # Only a local provisioning operation may grant a phone access. Removing
+        # or replacing the file revokes outstanding tickets, including control.
+        path = self.path.with_name("android-peer.json")
+        try:
+            if path.is_symlink() or path.stat().st_size > 2048:
+                return None
+            raw = path.read_bytes()
+            info = json.loads(raw)
+            addresses = {ipaddress.ip_address(a) for a in info["addresses"]}
+            if not addresses or not re.fullmatch(r"[a-f0-9]{32}", info["grant"]):
+                return None
+            return addresses, hmac.digest(self._key, b"android-session-v2\0" + raw, "sha256")
+        except (ValueError, KeyError, TypeError, OSError):
+            return None
+
+    def android_owner(self, headers):
+        # The gateway has already matched Tailscale-User-Login. Serve replaces
+        # X-Forwarded-For with the authenticated source address. Never accept a chain.
+        peer = self._android_peer()
+        if peer and headers.get("x-forwarded-proto") == "https":
+            try:
+                if ipaddress.ip_address(headers["x-forwarded-for"]) in peer[0]:
+                    return peer[1]
+            except (KeyError, ValueError):
+                pass
+        return None
+
+    def android_session(self, headers):
+        if (headers.get("origin") != self.origin or headers.get("x-jade-android") != "2"
+                or any(name.startswith("sec-fetch-") for name in headers)):
+            return None
+        key = self.android_owner(headers)
+        if key is None:
+            return None
+        # A renewable in-memory ticket, separate from the PC credential and browser OTP.
+        issue = f"{ANDROID_TICKET}{int(time.time())}.{secrets.token_urlsafe(16)}"
+        signature = hmac.digest(key, issue.encode(), "sha256")
+        return issue + "." + base64.urlsafe_b64encode(signature).decode().rstrip("=")
+
     def accepts(self, ticket):
+        if ticket.startswith(ANDROID_TICKET):
+            parts = re.fullmatch(r"jda2\.([0-9]{10})\.[A-Za-z0-9_-]{22}\.([A-Za-z0-9_-]{43})", ticket)
+            if not parts or not 0 <= time.time() - int(parts[1]) < TICKET_TTL:
+                return False
+            peer = self._android_peer()
+            if peer is None:
+                return False
+            signature = hmac.digest(peer[1], ticket.rsplit(".", 1)[0].encode(), "sha256")
+            return hmac.compare_digest(base64.urlsafe_b64encode(signature).decode().rstrip("="), parts[2])
         if not ticket.startswith(ACCESS) or not re.fullmatch(r"[A-Za-z0-9_-]{43}", ticket[len(ACCESS):]):
             return False
         try:
@@ -263,7 +315,7 @@ async def valid_ticket(gateway, value):
     if hmac.compare_digest(value, gateway.token):
         return True
     devices = getattr(gateway, "devices", None)
-    if devices is not None and value.startswith(ACCESS):
+    if devices is not None and value.startswith((ACCESS, ANDROID_TICKET)):
         return await asyncio.to_thread(devices.accepts, value)
     return False
 

@@ -31,7 +31,7 @@ from . import perception
 from .perception import MAX_IMAGE_BODY, private_image
 from .incidents import incident_for_client
 from .session_logging import exception_detail
-from .mobile_access import DEVICE_ROUTE, MobileAccess, device_exchange, valid_header
+from .mobile_access import ANDROID_ROUTE, DEVICE_ROUTE, MobileAccess, device_exchange, valid_header
 from .mobile_android import Companion
 from .intent_visuals import public_visual_contract
 from .world_weather import BEDROOM_EXTERIORS, WorldWeather
@@ -283,6 +283,67 @@ class MobileGateway:
             await asyncio.wait_for(writer.drain(), timeout=drain_timeout)
         if not payload:
             await asyncio.wait_for(writer.drain(), timeout=drain_timeout)
+
+    async def _android_download(self, writer, headers, route=None, *, head_only=False):
+        package = await asyncio.to_thread(Companion.current, self.companion_dir)
+        if package is None:
+            return await self._json(writer, 404, {"error": "package_unavailable"})
+        resource = route or f"/api/android/{package.digest}.apk"
+        stream = await asyncio.to_thread(package.open_verified, resource)
+        if stream is None:
+            return await self._json(writer, 404, {"error": "package_unavailable"})
+        with stream:
+            # Android's download manager can resume a large APK over cellular.
+            # A different version on the stable URL restarts the full download.
+            tag = f'"{package.digest}"'
+            total = package.size
+            start, end = 0, total - 1
+            byte_range = headers.get("range")
+            partial = byte_range and not head_only and headers.get("if-range", tag) == tag
+            if partial:
+                part = re.fullmatch(r"bytes=([0-9]{0,10})-([0-9]{0,10})", byte_range)
+                if part and any(part.groups()):
+                    first, last = part.groups()
+                    if first:
+                        start = int(first)
+                        if last:
+                            end = min(end, int(last))
+                    else:
+                        start = max(0, total - int(last))
+                else:
+                    start = total
+                if start > end:
+                    return await self._send(writer, 416, b"", extra_headers=(
+                        f"Content-Range: bytes */{total}\r\n".encode("ascii")))
+                stream.seek(start)
+            remaining = end - start + 1
+            head = self._headers(206 if partial else 200, "application/vnd.android.package-archive", remaining)
+            extra = (f'Content-Disposition: attachment; filename="Jade-{package.version}.apk"\r\n'
+                     f'Accept-Ranges: bytes\r\nETag: {tag}\r\n')
+            if partial:
+                extra += f"Content-Range: bytes {start}-{end}/{total}\r\n"
+            writer.write(head[:-2] + (extra + "\r\n").encode("ascii"))
+            await asyncio.wait_for(writer.drain(), timeout=30)
+            while remaining and not head_only:
+                chunk = await asyncio.to_thread(stream.read, min(128 * 1024, remaining))
+                if not chunk:
+                    break
+                writer.write(chunk)
+                remaining -= len(chunk)
+                await asyncio.wait_for(writer.drain(), timeout=30)
+
+    async def _android_info(self, writer):
+        package = await asyncio.to_thread(Companion.current, self.companion_dir)
+        actions = getattr(self.runtime, "runtime_actions", None)
+        await self._json(writer, 200, {
+            "version": package.version if package else "",
+            "digest": package.digest if package else "",
+            "notes": self.notebook_origin,
+            "reports": bool(getattr(actions, "reports", None)),
+            "vision": self.vision is not None and perception.reader_enabled(self.vision),
+            "reminders": self.reminders is not None,
+            "weather": self.world_weather is not None,
+        })
 
     async def _download_document(self, writer, route: str):
         if self.document_store is None:
@@ -1307,7 +1368,9 @@ class MobileGateway:
             except (ValueError, UnicodeDecodeError):
                 await self._json(writer, 400, {"error": "invalid request"})
                 return
-            if version != "HTTP/1.1" or method not in ("GET", "POST") or not route.startswith("/") or "?" in route or "%" in route:
+            apk_head = method == "HEAD" and route == "/android/Jade.apk"
+            if (version != "HTTP/1.1" or (method not in ("GET", "POST") and not apk_head)
+                    or not route.startswith("/") or "?" in route or "%" in route):
                 await self._json(writer, 400, {"error": "invalid path"})
                 return
             headers = {}
@@ -1340,7 +1403,12 @@ class MobileGateway:
                     self.owner_login)):
                 await self._json(writer, 403, {"error": "private owner required"})
                 return
-            if method == "GET":
+            if method == "GET" or apk_head:
+                if route == "/android/Jade.apk":
+                    if (not self.owner_login or not self.devices or not self._origin_allowed(headers)
+                            or not await asyncio.to_thread(self.devices.android_owner, headers)):
+                        return await self._json(writer, 403, {"error": "phone_required"})
+                    return await self._android_download(writer, headers, head_only=apk_head)
                 if route in LIVE_GET_ROUTES or route in ("/api/live/control", DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE, PRESENTATION_ROUTE):
                     if not self._origin_allowed(headers) or not headers.get("host"):
                         await self._json(writer, 403, {"error": "invalid_origin"})
@@ -1374,14 +1442,10 @@ class MobileGateway:
                     if not await valid_header(self, headers):
                         await self._json(writer, 401, {"error": "authentication required"})
                         return
+                    if route == "/api/android/info":
+                        return await self._android_info(writer)
                     if route.startswith("/api/android/"):
-                        package = await asyncio.to_thread(Companion.current, self.companion_dir)
-                        data = await asyncio.to_thread(package.read, route) if package else None
-                        if not data:
-                            return await self._json(writer, 404, {"error": "package_unavailable"})
-                        return await self._send(writer, 200, data, "application/vnd.android.package-archive",
-                            extra_headers=(f'Content-Disposition: attachment; filename="Jade-{package.version}.apk"\r\n'
-                                           ).encode("ascii"), drain_timeout=30)
+                        return await self._android_download(writer, headers, route)
                     await self._download_document(writer, route)
                     return
                 if route == "/api/duplex":
@@ -1393,7 +1457,7 @@ class MobileGateway:
                     return
                 await self._static(writer, route, range_header=headers.get("range"))
                 return
-            if route not in (DEVICE_ROUTE, "/api/chat", "/api/chat/recent", "/api/chat/receipt", "/api/voice", "/api/link", "/api/billing", "/api/metrics", "/api/context", "/api/reports",
+            if route not in (DEVICE_ROUTE, ANDROID_ROUTE, "/api/chat", "/api/chat/recent", "/api/chat/receipt", "/api/voice", "/api/link", "/api/billing", "/api/metrics", "/api/context", "/api/reports",
                               "/api/push", "/api/reminders", "/api/auth", "/api/body-state", "/api/perception/image",
                               DISCORD_LIVE_ROUTE, STREAM_ROUTE, HAIRSTYLE_ROUTE, PRESENTATION_ROUTE, WORLD_WEATHER_ROUTE
                               ) and route not in LIVE_POST_ROUTES:
@@ -1403,8 +1467,8 @@ class MobileGateway:
                     or headers.get("host", "") == ""):
                 await self._json(writer, 403, {"error": "request not permitted"})
                 return
-            if route == DEVICE_ROUTE:
-                if (not self.devices or headers.get("origin") != self.public_origin
+            if route in (DEVICE_ROUTE, ANDROID_ROUTE):
+                if (not self.owner_login or not self.devices or headers.get("origin") != self.public_origin
                         or headers.get("content-type", "").split(";")[0].strip() != "application/json"):
                     await self._json(writer, 403, {"error": "private_origin_required"})
                     return
@@ -1433,6 +1497,13 @@ class MobileGateway:
                 await self._json(writer, 413, {"error": "request too large"})
                 return
             body = await asyncio.wait_for(reader.readexactly(size), timeout=10)
+            if route == ANDROID_ROUTE:
+                if body.strip() != b"{}":
+                    return await self._json(writer, 400, {"error": "invalid_request"})
+                ticket = await asyncio.to_thread(self.devices.android_session, headers)
+                if not ticket:
+                    return await self._json(writer, 403, {"error": "phone_required"})
+                return await self._json(writer, 200, {"ticket": ticket})
             if route == DEVICE_ROUTE:
                 await device_exchange(self, headers, body, writer)
                 return

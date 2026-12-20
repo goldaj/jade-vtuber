@@ -1,181 +1,842 @@
 package fr.goldaj.jade;
 
-import android.Manifest;
-import android.content.Context;
-import android.content.pm.PackageManager;
-import android.graphics.Bitmap;
+import static fr.goldaj.jade.Ui.data;
+
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.*;
-import android.webkit.*;
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayDeque;
+
+import okhttp3.Response;
+
 import org.json.*;
 
-import static fr.goldaj.jade.Ui.*;
+import java.util.*;
 
-/** A single renderer owns Cubism/WebGL and WebRTC, including across tab changes.
- * Its only native transport is a scoped, replaceable message port. */
+/** The Android session owns typed network requests and all transient UI state. */
 final class JadeSession {
-    private final JadeActivity a;
-    final WebView view;
-    private final String origin;
-    private final Handler main=new Handler(Looper.getMainLooper());
-    private WebMessagePort port;
-    private boolean ended;
-    private final String script;
-    private final Runnable timeout=()->failure("Le PC ne répond pas. Vérifie Tailscale et Jade.");
-    private final ArrayDeque<Runnable> waiting=new ArrayDeque<>();
-    private Runnable answer;
-    private PermissionRequest media;
-    private int page;
-    private boolean permissionBusy;
+    static final String PRESENT = "/api/avatar/presentation",
+            HAIR = "/api/avatar/hairstyle",
+            REM = "/api/reminders";
+    static final String[] FLAGS = {
+        "sound-toggle", "captions-enabled", "portrait-motion-enabled", "avatar-shake-enabled"
+    };
+    final JadeActivity a;
+    final SharedPreferences prefs;
+    final JadeApi api;
+    final NativeScene scene;
+    final Weather weather;
+    final ClassicVoice classic;
+    final NativeLive live;
+    final Handler ui = new Handler(Looper.getMainLooper());
+    private final Queue<Runnable> requests = new ArrayDeque<>();
+    private Runnable result;
+    boolean closed, online;
+    String model, room, hair, sky = "", drawnSky = "", drawnRoom = "bedroom";
+    private JSONObject info = new JSONObject();
+    private JSONArray lines = new JSONArray();
+    private String image, notice = "", offerId = "", offerText = "", offerUrl = "", hint = "";
+    private boolean voiceMode,
+            changing,
+            stream,
+            changingStream,
+            refreshing,
+            polling,
+            sending,
+            postRoom,
+            postHair;
+    private boolean manualRoom, manualHair, drawing;
+    private int revision = -1, page, roomVersion, hairVersion, listVersion;
+    private volatile int boost;
+    private String roomRevision = "", hairRevision = "", expectedRoom = "";
+    private long offeredUntil;
+    private final Runnable tick = this::poll;
+    private final Runnable clear;
 
-    JadeSession(JadeActivity activity,String base) throws IOException {
-        a=activity;
-        origin=base;
-        try (InputStream stream=a.getAssets().open("session.js");
-             ByteArrayOutputStream bytes=new ByteArrayOutputStream()) {
-            byte[] buf=new byte[4096]; int n;
-            while((n=stream.read(buf))!=-1) bytes.write(buf,0,n);
-            script=new String(bytes.toByteArray(),StandardCharsets.UTF_8);
-        }
-        view=new WebView(a);
-        WebSettings settings=view.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        settings.setMediaPlaybackRequiresUserGesture(false);
-        settings.setGeolocationEnabled(true);
-        settings.setSupportMultipleWindows(false);
-        settings.setUserAgentString(settings.getUserAgentString()+" JadeAndroid/"+Installation.VERSION);
-        CookieManager.getInstance().setAcceptThirdPartyCookies(view,false);
-        view.setBackgroundColor(PAPER);
-        view.setVerticalScrollBarEnabled(false);
-        view.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req) {
-                if (!req.isForMainFrame()) return true;
-                String url=req.getUrl().toString();
-                if (Destination.home(origin,url)) return false;
-                if (req.hasGesture() && "https".equals(req.getUrl().getScheme())) a.external(url);
-                return true;
-            }
-            @Override public void onPageStarted(WebView w,String url,Bitmap favicon) {
-                disconnect();
-                if(!Destination.home(origin,url)){ w.stopLoading(); failure("Adresse du salon incorrecte."); return; }
-                a.loading(); main.postDelayed(timeout,25000);
-            }
-            @Override public void onPageFinished(WebView w,String url) {
-                if(!trusted() || port!=null || !Destination.home(origin,url)) return;
-                int generation=page;
-                view.evaluateJavascript(script,ignored->{
-                    if(!trusted() || generation!=page || port!=null)return;
-                    WebMessagePort[] pair=view.createWebMessageChannel();
-                    port=pair[0];
-                    port.setWebMessageCallback(new WebMessagePort.WebMessageCallback(){
-                        @Override public void onMessage(WebMessagePort source,WebMessage msg){
-                            if(source!=port || !trusted())return;
-                            String value=msg.getData();
-                            if(value==null || value.length()>4000000)return;
-                            main.removeCallbacks(timeout);
-                            try { a.event(new JSONObject(value)); }
-                            catch(JSONException e){a.notice("Jade a envoyé un état incomplet.");}
-                        }
-                    });
-                    view.postWebMessage(new WebMessage("jade-android/1",
-                            new WebMessagePort[]{pair[1]}),Uri.parse(origin));
-                });
-            }
-            @Override public void onReceivedError(WebView w,WebResourceRequest req,WebResourceError error) {
-                if(req.isForMainFrame()) failure("Serveur de Jade inaccessible. Vérifie Tailscale et le PC.");
-            }
-            @Override public void onReceivedHttpError(WebView w,WebResourceRequest req,WebResourceResponse r){
-                if(req.isForMainFrame())failure("Le salon est indisponible (HTTP "+r.getStatusCode()+").");
-            }
-            @Override public boolean onRenderProcessGone(WebView w,RenderProcessGoneDetail detail){
-                ended=true; disconnect(); a.failed("Le moteur graphique s’est arrêté. Relance le salon.");
-                return true;
-            }
-        });
-        view.setWebChromeClient(new WebChromeClient(){
-            @Override public void onPermissionRequest(PermissionRequest request) {
-                String[] types=request.getResources();
-                if(!trusted() || !Destination.trusted(origin,request.getOrigin().toString())
-                        || media!=null || types.length!=1){request.deny();return;}
-                String required;
-                if(PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(types[0])) required=Manifest.permission.RECORD_AUDIO;
-                else if(PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(types[0])) required=Manifest.permission.CAMERA;
-                else { request.deny(); return; }
-                int version=page;
-                media=request;
-                request(new String[]{required},()->{
-                    if(media!=request) return;
-                    media=null;
-                    if(trusted() && version==page && a.has(required)) request.grant(types);
-                    else request.deny();
-                });
-            }
-            @Override public void onPermissionRequestCanceled(PermissionRequest request){
-                if(media==request)media=null;
-            }
-            @Override public void onGeolocationPermissionsShowPrompt(String where,GeolocationPermissions.Callback result) {
-                if(!trusted() || !Destination.trusted(origin,where)){
-                    result.invoke(where,false,false);return;
-                }
-                int version=page;
-                String coarse=Manifest.permission.ACCESS_COARSE_LOCATION;
-                String precise=Manifest.permission.ACCESS_FINE_LOCATION;
-                Runnable deliver=()->result.invoke(where,trusted() && version==page && (a.has(coarse)||a.has(precise)),false);
-                if(a.has(coarse) || a.has(precise))deliver.run();
-                else request(new String[]{coarse,precise},deliver);
-            }
-            @Override public boolean onConsoleMessage(ConsoleMessage m){ return true; }
-        });
+    JadeSession(JadeActivity activity) {
+        a = activity;
+        clear = () -> a.subtitle("");
+        prefs = DeviceAccess.prefs(a);
+        api = new JadeApi(a);
+        model = prefs.getString("model", "next");
+        hair = prefs.getString("hair", "classic");
+        room = prefs.getString("room", "bedroom");
+        boost = prefs.getInt("boost", 0);
+        scene = new NativeScene(a, this);
+        weather = new Weather(this);
+        classic = new ClassicVoice(this);
+        live = new NativeLive(this);
     }
 
-    void request(String[] permissions,Runnable after) {
-        if(ended) return;
-        if(permissionBusy){waiting.add(()->request(permissions,after));return;}
-        for(String item:permissions) if(!a.has(item)){
-            permissionBusy=true;
-            answer=after;
-            a.requestPermissions(permissions,51);
+    void request(String[] permissions, Runnable after) {
+        if (closed) return;
+        if (result != null) {
+            requests.add(() -> request(permissions, after));
             return;
         }
+        for (String p : permissions)
+            if (!a.has(p)) {
+                result = after;
+                a.requestPermissions(permissions, 51);
+                return;
+            }
         after.run();
     }
-    void permissionResult(){
-        permissionBusy=false;
-        Runnable call=answer;answer=null;
-        if(call!=null&&!ended)call.run();
-        while(!permissionBusy && !waiting.isEmpty() && !ended) waiting.remove().run();
+
+    void permissionResult() {
+        Runnable next = result;
+        result = null;
+        if (next != null && !closed) next.run();
+        while (result == null && !requests.isEmpty()) requests.remove().run();
     }
-    private void failure(String message){
-        if(!ended){ended=true;disconnect();a.failed(message);}
+
+    void open() {
+        if (prefs.getBoolean("signedOut", false)) {
+            a.failed("Tu es déconnecté de Jade.");
+            return;
+        }
+        showRoom();
+        api.get(
+                "/api/android/info",
+                r -> {
+                    info = r;
+                    online = true;
+                    render();
+                    refresh();
+                    resume();
+                },
+                a::failed);
     }
-    private boolean trusted(){return !ended && Destination.home(origin,view.getUrl());}
-    void open(){view.loadUrl(origin+"/");}
-    boolean send(String type, Object... fields) {
-        if(port==null || !trusted())return false;
-        JSONObject obj=data(fields);
-        try {
-            obj.put("type",type);
-            port.postMessage(new WebMessage(obj.toString()));
-            return true;
-        }catch(JSONException|IllegalStateException unavailable){return false;}
+
+    boolean flag(String key) {
+        return prefs.getBoolean(key, !key.equals("captions-enabled"));
     }
-    private void disconnect() {
-        page++;
-        main.removeCallbacks(timeout);
-        if(port!=null){port.close();port=null;}
-        media=null;
-        waiting.clear();
+
+    void refresh() {
+        if (!online || refreshing || closed) return;
+        refreshing = true;
+        api.get(
+                "/api/voice/preferences",
+                r -> {
+                    refreshing = false;
+                    preference(r);
+                },
+                e -> {
+                    refreshing = false;
+                    notice = e;
+                    render();
+                });
+        if (!changingStream)
+            api.get(
+                    "/api/stream",
+                    r -> {
+                        if (!changingStream) stream = r.optBoolean("enabled");
+                        render();
+                    },
+                    e -> {});
     }
+
+    void preference(JSONObject r) {
+        if (r.optInt("revision", -1) < revision) return;
+        revision = r.optInt("revision", 0);
+        voiceMode = r.optString("mode").equals("live");
+        if (!voiceMode) {
+            live.stop("mode_off");
+            live.failed = false;
+        }
+        notice = "";
+        render();
+    }
+
+    void resume() {
+        if (!online || !a.foreground || closed) return;
+        scene.play(a.stage.getVisibility() == android.view.View.VISIBLE);
+        ui.removeCallbacks(tick);
+        ui.post(tick);
+        scene.observe();
+        weather.refresh(false);
+    }
+
+    void pause() {
+        ui.removeCallbacks(tick);
+        live.stop("background");
+        classic.pause();
+        scene.play(false);
+        scene.observe();
+        weather.pause();
+        offerText = "";
+        offerId = "";
+    }
+
     void close() {
-        ended=true;disconnect();
-        view.setWebChromeClient(null);
-        view.destroy();
+        if (closed) return;
+        pause();
+        closed = true;
+        classic.cancel();
+        scene.close();
+        live.close();
+        api.close();
+        ui.removeCallbacksAndMessages(null);
+        requests.clear();
+    }
+
+    void showRoom() {
+        final String wanted = room, world = sky;
+        int n = ++page;
+        drawing = true;
+        scene.backdrop.select(
+                wanted,
+                world,
+                () -> {
+                    if (n != page || closed) return;
+                    drawing = false;
+                    drawnRoom = wanted;
+                    drawnSky = world;
+                    prefs.edit().putString("room", wanted).apply();
+                    weather.report();
+                    sendRoom();
+                    render();
+                },
+                () -> {
+                    if (n != page || closed) return;
+                    drawing = false;
+                    if (!world.isEmpty()) {
+                        sky = "";
+                        showRoom();
+                        return;
+                    }
+                    room = drawnRoom;
+                    manualRoom = false;
+                    expectedRoom = "";
+                    a.notice("Décor indisponible. La pièce précédente reste affichée.");
+                    render();
+                });
+    }
+
+    private void sendRoom() {
+        if (!online || postRoom || drawing || (!manualRoom && expectedRoom.isEmpty())) return;
+        int seq = roomVersion;
+        JSONObject body =
+                manualRoom
+                        ? data("room", room)
+                        : data(
+                                "room",
+                                room,
+                                "revision",
+                                expectedRoom.equals("initial") ? JSONObject.NULL : expectedRoom);
+        postRoom = true;
+        api.post(
+                PRESENT,
+                body,
+                r -> {
+                    postRoom = false;
+                    if (seq != roomVersion) {
+                        sendRoom();
+                        return;
+                    }
+                    if (r.optString("status").equals("accepted")) {
+                        roomVersion++; // Ignore a presentation read begun before this
+                                       // acknowledgement.
+                        roomRevision = r.optString("revision");
+                    }
+                    manualRoom = false;
+                    expectedRoom = "";
+                },
+                error -> {
+                    postRoom = false;
+                    if (seq != roomVersion) sendRoom();
+                });
+    }
+
+    private void sendHair() {
+        if (!online || postHair || !manualHair) return;
+        final int seq = hairVersion;
+        postHair = true;
+        api.post(
+                HAIR,
+                data("style", hair),
+                response -> {
+                    postHair = false;
+                    if (seq != hairVersion) {
+                        sendHair();
+                        return;
+                    }
+                    hairVersion++;
+                    manualHair = false;
+                    acceptHair(response);
+                },
+                e -> {
+                    postHair = false;
+                    if (seq != hairVersion) sendHair();
+                });
+    }
+
+    private void acceptHair(JSONObject command) {
+        if (command == null || manualHair || !model.equals("next")) return;
+        String next = command.optString("style"), ref = command.optString("revision");
+        if (!next.matches("classic|floral-long-bob")
+                || !ref.matches("[a-f0-9]{32}")
+                || ref.equals(hairRevision)) return;
+        setHair(next);
+        int seq = hairVersion;
+        api.post(
+                HAIR,
+                data("style", next, "revision", ref),
+                r -> {
+                    if (seq == hairVersion && r.optString("status").equals("accepted"))
+                        hairRevision = ref;
+                },
+                e -> {});
+    }
+
+    private void setHair(String next) {
+        hair = next;
+        prefs.edit().putString("hair", next).apply();
+        scene.avatar.hair(next.equals("floral-long-bob"));
+        render();
+    }
+
+    private void poll() {
+        if (closed || !online || !a.foreground) return;
+        ui.removeCallbacks(tick);
+        ui.postDelayed(tick, 2200);
+        if (offerText.length() > 0 && SystemClock.elapsedRealtime() > offeredUntil) {
+            offerText = "";
+            render();
+        }
+        if (polling) return;
+        weather.refresh(false);
+        sendHair();
+        sendRoom();
+        polling = true;
+        final int selected = roomVersion, cut = hairVersion;
+        final String thread = api.thread;
+        api.get(
+                PRESENT,
+                out -> {
+                    polling = false;
+                    if (!a.foreground || closed || !thread.equals(api.thread)) return;
+                    JSONObject choice = out.optJSONObject("room");
+                    if (choice != null
+                            && selected == roomVersion
+                            && !manualRoom
+                            && !postRoom
+                            && !drawing) {
+                        String rev =
+                                choice.isNull("revision")
+                                        ? "initial"
+                                        : choice.optString("revision");
+                        String next = choice.optString("room");
+                        if (!rev.equals(roomRevision)
+                                && (rev.equals("initial")
+                                        || next.matches("bedroom|living|kitchen"))) {
+                            expectedRoom = rev;
+                            if (!rev.equals("initial")) room = next;
+                            if (!drawnRoom.equals(room)) showRoom();
+                            else sendRoom();
+                        }
+                    }
+                    if (cut == hairVersion) acceptHair(out.optJSONObject("hairstyle"));
+                    weather.position(out.optJSONObject("position"));
+                    offer(out.optJSONObject("device"));
+                    JSONArray moves = out.optJSONArray("motions");
+                    for (int i = 0; moves != null && i < moves.length(); i++)
+                        if (moves.optJSONObject(i) != null) scene.cue(moves.optJSONObject(i));
+                    scene.observe();
+                },
+                e -> polling = false);
+    }
+
+    private void offer(JSONObject pick) {
+        if (pick == null || offerId.equals(pick.optString("id"))) return;
+        String value = pick.optString("value");
+        boolean route = pick.optString("kind").equals("route");
+        if (!route && !value.matches("[a-zA-Z0-9_-]{10,90}")) return;
+        offerId = pick.optString("id");
+        offeredUntil = SystemClock.elapsedRealtime() + pick.optLong("expires_in") * 1000;
+        offerText = route ? "Voir l’itinéraire vers " + value : "Ouvrir la playlist YouTube";
+        offerUrl =
+                route
+                        ? "https://www.google.com/maps/dir/?api=1&destination=" + Uri.encode(value)
+                        : "https://www.youtube.com/playlist?list=" + value;
+        offerStatus("displayed");
+        render();
+    }
+
+    private void offerStatus(String state) {
+        api.report(PRESENT, data("device", data("id", offerId, "status", state)));
+    }
+
+    void choose(String field, String value) {
+        switch (field) {
+            case "room-selector":
+                if (!value.matches("bedroom|living|kitchen")) return;
+                room = value;
+                roomVersion++;
+                manualRoom = true;
+                showRoom();
+                break;
+            case "avatar-model-selector":
+                if (!value.equals(model)) {
+                    model = value;
+                    prefs.edit().putString("model", model).apply();
+                    scene.avatar.select(model);
+                }
+                break;
+            case "avatar-hairstyle-selector":
+                hairVersion++;
+                manualHair = true;
+                setHair(value);
+                sendHair();
+                break;
+        }
+        render();
+    }
+
+    void boost(int n) {
+        boost = n;
+        prefs.edit().putInt("boost", n).apply();
+        live.volume();
+    }
+
+    int boost() {
+        return boost;
+    }
+
+    void click(String key) {
+        if (!online) return;
+        switch (key) {
+            case "new-chat":
+                if (busy()) return;
+                live.stop("new_thread");
+                offerText = "";
+                offerId = "";
+                a.subtitle("");
+                lines = new JSONArray();
+                api.thread = JadeApi.id();
+                hint = "";
+                a.chat.renderMessages(lines);
+                break;
+            case "recent-chat":
+                String requestedThread = api.thread;
+                api.post(
+                        "/api/chat/recent",
+                        data(),
+                        r -> {
+                            if (!requestedThread.equals(api.thread)) return;
+                            JSONObject turn = r.optJSONObject("turn");
+                            if (turn == null) {
+                                a.notice("Aucun échange récent disponible.");
+                                return;
+                            }
+                            line(
+                                    "history",
+                                    turn.optString("question") + "\n\n" + turn.optString("reply"),
+                                    null);
+                        },
+                        a::notice);
+                return;
+            case "avatar-recenter":
+                scene.reset();
+                break;
+            case "ar-lite-toggle":
+                scene.toggleAr();
+                weather.report();
+                break;
+            case "device-link":
+            case "device-dismiss":
+                if (SystemClock.elapsedRealtime() < offeredUntil && !offerText.isEmpty()) {
+                    boolean open = key.equals("device-link");
+                    if (open) a.external(offerUrl);
+                    offerStatus(open ? "selected" : "dismissed");
+                }
+                offerText = "";
+                break;
+            case "live-mode-retry":
+                if (live.failed && voiceMode) live.retry();
+                else refresh();
+                return;
+            case "live-mode-toggle":
+                if (changing) return;
+                changing = true;
+                if (voiceMode) live.stop("mode_off");
+                api.post(
+                        "/api/voice/preferences",
+                        data("mode", voiceMode ? "classic" : "live", "revision", revision),
+                        r -> {
+                            changing = false;
+                            preference(r);
+                        },
+                        err -> {
+                            changing = false;
+                            a.notice(err);
+                            refresh();
+                            render();
+                        });
+                break;
+            case "stream-mode-enabled":
+                if (changingStream) return;
+                changingStream = true;
+                api.post(
+                        "/api/stream",
+                        data("enabled", !stream),
+                        r -> {
+                            changingStream = false;
+                            stream = r.optBoolean("enabled");
+                            notice = stream ? "Diffusion active." : r.optString("reason", "");
+                            render();
+                        },
+                        err -> {
+                            changingStream = false;
+                            notice = err;
+                            render();
+                        });
+                break;
+            default:
+                if (!Arrays.asList(FLAGS).contains(key)) return;
+                boolean next = !flag(key);
+                prefs.edit().putBoolean(key, next).apply();
+                if (key.equals("portrait-motion-enabled")) scene.backdrop.motion(next);
+                if (key.equals("avatar-shake-enabled")) scene.shake(next);
+                if (key.equals("captions-enabled") && !next) a.subtitle("");
+                if (key.equals("sound-toggle")) {
+                    live.volume();
+                    if (!next) classic.silence();
+                }
+        }
+        render();
+    }
+
+    boolean busy() {
+        return sending || classic.active();
+    }
+
+    boolean speak(String action) {
+        if (!online || closed || changing) return false;
+        if ("tap".equals(action) && voiceMode) {
+            live.toggle();
+            return true;
+        }
+        if ("release".equals(action) || "cancel".equals(action)) {
+            classic.finish(action.equals("release"));
+            return true;
+        }
+        if (busy() || voiceMode || live.pressed()) return false;
+        return classic.start();
+    }
+
+    void photo(String content) {
+        image = content;
+        hint = content == null ? "" : "Image prête à lire sur le PC.";
+        render();
+    }
+
+    void submit(String value) {
+        if (busy()) return;
+        if (image == null) {
+            if (value.trim().isEmpty()) return;
+            sending = true;
+            render();
+            live.beforeText(() -> sendChat(value, null));
+            return;
+        }
+        sending = true;
+        render();
+        String query = value.trim().isEmpty() ? "Lire le texte et les couleurs." : value.trim();
+        api.post(
+                "/api/perception/image",
+                data("session", api.thread, "question", query, "png_b64", image),
+                r -> {
+                    String note = r.optString("observation", "");
+                    line("me", query, null);
+                    line(
+                            "jade",
+                            note,
+                            new JSONArray()
+                                    .put(data("draft", note, "label", "Reprendre dans le chat")));
+                    a.chat.sent(value);
+                    sending = false;
+                    photo(null);
+                },
+                e -> {
+                    sending = false;
+                    hint = e;
+                    render();
+                });
+        return;
+    }
+
+    void sendChat(String value, byte[] voice) {
+        if (voice == null) {
+            line("me", value, null);
+            a.chat.sent(value);
+        }
+        hint = "";
+        sending = true;
+        render();
+        classic.turn(value, voice, flag("sound-toggle") && a.foreground);
+    }
+
+    void finishChat(String issue, String restore) {
+        if (closed) return;
+        sending = false;
+        hint = issue;
+        render();
+        if (!issue.isEmpty()) {
+            a.notice(issue);
+            if (!restore.isEmpty()) a.chat.draft(restore);
+        }
+    }
+
+    void transcript(String id, JSONObject event) {
+        if (closed) return;
+        JSONArray pieces = event.optJSONArray("segments");
+        if (pieces == null) pieces = new JSONArray().put(event);
+        if (event.optBoolean("replace"))
+            for (int i = lines.length() - 1; i >= 0; i--) {
+                if (id.equals(lines.optJSONObject(i).optString("session"))) lines.remove(i);
+            }
+        String caption = "";
+        for (int p = 0; p < pieces.length(); p++) {
+            JSONObject row = pieces.optJSONObject(p);
+            if (row == null) continue;
+            String role = row.optString("role"), key = row.optString("segment_id");
+            String body =
+                    row.optString("text", "").replaceAll("(?i)\\[INTENT\\s*:[^\\]]*\\]", "").trim();
+            if (body.isEmpty() || key.isEmpty() || !role.matches("assistant|user")) continue;
+            String tag = row.optString("status", "");
+            String label =
+                    tag.equals("interrupted")
+                            ? "Réponse interrompue"
+                            : tag.equals("cancelled") ? "Tour annulé" : "Live";
+            JSONObject item =
+                    data(
+                            "who",
+                            role.equals("user") ? "me" : "jade",
+                            "body",
+                            body,
+                            "session",
+                            id,
+                            "segment",
+                            key,
+                            "meta",
+                            label,
+                            "actions",
+                            actions(row.optJSONArray("attachments")));
+            int pos = -1;
+            for (int i = lines.length() - 1; i >= 0; i--) {
+                JSONObject old = lines.optJSONObject(i);
+                if (id.equals(old.optString("session")) && key.equals(old.optString("segment"))) {
+                    pos = i;
+                    break;
+                }
+            }
+            if (pos >= 0) {
+                try {
+                    lines.put(pos, item);
+                } catch (JSONException ignored) {
+                }
+            } else lines.put(item);
+            caption = role.equals("assistant") ? body : "";
+        }
+        JSONArray extra = actions(event.optJSONArray("attachments"));
+        if (extra.length() > 0) {
+            for (int i = lines.length() - 1; i >= 0; i--)
+                if (id.equals(lines.optJSONObject(i).optString("files"))) lines.remove(i);
+            lines.put(data("who", "jade", "files", id, "body", "Documents", "actions", extra));
+        }
+        while (lines.length() > 160) lines.remove(0);
+        a.chat.renderMessages(lines);
+        if (!caption.isEmpty()) caption(caption);
+    }
+
+    private JSONArray actions(JSONArray files) {
+        JSONArray actions = new JSONArray();
+        for (int i = 0; files != null && i < files.length(); i++) {
+            JSONObject row = files.optJSONObject(i);
+            if (row == null) continue;
+            String name = row.optString("name", "document"), url = row.optString("url", "");
+            if (row.has("draft")) actions.put(row);
+            else if (url.matches("/api/documents/[a-f0-9]{32}"))
+                actions.put(data("label", "Télécharger " + name, "name", name, "url", url));
+        }
+        return actions;
+    }
+
+    void line(String who, String text, JSONArray files) {
+        if (closed || text == null || text.isEmpty() && files == null) return;
+        JSONArray actions = actions(files);
+        if (lines.length() >= 160) lines.remove(0);
+        lines.put(data("who", who, "body", text, "actions", actions));
+        a.chat.renderMessages(lines);
+        if (who.equals("jade") && !text.isEmpty()) caption(text);
+    }
+
+    private void caption(String text) {
+        if (flag("captions-enabled")) {
+            a.subtitle(text);
+            ui.removeCallbacks(clear);
+            ui.postDelayed(clear, Math.min(21000, 3600 + text.length() * 41L));
+        }
+    }
+
+    void attachment(JSONObject item) {
+        if (item.has("draft")) {
+            a.chat.draft(item.optString("draft"));
+            return;
+        }
+        String path = item.optString("url");
+        if (!path.matches("/api/documents/[a-f0-9]{32}")) return;
+        api.async(
+                () -> {
+                    try (Response r = api.call(path, null, null, false, false, api.thread)) {
+                        if (r.body().contentLength() > 16000000) throw new java.io.IOException();
+                        return r.body().bytes();
+                    }
+                },
+                bytes ->
+                        a.files.save(
+                                item.optString("name", "document"),
+                                "application/octet-stream",
+                                bytes),
+                a::notice);
+    }
+
+    void reminders(String action, String id, String title, String due) {
+        int seq = ++listVersion;
+        Object none = JSONObject.NULL;
+        JSONObject req =
+                data(
+                        "action",
+                        action,
+                        "id",
+                        id == null ? none : id,
+                        "title",
+                        title == null ? none : title,
+                        "due_at",
+                        due == null ? none : due);
+        api.post(
+                REM,
+                req,
+                r -> {
+                    if (seq != listVersion) return;
+                    if (action.equals("list")) a.reminders.show(r.optJSONArray("items"));
+                    else {
+                        a.alertSync();
+                        reminders("list", null, null, null);
+                    }
+                },
+                e -> {
+                    if (seq == listVersion) a.reminders.failed(e);
+                });
+    }
+
+    void sync() {
+        api.post(
+                REM,
+                data("action", "android_schedule"),
+                r -> {
+                    if (!Alerts.enabled(a)) return;
+                    Alerts.accept(a, r.optJSONArray("items"));
+                    JadeApi.IO.execute(() -> ReminderSync.report(a.getApplicationContext(), 16));
+                },
+                err -> {});
+    }
+
+    private static JSONObject choices(String current, String... items) {
+        JSONArray values = new JSONArray();
+        for (int i = 0; i < items.length; i += 2)
+            values.put(new JSONArray().put(items[i]).put(items[i + 1]));
+        return data("value", current, "options", values);
+    }
+
+    void render() {
+        if (!online || closed) return;
+        JSONObject fields =
+                data(
+                        "room-selector",
+                                choices(
+                                        room, "bedroom", "Chambre", "living", "Salon", "kitchen",
+                                        "Cuisine"),
+                        "avatar-model-selector",
+                                choices(
+                                        model,
+                                        "next",
+                                        "Jade actuelle (r21)",
+                                        "classic",
+                                        "Jade classique (r20)"),
+                        "avatar-hairstyle-selector",
+                                choices(
+                                        hair,
+                                        "classic",
+                                        "Classique",
+                                        "floral-long-bob",
+                                        "Carré long fleuri"),
+                        "live-mode-toggle",
+                                data(
+                                        "checked",
+                                        voiceMode,
+                                        "disabled",
+                                        changing || revision < 0 || classic.active()),
+                        "stream-mode-enabled", data("checked", stream, "disabled", changingStream));
+        try {
+            for (String k : FLAGS) fields.put(k, data("checked", flag(k)));
+        } catch (JSONException ignored) {
+        }
+        JSONArray menus = new JSONArray();
+        panel(menus, "weather", "Ambiance du décor");
+        panel(menus, "discord", "Suivi Discord");
+        if (info.optBoolean("reports")) panel(menus, "reports", "Bilans du PC");
+        panel(menus, "context", "Suivi du contexte");
+        panel(menus, "billing", "Suivi OpenAI");
+        panel(menus, "branches", "Gestion Git des branches");
+        panel(menus, "link", "Associer un compte");
+        panel(menus, "notes", "Carnet de secours");
+        boolean hot = voiceMode ? live.pressed() : classic.recording();
+        a.changed(
+                data(
+                        "controls",
+                        fields,
+                        "panels",
+                        menus,
+                        "status",
+                        hint,
+                        "notices",
+                        notice,
+                        "retry",
+                        revision < 0 || live.failed,
+                        "ar",
+                        scene.ar(),
+                        "arReady",
+                        true,
+                        "live",
+                        voiceMode,
+                        "pressed",
+                        hot,
+                        "color",
+                        voiceMode ? live.tone() : "classic",
+                        "busy",
+                        busy(),
+                        "disabled",
+                        !hot && (busy() || changing || revision < 0),
+                        "version",
+                        info.optString("version"),
+                        "image",
+                        image != null,
+                        "vision",
+                        info.optBoolean("vision"),
+                        "hair",
+                        model.equals("next") && !scene.ar(),
+                        "offer",
+                        offerText,
+                        "boost",
+                        boost));
+    }
+
+    private void panel(JSONArray arr, String key, String name) {
+        arr.put(new JSONArray().put(key).put(name));
+    }
+
+    String notesOrigin() {
+        return info.optString("notes", "");
     }
 }

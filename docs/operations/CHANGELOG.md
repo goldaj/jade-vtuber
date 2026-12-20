@@ -1,3 +1,7 @@
+## 2026-12-20 · Jade pour Android 2.0.0
+
+[Une seule application Android](../../android/jade/README.md) dessine r21 et les trois pièces, gère les réglages, le plein écran, la conversation et l’AR avec les API natives. Le téléphone associé télécharge l’APK et ouvre sa session sans saisir de code. Le salon web reste disponible séparément. [Décisions, vérifications et limites](handoffs/2026-12-20-codex-android-natif.md).
+
 ## 2026-12-16 · Jade pour Android 1.0.0
 
 Un seul [APK privé](../../android/jade/README.md) pour le salon, le micro, les rappels, les pièces jointes, le widget et les réglages. La version 1.0.0 met à jour le compagnon 0.1.0. La scène et les échanges restent ouverts dans Jade pendant la navigation. [Décisions et vérifications](handoffs/2026-12-16-codex-android-jade.md).

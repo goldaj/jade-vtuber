@@ -42,11 +42,11 @@ Un son entendu dans un canal privé ne doit pas être lu publiquement sur Discor
 
 ## 7. Application Android privée Jade
 
-**Sur Android**, garde une seule application Jade. Connecte Tailscale, ouvre le salon privé sur le téléphone, puis **Config → Jade pour Android → Télécharger Jade**. Ouvre l’APK et choisis **Installer** ou **Mettre à jour**. Lance ensuite **Jade** depuis l’icône à la fleur. La version 1.0.0 remplace le compagnon 0.1.0. Une fois l’accès confirmé, retire l’ancien raccourci web si tu en avais un. [Installation et utilisation](../../android/jade/README.md).
+**Sur Android**, connecte Tailscale sur le téléphone associé, ouvre le lien privé du PC terminé par `/android/Jade.apk` et choisis **Mettre à jour** ou **Installer**. Lance **Jade** depuis l’icône à la fleur. La version 2.0.0 remplace la 1.0.0. Elle ouvre directement ta pièce sans demander de code. Le raccourci web reste facultatif. [Mode d’emploi et jumelage](../../android/jade/README.md).
 
 Le PC doit faire tourner Jade. Tailscale Serve HTTPS dessert le service mobile local `127.0.0.1:8766`. Les paramètres privés sont `JADE_MOBILE_OWNER_LOGIN`, `JADE_MOBILE_PUBLIC_ORIGIN` et le jeton distinct `JADE_MOBILE_TOKEN` de 32 à 256 caractères. L’adresse préremplie dans l’APK personnel ne contient aucun jeton.
 
-Pour éviter les recopies, [associe Authenticator sur le PC](ACCES_MOBILE.md) et coche **Rester connecté sur ce téléphone**. La reconnexion conserve tes préférences et laisse le micro coupé.
+**Dans un navigateur**, [associe Authenticator sur le PC](ACCES_MOBILE.md) et coche **Rester connecté sur ce téléphone** pour éviter les recopies. L’application Android se connecte séparément. Dans les deux cas, le micro reste coupé à la connexion.
 
 Sur **Accueil**, le sélecteur **Décor** et les demandes adressées à Jade permettent de changer de pièce sans couper la conversation. Les trois fenêtres reprennent les mêmes 96 paysages selon la saison, la météo et la lumière du moment. En l’absence d’observation ou si la météo est désactivée, l’illustration d’origine revient. **Animations du décor** suspend les mouvements du paysage sans enlever la météo.
 

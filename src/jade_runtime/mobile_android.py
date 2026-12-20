@@ -31,7 +31,7 @@ class Companion:
             if (not re.fullmatch(r"[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}", version)
                     or not re.fullmatch(r"[a-f0-9]{64}", digest)
                     or not re.fullmatch(r"[a-f0-9]{64}", info["certificate"])
-                    or type(size) is not int or not 1 <= size <= 4_000_000):
+                    or type(size) is not int or not 1 <= size <= 128 * 1024 * 1024):
                 return None
             package = folder / f"Jade-{digest}.apk"
             if (not package.is_file() or package.is_symlink() or package.resolve().parent != folder
@@ -45,12 +45,18 @@ class Companion:
         return page.replace(b'data-companion="" hidden',
                             f'data-companion="{self.digest}" data-version="{self.version}"'.encode("ascii"))
 
-    def read(self, route):
+    def open_verified(self, route):
+        """Hash the exact descriptor before streaming a large APK to the phone."""
         if route != f"/api/android/{self.digest}.apk":
             return None
+        stream = None
         try:
-            with self.path.open("rb") as stream:
-                data = stream.read(self.size + 1)
+            stream = self.path.open("rb")
+            if hashlib.file_digest(stream, "sha256").hexdigest() == self.digest:
+                stream.seek(0)
+                return stream
         except OSError:
-            return None
-        return data if hashlib.sha256(data).hexdigest() == self.digest else None
+            pass
+        if stream is not None:
+            stream.close()
+        return None

@@ -1,7 +1,8 @@
-"""Build the private Jade Android application with an installed JDK 17 and Android SDK 35."""
+"""Build the private Jade Android application with an installed JDK 21 and Android SDK 35."""
 from __future__ import annotations
 
 import argparse
+import native_build
 import getpass
 import hashlib
 from urllib.parse import urlsplit
@@ -43,6 +44,7 @@ def build(args, work):
     tools = sdk / "build-tools/35.0.0"
     android = sdk / "platforms/android-35/android.jar"
     jdk = args.java_home.resolve() / "bin"
+    fw, jars, libs = native_build.prepare(outside(args.native_libs), work)
     manifest = HERE / "AndroidManifest.xml"
     app = ET.parse(manifest).getroot()
     prefix = "{http://schemas.android.com/apk/res/android}"
@@ -74,16 +76,33 @@ def build(args, work):
     run(tools / "aapt2", "link", "-o", base, "-I", android, "--manifest", manifest,
         "--java", generated, "-A", HERE / "assets", work / "res.zip")
     javac = [jdk / "javac", *["-J" + option for option in JAVA], "-encoding", "UTF-8"]
+    sources = [*sorted(generated.rglob("*.java")), *sorted((HERE / "src").rglob("*.java")),
+               *sorted((fw / "java").rglob("*.java"))]
+    sources_file = work / "sources.txt"
+    sources_file.write_text("\n".join(f'"{p.as_posix()}"' for p in sources), encoding="utf-8")
     run(*javac, "-source", "8", "-target", "8", "-bootclasspath",
         os.pathsep.join(map(str, (tools / "core-lambda-stubs.jar", android))),
-        "-d", classes, *sorted(generated.rglob("*.java")), *sorted((HERE / "src").rglob("*.java")))
-    run(*javac, "-cp", classes, "-d", checks, HERE / "test/DestinationTest.java")
-    run(jdk / "java", *JAVA, "-cp", os.pathsep.join(map(str, (checks, classes))), "fr.goldaj.jade.DestinationTest")
-    run(jdk / "java", *JAVA, "-cp", tools / "lib/d8.jar", "com.android.tools.r8.D8",
+        "-classpath", os.pathsep.join(map(str, jars)), "-d", classes, "@" + str(sources_file))
+    tests = sorted((HERE / "test").glob("*Test.java"))
+    run(*javac, "-cp", classes, "-d", checks, *tests)
+    for test in tests:
+        run(jdk / "java", *JAVA, "-cp", os.pathsep.join(map(str, (checks, classes))), f"fr.goldaj.jade.{test.stem}")
+    with zipfile.ZipFile(work / "app.jar", "w") as app_jar:
+        for path in sorted(classes.rglob("*.class")):
+            app_jar.write(path, path.relative_to(classes).as_posix())
+    run(jdk / "java", *JAVA, "-Xmx600m", "-cp", tools / "lib/d8.jar", "com.android.tools.r8.D8",
+        "--thread-count", "1",
         "--min-api", "26", "--release", "--lib", android, "--output", dex,
-        *sorted(classes.rglob("*.class")))
+        work / "app.jar", *jars)
     with zipfile.ZipFile(base, "a") as apk:
-        apk.write(dex / "classes.dex", "classes.dex")
+        for path in dex.glob("*.dex"):
+            apk.write(path, path.name, compress_type=zipfile.ZIP_DEFLATED, compresslevel=2)
+        for name, lib in libs.items():
+            apk.write(lib, name, compress_type=zipfile.ZIP_DEFLATED, compresslevel=2)
+        for path in (fw / "assets").rglob("*"):
+            if path.is_file():
+                apk.write(path, path.relative_to(fw).as_posix())
+        native_build.package_assets(apk, work, run)
     aligned = work / "aligned.apk"
     run(tools / "zipalign", "-P", "16", "-f", "4", base, aligned)
     run(tools / "zipalign", "-c", "-P", "16", "4", aligned)
@@ -98,7 +117,9 @@ def build(args, work):
     if permissions != required:
         raise SystemExit("Permissions Android inattendues : " + str(permissions ^ required))
     with zipfile.ZipFile(aligned) as apk:
-        if not apk.read("assets/session.js") or apk.testzip():
+        if (apk.testzip() or not apk.read("assets/models/next/Jade.model3.json")
+                or any(n.endswith((".html", ".js", ".css")) for n in apk.namelist())
+                or any(b"Landroid/webkit/WebView;" in apk.read(n) for n in apk.namelist() if n.endswith(".dex"))):
             raise SystemExit("Application incomplète.")
     if not args.keystore:
         print(f"Jade {version} · code {code} · compilation et manifeste validés sans signature.")
@@ -148,6 +169,7 @@ def build(args, work):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--native-libs", type=Path, default=os.environ.get("JADE_ANDROID_DEPS", "D:/Codex/tools/jade-android-native"))
     parser.add_argument("--sdk", type=Path, required=True)
     parser.add_argument("--java-home", type=Path, required=True)
     parser.add_argument("--work", type=Path, required=True)

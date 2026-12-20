@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[DEV-044 · Client Android natif, r21 et accès sans saisie](2026-12-20-codex-android-natif.md) · 20 décembre 2026.
+
 [DEV-044 · Application Android unique](2026-12-16-codex-android-jade.md) · 16 décembre 2026.
 
 La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaque mission a un document unique** nommé `YYYY-MM-DD-<agent>-<sujet>.md`, rédigé depuis [TEMPLATE.md](TEMPLATE.md). Un agent reprend la mission depuis le fichier et la PR, puis indique son état sur sa branche. Pas de comptes-rendus concurrents dans un fichier géant.

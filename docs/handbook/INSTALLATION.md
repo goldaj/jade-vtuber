@@ -127,7 +127,7 @@ poetry run python main.py --preflight --all-channels
 
 Le préflight ne fait **aucune connexion OpenAI/Discord/Twitch**, ne capte pas le micro et ne démontre pas l'accessibilité réelle de la PWA ; il contrôle les prérequis logiciels et la validité statique. **Si un composant obligatoire échoue, réparer la configuration au lieu de retirer sa présence du lancement global.**
 
-Pour la recette sur `develop`, lancer Jade depuis le profil PyCharm du PC. Sur le téléphone connecté à Tailscale, ouvrir le salon HTTPS, se connecter et choisir **Config → Jade pour Android → Télécharger Jade**. Ouvrir le fichier APK pour installer ou mettre à jour [Jade pour Android](../../android/jade/README.md). Lancer Jade directement après installation. Garder [Authenticator](ACCES_MOBILE.md) si le téléphone est associé. Les appels aux fournisseurs peuvent être facturés.
+Sur `develop`, lancer Jade depuis le profil PyCharm du PC. Effectuer une fois le [jumelage Android](../../android/jade/README.md) sur le PC. Connecter Tailscale sur le téléphone, ouvrir le lien HTTPS du salon terminé par `/android/Jade.apk`, puis le fichier téléchargé. Choisir **Mettre à jour** ou **Installer** et ouvrir **Jade**. La connexion au salon est automatique. Le navigateur conserve son propre [accès](ACCES_MOBILE.md). Les appels aux fournisseurs peuvent être facturés.
 
 Tester la conversation écrite et vocale, le Live par appui sur le micro, la voix classique par maintien, le rendu r21 et la reprise réseau sur Wi-Fi et données mobiles. Android demande l’autorisation du micro à la première utilisation. Le client et le salon web utilisent le même PC Windows.
 

@@ -101,6 +101,7 @@ PUBLIC_TOOLS = frozenset({
     "tools/jade_publication_export.py",
     "tools/jade_preview_tests.py",
     "tools/jade_ci_preflight.py",
+    "tools/jade_android_pair.py",
     "tools/jade_twitch_authorize.py",
     "tools/jade_pycharm_runner.py",
     "tools/jade_relay.py",

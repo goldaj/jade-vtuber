@@ -1,8 +1,10 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
-## Client Android installé · 16 décembre 2026
+## Client Android natif · 20 décembre 2026
 
-[Construction et distribution](../../android/jade/README.md). `JadeActivity` gère les vues Android et `JadeSession` garde une surface graphique et vocale sur l’origine privée du PC. Le canal `assets/session.js` dialogue avec `androidControls()` pour réutiliser les mêmes actions et le même fil. Le téléchargement de l’APK vérifie l’empreinte sur le serveur et le client. Les actions authentifiées `android_schedule` et `android_posted` sur `/api/reminders` synchronisent les échéances mobiles et leurs notifications. Le reçu vérifie l’identifiant et la date avant de passer au statut envoyé. Seul un geste du propriétaire confirme le rappel.
+[Construction et distribution](../../android/jade/README.md). `JadeActivity` gère les vues Android et `JadeSession` orchestre les requêtes. Le SDK Cubism Java anime r21 sur une surface OpenGL stable. Une couche distincte charge la pièce et le paysage. En AR, Camera2 et Filament affichent le modèle 3D. Le micro classique utilise AudioRecord et AudioTrack. Le Live associe WebRTC à la supervision WebSocket du PC. L’application n’exécute aucun fichier du client web.
+
+Le jumelage local autorise le téléphone du propriétaire derrière Tailscale Serve. `POST /api/android/session` renouvelle en mémoire un accès distinct de celui du navigateur. Le même jumelage autorise le lien direct `/android/Jade.apk`. Les mises à jour depuis Config vérifient le SHA-256. Les actions authentifiées `android_schedule` et `android_posted` sur `/api/reminders` synchronisent les échéances et le dépôt des notifications. Seul un geste du propriétaire confirme le rappel.
 
 ## Contexte partagé et mémoire · 13 décembre 2026
 

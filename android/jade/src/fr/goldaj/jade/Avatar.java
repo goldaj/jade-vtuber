@@ -1,0 +1,484 @@
+package fr.goldaj.jade;
+
+import static android.opengl.EGL14.*;
+import static android.opengl.GLES20.*;
+
+import android.content.res.AssetManager;
+import android.graphics.*;
+import android.opengl.*;
+import android.os.*;
+import android.view.*;
+
+import com.live2d.sdk.cubism.framework.CubismFramework;
+import com.live2d.sdk.cubism.framework.math.CubismMatrix44;
+import com.live2d.sdk.cubism.framework.model.CubismUserModel;
+import com.live2d.sdk.cubism.framework.motion.CubismMotion;
+import com.live2d.sdk.cubism.framework.rendering.android.CubismRendererAndroid;
+
+import org.json.*;
+
+import java.io.*;
+import java.util.*;
+
+/** One EGL owner. Neither room switches, keyboard insets nor a tab change load the rig. */
+final class Avatar extends TextureView implements TextureView.SurfaceTextureListener {
+    private static final HandlerThread ENGINE = new HandlerThread("jade-cubism");
+
+    static {
+        ENGINE.start();
+    }
+
+    private final Handler gl = new Handler(ENGINE.getLooper());
+    private final AssetManager assets;
+    private EGLDisplay display;
+    private EGLContext context;
+    private EGLSurface surface;
+    private Rig rig;
+    private long last;
+    private int width, height;
+    private boolean running;
+    private volatile boolean small, floral, closed;
+    private volatile float scale = 1, dx, dy, gazeX, gazeY, mouth;
+    private String selected;
+    private final java.util.function.Consumer<String> status;
+    final BodyMotion motion = new BodyMotion();
+    private final BodyMotion.Sample cues = new BodyMotion.Sample();
+    volatile float eyesX, eyesY;
+    private static final int FRAME_MS = 34;
+    private final Runnable frame = this::drawFrame;
+
+    Avatar(JadeActivity activity, String name, java.util.function.Consumer<String> status) {
+        super(activity);
+        this.status = status;
+        selected = name;
+        assets = activity.getApplicationContext().getAssets();
+        setOpaque(false);
+        setSurfaceTextureListener(this);
+        setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+
+    static byte[] read(AssetManager assets, String file) throws IOException {
+        try (InputStream input = assets.open(file);
+                ByteArrayOutputStream data = new ByteArrayOutputStream()) {
+            byte[] buf = new byte[32768];
+            int n;
+            while ((n = input.read(buf)) != -1) data.write(buf, 0, n);
+            return data.toByteArray();
+        }
+    }
+
+    private volatile long gestureTime;
+    private volatile String signal = "";
+    private volatile float seat;
+
+    void gesture(String value) {
+        if (value.equals("sit") || value.equals("rest") || value.equals("stand"))
+            seat = value.equals("stand") ? 0 : value.equals("sit") ? .12f : .055f;
+        else {
+            gestureTime = SystemClock.uptimeMillis();
+            signal = value;
+            if (value.equals("wave")) intent("playful");
+        }
+    }
+
+    void select(String name) {
+        gl.post(
+                () -> {
+                    if (!selected.equals(name)) {
+                        motion.interrupt();
+                        selected = name;
+                        if (surface != null) load();
+                    }
+                });
+    }
+
+    void small(boolean on) {
+        small = on;
+    }
+
+    void hair(boolean bob) {
+        floral = bob;
+    }
+
+    void speak(float value) {
+        mouth = Math.min(1, Math.max(0, value));
+    }
+
+    void look(float x, float y) {
+        gazeX = x;
+        gazeY = y;
+    }
+
+    void position(float x, float y, float zoom) {
+        dx = x;
+        dy = y;
+        scale = zoom;
+    }
+
+    void intent(String id) {
+        gl.post(
+                () -> {
+                    if (rig != null) rig.play(id);
+                });
+    }
+
+    void animate(boolean on) {
+        gl.post(
+                () -> {
+                    running = on;
+                    gl.removeCallbacks(frame);
+                    if (on && rig != null) gl.post(frame);
+                });
+    }
+
+    void close() {
+        closed = true;
+        gl.post(
+                () -> {
+                    running = false;
+                    release();
+                });
+    }
+
+    private void state(String value) {
+        post(
+                () -> {
+                    if (!closed) status.accept(value);
+                });
+    }
+
+    @Override
+    public void onSurfaceTextureAvailable(SurfaceTexture t, int w, int h) {
+        gl.post(
+                () -> {
+                    if (closed) return;
+                    try {
+                        width = w;
+                        height = h;
+                        display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+                        if (!eglInitialize(display, null, 0, null, 0))
+                            throw new IllegalStateException();
+                        int[] attr = {
+                            EGL_RED_SIZE,
+                            8,
+                            EGL_GREEN_SIZE,
+                            8,
+                            EGL_BLUE_SIZE,
+                            8,
+                            EGL_ALPHA_SIZE,
+                            8,
+                            EGL_RENDERABLE_TYPE,
+                            EGL_OPENGL_ES2_BIT,
+                            EGL_SURFACE_TYPE,
+                            EGL_WINDOW_BIT,
+                            EGL_NONE
+                        };
+                        EGLConfig[] configs = new EGLConfig[1];
+                        int[] count = new int[1];
+                        if (!eglChooseConfig(display, attr, 0, configs, 0, 1, count, 0)
+                                || count[0] == 0) throw new IllegalStateException();
+                        context =
+                                eglCreateContext(
+                                        display,
+                                        configs[0],
+                                        EGL_NO_CONTEXT,
+                                        new int[] {EGL_CONTEXT_CLIENT_VERSION, 2, EGL_NONE},
+                                        0);
+                        surface =
+                                eglCreateWindowSurface(
+                                        display, configs[0], t, new int[] {EGL_NONE}, 0);
+                        if (!eglMakeCurrent(display, surface, surface, context))
+                            throw new IllegalStateException();
+                        if (!CubismFramework.isInitialized()) {
+                            AssetManager app = assets;
+                            CubismFramework.Option opt = new CubismFramework.Option();
+                            opt.loadFileFunction =
+                                    file -> {
+                                        try {
+                                            return read(app, file);
+                                        } catch (IOException e) {
+                                            return null;
+                                        }
+                                    };
+                            CubismFramework.startUp(opt);
+                            CubismFramework.initialize();
+                        }
+                        load();
+                    } catch (RuntimeException | LinkageError failure) {
+                        android.util.Log.e("JadeScene", "Initialisation de Cubism", failure);
+                        state("Rendu 2D indisponible sur cet appareil.");
+                        release();
+                    }
+                });
+    }
+
+    private void load() {
+        gl.removeCallbacks(frame);
+        if (rig != null) {
+            rig.free();
+            rig = null;
+        }
+        state("Préparation de Jade…");
+        Rig next = new Rig();
+        try {
+            next.open(selected);
+            rig = next;
+            last = 0;
+            if (running) gl.post(frame);
+            state("");
+        } catch (Exception | LinkageError | OutOfMemoryError failure) {
+            next.free();
+            android.util.Log.e("JadeScene", "Lecture du modèle", failure);
+            state("Le modèle n’a pas pu être affiché. Change de modèle dans Config.");
+        }
+    }
+
+    @Override
+    public void onSurfaceTextureSizeChanged(SurfaceTexture t, int w, int h) {
+        gl.post(
+                () -> {
+                    width = w;
+                    height = h;
+                    if (rig != null) rig.setRenderTargetSize(w, h);
+                });
+    }
+
+    @Override
+    public void onSurfaceTextureUpdated(SurfaceTexture t) {}
+
+    @Override
+    public boolean onSurfaceTextureDestroyed(SurfaceTexture t) {
+        gl.post(
+                () -> {
+                    release();
+                    t.release();
+                });
+        return false;
+    }
+
+    private void release() {
+        gl.removeCallbacks(frame);
+        if (display == null) return;
+        if (rig != null) {
+            rig.free();
+            rig = null;
+        }
+        if (surface != null && surface != EGL_NO_SURFACE) CubismRendererAndroid.staticRelease();
+        eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
+        if (surface != null) eglDestroySurface(display, surface);
+        if (context != null) eglDestroyContext(display, context);
+        eglTerminate(display);
+        eglReleaseThread();
+        display = null;
+        surface = null;
+        context = null;
+    }
+
+    private void drawFrame() {
+        if (!running || rig == null || closed || surface == null) return;
+        long now = SystemClock.uptimeMillis();
+        try {
+            float dt = last == 0 ? 1f / 30 : Math.min(.08f, (now - last) * .001f);
+            last = now;
+            glViewport(0, 0, width, height);
+            glClearColor(0, 0, 0, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            rig.paint(dt, now);
+            if (!eglSwapBuffers(display, surface)) return;
+            int ms = small ? 65 : FRAME_MS;
+            gl.postDelayed(frame, Math.max(4, ms + now - SystemClock.uptimeMillis()));
+        } catch (RuntimeException | LinkageError failure) {
+            android.util.Log.e("JadeScene", "Dessin du modèle", failure);
+            state("Le rendu s’est interrompu. Relance la scène.");
+        }
+    }
+
+    private final class Rig extends CubismUserModel {
+        private final HashMap<String, CubismMotion[]> motions = new HashMap<>();
+        private final CubismMatrix44 matrix = CubismMatrix44.create();
+        private int[] textures;
+        private int hair, mouthOpen, eyeLX, eyeRX, eyeX, eyeY, tilt, body;
+        private int yaw, pitch, lean, roll, arms;
+        private float openness, eyeTargetX, eyeTargetY;
+        private boolean next;
+        private float phase, offset;
+
+        private int index(String key) {
+            return model.getParameterIndex(CubismFramework.getIdManager().getId(key));
+        }
+
+        void open(String id) throws IOException, JSONException {
+            next = id.equals("next");
+            String root = "models/" + id + "/";
+            JSONObject files =
+                    new JSONObject(new String(read(assets, root + "Jade.model3.json"), "UTF-8"))
+                            .getJSONObject("FileReferences");
+            loadModel(read(assets, root + files.getString("Moc")), true);
+            if (model == null) throw new IOException("MOC");
+            setupRenderer(CubismRendererAndroid.create(width, height));
+            CubismRendererAndroid renderer = getRenderer();
+            renderer.isPremultipliedAlpha(true);
+            JSONArray atlas = files.getJSONArray("Textures");
+            textures = new int[atlas.length()];
+            int[] limit = new int[1];
+            glGetIntegerv(GL_MAX_TEXTURE_SIZE, limit, 0);
+            glGenTextures(textures.length, textures, 0);
+            for (int i = 0; i < textures.length; i++) {
+                BitmapFactory.Options opts = new BitmapFactory.Options();
+                opts.inScaled = false;
+                // The 4096 sheets contain mostly transparent padding. Preserve
+                // the smaller hair atlas and avoid exceeding the device GPU limit.
+                opts.inJustDecodeBounds = true;
+                String asset = root + atlas.getString(i);
+                try (InputStream input = assets.open(asset)) {
+                    BitmapFactory.decodeStream(input, null, opts);
+                }
+                opts.inJustDecodeBounds = false;
+                int maximum = Math.max(1024, Math.min(2048, limit[0]));
+                opts.inSampleSize = 1;
+                while (Math.max(opts.outWidth, opts.outHeight) / opts.inSampleSize > maximum)
+                    opts.inSampleSize *= 2;
+                Bitmap image;
+                try (InputStream input = assets.open(root + atlas.getString(i))) {
+                    image = BitmapFactory.decodeStream(input, null, opts);
+                }
+                if (image == null) throw new IOException("texture");
+                glBindTexture(GL_TEXTURE_2D, textures[i]);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+                glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+                GLUtils.texImage2D(GL_TEXTURE_2D, 0, image, 0);
+                image.recycle();
+                // Cubism selects GL_LINEAR_MIPMAP_LINEAR before every draw.
+                // Without a complete chain, GLES samples transparent or black.
+                glGenerateMipmap(GL_TEXTURE_2D);
+                if (glGetError() != GL_NO_ERROR) throw new IOException("texture mipmaps");
+                renderer.bindTexture(i, textures[i]);
+            }
+            if (files.has("Physics")) loadPhysics(read(assets, root + files.getString("Physics")));
+            JSONObject groups = files.optJSONObject("Motions");
+            if (groups != null)
+                for (Iterator<String> it = groups.keys(); it.hasNext(); ) {
+                    String label = it.next();
+                    JSONArray entries = groups.getJSONArray(label);
+                    CubismMotion[] clips = new CubismMotion[entries.length()];
+                    for (int i = 0; i < clips.length; i++) {
+                        clips[i] =
+                                loadMotion(
+                                        read(
+                                                assets,
+                                                root + entries.getJSONObject(i).getString("File")),
+                                        false);
+                        clips[i].setFadeInTime(.17f);
+                        clips[i].setFadeOutTime(.22f);
+                    }
+                    motions.put(label.toLowerCase(Locale.ROOT), clips);
+                }
+            hair = index("ParamJadeHairStyle");
+            mouthOpen = index("ParamMouthOpenY");
+            eyeLX = index("ParamEyeLOpen");
+            eyeRX = index("ParamEyeROpen");
+            eyeX = index("ParamEyeBallX");
+            eyeY = index("ParamEyeBallY");
+            tilt = index("ParamAngleZ");
+            body = index("ParamBodyAngleX");
+            yaw = index("ParamAngleX");
+            pitch = index("ParamAngleY");
+            if (next) {
+                lean = index("ParamJadeIdleLean");
+                roll = index("ParamBodyAngleZ");
+                arms = index("ParamJadeArmFollow");
+            }
+            model.saveParameters();
+            play("idle");
+        }
+
+        void play(String intent) {
+            CubismMotion[] clips = motions.get(intent.toLowerCase(Locale.ROOT));
+            if (clips == null || clips.length == 0) return;
+            int priority = intent.equals("idle") ? 1 : 3;
+            motionManager.setReservationPriority(priority);
+            motionManager.startMotionPriority(
+                    clips[java.util.concurrent.ThreadLocalRandom.current().nextInt(clips.length)],
+                    priority);
+        }
+
+        void paint(float dt, long now) {
+            phase += dt;
+            model.loadParameters();
+            if (motionManager.isFinished()) play("idle");
+            motionManager.updateMotion(model, dt);
+            if (physics != null) physics.evaluate(model, dt);
+            float easing = 1 - (float) Math.exp(-dt * 12);
+            eyeTargetX += (gazeX - eyeTargetX) * easing;
+            eyeTargetY += (gazeY - eyeTargetY) * easing;
+            model.addParameterValue(eyeX, eyeTargetX * .72f);
+            model.addParameterValue(eyeY, eyeTargetY * .58f);
+            model.addParameterValue(tilt, (float) Math.sin(phase * 1.23f) * 1.3f + eyeTargetX * 3);
+            model.addParameterValue(body, (float) Math.sin(phase * .92) * 1.6f);
+            if (next) {
+                cues.at(motion, now);
+                if (cues.weight > 0) model.setParameterValue(eyeX, cues.eye, cues.weight);
+                model.addParameterValue(yaw, cues.yaw);
+                model.addParameterValue(pitch, cues.pitch);
+                model.addParameterValue(tilt, cues.roll);
+                if (cues.lean > 0) {
+                    model.addParameterValue(roll, -2.6f * cues.lean);
+                    model.addParameterValue(lean, .32f * cues.lean);
+                    model.addParameterValue(arms, -.16f * cues.lean);
+                }
+            }
+            float age = (now - gestureTime) * .001f;
+            if (age >= 0 && age < 1.38f) {
+                float wave = (float) (Math.sin(age * 10.4) * Math.sin(Math.PI * age / 1.38f));
+                if (signal.equals("nod")) model.addParameterValue(index("ParamAngleY"), wave * 13);
+                if (signal.equals("shake_head"))
+                    model.addParameterValue(index("ParamAngleX"), wave * 16);
+                if (signal.equals("wave")) model.addParameterValue(tilt, wave * 8);
+            }
+            offset += (seat - offset) * easing * .45f;
+            float blink = Math.abs(phase % 4.36f - 3.8f);
+            if (blink < .105f) {
+                model.setParameterValue(eyeLX, model.getParameterValue(eyeLX) * blink / .105f);
+                model.setParameterValue(eyeRX, model.getParameterValue(eyeRX) * blink / .105f);
+            }
+            if (next) model.setParameterValue(hair, floral ? 1 : 0);
+            openness += (mouth - openness) * Math.min(1, dt * 22);
+            if (openness > .01f) model.setParameterValue(mouthOpen, openness);
+            model.update();
+            float w = width, h = height;
+            // Preserve the portrait crop. On a wide stage, leave headroom for
+            // the tuft even while the idle motion lifts the model.
+            float unit =
+                    Math.min(w * (small ? .95f : 1.235f) / 3840, h * (small ? 1.6f : 1.40f) / 4160);
+            float size = unit * 3840 * (next ? 365f / 289 : 1f);
+            float x = small ? w * .5f : w * .555f;
+            float y = small ? h * .04f + 2080 * unit : Math.max(h * .584f, h * .064f + 2080 * unit);
+            if (next) {
+                x -= 175 * unit;
+                y += -1209 * unit + size * (2500 - 761) / 3840;
+            }
+            if (!small) {
+                x += dx * w;
+                y = h * .35f + (y - h * .35f) * scale + (dy + offset) * h;
+                size *= scale;
+            }
+            eyesX = x;
+            eyesY = y - size * (2500 - 761) / 3840;
+            float[] m = matrix.getArray();
+            m[0] = size / model.getCanvasWidth() * 2 / w;
+            m[5] = size / model.getCanvasWidth() * 2 / h;
+            m[12] = 2 * x / w - 1;
+            m[13] = 1 - 2 * y / h;
+            CubismRendererAndroid renderer = getRenderer();
+            renderer.setMvpMatrix(matrix);
+            renderer.drawModel();
+        }
+
+        void free() {
+            if (textures != null) glDeleteTextures(textures.length, textures, 0);
+            delete();
+        }
+    }
+}

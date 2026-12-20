@@ -107,6 +107,77 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         return {"Authorization": "Bearer " + "x" * 40,
                 "Content-Type": content_type}
 
+    async def test_android_tailnet_phone_only_without_browser_login(self):
+        from unittest.mock import patch
+        from src.jade_runtime.mobile_access import MobileAccess, TICKET_TTL, authorized
+        from tools.jade_android_pair import addresses
+
+        root = self.mobile.companion_dir = Path(self.temp.name)
+        origin = self.mobile.public_origin = "https://jade.example.ts.net"
+        owner = self.mobile.owner_login = "owner"
+        device = self.mobile.devices = MobileAccess(root, self.mobile.token, owner, origin)
+        peer = {"UserID": 3, "OS": "android", "TailscaleIPs": ["100.64.0.2"]}
+        status = {"Self": {"UserID": 3}, "Peer": {"a": peer}}
+        config = root / "android-peer.json"
+        headers = {"Tailscale-User-Login": owner, "Origin": origin, "Content-Type": "application/json",
+                   "X-Forwarded-Proto": "https", "X-Forwarded-For": "100.64.0.2", "X-Jade-Android": "2"}
+        async def open_phone(**changes):
+            return await self.request("POST", "/api/android/session", headers={**headers, **changes}, body=b"{}")
+
+        self.assertEqual((await open_phone())[0], 403)
+        config.write_text(json.dumps({"grant": "a" * 32, "addresses": addresses(status)}))
+        status["Peer"]["b"] = peer
+        self.assertRaises(ValueError, addresses, status)
+        for key, value in [("X-Forwarded-For", "100.64.0.3"), ("Tailscale-User-Login", "someone"),
+                           ("X-Forwarded-For", "100.64.0.2, 100.64.0.3"), ("Sec-Fetch-Mode", "cors"),
+                           ("Origin", "https://other.invalid"), ("X-Jade-Android", "")]:
+            self.assertEqual((await open_phone(**{key: value}))[0], 403)
+        code, result, _ = await open_phone()
+        self.assertEqual(code, 200)
+        ticket = json.loads(result)["ticket"]
+        self.assertNotEqual(ticket, self.mobile.token)
+        self.assertFalse(authorized(self.mobile.token, device, ticket + "a"))
+        self.assertTrue(authorized(self.mobile.token, device, ticket))
+        auth = {**headers, "Authorization": "Bearer " + ticket}
+        self.assertEqual((await self.request("GET", "/api/android/info", headers=auth))[0], 200)
+        self.assertEqual((await self.request("POST", "/api/auth", headers=auth, body=b"{}"))[0], 200)
+        self.assertEqual((await self.request("POST", "/api/auth", headers=headers, body=b"{}"))[0], 401)
+        with patch("src.jade_runtime.mobile_access.time.time", return_value=int(ticket.split(".")[1]) + TICKET_TTL):
+            self.assertFalse(device.accepts(ticket))
+        config.unlink()
+        self.assertFalse(authorized(self.mobile.token, device, ticket))
+
+    async def test_paired_phone_download_without_login_and_resume(self):
+        import hashlib
+        from src.jade_runtime.mobile_access import MobileAccess
+
+        root = self.mobile.companion_dir = Path(self.temp.name)
+        origin = self.mobile.public_origin = "https://jade.example.ts.net"
+        owner = self.mobile.owner_login = "owner"
+        self.mobile.devices = MobileAccess(root, self.mobile.token, owner, origin)
+        (root / "android-peer.json").write_text(json.dumps({"grant": "b" * 32, "addresses": ["100.64.0.2"]}))
+        folder = root / "android"
+        folder.mkdir()
+        content = b"demo android file" * 10000
+        digest = hashlib.sha256(content).hexdigest()
+        (folder / f"Jade-{digest}.apk").write_bytes(content)
+        (folder / "jade-android.json").write_text(json.dumps({
+            "version": "2.0.0", "sha256": digest, "certificate": "c" * 64, "size": len(content)}))
+        link = "/android/Jade.apk"
+        headers = {"Tailscale-User-Login": owner, "X-Forwarded-Proto": "https",
+                   "X-Forwarded-For": "100.64.0.2", "Sec-Fetch-Mode": "navigate"}
+        self.assertEqual((await self.request("GET", link, headers={**headers, "X-Forwarded-For": "100.64.0.3"}))[0], 403)
+        status, data, raw = await self.request("HEAD", link, headers=headers)
+        self.assertEqual((status, data), (200, b""))
+        self.assertIn(f"Content-Length: {len(content)}".encode(), raw)
+        self.assertIn(f'ETag: "{digest}"'.encode(), raw)
+        for part, expected in [("1024-", content[1024:]), ("0-16383", content[:16384]), ("-512", content[-512:])]:
+            result = await self.request("GET", link, headers={**headers, "Range": "bytes=" + part})
+            self.assertEqual(result[:2], (206, expected))
+        self.assertEqual((await self.request("GET", link, headers={**headers, "Range": "bytes=900000-"}))[0], 416)
+        fresh = await self.request("GET", link, headers={**headers, "Range": "bytes=8-", "If-Range": '"old"'})
+        self.assertEqual(fresh[:2], (200, content))
+
     async def test_android_distribution_is_private_and_bound_to_the_announced_build(self):
         import hashlib
         root = self.mobile.companion_dir = Path(self.temp.name)

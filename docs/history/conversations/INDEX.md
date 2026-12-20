@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Retour sur la version hybride et demande d’une application Android native](../../operations/handoffs/2026-12-20-codex-android-natif.md#échanges-accessibles) · relevé du 20 décembre 2026.
+
 [Passage du compagnon à l’application Android](../../operations/handoffs/2026-12-16-codex-android-jade.md#échanges-accessibles) · demande du 16 décembre.
 
 Le [chantier d’évolution du 16 décembre](../../operations/handoffs/2026-12-16-codex-evolution-jade.md#échanges-accessibles) retrace l’accord sur les dix-neuf axes, la livraison progressive et les limites de budget et d’hébergement.
