@@ -141,6 +141,11 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["items"][-1]["delivery"], "live_interrupted")
         self.assertIn("Humeur récente", result["recent_tone"])
         self.assertFalse((await self.call("resume_thread", target="oranger", value="discord"))["items"])
+        archived = await self.call("resume_thread", target="oranger", value="archive:discord")
+        self.assertEqual(archived["window_hours"], 168)
+        self.assertEqual([r["jade"] for r in archived["items"]], ["Citrons."])
+        self.assertEqual((await self.call("resume_thread", target="", value="archive"))["status"],
+                         "sujet_imprécis")
         self.assertTrue(self.store.search_global(query="Oranger", kind="conversation")["items"])
         self.assertFalse((await self.call("resume_thread", target="transcript", value="discord"))["items"])
         self.assertNotIn("homonyme", str(result))

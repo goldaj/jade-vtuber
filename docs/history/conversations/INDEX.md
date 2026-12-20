@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[DEV-121 · Garder le fil des conversations](../../operations/handoffs/2026-12-20-codex-fil-conversations.md) · 20 décembre 2026.
+
 [Contexte, résultats Google, vérification humaine et pages dynamiques](../../operations/handoffs/2026-12-20-codex-contexte-web-dynamique.md#échanges-accessibles) · 20 décembre 2026.
 
 [Lecture du Web et analyse des dépôts Git](../../operations/handoffs/2026-12-20-codex-lecture-web.md#échanges-accessibles) · [Validation de REC-072 et accord pour mettre à jour `main`](../../operations/handoffs/2026-12-20-codex-lecture-web.md#validation-du-propriétaire) · 20 décembre 2026.

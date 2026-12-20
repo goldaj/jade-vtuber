@@ -7,7 +7,10 @@ flowchart TD
     A["Canal, sujet et identité vérifiée"] --> B["Runtime.prepare_turn"]
     B --> C["SQLite · rappel lexical, poids et index local facultatif"]
     B --> D["Historique du fil · paires et repères"]
-    C --> E["Préférences, catalogue et sélection du contexte"]
+    C --> T{"Reprise d’un sujet ?"}
+    T -->|oui| U["Extraits datés par profil et salon ou indication du manque"]
+    T -->|non| E["Préférences, catalogue et sélection du contexte"]
+    U --> E
     D --> E
     E --> F["Texte, voix classique ou délégation"]
     F --> G["Contrôle du corps Responses et de la réserve de sortie"]
@@ -119,6 +122,19 @@ Au prochain tour délégué, la sélection recharge les identifiants récents du
 Chaque point de départ autorise une recherche indexée par origine et une recherche lexicale. Le rappel garde au plus quatre associations à un seul saut et huit résultats directs et associés au total. Il revérifie la conservation des deux extrémités avant de livrer une association. Les souvenirs de soi et les repères relationnels gardent leurs budgets séparés.
 
 Pour une préférence contestée, le contexte indique jusqu’aux trois derniers changements de signe observés, datés en UTC. Les signes + et − décrivent les avis consignés. Aucune date ne prouve à elle seule une préférence actuelle. Deux observations de même horodatage empêchent de déduire un ordre. Les mêmes limites de contexte et les mêmes choix d’oubli s’appliquent en classique et en Live.
+
+## Reprendre un fil par sujet
+
+La reprise ciblée complète le rappel pondéré. Elle ne modifie ni les droits de recherche globale ni les durées de conservation.
+
+1. `thread_query` distingue une reprise sans sujet (24 h) d’un retour à un sujet nommé (jusqu’à sept jours). Les mots du dernier tour ne complètent pas une demande déjà ciblée. Les indices locaux facilitent la sélection. Jade peut toujours rechercher une autre formulation avec ses outils.
+2. `topic_turns` relit en SQLite les échanges conservés du profil vérifié avant de les paginer. Il présélectionne 20 correspondances et leur voisinage. La position dans le salon tient compte des autres participants. Le canal demandé prime. À pertinence égale, le salon courant est privilégié quand il est connu. Plusieurs fils concurrents sur le même sujet restent distincts.
+3. `find_thread` garde jusqu’à cinq échanges d’une même conversation. Une réponse courte peut compléter une proposition voisine. Un changement de compte, de salon ou de transport, une intervention intercalée ou un intervalle supérieur à 30 minutes interrompt cette association. Une approbation brève après plusieurs options ou une réponse Live interrompue ne prouve aucun choix.
+4. Si l’index local est actif, le meilleur rapprochement N1 peut servir de piste avec un score d’au moins 0,46 et une avance de 0,08 sur le second. Sans terme partagé, le seuil passe à 0,52. Cette piste est explicitement incertaine. Le seuil du rappel global ne change pas. Les textes viennent des enregistrements encore accessibles, jamais de l’index seul.
+5. Le bloc de travail rassemble des citations par rôle et par date, dans la limite de 1 610 octets compris dans les 2 700 octets des indices mémoire. Il remplace les doublons et, pour une reprise ciblée, évite de réinjecter les derniers échanges hors sujet. Le journal de contexte compte les extraits retenus (`thread_matches`) sans reprendre leurs textes.
+6. Le modèle tranche le sens des propos, distingue une question ancienne d’un point encore ouvert et vérifie une éventuelle correction. Un échec de recherche dans les échanges bruts ne signifie pas que les souvenirs durables ou la conversation en cours sont vides. En GPT-Live, l’ouverture et les délégations partagent ces règles. Une délégation recherche aussi le sujet dans les paroles de la session en cours.
+
+L’outil `resume_thread` conserve sa fenêtre habituelle de 24 heures avec pagination. Avec `value=archive` ou par exemple `value=archive:discord_voice`, `target` doit nommer le sujet et `offset` vaut zéro. La sélection est partielle, sans page suivante. `jade_search_memory` reste disponible pour consulter les autres interlocuteurs ou approfondir. Une ancienne demande ne vaut jamais permission de l’exécuter de nouveau.
 
 ## Humeur du fil
 

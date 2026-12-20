@@ -1,3 +1,7 @@
+## 2026-12-20 · DEV-121 · Retrouver un échange et son dernier état
+
+Une question sur un sujet précis pouvait rappeler la discussion la plus récente, même sans rapport. Un « oui » sans le nom du projet pouvait aussi disparaître. [La reprise du fil](handoffs/2026-12-20-codex-fil-conversations.md) rapproche les citations de l’interlocuteur et de Jade, garde les corrections dans l’ordre et distingue pistes, choix et questions à éclaircir. Elle s’appuie sur les échanges déjà conservés. Le dialogue et GPT-Live disposent des mêmes repères. Aucune modification du schéma, des durées de conservation ni de l’application Android.
+
 ## 2026-12-20 · Éviter les refus locaux lors des recherches et lire Google
 
 Le [diagnostic des délégations GPT-Live](handoffs/2026-12-20-codex-contexte-web-dynamique.md) a identifié une limite locale atteinte même après une recherche réussie. Le contexte des tours avec outils peut désormais atteindre 65 536 unités. Les résultats très longs restent consultables par portions et les anciennes lectures cèdent la place en premier. La sélection de mémoire initiale reste stable. Les tours complexes peuvent consommer plus de jetons d’entrée.

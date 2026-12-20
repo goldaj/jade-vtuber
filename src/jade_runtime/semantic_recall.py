@@ -109,7 +109,7 @@ class SemanticIndex:
                 self._matrix = tuple(row["ref"] for row in rows), vectors.reshape((-1, 384))
             return self._matrix
 
-    def nearest(self, question, *, limit=6):
+    def nearest(self, question, *, limit=6, thread=None):
         """Only IDs and scores. The caller must reload authoritative, unexpired rows."""
         if self.disabled or not question.strip():
             return {}
@@ -119,7 +119,20 @@ class SemanticIndex:
                 return {}
             vector = self.encoder.encode([question])[0]
             scores = self.encoder.np.einsum("ij,j->i", vectors, vector)
-            return {refs[i]: float(scores[i]) for i in scores.argsort()[::-1][:limit]
+            ranked = scores.argsort()[::-1]
+            if thread is not None:
+                # Reuse this embedding. A weaker paraphrase is only a lead
+                # for a verified thread, never a global memory match.
+                turns = []
+                for i in ranked:
+                    if refs[i].startswith("turn:"):
+                        turns.append(i)
+                        if len(turns) == 2:
+                            break
+                if (turns and scores[turns[0]] >= .46 and
+                        (len(turns) == 1 or scores[turns[0]] - scores[turns[1]] >= .08)):
+                    thread[int(refs[turns[0]][5:])] = float(scores[turns[0]])
+            return {refs[i]: float(scores[i]) for i in ranked[:limit]
                     if scores[i] >= MIN_SCORE}
         except Exception:
             self.disabled = True

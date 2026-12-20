@@ -1,3 +1,7 @@
+## Fil des conversations · 20 décembre 2026
+
+Sur `develop`, Jade peut retrouver les échanges d’un même interlocuteur sur un sujet, distinguer sa propre proposition de ce qui a été adopté et repérer un point en suspens. En cas d’ambiguïté, elle doit demander seulement la précision nécessaire. [Exemples dans le guide](USER_GUIDE.md#reprendre-un-sujet-avec-jade) et [preuves DEV-121](../operations/handoffs/2026-12-20-codex-fil-conversations.md). La validation du propriétaire sur la recherche Web couvre la version `675425b`. `main` reste à `ab666b5`.
+
 ## Recherche Google et contexte des outils · 20 décembre 2026
 
 Sur `develop` après `ab666b5`, Jade lit les réponses directes et les liens Google, puis les sources qu’elle décide d’ouvrir. Le lecteur suit davantage de pages dynamiques. Un tour chargé en outils peut utiliser quatre fois le budget de départ. Le moteur de recherche configuré reste disponible en secours. [État, preuves et limites](../operations/handoffs/2026-12-20-codex-contexte-web-dynamique.md) · [Utilisation et vérification](INSTALLATION.md#vérification-google-sur-le-pc). La référence `main` reste à `ab666b5`.

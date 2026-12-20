@@ -5,9 +5,11 @@ from dataclasses import dataclass, field
 import time
 
 from .context_budget import fingerprint
+from .conversation_thread import Thread, recall_thread, thread_query
 from .memory_associations import keywords, retrieve
 from .memory_time import known_timestamp
 from .recall_signals import rank_score, utility
+from .semantic_recall import SemanticIndex
 
 
 def _conflicts(result):
@@ -72,6 +74,8 @@ class RecallSelection:
     person: str | None = None
     signals: dict = field(default_factory=dict)
     candidates: list = field(default_factory=list)
+    thread: Thread | None = None
+    thread_refs: dict = field(default_factory=dict)
 
     def retrieve(self, question, key, scope):
         started = time.perf_counter()
@@ -79,7 +83,11 @@ class RecallSelection:
             self.signals = self.ledger.windows()
             if key:
                 self.person = self.store.account(key)
-        result = retrieve(self.store, question, key, scope, selection=self if self.ledger else None)
+        query = thread_query(question)
+        result = retrieve(self.store, question, key, scope, selection=self if self.ledger else None,
+                          topic=query.words if query.focused and self.person else ())
+        if self.person:
+            self.thread = recall_thread(self.store, query, key, scope, result[0], self.thread_refs)
         self.elapsed = (time.perf_counter() - started) * 1000
         return result
 
@@ -88,7 +96,8 @@ class RecallSelection:
         if self.encoder and not self.encoder.disabled:
             self.semantic = "local"
             if plan.query:
-                nearest = self.encoder.nearest(question)
+                nearest = (self.encoder.nearest(question, thread=self.thread_refs)
+                           if isinstance(self.encoder, SemanticIndex) else self.encoder.nearest(question))
                 self.semantic = "fallback" if self.encoder.disabled else "local"
         # Always preload the highest-utility rows, even beyond SQLite's
         # recency page. A concrete subject still wins over popularity.
@@ -123,16 +132,21 @@ class RecallSelection:
 
 class MemoryHints(str):
     """Existing text contract plus transient selection evidence for the planner."""
-    def __new__(cls, text, rows, selection):
-        result = super().__new__(cls, text)
+    def __new__(cls, text, rows, selection, *, thread=None):
+        result = super().__new__(cls, (thread + "\n" + text).strip() if thread else text)
+        result.body = text
+        result.thread = thread
         result.rows = rows
         result.selection = selection
         return result
 
     def with_annex(self, text):
-        return MemoryHints((self + "\n" + text).strip(), self.rows, self.selection)
+        return MemoryHints((self.body + "\n" + text).strip(), self.rows, self.selection, thread=self.thread)
 
     def groups(self, covered=()):
+        if self.thread:
+            body = MemoryHints(self.body, self.rows, self.selection)
+            return [("working", self.thread), *body.groups(covered)]
         if not self.rows:
             return [("memory", self)] if self else []
         groups = {}
@@ -162,7 +176,12 @@ class MemoryHints(str):
         plan.semantic = self.selection.semantic
         plan.elapsed += self.selection.elapsed
         plan.events["recall_ms"] = round(self.selection.elapsed, 2)
-        candidates = {row["id"]: row for row in [*self.selection.candidates, *self.rows]}
+        focus = self.thread.rows if self.thread else []
+        if self.thread:
+            plan.events["thread_matches"] = len(focus)
+        candidates = {row["id"]: row for row in [*focus, *self.rows]}
+        for row in self.selection.candidates:
+            candidates.setdefault(row["id"], row)
         for ref, row in list(candidates.items())[:24]:
             origin = ("conflit à vérifier" if row.get("_contested") else
                       "association" if row.get("association") else

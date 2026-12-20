@@ -234,9 +234,10 @@ def _resume_hint(store, key, question, plan):
                                limit=1, include_source_message_id=True)["items"]
 
 
-def retrieve(store: RecallBackend, question, key, scope, *, selection=None):
+def retrieve(store: RecallBackend, question, key, scope, *, selection=None, topic=()):
     """All database work in one bounded worker; no cached links can resurrect data."""
-    plan = plan_recall(question)
+    # An explicit subject must not inherit unrelated terms from the last turn.
+    plan = RecallPlan(_query(topic)) if topic else plan_recall(question)
     hint = _resume_hint(store, key, question, plan)
     if hint is not None:
         # No such thread means no arbitrary fallback to the current channel.

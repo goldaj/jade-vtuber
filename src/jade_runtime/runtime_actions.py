@@ -256,7 +256,7 @@ class CapabilityNote(str):
         if "reprise" in self.guides:
             lines.append("Pour reprendre un fil, resume_thread, value=discord/discord_voice/discord_text/"
                          "mobile/microphone/twitch/other ou vide, target=sujet facultatif. "
-                         "Distingue décisions et questions ouvertes, sans rejouer les actions.")
+                         "Sur sept jours, value=archive ou archive:discord, target=sujet. Ne rejoue aucune action.")
         if "chronologie" in self.guides:
             lines.append("timeline_list relit l’histoire commune ou tes goûts passés (value=traits). "
                          "Pour classer un souvenir, consulte capabilities avec target=guide:chronologie.")

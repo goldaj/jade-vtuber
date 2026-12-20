@@ -21,6 +21,10 @@ def supplemental(memory, traits, plan, index, history=()):
                 if row["id"] not in included:
                     plan.track("recent", row["_line"], "", reason="déjà dans le dialogue")
         for group, excerpt in groups:
+            if group == "working":
+                parts.append(Fragment(index + len(parts), group, ({"role": "user", "content": str(excerpt)},),
+                                      98, "reprise du fil vérifié", excerpt))
+                continue
             parts.append(Fragment(index + len(parts), group, ({"role": "user", "content": label + excerpt},),
                                   95 if group == "core" else 87, "souvenirs et provenance", excerpt))
     if traits:
@@ -57,7 +61,8 @@ def compose(plan, *, identity, subject, contract, harness, base_tools, note, run
         plan.status = "limite locale"
         raise ContextOverflow("Profil ou demande hors budget")
 
-    pieces = working.fragments(history, subject, plan, selective=selective)
+    pieces = working.fragments(history, subject, plan, selective=selective,
+                               thread=getattr(getattr(memory, "selection", None), "thread", None))
     index = len(history) + 1
     pieces.extend(supplemental(memory, identity.trait_context, plan, index, pieces))
     index += 4

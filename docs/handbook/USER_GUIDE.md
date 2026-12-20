@@ -142,6 +142,14 @@ Le dialogue classique produit une intention avant le texte, enlevée avant l’a
 
 ## 10. Mémoire persistante et Core Memories
 
+### Reprendre un sujet avec Jade
+
+Tu peux revenir sur un sujet à l’écrit ou à la voix, y compris en GPT-Live, sans commande. Par exemple, Jade a proposé du vert pour des fanions, tu as retenu le violet et le nombre reste à fixer. Demande-lui « Pour les fanions, qu’est-ce qu’on a choisi et qu’est-ce qu’il nous reste à décider ? » Elle doit distinguer sa proposition du choix final et ne pas inventer de quantité.
+
+- « On en était où ? » reprend le fil récent, sur les dernières 24 heures. Tu peux préciser le support, par exemple « On en était où en vocal sur Discord ? ».
+- Avec le sujet, Jade peut retrouver des extraits sur sept jours, même si d’autres discussions ont eu lieu depuis. Au-delà, elle peut encore retrouver les souvenirs qu’elle a conservés.
+- Si deux discussions se ressemblent, préciser le salon ou un détail suffit souvent. Jade doit signaler ce qu’elle ignore. Un pseudo commun ne suffit pas pour attribuer les propos de deux comptes à la même personne.
+
 ### Demander à Jade de retenir un souvenir (DEV-011)
 
 Depuis le microphone, la PWA ou un canal de discussion autorisé, on peut demander en **langage naturel** à Jade de mémoriser un fait. Exemples, à dire ou écrire :

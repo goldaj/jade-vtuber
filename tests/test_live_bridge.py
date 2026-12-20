@@ -818,6 +818,44 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(reads), 2)
         self.assertEqual(self.classic, [])
 
+    async def test_thread_decisions_attributed_in_mobile_and_discord_delegations(self):
+        account = ("discord", "123")
+        self.store.enable(account)
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        dc = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                  session_id="discord-native-session", generation=2, source=discord)
+        for key, place, source, color in [(OWNER, "person", "mobile", "rouge"),
+                                          (account, "discord:700", "discord_voice", "jaune")]:
+            self.store.append_conversation_turn(key, place, source_platform=source, message_id=color,
+                user_content=f"Alice ({source}): Pour la maquette Atlas, on garde le {color}.",
+                assistant_content="Je propose du bois. La taille reste à trancher.")
+        for context, color, other in ((self.ctx, "rouge", "jaune"), (dc, "jaune", "rouge")):
+            await self.bridge.open_session(context)
+            await self.transcript("user", "On en était où pour Atlas ?", context=context)
+            await self.delegation("fil-" + context["session_id"], context=context)
+            model_data = str(self.model.requests[-1][1:])
+            self.assertIn("Décision explicite", model_data)
+            self.assertIn("Jade · Proposition", model_data)
+            self.assertIn("Question ouverte", model_data)
+            self.assertIn(color, model_data)
+            self.assertNotIn(other, model_data)
+            self.assertNotIn("maquette Atlas", self.model.requests[-1][0]["content"])
+        self.assertEqual(len(self.model.requests), 2)
+        self.assertFalse(self.classic)
+
+    async def test_live_delegation_finds_early_topic_before_the_session_is_saved(self):
+        await self.transcript("user", "La couleur du phare Altaïr ?", start=0, end=500)
+        await self.transcript("assistant", "Vermillon.", start=600, end=900)
+        for n in range(1, 8):
+            await self.transcript("user", f"Autre sujet {n}", start=n*1000, end=n*1000+500)
+            await self.transcript("assistant", f"Un autre échange {n}", start=n*1000+600, end=n*1000+900)
+        await self.transcript("user", "C'était quelle couleur pour Altaïr ?", start=8000, end=8900)
+        await self.delegation("fil-avant-sauvegarde", offset=8900)
+        self.assertIn("Vermillon", str(self.model.requests[-1][1:]))
+        self.assertEqual(len(self.model.requests), 1)
+
     async def test_google_card_and_followup_on_mobile_and_discord_live(self):
         from unittest.mock import AsyncMock
         from src.jade_runtime.config import Settings

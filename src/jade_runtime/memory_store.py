@@ -931,6 +931,60 @@ class MemoryStore:
                 (*params, limit)).fetchall()
         return [dict(row) for row in rows]
 
+    def topic_turns(self, key, words, *, platforms=(), scope=None, refs=()):
+        """Shortlist original turns *before* pagination, including adjacent replies.
+
+        Position counts everybody on the same transport in the same room.
+        A short assent cannot jump over another speaker, even a namesake.
+        The final join only returns the current verified person's own turns.
+        """
+        _validate_key(key)
+        if (len(words) > 8 or len(platforms) > 5 or len(refs) > 6
+                or any(not re.fullmatch(r"\w{2,64}", w) for w in words)):
+            raise ValueError("invalid topic query")
+        window = (timedelta(days=CONVERSATION_RETENTION_DAYS) if words
+                  else timedelta(hours=CONVERSATION_RELOAD_HOURS))
+        cutoff = (_now() - window).isoformat()
+        where = ["t.created_at>?", "COALESCE(t.assistant_observed_at,t.user_observed_at,t.created_at)>?"]
+        args = [cutoff, cutoff]
+        if scope is not None:
+            where.append("t.scope=?")
+            args.append(scope)
+        if platforms:
+            where.append("t.source_platform IN (" + ",".join("?" for _ in platforms) + ")")
+            args.extend(platforms)
+        args.extend(key)
+        score = []
+        for word in words:
+            score.append("(lower(t.user_content) GLOB ? OR lower(t.assistant_content) GLOB ?)")
+            args.extend([_term_pattern(word)] * 2)
+        if refs:
+            score.append("(t.id IN (" + ",".join("?" for _ in refs) + "))")
+            args.extend(refs)
+        with self._db() as db:
+            rows = db.execute(f"""
+                WITH ordered AS (
+                    SELECT t.id,t.scope,t.source_platform,
+                           COALESCE(t.assistant_observed_at,t.user_observed_at,t.created_at) AS observed,
+                           row_number() OVER (PARTITION BY t.scope,t.source_platform ORDER BY
+                               COALESCE(t.assistant_observed_at,t.user_observed_at,t.created_at),t.id) AS pos
+                    FROM conversation_turns t WHERE {" AND ".join(where)}
+                ), mine AS (
+                    SELECT o.* FROM ordered o JOIN conversation_turns t ON t.id=o.id
+                    JOIN identities i ON i.person_id=t.person_id WHERE i.platform=? AND i.account_id=?
+                ), hits AS (
+                    SELECT m.*, {" + ".join(score) or "1"} AS score
+                    FROM mine m JOIN conversation_turns t ON t.id=m.id
+                    ORDER BY score DESC, m.observed DESC, m.id DESC LIMIT 20
+                )
+                SELECT m.*, t.source_message_id, t.source_account_id, t.source_author_name,
+                       t.user_content,t.assistant_content,t.user_observed_at,t.assistant_observed_at,t.created_at
+                FROM mine m JOIN conversation_turns t ON t.id=m.id
+                WHERE EXISTS (SELECT 1 FROM hits h WHERE h.score>0 AND h.scope=m.scope
+                    AND h.source_platform=m.source_platform AND m.pos BETWEEN h.pos-1 AND h.pos+3)
+                ORDER BY m.observed,m.id""", args).fetchall()
+        return [dict(row) for row in rows]
+
     def recent_topic_fragments(self, key, scope, *, cross_scope=False) -> list[str]:
         """Only verified person's bounded recent subjects, for query formulation."""
         records = self.thread_turns(key, scope=None if cross_scope else scope, limit=2)

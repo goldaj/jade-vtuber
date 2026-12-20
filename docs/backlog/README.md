@@ -1,6 +1,10 @@
+# Fil des conversations · 20 décembre 2026
+
+[DEV-121](01-DEVELOPPEMENT.md) porte sur la reprise d’un sujet et la distinction entre décision, proposition et question ouverte. [Exemples et limites de la reprise](../handbook/USER_GUIDE.md#reprendre-un-sujet-avec-jade) · [Passation](../operations/handoffs/2026-12-20-codex-fil-conversations.md). Les mesures plus larges de DEV-071 restent indépendantes.
+
 # Priorité du 20 décembre 2026 · Navigation et lecture sur le PC
 
-**Correctif sur develop après la validation de REC-072.** Les [travaux complémentaires de DEV-112, DEV-113 et DEV-118](../operations/handoffs/2026-12-20-codex-contexte-web-dynamique.md) couvrent les refus de contexte, les pages dynamiques et les résultats Google dans les dialogues écrits et vocaux.
+**Correctif Web également accepté sur develop à la version `675425b`.** Les [travaux complémentaires de DEV-112, DEV-113 et DEV-118](../operations/handoffs/2026-12-20-codex-contexte-web-dynamique.md) couvrent les refus de contexte, les pages dynamiques et les résultats Google dans les dialogues écrits et vocaux.
 
 La [vue DEV](01-DEVELOPPEMENT.md#lecture-du-web) détaille les critères. [Journal et vérifications](../operations/handoffs/2026-12-20-codex-lecture-web.md). La recherche d’extraits REC-038 reste acquise. Le propriétaire a validé le fonctionnement du lecteur Web le 20 décembre 2026. [REC-072](02-RECETTE.md) est clôturée. La contribution Git par Jade reste à développer en DEV-120.
 
@@ -163,11 +167,11 @@ Décision du propriétaire : enchaîner les chantiers conscience/contrôle (DEV-
 
 | Type | Vue | Objet | Nombre actuel |
 | --- | --- | --- | ---: |
-| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 78 |
+| `DEV` | [Développement](01-DEVELOPPEMENT.md) | Travaux de code, anomalies et développements déjà clôturés | 79 |
 | `REC` | [Recette](02-RECETTE.md) | Acceptations des fonctionnalités codées, dont les anciennes cartes DEV déplacées | 71 |
 | `OPS` | [Installation/Ops](03-INSTALLATION-OPS.md) | Préparer PC/Android, dépendances, comptes, sécurité, maintenance Git et passations | 17 |
 | `ART` | [Production 2D](04-PRODUCTION-2D.md) | Finir le dessin/rig/physique/animations/export r21 | 17 |
-| **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **183** |
+| **Total** | | **Cartes uniques dans la vue priorisée. OPS-012 et REC-028 sont classées sans suite, hors vue** | **184** |
 
 Le décompte porte sur les cartes canoniques uniques de la vue priorisée ; les rappels d’une carte dans les tableaux de preuves ne constituent pas des cartes supplémentaires.
 
@@ -237,7 +241,7 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 36 | DEV-003 | A | Supprimer la lecture locale du repli WAV Discord vocal | [DEV](01-DEVELOPPEMENT.md) |
 | 37 | REC-034 | Transverse | Mesure de latence de bout en bout et coût par tour | [REC](02-RECETTE.md) |
 
-### P1 · 98 tâches
+### P1 · 99 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
@@ -339,64 +343,65 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 133 | DEV-055 | A | Corriger le contrat d’ouverture Live et l’affichage de son arrêt | [DEV](01-DEVELOPPEMENT.md) |
 | 134 | DEV-056 | Transverse | Horodater à la seconde toutes les mémoires et conserver ces dates lors de leur restitution à Jade | [DEV](01-DEVELOPPEMENT.md#dev-056--horodatage-à-la-seconde-de-toutes-les-mémoires-p1) |
 | 135 | DEV-067 | Transverse | Apprentissage durable par corrections du propriétaire (NEW-18) | [DEV](01-DEVELOPPEMENT.md) |
+| 136 | DEV-121 | Transverse | Garder le fil des conversations | [DEV](01-DEVELOPPEMENT.md) |
 
 ### P2 · 39 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
-| 136 | DEV-117 | B | Observer visuellement une page | [DEV](01-DEVELOPPEMENT.md) |
-| 137 | DEV-118 | B | Fournisseur SearXNG facultatif, CLI et MCP | [DEV](01-DEVELOPPEMENT.md) |
-| 138 | DEV-119 | B | Suivre les pages choisies | [DEV](01-DEVELOPPEMENT.md) |
-| 139 | DEV-044 | A | Livrer une application mobile Android installable | [DEV](01-DEVELOPPEMENT.md#dev-044--application-android-installable) |
-| 140 | DEV-074 | Transverse | Contrôle personnalisé du PC | [DEV](01-DEVELOPPEMENT.md) |
-| 141 | DEV-077 | A | Contrôle personnalisé du téléphone | [DEV](01-DEVELOPPEMENT.md) |
-| 142 | DEV-104 | Transverse | Chiffrer l’usage par fonctionnalité et par tour | [DEV](01-DEVELOPPEMENT.md) |
-| 143 | DEV-105 | Transverse | Animer une partie ou une émission | [DEV](01-DEVELOPPEMENT.md) |
-| 144 | DEV-106 | B | Adapter la charge du rendu aux appareils actifs | [DEV](01-DEVELOPPEMENT.md) |
-| 145 | DEV-107 | Transverse | Maintenir le même fil après une panne ou un changement de réseau | [DEV](01-DEVELOPPEMENT.md) |
-| 146 | DEV-031 | Transverse | Jade explique ses indisponibilités sans nouvelle génération IA | [DEV](01-DEVELOPPEMENT.md) |
-| 147 | DEV-075 | Transverse | Portefeuille d’investissement virtuel autonome | [DEV](01-DEVELOPPEMENT.md) |
-| 148 | DEV-080 | Transverse | Génération d’images à la demande | [DEV](01-DEVELOPPEMENT.md) |
-| 149 | DEV-084 | Transverse | Concurrence et arbitrage des conversations (RTE-06/07) | [DEV](01-DEVELOPPEMENT.md) |
-| 150 | DEV-082 | Transverse | Contrats de fournisseurs échangeables (ancien ARC-13, périmètre résiduel) | [DEV](01-DEVELOPPEMENT.md) |
-| 151 | ART-017 | B | Préparer tenues, accessoires, postures et poses de mains | [ART](04-PRODUCTION-2D.md) |
-| 152 | OPS-018 | Transverse | Distribuer les mises à jour et conserver une version de repli | [OPS](03-INSTALLATION-OPS.md) |
-| 153 | REC-035 | Transverse | Compréhension des échanges de groupe et des destinataires | [REC](02-RECETTE.md) |
-| 154 | REC-024 | A | Seule Démo Express distribuée | [REC](02-RECETTE.md) |
-| 155 | REC-055 | B | Vérifier le carré long fleuri en conversation sur Android | [REC](02-RECETTE.md#rec-055--coiffure-r21-en-conversation) |
-| 156 | REC-062 | Transverse | Mode incubation orale | [REC](02-RECETTE.md) |
-| 157 | REC-063 | Transverse | Registre des prédictions | [REC](02-RECETTE.md) |
-| 158 | REC-064 | Transverse | Connaissance en lecture seule de son code source | [REC](02-RECETTE.md) |
-| 159 | REC-065 | Transverse | Relier les connaissances de plusieurs projets | [REC](02-RECETTE.md) |
-| 160 | REC-066 | A | Sous-titres synchronisés des paroles de Jade dans l'application mobile (NEW-29) | [REC](02-RECETTE.md) |
-| 161 | REC-069 | Transverse | Permettre une connexion mobile indépendante du PC | [REC](02-RECETTE.md) |
-| 162 | REC-071 | B | Étendre les ambiances de la chambre à la cuisine et au salon | [REC](02-RECETTE.md) |
-| 163 | REC-032 | Transverse | Rappel et exploration globale des souvenirs pertinents | [REC](02-RECETTE.md) |
-| 164 | OPS-015 | B | Étudier les redondances artistiques et outils inutiles | [OPS](03-INSTALLATION-OPS.md) |
-| 165 | OPS-016 | Transverse | Vérifier secrets historiques, LFS, licences et provenance | [OPS](03-INSTALLATION-OPS.md) |
-| 166 | OPS-014 | Transverse | Auditer les branches divergentes | [OPS](03-INSTALLATION-OPS.md) |
-| 167 | OPS-013 | Transverse | Nettoyer les branches déjà intégrées | [OPS](03-INSTALLATION-OPS.md) |
-| 168 | OPS-017 | Transverse | Réviser les protections de branches et fermer les passations | [OPS](03-INSTALLATION-OPS.md) |
-| 169 | DEV-010 | B | Animer en calques indépendants le rideau, les ombres et la vapeur de la PWA | [DEV](01-DEVELOPPEMENT.md) |
-| 170 | REC-037 | Transverse | Depuis Android : mettre à jour develop, redémarrer la session PyCharm Run et consulter ses logs | [REC](02-RECETTE.md) |
-| 171 | REC-039 | A | Recetter les fichiers téléchargeables PWA et Discord, texte et voix (UX-19) | [REC](02-RECETTE.md) |
-| 172 | DEV-036 | Transverse | Rappels persistants, Discord et notifications push Android | [DEV](01-DEVELOPPEMENT.md) |
-| 173 | REC-040 | A | Recetter la navigation, les rappels, l'icône et la chambre immersive | [REC](02-RECETTE.md) |
-| 174 | REC-051 | A | Valider le Live Discord automatique et la désactivation complète | [REC](02-RECETTE.md#rec-051--live-discord-automatique-et-interrupteur-global-ancienne-dev-052) |
+| 137 | DEV-117 | B | Observer visuellement une page | [DEV](01-DEVELOPPEMENT.md) |
+| 138 | DEV-118 | B | Fournisseur SearXNG facultatif, CLI et MCP | [DEV](01-DEVELOPPEMENT.md) |
+| 139 | DEV-119 | B | Suivre les pages choisies | [DEV](01-DEVELOPPEMENT.md) |
+| 140 | DEV-044 | A | Livrer une application mobile Android installable | [DEV](01-DEVELOPPEMENT.md#dev-044--application-android-installable) |
+| 141 | DEV-074 | Transverse | Contrôle personnalisé du PC | [DEV](01-DEVELOPPEMENT.md) |
+| 142 | DEV-077 | A | Contrôle personnalisé du téléphone | [DEV](01-DEVELOPPEMENT.md) |
+| 143 | DEV-104 | Transverse | Chiffrer l’usage par fonctionnalité et par tour | [DEV](01-DEVELOPPEMENT.md) |
+| 144 | DEV-105 | Transverse | Animer une partie ou une émission | [DEV](01-DEVELOPPEMENT.md) |
+| 145 | DEV-106 | B | Adapter la charge du rendu aux appareils actifs | [DEV](01-DEVELOPPEMENT.md) |
+| 146 | DEV-107 | Transverse | Maintenir le même fil après une panne ou un changement de réseau | [DEV](01-DEVELOPPEMENT.md) |
+| 147 | DEV-031 | Transverse | Jade explique ses indisponibilités sans nouvelle génération IA | [DEV](01-DEVELOPPEMENT.md) |
+| 148 | DEV-075 | Transverse | Portefeuille d’investissement virtuel autonome | [DEV](01-DEVELOPPEMENT.md) |
+| 149 | DEV-080 | Transverse | Génération d’images à la demande | [DEV](01-DEVELOPPEMENT.md) |
+| 150 | DEV-084 | Transverse | Concurrence et arbitrage des conversations (RTE-06/07) | [DEV](01-DEVELOPPEMENT.md) |
+| 151 | DEV-082 | Transverse | Contrats de fournisseurs échangeables (ancien ARC-13, périmètre résiduel) | [DEV](01-DEVELOPPEMENT.md) |
+| 152 | ART-017 | B | Préparer tenues, accessoires, postures et poses de mains | [ART](04-PRODUCTION-2D.md) |
+| 153 | OPS-018 | Transverse | Distribuer les mises à jour et conserver une version de repli | [OPS](03-INSTALLATION-OPS.md) |
+| 154 | REC-035 | Transverse | Compréhension des échanges de groupe et des destinataires | [REC](02-RECETTE.md) |
+| 155 | REC-024 | A | Seule Démo Express distribuée | [REC](02-RECETTE.md) |
+| 156 | REC-055 | B | Vérifier le carré long fleuri en conversation sur Android | [REC](02-RECETTE.md#rec-055--coiffure-r21-en-conversation) |
+| 157 | REC-062 | Transverse | Mode incubation orale | [REC](02-RECETTE.md) |
+| 158 | REC-063 | Transverse | Registre des prédictions | [REC](02-RECETTE.md) |
+| 159 | REC-064 | Transverse | Connaissance en lecture seule de son code source | [REC](02-RECETTE.md) |
+| 160 | REC-065 | Transverse | Relier les connaissances de plusieurs projets | [REC](02-RECETTE.md) |
+| 161 | REC-066 | A | Sous-titres synchronisés des paroles de Jade dans l'application mobile (NEW-29) | [REC](02-RECETTE.md) |
+| 162 | REC-069 | Transverse | Permettre une connexion mobile indépendante du PC | [REC](02-RECETTE.md) |
+| 163 | REC-071 | B | Étendre les ambiances de la chambre à la cuisine et au salon | [REC](02-RECETTE.md) |
+| 164 | REC-032 | Transverse | Rappel et exploration globale des souvenirs pertinents | [REC](02-RECETTE.md) |
+| 165 | OPS-015 | B | Étudier les redondances artistiques et outils inutiles | [OPS](03-INSTALLATION-OPS.md) |
+| 166 | OPS-016 | Transverse | Vérifier secrets historiques, LFS, licences et provenance | [OPS](03-INSTALLATION-OPS.md) |
+| 167 | OPS-014 | Transverse | Auditer les branches divergentes | [OPS](03-INSTALLATION-OPS.md) |
+| 168 | OPS-013 | Transverse | Nettoyer les branches déjà intégrées | [OPS](03-INSTALLATION-OPS.md) |
+| 169 | OPS-017 | Transverse | Réviser les protections de branches et fermer les passations | [OPS](03-INSTALLATION-OPS.md) |
+| 170 | DEV-010 | B | Animer en calques indépendants le rideau, les ombres et la vapeur de la PWA | [DEV](01-DEVELOPPEMENT.md) |
+| 171 | REC-037 | Transverse | Depuis Android : mettre à jour develop, redémarrer la session PyCharm Run et consulter ses logs | [REC](02-RECETTE.md) |
+| 172 | REC-039 | A | Recetter les fichiers téléchargeables PWA et Discord, texte et voix (UX-19) | [REC](02-RECETTE.md) |
+| 173 | DEV-036 | Transverse | Rappels persistants, Discord et notifications push Android | [DEV](01-DEVELOPPEMENT.md) |
+| 174 | REC-040 | A | Recetter la navigation, les rappels, l'icône et la chambre immersive | [REC](02-RECETTE.md) |
+| 175 | REC-051 | A | Valider le Live Discord automatique et la désactivation complète | [REC](02-RECETTE.md#rec-051--live-discord-automatique-et-interrupteur-global-ancienne-dev-052) |
 
 ### P3 · 9 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
-| 175 | DEV-120 | B | Préparer une contribution Git à partir d’une analyse | [DEV](01-DEVELOPPEMENT.md) |
-| 176 | DEV-033 | A | Permettre à Jade de recevoir des images fixes (PER-01) | [DEV](01-DEVELOPPEMENT.md) |
-| 177 | DEV-034 | A | Permettre à Jade de comprendre les contenus d'images (PER-02) | [DEV](01-DEVELOPPEMENT.md) |
-| 178 | DEV-035 | A | Permettre à Jade de réagir à une image dans la conversation (PER-03) | [DEV](01-DEVELOPPEMENT.md) |
-| 179 | DEV-072 | Transverse | Tâches longues en arrière-plan parallèles aux conversations (NEW-21) | [DEV](01-DEVELOPPEMENT.md) |
-| 180 | DEV-109 | Transverse | Comprendre le mouvement à partir d’images utiles | [DEV](01-DEVELOPPEMENT.md) |
-| 181 | DEV-110 | Transverse | Préparer un moteur local interchangeable | [DEV](01-DEVELOPPEMENT.md) |
-| 182 | DEV-073 | Transverse | Création d’automatismes personnalisés | [DEV](01-DEVELOPPEMENT.md) |
-| 183 | REC-043 | B | Valider la réaction de Jade r21 aux secousses | [REC](02-RECETTE.md) |
+| 176 | DEV-120 | B | Préparer une contribution Git à partir d’une analyse | [DEV](01-DEVELOPPEMENT.md) |
+| 177 | DEV-033 | A | Permettre à Jade de recevoir des images fixes (PER-01) | [DEV](01-DEVELOPPEMENT.md) |
+| 178 | DEV-034 | A | Permettre à Jade de comprendre les contenus d'images (PER-02) | [DEV](01-DEVELOPPEMENT.md) |
+| 179 | DEV-035 | A | Permettre à Jade de réagir à une image dans la conversation (PER-03) | [DEV](01-DEVELOPPEMENT.md) |
+| 180 | DEV-072 | Transverse | Tâches longues en arrière-plan parallèles aux conversations (NEW-21) | [DEV](01-DEVELOPPEMENT.md) |
+| 181 | DEV-109 | Transverse | Comprendre le mouvement à partir d’images utiles | [DEV](01-DEVELOPPEMENT.md) |
+| 182 | DEV-110 | Transverse | Préparer un moteur local interchangeable | [DEV](01-DEVELOPPEMENT.md) |
+| 183 | DEV-073 | Transverse | Création d’automatismes personnalisés | [DEV](01-DEVELOPPEMENT.md) |
+| 184 | REC-043 | B | Valider la réaction de Jade r21 aux secousses | [REC](02-RECETTE.md) |
 
 ### Décisions classées sans suite (hors liste de priorisation)
 

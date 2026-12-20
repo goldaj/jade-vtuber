@@ -2,6 +2,8 @@
 
 **Complément du 26/11 :** [contrat Live mobile](../LIVE_MOBILE.md), implémenté dans `90ec0c7` et intégré sur `develop` le 26/11. Le dialogue oral natif ne traverse pas STT → dialogue → TTS à chaque phrase. Les délégations métier réutilisent le worker, les droits et la mémoire ; le contexte classique est révisé après persistance Live. Les règles de sérialité de l'instantané ci-dessous restent celles de son SHA, pas une promesse de sérialité absolue des paroles avec Live.
 
+**Complément du 20 décembre 2026.** L’étape FIL indique l’extension DEV-121 sur `develop`. Voir la [composition du contexte et les limites de la reprise](../GESTION_CONTEXTE.md#reprendre-un-fil-par-sujet).
+
 **Version étudiée :** `goldaj/jade-vtuber`, branche `develop`, commit `a841628b37d9d7449c8aeb5c6ca45bc679746655` (15 novembre 2026). Analyse du 16 novembre 2026.
 
 Ce document et les cinq SVG forment un **atlas**, pas une assertion selon laquelle chaque matériel, canal et option est réellement opérationnel sur le PC. Aucun réglage privé ou test end-to-end en conditions réelles n'a été inspecté. Les schémas sont volontairement **fonctionnels**, sans noms de méthodes ni de classes.
@@ -38,7 +40,8 @@ flowchart TD
   K -->|Oui| L[Appliquer localement la commande]
   K -->|Non| M[Lire l'historique et les souvenirs du bon périmètre si autorisés]
   M <--> SQL[(STOCKAGE LOCAL)]
-  M --> P[Composer le contexte du dialogue]
+  M --> FIL[Pour une reprise, rapprocher les citations du même fil ou signaler une lacune]
+  FIL --> P[Composer le contexte du dialogue]
   P --> IA2[[DISTANT IA : générer réponse et intention]]
   IA2 --> Q[Contrôler et retirer l'étiquette d'intention]
   Q --> R{Réponse valide et tour encore autorisé ?}

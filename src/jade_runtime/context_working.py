@@ -6,11 +6,11 @@ import re
 
 from .context_budget import count, fingerprint, size
 from .context_selection import _words, exchanges
+from .conversation_thread import quote_cue
 from .memory_time import render_history
 
 _TAGS = (
     ("Suite", re.compile(r"\b(?:à faire|il reste|plus tard|demain|prochaine étape|interrompue|en attente)\b", re.I)),
-    ("Choix", re.compile(r"\b(?:validé|décidé|retenu|je valide|on garde|j’accepte|je préfère|on choisit)\b", re.I)),
     ("Ressenti", re.compile(r"\b(?:triste|heureu\w+|colère|déçu\w*|inqui\w*|content\w*|hâte)\b", re.I)),
     ("Repère", re.compile(r"https?://|\b\d+(?:[.,]\d+)?[%€]|\b[A-Z]{2,}-\d+\b")),
     ("Demande", re.compile(r"\?|je veux|j’aimerais|objectif", re.I)),
@@ -45,7 +45,9 @@ def _extract(pair):
         # Excerpts are hypotheses quoted as user data. No command execution.
         text = " ".join(entry["content"].split())
         for clause in re.split(r"(?<=[.!?])\s+", text)[:8]:
-            tag = next((name for name, pattern in _TAGS if pattern.search(clause)), "")
+            tag = quote_cue(clause, user=entry["role"] == "user", latest=False)
+            if tag == "Propos":
+                tag = next((name for name, pattern in _TAGS if pattern.search(clause)), "")
             if tag or not lines:
                 excerpt = clause if len(clause) <= 165 else clause[:162].rsplit(" ", 1)[0] + "…"
                 lines.append((tag or "Sujet", f"{who} — {excerpt}"))
@@ -88,8 +90,18 @@ class WorkingSet:
                 seen.add(tag)
         return label + "".join(line for _, line in sorted(selected)) if selected else ""
 
-    def fragments(self, history, subject, plan, *, selective=True):
+    def fragments(self, history, subject, plan, *, selective=True, thread=None):
         pairs = exchanges(history)
+        if thread:
+            # The attributed block replaces these exact exchanges. During an
+            # explicit return to an earlier subject, the last five unrelated
+            # turns or an old "Choix" summary would give conflicting signals.
+            if thread.focused and (thread.entries or thread.terms or thread.platforms):
+                self._notes.clear()
+                return []
+            covered = thread.pairs
+            pairs = [p for p in pairs if len(p) != 2 or
+                     fingerprint(p[0]["content"] + "\nJade: " + p[1]["content"]) not in covered]
         terms = _words(subject)
         recent = max(0, len(pairs) - 5) if selective else 0
         scored = []
