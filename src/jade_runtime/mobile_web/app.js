@@ -93,8 +93,8 @@
       if (view !== "chat") clearVisionSelection();
     }
     shell.dataset.view = view;
-    window.JadeDressing?.refresh();
     syncMicPlacement();
+    window.JadeDressing?.refresh();
     if (view !== "home" && !shell.classList.contains("is-room-only")) window.JadeARLite?.stop?.();
     window.JadeAvatar?.resize?.();
     navItems.forEach(button => {
@@ -2990,8 +2990,8 @@
   function setRoomFullscreen(active) {
     resetSceneGesture();
     shell.classList.toggle("is-room-only", active);
-    window.JadeDressing?.refresh();
     syncMicPlacement();
+    window.JadeDressing?.refresh();
     if (!active && shell.dataset.view !== "home") window.JadeARLite?.stop?.();
     const description = active ? "Quitter le plein écran" : "Afficher uniquement Jade en plein écran";
     fullscreenButton.setAttribute("aria-label", description);

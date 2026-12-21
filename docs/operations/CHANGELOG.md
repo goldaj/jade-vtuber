@@ -4,6 +4,8 @@ Jade 2.5.0, DEV-044 et ART-017, depuis `develop@565c87b`. Dans `android/jade` et
 
 **Proposer à Jade** distingue dans la conversation une suggestion et l’apparence effectivement signalée. `body_contract.py`, `wardrobe.py` et `mobile_gateway.py` alimentent `runtime_actions.py` et le contrat de délégation dans `live_bridge.py`. Une lecture obsolète ou contradictoire ne doit pas faire passer une proposition pour un changement de tenue.
 
+Après le premier contrôle d’intégration de `3f900df`, `app.js` déplace le micro unique dès le changement de vue ou de plein écran, puis actualise le dressing. Le contrat Live maintient les noms familiers des pièces dans le budget des préférences vocales. Contrôles dans `test_mobile_fullscreen_mic_contract.py` et `test_live_bridge.py`.
+
 À surveiller lors d’une nouvelle découpe du modèle, les raccords des chaussons et de la broche. [Vérifications, fichiers concernés et limites](handoffs/2026-12-21-codex-essayages.md). La recette sur téléphone est inscrite dans REC-071.
 
 ## 2026-12-21 · Inertie lors des secousses du téléphone

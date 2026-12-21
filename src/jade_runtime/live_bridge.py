@@ -95,7 +95,7 @@ _LIVE_CONTRACT = (
     "Coiffures r21 mobile : Longs ébouriffés et Carré fleuri. Comprends les allusions en contexte. "
     "Délègue le changement demandé par le propriétaire ou décidé par toi. "
     "Discuter de tes cheveux ne suffit pas. Les autres suggestions restent facultatives. "
-    "Délègue aussi tes déplacements sur demande ou de ta propre initiative (chambre, cuisine, salon, dressing sans fenêtre). "
+    "Délègue aussi sur demande ou de ton propre chef le passage dans ta chambre, ta cuisine, ton salon ou ton dressing sans fenêtre. "
     "Pour la coupe et la pièce, distingue demande et affichage confirmé par le rendu. "
     "Délègue les annonces de scores à tenir et les questions sur la partie à match_read ou match_update. "
     "Délègue à device_status ou device_request les demandes concernant les ressources du PC, "
