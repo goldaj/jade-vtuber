@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[ART-017 · Gilet d’hiver, comparatif sur branche dédiée](2026-12-21-codex-hiver-dynamique.md) · 21 décembre 2026.
+
 [Jade 2.4.2 · Dressing sous les combles](2026-12-21-codex-dressing.md) · 21 décembre 2026.
 
 [Jade 2.4.1 · Navigation et apparence](2026-12-21-codex-navigation-apparence.md) · 21 décembre 2026.

@@ -1,0 +1,32 @@
+{
+  "base": "5036a455130594a9b6f00058c4df2ee3ebe8d3c2",
+  "pattern": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/patron.json",
+  "manifest": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
+  "hashes": {
+    "pattern": "9a88bd7a17a78052b8c7935eedebed7048ab80ab84a9310bf83356b795a988c1",
+    "manifest": "1b4539656ccb7a81a20e199a603a4d4455400ca0707b82f658894421ccb5c33c",
+    "moc": "2719fd399510cb17f2daf4ee0ffc4bd19c635813c28fa986ef559a7296dbdbcc",
+    "physics": "1f19de3b17aea99aace4c287051747cabc8b3404e57092a39bf400bd24dd4216"
+  },
+  "sheet": "Jade_Hiver",
+  "waist": "JAD_R21_HIVER_RUBAN",
+  "knit": "JAD_R21_HIVER_MAILLE",
+  "shirt": "JAD_R21_HIVER_GAUFRE",
+  "knot": "JAD_R21_HIVER_NOEUD",
+  "pocketEdge": [[844,138.5,637],[853,137,638.3],[861,135.4,639.8],[868,133.7,640.7],[878,132.5,641.7]],
+  "hem": "ParamJadeKnitHem",
+  "ties": [
+    {
+      "id": "JAD_R21_HIVER_LIEN_L",
+      "pivot": [1895,2034],
+      "parameter": "ParamJadeTieL",
+      "rows": [[634,371,384],[640,370,384],[650,369,383.5],[665,367,382],[680,365.5,380],[696,364,378.5],[718,362,377.5],[738,361,376.5],[745,361,376.5],[747,362.5,375.5],[748,366,373]]
+    },
+    {
+      "id": "JAD_R21_HIVER_LIEN_R",
+      "pivot": [1962,2034],
+      "parameter": "ParamJadeTieR",
+      "rows": [[634,399.5,413],[640,399.8,414],[650,401,414.5],[665,402,415.5],[680,403,417],[696,404,418.5],[718,404.5,419.5],[740,404.8,419.5],[744,405,419.5],[746,406,418.5],[747,409,416]]
+    }
+  ]
+}

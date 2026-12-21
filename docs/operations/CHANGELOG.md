@@ -1,3 +1,9 @@
+## 2026-12-21 · ART-017 · Étude des mouvements du gilet
+
+Sur la branche dédiée, [le lot de recherche](../../jade-modeling/recherche/hiver-v57/README.md) contient les sources découpées, le profil, le rig exporté et trois réglages de physique. L’objectif est de séparer la réponse des brins du mouvement du tricot. Aucun changement de comportement dans l’application. Les paquets de recherche restent isolés de la livraison v57.
+
+Les risques concernent les jours sous la maille, les contours des poignets, le changement de carte de texture et la sensibilité à la cadence. La [passation et les contrôles](handoffs/2026-12-21-codex-hiver-dynamique.md) décrivent la vérification des attaches, des autres états et la relecture directe des trois manifestes. Le choix visuel et les tests en situation restent ouverts.
+
 ## 2026-12-21 · Jade 2.4.2 · Dressing sous les combles
 
 Dans **Accueil → Décor**, le **Dressing** rejoint la chambre, le salon et la cuisine. Jade peut aussi s’y rendre à la demande. Des particules flottent sous son unique applique. Cette pièce sans fenêtre conserve ses couleurs par tous les temps.

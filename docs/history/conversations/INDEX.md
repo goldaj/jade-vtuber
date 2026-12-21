@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Gilet d’hiver · demande du comparatif et gestes de recherche](../../operations/handoffs/2026-12-21-codex-hiver-dynamique.md#échanges-accessibles) · 21 décembre 2026.
+
 [Jade 2.4.2 · Dressing sous les combles](../../operations/handoffs/2026-12-21-codex-dressing.md#échanges-accessibles) · 21 décembre 2026.
 
 [Jade 2.4.1 · Navigation et apparence](../../operations/handoffs/2026-12-21-codex-navigation-apparence.md) · 21 décembre 2026.
