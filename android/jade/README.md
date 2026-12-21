@@ -1,8 +1,8 @@
-# Jade pour Android 2.4.2
+# Jade pour Android 2.4.3
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.4.2** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.4.3** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
@@ -12,6 +12,14 @@ Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application �
 4. Lance **Jade** avec l’icône à la fleur. La version personnelle connaît l’adresse du PC. Sur le téléphone associé, la pièce s’ouvre sans code de connexion. **Config** indique la version installée et permet de chercher les mises à jour.
 
 Il suffit de garder cette application. Le raccourci web est facultatif. Les conversations utilisent les services du PC, y compris les éventuels appels payants. Le téléphone charge localement les modèles, les pièces, les paysages et les animations. Android 8 ou plus récent, processeur ARM64 ou x86-64. La vérification de référence porte sur Android 13 x86-64.
+
+## Essayer le gilet en mouvement
+
+1. Dans **Config → Apparence → Tenue**, choisis **Test dynamique**. Le modèle d’origine reste disponible sous **Cozy hiver**.
+2. Ouvre **Physique** sous la tenue. **B · Brins séparés** est le premier réglage proposé. Chaque brin du ruban rouge a sa propre inertie. **A2 · Ruban solidaire** fait bouger les brins ensemble, indépendamment de la maille. **A1 · Mouvement commun** donne la même impulsion aux trois pièces.
+3. Touche **Rejouer les appuis · 13 s**. Jade revient à l’accueil. Regarde le bas du gilet et les pointes rouges pendant les changements de direction, puis au retour au repos. Tu peux zoomer à la taille et refaire la séquence avec un autre réglage.
+
+Le choix et la variante sont conservés sur le téléphone. Reprends une autre tenue pour quitter le test. Le réglage et le rejeu disparaissent. La robe verte reste le choix initial à la première installation.
 
 ## Mises à jour depuis Jade
 

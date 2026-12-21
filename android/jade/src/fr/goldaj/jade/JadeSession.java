@@ -34,7 +34,7 @@ final class JadeSession {
     // The retired model preference must not strand an upgraded app on r20.
     final String model = "next";
     String room, hair, sky = "", drawnSky = "", drawnRoom = "bedroom";
-    String outfit;
+    String outfit, outfitMode;
     private LocalOutfit local;
     private boolean loadingLocal, wearingLocal;
     private int outfitRequest, outfitEpoch;
@@ -66,6 +66,8 @@ final class JadeSession {
         api = new JadeApi(a);
         hair = prefs.getString("hair", "classic");
         outfit = R21Outfits.restored(prefs.getString("outfit", null));
+        if (prefs.getBoolean("dynamicOutfit", false)) outfit = DynamicOutfit.ID;
+        outfitMode = DynamicOutfit.restoredMode(prefs.getString("dynamicMode", null));
         room = prefs.getString("room", "bedroom");
         boost = prefs.getInt("boost", 0);
         scene = new NativeScene(a, this);
@@ -384,7 +386,26 @@ final class JadeSession {
     private void restoreOutfit() {
         outfitRequest++;
         loadingLocal = wearingLocal = false;
-        scene.avatar.outfit(outfit);
+        scene.avatar.outfit(outfit, outfitMode, this::dynamicFailed);
+    }
+
+    private boolean testingOutfit() {
+        return DynamicOutfit.ID.equals(outfit) && !wearingLocal && !loadingLocal && supportsOutfits();
+    }
+
+    void replayOutfit() {
+        if (!testingOutfit()) return;
+        a.navigate("home");
+        scene.avatar.replayOutfit();
+    }
+
+    void dynamicFailed() {
+        if (closed || !DynamicOutfit.ID.equals(outfit) || wearingLocal) return;
+        outfit = R21Outfits.restored(prefs.getString("outfit", null));
+        prefs.edit().remove("dynamicOutfit").apply();
+        restoreOutfit();
+        render();
+        a.notice("Test dynamique indisponible. Ta tenue précédente est rétablie.");
     }
 
     private void localFailed(int request) {
@@ -464,9 +485,18 @@ final class JadeSession {
                     chooseLocal();
                     return;
                 }
-                if (R21Outfits.index(value) < 0) return;
+                boolean testing = DynamicOutfit.ID.equals(value);
+                if (!testing && R21Outfits.index(value) < 0) return;
                 outfit = value;
-                prefs.edit().putString("outfit", outfit).apply();
+                // Keep the last ordinary outfit for recovery and older app versions.
+                if (testing) prefs.edit().putBoolean("dynamicOutfit", true).apply();
+                else prefs.edit().remove("dynamicOutfit").putString("outfit", outfit).apply();
+                restoreOutfit();
+                break;
+            case DynamicOutfit.FIELD:
+                if (!testingOutfit() || !DynamicOutfit.valid(value)) return;
+                outfitMode = value;
+                prefs.edit().putString("dynamicMode", value).apply();
                 restoreOutfit();
                 break;
         }
@@ -851,6 +881,8 @@ final class JadeSession {
                                         "Carré fleuri"),
                         "avatar-outfit-selector",
                                 clothing,
+                        DynamicOutfit.FIELD,
+                                choices(outfitMode, DynamicOutfit.modes()),
                         "live-mode-toggle",
                                 data(
                                         "checked",
@@ -906,6 +938,8 @@ final class JadeSession {
                         model.equals("next") && !scene.ar(),
                         "outfit",
                         supportsOutfits(),
+                        "testingOutfit",
+                        testingOutfit(),
                         "loadingLocal",
                         loadingLocal && available,
                         "offer",

@@ -1,5 +1,9 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
+## Gilet expérimental sur Android 2.4.3 · 21 décembre 2026
+
+`DynamicOutfit` ajoute un choix virtuel au menu sans étendre les valeurs de `ParamJadeOutfit`. `Avatar` conserve le rig courant, prête les quatre premières textures à un second rig créé à la demande et libère seulement ses ressources propres à la sortie. La page textile de l’essai et le contrôle de compatibilité de Local ont des circuits distincts. [Construction, mesures et reprise](../operations/handoffs/2026-12-21-codex-test-dynamique.md).
+
 ## Consultation du Web · 20 décembre 2026
 
 [Flux, outils et limites](../architecture/LECTURE_WEB.md). `build_web_search_service` accepte un fournisseur de recherche, le lecteur ou les deux. `ToolActions` expose séparément `web_search` et `web_reader`. Les demandes Live transitent par la délégation habituelle. Avec le lecteur actif, une recherche tente la page Google avant le fournisseur configuré. Le [budget des suites d’outils](../architecture/GESTION_CONTEXTE.md#les-budgets-du-dialogue) augmente à la demande. Le service ferme ses vérifications, les navigateurs dédiés et le processus SearXNG qu’il possède à la fin de la session. Les pièces et les journaux restent sur le PC. [Installation](INSTALLATION.md#lecture-du-web-sur-le-pc).

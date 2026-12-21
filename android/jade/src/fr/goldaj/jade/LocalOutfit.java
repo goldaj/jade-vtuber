@@ -15,7 +15,7 @@ final class LocalOutfit {
     static final int PAGE = 4;
     static final int EDGE = 2048;
     static final long TTL = 5500;
-    private static final String[] PUBLIC = ordered(R21Outfits.options());
+    private static final String[] PUBLIC = ordered(DynamicOutfit.options());
     final String digest, moc;
     final int bytes;
     volatile long until;

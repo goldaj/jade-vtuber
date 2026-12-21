@@ -1,5 +1,7 @@
 # Jade r21 · Dynamique du gilet Cozy hiver
 
+**Accès depuis develop.** L’étude initiale a rejoint Jade pour Android 2.4.3 dans un [choix distinct](../../../android/jade/README.md#essayer-le-gilet-en-mouvement). Le dossier conserve les fichiers mesurés. [Passation de l’intégration](../../../docs/operations/handoffs/2026-12-21-codex-test-dynamique.md).
+
 **Étude du 21 décembre 2026 · ART-017 · branche `codex/jade-hiver-dynamique`.** Le témoin est le modèle mobile v57. Ouvrir le [dossier du Lab](https://github.com/goldaj/vtube-physics-lab/tree/develop/experiments/hiver-v57) pour le protocole, les résultats et le code. Lire aussi la [passation de la mission](../../../docs/operations/handoffs/2026-12-21-codex-hiver-dynamique.md).
 
 Le sélecteur conserve ses valeurs. La pose d’hiver se lit avec `ParamJadeOutfit = 3`. Le CMO s’ouvre sur la robe verte par défaut. L’essai utilise les vêtements publics et ne requiert aucune matière réservée au poste.

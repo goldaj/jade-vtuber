@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Test dynamique · intégrer l’étude dans un choix séparé sur develop](../../operations/handoffs/2026-12-21-codex-test-dynamique.md#échanges-accessibles) · 21 décembre 2026.
+
 [Gilet d’hiver · demande du comparatif et gestes de recherche](../../operations/handoffs/2026-12-21-codex-hiver-dynamique.md#échanges-accessibles) · 21 décembre 2026.
 
 [Jade 2.4.2 · Dressing sous les combles](../../operations/handoffs/2026-12-21-codex-dressing.md#échanges-accessibles) · 21 décembre 2026.

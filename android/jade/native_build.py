@@ -9,6 +9,7 @@ import urllib.request
 import zipfile
 
 from relight import android_model
+from dynamic_outfit import payload
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -225,6 +226,8 @@ def package_assets(apk, work, run):
         for name, (path, _) in files.items():
             if name != "Jade.model3.json":
                 apk.write(path, base + name)
+    for path, data in payload():
+        apk.writestr(path, data)
     apk.writestr(
         "assets/jade.glb",
         android_model((REPO / "jade-modeling/3d/model/jade.glb").read_bytes()),

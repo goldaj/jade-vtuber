@@ -1,3 +1,9 @@
+## 2026-12-21 · ART-017 · Jade 2.4.3, tenue Test dynamique
+
+- **Demande.** Intégrer le gilet d’étude à `develop` dans une seule option distincte. Préserver les tenues existantes et l’application installée.
+- **Changement.** Le sélecteur Android propose [Test dynamique](../../android/jade/README.md#essayer-le-gilet-en-mouvement), trois réglages et le rejeu des appuis. Chargement du rig séparé à la demande, réutilisation des quatre atlas communs et calcul à 60 Hz des trois sorties textiles. Code Android 17.
+- **Risques et contrôle.** La mémoire graphique, l’identité du modèle de Local et la cadence du téléphone demandent une attention particulière. [Passation, tests et retour à une tenue ordinaire](handoffs/2026-12-21-codex-test-dynamique.md). Le choix esthétique reste ouvert.
+
 ## 2026-12-21 · ART-017 · Étude des mouvements du gilet
 
 Sur la branche dédiée, [le lot de recherche](../../jade-modeling/recherche/hiver-v57/README.md) contient les sources découpées, le profil, le rig exporté et trois réglages de physique. L’objectif est de séparer la réponse des brins du mouvement du tricot. Aucun changement de comportement dans l’application. Les paquets de recherche restent isolés de la livraison v57.

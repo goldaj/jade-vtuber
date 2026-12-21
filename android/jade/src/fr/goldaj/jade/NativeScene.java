@@ -77,7 +77,7 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
         shake = host.flag("avatar-shake-enabled");
         pose();
         avatar.hair(host.hair.equals("floral-long-bob"));
-        avatar.outfit(host.outfit);
+        avatar.outfit(host.outfit, host.outfitMode, host::dynamicFailed);
         backdrop.motion(host.flag("portrait-motion-enabled"));
         pinch =
                 new ScaleGestureDetector(

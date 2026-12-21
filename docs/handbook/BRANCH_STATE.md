@@ -1,3 +1,7 @@
+## Jade pour Android 2.4.3 · 21 décembre 2026
+
+**Config → Apparence → Tenue → Test dynamique** ouvre les trois variantes de l’[étude du gilet](../../jade-modeling/recherche/hiver-v57/README.md). B est présélectionnée pour le premier essai. Le téléphone peut rejouer les appuis, puis revenir à la tenue précédente. Les tenues courantes, leurs valeurs et l’offre privée restent indépendantes de ce choix. Le salon Web et le modèle VTube Studio gardent leur fonctionnement actuel. [Passation](../operations/handoffs/2026-12-21-codex-test-dynamique.md).
+
 ## Jade pour Android 2.4.2 et salon Web · 21 décembre 2026
 
 **Accueil → Décor → Dressing** ouvre la pièce sous les combles. Jade peut aussi s’y rendre par `room_set`, y compris via une délégation GPT-Live. Le r21 y garde son cadrage debout. Sous l’applique, les particules suivent **Animations du décor**. Le temps extérieur reste consultable sans modifier la pièce. [Passation](../operations/handoffs/2026-12-21-codex-dressing.md).
