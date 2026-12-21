@@ -22,6 +22,9 @@ LANDMARKS = {
     "kitchen": {"window": (.087, .325), "lamp": (.531, .15), "cup": (.096, .52),
                 "hydrangea": (.154, .406), "sink": (.35, .45), "stove": (.747, .445),
                 "fridge": (.948, .46)},
+    "dressing": {"lamp": (.166, .373), "embroidery": (.363, .378),
+                 "bench": (.182, .594), "sewing_basket": (.061, .652),
+                 "wardrobe": (.796, .393), "curtain": (.939, .433), "rug": (.51, .84)},
 }
 QUIET_SECONDS = 75
 PLACES = {"bedroom": "chambre", "living": "salon", "kitchen": "cuisine"}
@@ -67,7 +70,7 @@ class HomeLife:
                                  "FROM jade_occupations WHERE slot=1").fetchone()
             if row:
                 previous, *times, resume, saved = row
-                if (previous in SCENES and all(type(t) in (float, int) and math.isfinite(t)
+                if (previous in LANDMARKS and all(type(t) in (float, int) and math.isfinite(t)
                                              and 0 <= t < 10**11 for t in (*times, resume, saved))):
                     self.elapsed.update(zip(SCENES, times))
                     if previous == room and resume <= clock() + QUIET_SECONDS:
@@ -82,6 +85,9 @@ class HomeLife:
             return None
         now = self.clock()
         info = {"room": self.room, "simulated": True, "objects": list(LANDMARKS[self.room])}
+        # A room may have landmarks without an occupation or a persistent counter.
+        if self.room not in SCENES:
+            return {**info, "status": "idle"}
         if now < self.resume_at:
             return {**info, "status": "paused", "recent": self.interrupted,
                     "resume_in_s": math.ceil(self.resume_at - now)}
@@ -92,6 +98,8 @@ class HomeLife:
         view = self.state()
         if not view:
             return ""
+        if view["status"] == "idle":
+            return "Maison simulée · dressing sous les combles, sans fenêtre, éclairé par une applique."
         if view["status"] == "active":
             what, when = self._description(view["activity"]), "en cours"
         elif view["recent"] and 0 <= self.clock() - view["recent"]["at"] <= 900:
@@ -109,7 +117,7 @@ class HomeLife:
         if room == self.room and (self.store is None or self._saved_at is not None):
             return
         now = self.clock()
-        if self.room is not None:
+        if self.room in SCENES:
             self.elapsed[self.room] += self._passed(now)
         self.room = room
         self.interrupted = None
@@ -119,7 +127,7 @@ class HomeLife:
             await self.flush()
 
     def interact(self):
-        if self.room is None:
+        if self.room not in SCENES:
             return
         now = self.clock()
         occupied = now >= self.resume_at

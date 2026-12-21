@@ -129,6 +129,7 @@ WEB_FILES = {
     "/assets/room-bedroom-portrait.avif": ("room-bedroom-portrait.avif", "image/avif"),
     "/assets/jade-seated-body.avif": ("jade-seated-body.avif", "image/avif"),
     "/assets/room-kitchen-portrait.avif": ("room-kitchen-portrait.avif", "image/avif"),
+    "/assets/room-dressing-portrait.avif": ("room-dressing-portrait.avif", "image/avif"),
     "/assets/room-living-portrait.avif": ("room-living-portrait.avif", "image/avif"),
     "/assets/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/assets/captions.js": ("captions.js", "text/javascript; charset=utf-8"),

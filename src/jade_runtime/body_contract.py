@@ -14,7 +14,7 @@ import secrets
 import time
 from typing import Protocol
 
-from .home_life import HomeLife
+from .home_life import LANDMARKS, HomeLife
 from .intent_engine import INTENTS
 
 BODY_VERSION = 1
@@ -142,7 +142,7 @@ class HairstyleSelection:
 class RoomSelection:
     """The last confirmed room survives restarts. A pending request does not."""
 
-    choices = frozenset({"bedroom", "kitchen", "living"})
+    choices = frozenset(LANDMARKS)
 
     def __init__(self, store=None, *, clock=time.time):
         self.store, self.clock = store, clock

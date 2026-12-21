@@ -372,15 +372,15 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
   }
 }
 
-/* All three portrait rooms share the camera. The seated image belongs
+/* All portrait rooms share the camera. The seated image belongs
  * to the classic model and shares its head registration. */
 .avatar-frame{position:absolute;inset:0;z-index:2;pointer-events:none}
 .avatar-frame #avatar-container{z-index:3}
-.room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"]){
+.room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"],[data-room="dressing"]){
   container-type:size; /* cqw / cqh refer to the room */
 }
 .room[data-room="bedroom"]{background:#aa7b8f}
-.room:is([data-room="kitchen"],[data-room="living"]){background:#c49b80}
+.room:is([data-room="kitchen"],[data-room="living"],[data-room="dressing"]){background:#c49b80}
 .room[data-room="bedroom"] .room-art,.bedroom-frame,.portrait-seated-body{display:none}
 .room[data-room="bedroom"] .bedroom-frame{display:block}
 .room-plane,.bedroom-frame{position:absolute;inset:0;z-index:1;pointer-events:none}
@@ -402,14 +402,14 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
     top:12px;width:100cqw;height:177.6833cqw;transform:translate(-50%,-21%);
   }
 }
-.room:is([data-room="kitchen"],[data-room="living"])[data-avatar-model="next"] .avatar-frame,
+.room:is([data-room="kitchen"],[data-room="living"],[data-room="dressing"])[data-avatar-model="next"] .avatar-frame,
 .room[data-room="bedroom"]:is([data-seated-ready="true"],[data-avatar-model="next"]) .avatar-frame{
   inset:auto;left:50%;top:50%;height:auto;
   width:100%;aspect-ratio:941 / 1672;
   transform:translate(-50%,-50%);
 }
 @supports(width:1cqh){
-  .room:is([data-room="kitchen"],[data-room="living"])[data-avatar-model="next"] .avatar-frame,
+  .room:is([data-room="kitchen"],[data-room="living"],[data-room="dressing"])[data-avatar-model="next"] .avatar-frame,
 .room[data-room="bedroom"]:is([data-seated-ready="true"],[data-avatar-model="next"]) .avatar-frame{
     width:max(100cqw,56.28cqh);
   }
@@ -418,12 +418,12 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
  * Keep that point below the top edge and reserve 24% of the plane for the face,
  * including its animation envelope. Cap the whole plane on short/wide scenes;
  * the seated body and head retain their exact registration. */
-.shell:not([data-view="home"]):not(.is-room-only) .room:is([data-room="kitchen"],[data-room="living"])[data-avatar-model="next"] .avatar-frame,
+.shell:not([data-view="home"]):not(.is-room-only) .room:is([data-room="kitchen"],[data-room="living"],[data-room="dressing"])[data-avatar-model="next"] .avatar-frame,
 .shell:not([data-view="home"]):not(.is-room-only) .room[data-room="bedroom"]:is([data-seated-ready="true"],[data-avatar-model="next"]) .avatar-frame{
   top:12px;transform:translate(-50%,-21%);
 }
 @supports(width:1cqh){
-  .shell:not([data-view="home"]):not(.is-room-only) .room:is([data-room="kitchen"],[data-room="living"])[data-avatar-model="next"] .avatar-frame,
+  .shell:not([data-view="home"]):not(.is-room-only) .room:is([data-room="kitchen"],[data-room="living"],[data-room="dressing"])[data-avatar-model="next"] .avatar-frame,
 .shell:not([data-view="home"]):not(.is-room-only) .room[data-room="bedroom"]:is([data-seated-ready="true"],[data-avatar-model="next"]) .avatar-frame{
     width:min(100cqw,calc(234.5cqh - 56.28px));
   }
@@ -439,10 +439,10 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 
 /* Lift both models above the microphone in the home view. The seated
  * display and its fallback use the same offset as the animated head. */
-.shell[data-view="home"]:not(.is-room-only) .room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"]){
+.shell[data-view="home"]:not(.is-room-only) .room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"],[data-room="dressing"]){
   --seated-home-lift:clamp(84px,12cqh,120px);
 }
-.shell[data-view="home"]:not(.is-room-only) .room:is([data-room="kitchen"],[data-room="living"])[data-avatar-model="next"] #avatar-container,
+.shell[data-view="home"]:not(.is-room-only) .room:is([data-room="kitchen"],[data-room="living"],[data-room="dressing"])[data-avatar-model="next"] #avatar-container,
 .shell[data-view="home"]:not(.is-room-only) .room[data-room="bedroom"]:is([data-seated-ready="true"],[data-avatar-model="next"]) #avatar-container,
 .shell[data-view="home"]:not(.is-room-only) .room[data-room="bedroom"][data-seated-ready="true"] .portrait-seated-body{
   transform:translateY(calc(-1 * var(--seated-home-lift)));
@@ -450,12 +450,12 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 /* Older Android WebViews cannot resolve cqh inside a custom property.
    An invalid bottom otherwise leaves the absolute canvas with zero height. */
 @supports not (height:1cqh){
-  .shell[data-view="home"]:not(.is-room-only) .room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"]){
+  .shell[data-view="home"]:not(.is-room-only) .room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"],[data-room="dressing"]){
     --seated-home-lift:clamp(84px,12vh,120px);
   }
 }
 /* Keep the standing model's render surface down to the room edge after the lift. */
-.shell[data-view="home"]:not(.is-room-only) .room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"])[data-avatar-model="next"] #avatar-container{
+.shell[data-view="home"]:not(.is-room-only) .room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"],[data-room="dressing"])[data-avatar-model="next"] #avatar-container{
   bottom:calc(-1 * var(--seated-home-lift));
 }
 /* The portrait home view uses the same magnified bedroom artwork for both
@@ -472,10 +472,14 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 /* Reuse the menu camera in a wide bedroom where the classic home crop
  * puts the face above the visible room. */
 @container (min-aspect-ratio: 3/2){
-  .shell:is([data-view="home"],.is-room-only) .room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"])[data-avatar-model="next"] .avatar-frame{
+  /* Match Android when the face fills most of a short landscape scene. */
+  .shell:is([data-view="home"],.is-room-only) .room-bottom{
+    justify-content:flex-end;padding-right:calc(16px + env(safe-area-inset-right,0px));
+  }
+  .shell:is([data-view="home"],.is-room-only) .room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"],[data-room="dressing"])[data-avatar-model="next"] .avatar-frame{
     top:12px;width:min(100cqw,calc(234.5cqh - 56.28px));transform:translate(-50%,-21%);
   }
-  .shell[data-view="home"]:not(.is-room-only) .room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"])[data-avatar-model="next"] #avatar-container{
+  .shell[data-view="home"]:not(.is-room-only) .room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"],[data-room="dressing"])[data-avatar-model="next"] #avatar-container{
     bottom:0;transform:none;
   }
   .shell:is([data-view="home"],.is-room-only) .room-plane,

@@ -9,7 +9,8 @@
   if (!staticImage) return;
   const staticSources = Object.freeze({
     kitchen: "/assets/room-kitchen-portrait.avif",
-    living: "/assets/room-living-portrait.avif"
+    living: "/assets/room-living-portrait.avif",
+    dressing: "/assets/room-dressing-portrait.avif"
   });
   const rooms = ["bedroom", ...Object.keys(staticSources)];
   const loads = new Map();

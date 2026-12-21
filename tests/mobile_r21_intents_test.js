@@ -339,7 +339,7 @@ async function client({enabled=true,nativeFace=false,voluntary=false} = {}) {
   assert(older.ParamJadeEarFollowL<-.80 && older.ParamJadeEarFollowR<-.74);
   assert.equal(older.ParamJadeEarFoldL,undefined);
   // All scene layouts keep the r21 loaded; the emotion is independent of framing.
-  for(const room of ["bedroom","kitchen","living"])for(const [view,width,height,full] of
+  for(const room of ["bedroom","kitchen","living","dressing"])for(const [view,width,height,full] of
       [["home",393,650,false],["profile",393,220,false],["home",393,873,true]]) {
     session.room.dataset.room=room;session.shell.dataset.view=view;
     session.shell.classList.toggle("is-room-only",full);

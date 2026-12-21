@@ -11,6 +11,8 @@ import unicodedata
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
+from .home_life import LANDMARKS
+
 
 _SEARCH_URL = "https://geocoding-api.open-meteo.com/v1/search"
 _WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
@@ -26,7 +28,7 @@ _REPORT_LIMIT = 8
 _REPORT_FIELDS = {"action", "instance", "sequence", "visible", "room", "phase", "season",
                   "condition", "observed_at", "expires_at", "latitude", "longitude", "label"}
 _INSTANCE = re.compile(r"[A-Za-z0-9_-]{12,64}", re.ASCII)
-_ROOMS = ("bedroom", "kitchen", "living")
+_ROOMS = tuple(LANDMARKS)
 _PHASES = (None, "dawn", "day", "dusk", "night")
 _SEASONS = (None, "spring", "summer", "autumn", "winter")
 _TIME_ZONE = re.compile(r"[A-Za-z][A-Za-z0-9_+-]*(?:/[A-Za-z0-9_+-]+)*", re.ASCII)
@@ -174,6 +176,9 @@ class WorldWeather:
             raise ValueError("invalid scene report")
         now = self._clock()
         observed_at, expires_at = payload["observed_at"], payload["expires_at"]
+        if "window" not in LANDMARKS[room] and any(
+                item is not None for item in (phase, season, condition, observed_at, expires_at)):
+            raise ValueError("windowless room cannot display weather")
         if condition is None or condition == "unknown":
             if observed_at is not None or expires_at is not None:
                 raise ValueError("unexpected displayed weather times")

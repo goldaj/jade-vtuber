@@ -1,8 +1,8 @@
-# Jade pour Android 2.4.1
+# Jade pour Android 2.4.2
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.4.1** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.4.2** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
@@ -25,7 +25,7 @@ Il suffit de garder cette application. Le raccourci web est facultatif. Les conv
 
 ## Utilisation
 
-- **Accueil** · Choisis Chambre, Salon ou Cuisine. Touche deux fois la scène pour passer en plein écran ou en sortir. Tu peux aussi utiliser les flèches ou Retour. Pince pour changer la taille de Jade. Maintiens puis glisse pour la déplacer en 2D. Le bouton en forme de cible rétablit le cadrage.
+- **Accueil** · Choisis Chambre, Salon, Cuisine ou Dressing. Le Dressing est éclairé par une applique et ne change pas avec la météo. Tu peux couper ses particules dans **Config → Apparence → Animations du décor**. Touche deux fois la scène pour passer en plein écran ou en sortir. Tu peux aussi utiliser les flèches ou Retour. Pince pour changer la taille de Jade. Maintiens puis glisse pour la déplacer en 2D. Le bouton en forme de cible rétablit le cadrage.
 - **Voix** · En classique, maintiens le micro pendant que tu parles. Refais l’appui long après la première autorisation Android. En Live, touche le micro pour l’ouvrir ou le couper. Bleu clair indique un micro coupé, bleu foncé une écoute en veille et rouge une conversation active. Quand la parole et la réponse audio s’arrêtent, le micro et la pastille peuvent redevenir bleu foncé pendant que la connexion reste ouverte. Tu peux reparler sans toucher le micro. Les touches de volume pilotent le son de la communication pendant le Live. La voix et les sous-titres se règlent dans Config.
 - **Chat** · Envoie un texte, consulte le dernier échange ou ouvre un nouveau fil. Envoyer un texte pendant le Live ferme le micro et garde la conversation. Le lecteur d’images dépend de sa disponibilité sur le PC. Les documents se sauvegardent depuis la réponse. **Partager → Écrire à Jade** prépare un brouillon. Un widget peut ouvrir l’accueil, le chat ou les rappels.
 - **Rappels** · Crée, modifie, reporte, annule ou confirme une échéance. Active **Config → Rappels sur ce téléphone** pour les notifications Android. Toucher une notification ouvre le rappel. Confirmer sa lecture reste une action séparée. Le téléphone programme les alertes et demande périodiquement une synchronisation au PC. Android peut les retarder selon le réseau et la batterie.
@@ -67,7 +67,7 @@ python android/jade/build.py --sdk $env:ANDROID_SDK_ROOT --java-home $env:JAVA_H
 
 La première compilation récupère les dépendances manquantes et vérifie leurs empreintes dans [native_build.py](native_build.py). Les suivantes réutilisent le cache. [Cubism Java](https://docs.live2d.com/en/cubism-sdk-manual/model-java/) dessine le r21 sur OpenGL. La préparation des mélanges de shaders est adaptée dans une copie temporaire du Framework. Le Core et le modèle restent intacts. [Filament](https://github.com/google/filament) dessine le GLB et [WebRTC Android](https://github.com/webrtc-sdk/android) transporte la voix Live.
 
-Les données graphiques proviennent des mêmes sources que le client web. [relight.py](relight.py) adapte les matériaux et des normales du visage et du cou dans la seule copie Android du GLB. Le paquet embarque les trois pièces, les 96 paysages, r21, le modèle historique et le GLB. Les contrôles vérifient la destination, le tampon audio, le mouvement, les ressources Android, le manifeste, les permissions, l’alignement et l’absence de WebView, HTML, CSS et JavaScript dans l’APK. Les licences tierces se trouvent dans `assets/licenses`.
+Les données graphiques proviennent des mêmes sources que le client web. [relight.py](relight.py) adapte les matériaux et des normales du visage et du cou dans la seule copie Android du GLB. Le paquet embarque les quatre pièces, les 96 paysages, r21, le modèle historique et le GLB. Les contrôles vérifient la destination, le tampon audio, le mouvement, les ressources Android, le manifeste, les permissions, l’alignement et l’absence de WebView, HTML, CSS et JavaScript dans l’APK. Les licences tierces se trouvent dans `assets/licenses`.
 
 ## Publier une mise à jour privée
 

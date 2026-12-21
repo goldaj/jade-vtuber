@@ -53,7 +53,8 @@ class PortraitMobileContract(unittest.TestCase):
         for path in ("/assets/portrait-bedroom-motion.js",
                      "/assets/room-bedroom-portrait.avif",
                      "/assets/room-kitchen-portrait.avif",
-                     "/assets/room-living-portrait.avif"):
+                     "/assets/room-living-portrait.avif",
+                     "/assets/room-dressing-portrait.avif"):
             self.assertIn(path, gateway)
         for path in ("/assets/room-spring.webp", "/assets/room-backdrop.webp", "/assets/room-curtain.webp"):
             self.assertNotIn(path, gateway)

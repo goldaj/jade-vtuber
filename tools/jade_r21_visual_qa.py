@@ -285,7 +285,7 @@ def main() -> int:
                     assert abs(rest["frame"]["ParamMouthForm"]) < .01, rest
                     report["cases"].append({"case": label, "active": active, "pause": pause, "rest": rest})
                     print(label, "PASS", flush=True)
-            for room in ("bedroom", "kitchen", "living"):
+            for room in ("bedroom", "kitchen", "living", "dressing"):
                 page.evaluate("()=>{const shell=document.querySelector('.shell');shell.dataset.view='home';shell.classList.remove('is-room-only');JadeAvatar.resize();}")
                 page.select_option("#room-selector", room)
                 page.wait_for_function("name=>document.querySelector('.room').dataset.room===name", arg=room)

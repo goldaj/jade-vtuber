@@ -168,7 +168,9 @@ Le modèle r20 est suivi via **Git LFS** et reste dans l'application. **Depuis l
 
 **Config → Paramètres** regroupe la coiffure, la tenue et les cases Mode Live, Voix activée, Animations de la chambre, Réagir aux secousses et Recevoir les rappels sur ce téléphone. Le son est ON au premier lancement ; un OFF enregistré est restauré avant toute requête de conversation. Les notifications reflètent la souscription et la permission réelles du navigateur ; une erreur d’inscription ne devient pas une activation confirmée. La restauration des réglages ne demande aucune permission et ne relance ni capture ni lecture. Les paragraphes permanents ont été retirés ; les échecs utiles restent affichés.
 
-Le décor explicitement indiqué par `?room=bedroom|kitchen|living` prime sur le choix enregistré. Le choix de décor est sauvegardé après chargement réussi ; celui du modèle après confirmation du renderer. Les logs se rafraîchissent et défilent automatiquement. Le suivi OpenAI affiche les deux montants, la date du dernier relevé et le lien de facturation. [Passation du lot](../operations/handoffs/2026-11-27-chatgpt-mobile-config.md).
+Le Dressing utilise le même cadrage portrait que les trois autres pièces. Le Web déplace le calque de particules de la chambre vers le décor actif. Android charge le WebP embarqué issu du même AVIF et peint les particules avant le modèle. Le Dressing n’a ni masque de fenêtre ni paysage. Les deux clients conservent la météo extérieure mais signalent une ambiance d’origine à Jade. Les repères du regard figurent dans `home_life.LANDMARKS`. Les activités des autres pièces restent en pause sans créer de compteur pour le dressing.
+
+Le décor explicitement indiqué par `?room=bedroom|kitchen|living|dressing` prime sur le choix enregistré. Jade mémorise le décor après chargement réussi. Les logs se rafraîchissent et défilent automatiquement. Le suivi OpenAI affiche les deux montants, la date du dernier relevé et le lien de facturation. [Passation du lot](../operations/handoffs/2026-11-27-chatgpt-mobile-config.md).
 
 ### Sélection du modèle mobile (26/11/2026)
 

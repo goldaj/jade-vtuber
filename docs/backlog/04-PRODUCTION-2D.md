@@ -37,7 +37,7 @@ Production du modèle complet r21 à partir des sources et checkpoints existants
 - **Deux variantes A/B réellement distinctes**, reconnaissables par leur geste, posture et rythme ; pas un simple renommage ni une copie accélérée d’Enthousiaste ou de Curieuse.
 - **Sur le rig r21 existant**, coordonner visage, regard, tête, corps, oreilles et physiques. Préserver le clignement et l’articulation indépendante de la bouche, le maintien pendant la parole, les transitions lisibles et le retour au repos sans pose collante.
 - **Livrer les sources éditables et les exports** des deux motions, les expressions nécessaires, les manifestes et correspondances cohérents, avec provenance selon les mêmes exigences qu’ART-014. L’expression `Surprised` existante peut servir de composant compatible ; sa seule présence ne valide pas cette livraison.
-- **Vérifier les nouvelles variantes** dans les trois pièces, les mini-scènes et le plein écran, avec parole, pauses, interruption et transitions vers les intentions existantes. Conserver les dix-huit motions déjà acceptées ; le total futur est de vingt motions de réponse.
+- **Vérifier les nouvelles variantes** dans les quatre pièces, les mini-scènes et le plein écran, avec parole, pauses, interruption et transitions vers les intentions existantes. Conserver les dix-huit motions déjà acceptées ; le total futur est de vingt motions de réponse.
 - **Conserver les périmètres distincts** : la refonte faciale manga ART-015 reste différée ; DEV-001 garde le raccordement Windows. Les neuf intentions r21 déjà acceptées ne sont pas rouvertes, et aucun travail ni test r20 n’est demandé.
 
 ## ART-015 · Refonte des visages expressifs manga pour chaque intention (P0)

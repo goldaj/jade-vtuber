@@ -73,8 +73,8 @@
   function fabricAlpha(r,g,b) {
     return smooth(94,134,b)*smooth(100,146,g)*(1-smooth(90,120,r-b));
   }
-  function shouldRun(ready,bedroom,visible,hidden,enabled) {
-    return Boolean(ready&&bedroom&&visible&&!hidden&&enabled);
+  function shouldRun(ready,animatedRoom,visible,hidden,enabled) {
+    return Boolean(ready&&animatedRoom&&visible&&!hidden&&enabled);
   }
   function birdProgress(t) {
     // Occasional small flock, not a constant procession across the window.
@@ -90,6 +90,10 @@
   const backdrop=document.getElementById("portrait-bedroom");
   const canvas=document.getElementById("portrait-bedroom-motion");
   if(!room||!backdrop||!canvas)return;
+  // Both portraits have the same camera. Move one transparent overlay with it
+  // rather than keeping a second canvas and animation clock alive.
+  const bedroomLayer=canvas.parentElement;
+  const dressingLayer=document.getElementById("portrait-static-room")?.parentElement;
   const preference=matchMedia("(prefers-reduced-motion: reduce)");
   // Reduced motion still allows gentle room movement. Weather stays still.
   const toggle=document.getElementById("portrait-motion-enabled");
@@ -281,9 +285,15 @@
     y:point([0,i<18?75+(i*131%285):365+(i*131%520)])[1],
     radius:1.3+(i*13%21)/10,phase:i*2.39996
   }));
-  function paintDust(t,wind) {
-    for(const d of dust){
-      const x=d.x+34*Math.sin(.27*t+d.phase)+14*wind;
+  // Match RoomView on Android. Twelve motes sit close to the left sconce.
+  const dressingDust=dust.map(({radius,phase},i)=>({
+    x:W*(i<12 ? .075+(i*37%100)*.0025 : .08+(i*53%100)*.0084),
+    y:H*(i<12 ? .36+(i*61%100)*.0023 : .14+(i*41%100)*.0068),
+    radius,phase
+  }));
+  function paintDust(t,wind,particles=dust,drift=34) {
+    for(const d of particles){
+      const x=d.x+drift*Math.sin(.27*t+d.phase)+14*wind;
       const y=d.y+40*Math.sin(.22*t+d.phase*.73);
       const a=.25+.65*Math.pow(.5+.5*Math.sin(.68*t+d.phase),2);
       output.beginPath();output.fillStyle="rgba(255,244,202,"+a*.34+")";
@@ -313,6 +323,10 @@
   }
   function render(t) {
     output.clearRect(0,0,W,H);
+    if(room.dataset.room==="dressing"){
+      paintDust(preference.matches?t*.44:t,0,dressingDust,.035*W);
+      return;
+    }
     const {scene}=prepared;
     const breeze=windAt(t)*(preference.matches ? .5:1);
     const wind=clamp(breeze*(scene?.weather==="storm"?1.5:scene?.weather==="fog" ? .52:1),-1,1);
@@ -352,23 +366,34 @@
   }
   function sync() {
     const enabled=toggle?toggle.checked:true;
-    const inBedroom=room.dataset.room==="bedroom"&&room.dataset.arActive!=="true";
-    if(inBedroom&&enabled&&visible&&!document.hidden&&!backdrop.naturalWidth){
+    const inBedroom=room.dataset.room==="bedroom";
+    const inDressing=room.dataset.room==="dressing";
+    const layer=inDressing?dressingLayer:bedroomLayer;
+    if(layer&&canvas.parentElement!==layer){
+      stop();
+      output.clearRect(0,0,W,H);
+      layer.appendChild(canvas);
+    }
+    const active=(inBedroom||inDressing)&&room.dataset.arActive!=="true";
+    if(active&&inBedroom&&enabled&&visible&&!document.hidden&&!backdrop.naturalWidth){
       stop();
       if(backdrop.complete)report("unavailable","Décor de la chambre indisponible.");
       else report("loading");
       return;
     }
-    const running=shouldRun(Boolean(backdrop.naturalWidth),inBedroom,visible,document.hidden,enabled);
+    const ready=inDressing?Boolean(dressingLayer):Boolean(backdrop.naturalWidth);
+    const running=shouldRun(ready,active,visible,document.hidden,enabled);
     if(!running){
       stop();
       if(!enabled)window.JadeBedroomExterior?.paint();
       report("paused");return;
     }
-    prepare();
-    if(!prepared){stop();report("loading");return;}
+    if(inBedroom){
+      prepare();
+      if(!prepared){stop();report("loading");return;}
+    }
     canvas.hidden=false;
-    const partial=prepared.pixelFallback||disabledEffects.size>0||!prepared.curtains.length;
+    const partial=inBedroom&&(prepared.pixelFallback||disabledEffects.size>0||!prepared.curtains.length);
     report(partial?"partial":"active",partial?"Animations actives, certains calques indisponibles.":"");
     if(frame===null)frame=requestAnimationFrame(tick);
   }

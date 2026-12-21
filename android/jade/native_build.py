@@ -231,7 +231,7 @@ def package_assets(apk, work, run):
         compress_type=zipfile.ZIP_DEFLATED,
         compresslevel=2,
     )
-    for name in ("bedroom", "living", "kitchen"):
+    for name in ("bedroom", "living", "kitchen", "dressing"):
         # Android 8-11 have no AVIF codec. Preserve the same dimensions for the window masks.
         output = work / f"{name}.webp"
         run(

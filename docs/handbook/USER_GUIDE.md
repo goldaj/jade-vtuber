@@ -65,9 +65,11 @@ Le PC doit faire tourner Jade. Tailscale Serve HTTPS dessert le service mobile l
 
 **Dans un navigateur**, [associe Authenticator sur le PC](ACCES_MOBILE.md) et coche **Rester connecté sur ce téléphone** pour éviter les recopies. L’application Android se connecte séparément. Dans les deux cas, le micro reste coupé à la connexion.
 
-Sur **Accueil**, le sélecteur **Décor** et les demandes adressées à Jade permettent de changer de pièce sans couper la conversation. Les trois fenêtres reprennent les mêmes 96 paysages selon la saison, la météo et la lumière du moment. En l’absence d’observation ou si la météo est désactivée, l’illustration d’origine revient. **Animations du décor** suspend les mouvements du paysage sans enlever la météo.
+Sur **Accueil**, le sélecteur **Décor** et les demandes adressées à Jade permettent de changer de pièce sans couper la conversation. La chambre, la cuisine et le salon reprennent par leurs fenêtres les mêmes 96 paysages selon la saison, la météo et la lumière du moment. En l’absence d’observation ou si la météo est désactivée, l’illustration d’origine revient. **Animations du décor** suspend les mouvements du paysage sans enlever la météo.
 
-Jade peut orienter le regard du r21 vers des objets de la pièce. Essaie « Regarde par la fenêtre », « Tu vois le jeu d’échecs ? » au salon ou « Regarde les hortensias » en cuisine. Elle connaît la place des objets dessinés. Elle ne les identifie pas à la caméra. Son regard reste une orientation brève qui tient compte du zoom et du déplacement du modèle.
+Choisis **Dressing** ou dis à Jade « On va voir tes tenues sous les combles ? ». La pièce garde la lumière de son applique par tous les temps. Pour suspendre les particules qui flottent derrière Jade, décoche **Animations du décor** dans **Config**. La météo extérieure reste consultable.
+
+Jade peut orienter le regard du r21 vers des objets de la pièce. Essaie « Regarde par la fenêtre », « Tu vois le jeu d’échecs ? » au salon, « Regarde les hortensias » en cuisine ou « Regarde le panier à couture » dans le dressing. Elle connaît la place des objets dessinés. Elle ne les identifie pas à la caméra. Son regard reste une orientation brève qui tient compte du zoom et du déplacement du modèle.
 
 Tu peux aussi lui demander de [tenir le score d’une partie](PARTIES.md), [préparer un trajet, une playlist ou ouvrir la documentation sur le PC](ACCES_MOBILE.md#demandes-sur-le-pc-et-le-téléphone).
 
@@ -77,7 +79,7 @@ La PWA permet :
 - **Reprise du Live**. Si la fermeture précédente reste non confirmée, utilise **Réessayer** dans Config ou touche le micro sur Accueil. Quand Jade est disponible, touche le micro pour démarrer la capture.
 - **Synthèse vocale** : case **Voix activée** dans Config, cochée au premier lancement. Couper la voix évite un TTS mobile inutile ; ce choix reste conservé après fermeture.
 - **Réglages** · Coiffure, tenue, décor, voix, animations, secousses, notifications et filtre des logs sont sauvegardés automatiquement sur ce téléphone. Le choix Live est conservé par Jade. Rouvrir l’application ne réactive jamais le micro. Le bouton Décor et Recentrer occupent un bandeau au-dessus de la scène de l’Accueil.
-- **Avatar.** Jade r21 s’affiche par défaut, debout en Chambre, Cuisine et Salon. Les décors Cuisine et Salon sont statiques. Le SDK Web compatible et les assets Git LFS permettent le rendu Live2D. Si le modèle ne charge pas, la conversation reste utilisable.
+- **Avatar.** Jade r21 s’affiche par défaut, debout dans les quatre pièces. Le SDK Web compatible et les assets Git LFS permettent le rendu Live2D. Si le modèle ne charge pas, la conversation reste utilisable.
 - **Nouveau fil / plein écran** : nouveau contexte de dialogue mobile ou affichage agrandi.
 - **Sécurité** : réseau privé Tailscale, identité utilisateur vérifiée et ticket temporaire ou jeton Bearer. Ne pas activer Funnel ni modifier le VPS Hyperliquid.
 

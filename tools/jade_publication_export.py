@@ -71,6 +71,7 @@ MOBILE_WEB_PUBLIC = frozenset({
     "src/jade_runtime/mobile_web/room-bedroom-portrait.avif",
     "src/jade_runtime/mobile_web/room-kitchen-portrait.avif",
     "src/jade_runtime/mobile_web/room-living-portrait.avif",
+    "src/jade_runtime/mobile_web/room-dressing-portrait.avif",
     "src/jade_runtime/mobile_web/jade-seated-body.avif",
     "src/jade_runtime/mobile_web/intent-visuals.json",
     "src/jade_runtime/mobile_web/r21-face-details.js",

@@ -43,7 +43,7 @@ RUNTIME_TOOL = {
                 "operation": {"type": "string", "enum": [spec.identifier for spec in RUNTIME_ACTION_SPECS
                                                      if MISSIONS_ENABLED or spec.identifier != "automation_status"]},
                 "target": {"type": "string", "description": "Identifiant de réglage, chemin/filtre, cible de correction (concision.technique ou libre:identifiant.global) ou ville pour weather_status. Chaîne vide sinon."},
-                "value": {"type": "string", "description": "Valeur numérique JSON pour propose_setting ; préférence comportementale libre pour feedback_set libre:..., ou valeur typée si contrôle existant ; classic ou floral-long-bob pour hairstyle_set, bedroom, kitchen ou living pour room_set. Chaîne vide sinon."},
+                "value": {"type": "string", "description": "Valeur numérique JSON pour propose_setting ; préférence comportementale libre pour feedback_set libre:..., ou valeur typée si contrôle existant ; classic ou floral-long-bob pour hairstyle_set, bedroom, kitchen, living ou dressing pour room_set. Chaîne vide sinon."},
                 "offset": {"type": "integer", "description": "Pagination du code, des règles et des historiques. 0 puis next_offset."},
             },
             "required": ["operation", "target", "value", "offset"],
@@ -73,7 +73,8 @@ _BODY = (
     "tu viens de demander. Si le résultat est « demandé », tu peux le dire et consulter body_state pour vérifier "
     "ensuite quelle coupe le rendu a signalée comme affichée. "
     "Tu peux choisir de changer de pièce ou comprendre une demande indirecte. Appelle room_set avec target vide, "
-    "offset=0 et value=bedroom (chambre), living (salon) ou kitchen (cuisine). Une simple mention ne suffit pas. "
+    "offset=0 et value=bedroom (chambre), living (salon), kitchen (cuisine) ou dressing (sans fenêtre). "
+    "Une simple mention ne suffit pas. "
     "Vérifie room via body_state. Distingue la pièce demandée, la dernière mémorisée et celle rapportée par le mobile. "
     "Pour localiser le téléphone du propriétaire quand la conversation le justifie, demande phone_position "
     "sans argument supplémentaire. Indique l’heure et la précision. Ne confonds pas ville météo et téléphone. "
@@ -241,7 +242,7 @@ class CapabilityNote(str):
             "gesture/nod,shake_head, posture/rest ou look_at/objet de body_state.home.objects en r21). "
             "Vérifie le résultat via body_state. "
             "Sur choix autonome ou demande comprise en contexte, hairstyle_set change la coiffure r21 "
-            "avec classic (Longs ébouriffés) ou floral-long-bob (Carré fleuri), room_set la pièce (bedroom, living, kitchen). "
+            "avec classic (Longs ébouriffés) ou floral-long-bob (Carré fleuri), room_set la pièce (bedroom, living, kitchen, dressing). "
             "Vérifie le résultat dans body_state avant d'affirmer un changement. "
             "body_state.home suit ton occupation simulée et ce que tu as interrompu. Consulte-le à la demande.")
         if "Apprentissage supervisé" in self:

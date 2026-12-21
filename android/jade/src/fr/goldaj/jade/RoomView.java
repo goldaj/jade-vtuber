@@ -85,9 +85,20 @@ final class RoomView extends View {
         return path;
     }
 
+    static boolean supports(String name) {
+        return "bedroom".equals(name)
+                || "living".equals(name)
+                || "kitchen".equals(name)
+                || "dressing".equals(name);
+    }
+
+    static String exterior(String name, String sky) {
+        return "dressing".equals(name) ? "" : sky;
+    }
+
     void select(String name, String weather, Runnable shown, Runnable error) {
         long request = ++generation;
-        if (!name.matches("bedroom|living|kitchen")) {
+        if (!supports(name)) {
             error.run();
             return;
         }
@@ -104,7 +115,7 @@ final class RoomView extends View {
                         Bitmap next =
                                 background != null ? background : bitmap("rooms/" + name + ".webp");
                         if (request != generation) return;
-                        Path glass = mask(name);
+                        Path glass = weather.isEmpty() ? null : mask(name);
                         Bitmap outside =
                                 weather.isEmpty()
                                         ? null
@@ -194,6 +205,26 @@ final class RoomView extends View {
         canvas.drawBitmapMesh(room, COLS, ROWS, mesh, 0, null, 0, brush);
     }
 
+    // Same 28 motes as the web layer. The first twelve drift in the sconce's beam.
+    // Oscillation keeps them in the picture without spawning or recycling visible dots.
+    private void dressingDust(Canvas c, int w, int h, double t) {
+        brush.setColor(0xfffff8d6);
+        for (int i = 0; i < 28; i++) {
+            double phase = i * 2.39996;
+            double x = i < 12 ? .075 + (i * 37 % 100) * .0025 : .08 + (i * 53 % 100) * .0084;
+            double y = i < 12 ? .36 + (i * 61 % 100) * .0023 : .14 + (i * 41 % 100) * .0068;
+            float cx = (float) (w * (x + .035 * Math.sin(.27 * t + phase)));
+            float cy = (float) (h * (y + .026 * Math.sin(.22 * t + phase * .73)));
+            float r = (1.3f + (i * 13 % 21) / 10f) * w / 864f;
+            double pulse = .5 + .5 * Math.sin(.68 * t + phase);
+            int alpha = (int) (255 * (.25 + .65 * pulse * pulse));
+            brush.setAlpha(alpha / 3);
+            c.drawCircle(cx, cy, r * 2.1f, brush);
+            brush.setAlpha(alpha);
+            c.drawCircle(cx, cy, r, brush);
+        }
+    }
+
     @Override
     protected void onDraw(Canvas c) {
         super.onDraw(c);
@@ -261,7 +292,9 @@ final class RoomView extends View {
             c.restore();
             if (storm && motion && t % 13.7 < .15) c.drawColor(0x33fcffff);
         }
-        if (motion) {
+        if (motion && current.equals("dressing")) {
+            dressingDust(c, w, h, (ms - started) * .001);
+        } else if (motion) {
             float sway = (float) Math.sin(t * .85) + .3f * (float) Math.sin(t * 1.72);
             int light = night ? 0x0affc36c : sun ? 0x10fff8cd : 0x08d3e8fa;
             brush.setColor(light);

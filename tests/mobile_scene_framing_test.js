@@ -117,7 +117,7 @@ async function client() {
     [941,1672,[469.29311849,610.55705859,110.46335286]],
   ];
   const eyes = geometry => [geometry.x, geometry.y + (761 - 2500) * geometry.scaleY, 289 * geometry.scaleX];
-  for (const room of ["bedroom", "kitchen", "living"]) {
+  for (const room of ["bedroom", "kitchen", "living", "dressing"]) {
     a.room.dataset.room = room;
     for (const view of ["home", "chat", "reminders", "profile"]) {
       for (const [width, height, expectedEyes] of cases) {
@@ -141,7 +141,7 @@ async function client() {
   // Menu visits and fullscreen entry must restore the same r21 registration.
   const home = a.resize(390,650,"home");
   const fullscreen = a.resize(390,844,"home",true);
-  for (const room of ["bedroom", "kitchen", "living"]) {
+  for (const room of ["bedroom", "kitchen", "living", "dressing"]) {
     a.room.dataset.room = room;
     for (const view of ["chat", "reminders", "profile"]) {
       a.resize(780,150,view);
@@ -158,5 +158,5 @@ async function client() {
       close(geometry[key] / factor,reference[key],`r21 follows the portrait plane (${key})`);
   }
   sameGeometry(a.resize(941,1672,"home"),reference,"the initial portrait transform is recovered");
-  console.log("r21 framing: 3 rooms, 4 views, 12 sizes, absolute eye landmarks, fullscreen and stable resize PASS");
+  console.log("r21 framing: 4 rooms, 4 views, 12 sizes, absolute eye landmarks, fullscreen and stable resize PASS");
 })().catch(error => {console.error(error); process.exitCode = 1;});

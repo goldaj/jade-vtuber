@@ -279,7 +279,7 @@ async function client({hidden = false, reactions = false, random = Math.random, 
     ["profile",400,220,[206.11875,18.76325,33.12375]],
     ["home",845,223,[452.8771875,19.0191125,33.5754375]],
   ];
-  for (const room of ["bedroom", "kitchen", "living"]) {
+  for (const room of ["bedroom", "kitchen", "living", "dressing"]) {
     for (const [view, width, height, expected] of portraits) {
       nextDefault.room.dataset.room = room;
       nextDefault.shell.dataset.view = view;

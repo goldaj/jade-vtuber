@@ -97,6 +97,20 @@ class WorldWeatherTests(unittest.IsolatedAsyncioTestCase):
                 weather = WorldWeather(clock=lambda: now, fetch=fetch)
                 self.assertEqual((await weather.request(request_at()))["condition"], "unknown")
 
+    async def test_dressing_reports_no_window_but_keeps_access_to_outside_weather(self):
+        now = 1_800_000_000
+        fetch = Mock(return_value={"current": {"time": now - 20, "weather_code": 63}})
+        service = WorldWeather(clock=lambda: now, fetch=fetch)
+        with self.assertRaises(ValueError):
+            await service.request(report_at(now, room="dressing"))
+        await service.request(report_at(now, room="dressing", phase=None, season=None,
+                                        condition=None, observed_at=None, expires_at=None))
+        result = await service.consult()
+        self.assertEqual(result["display"]["room"], "dressing")
+        self.assertEqual(result["display"]["mode"], "original")
+        self.assertIsNone(result["display"]["condition"])
+        self.assertEqual(result["weather"]["condition"], "rain")
+
     async def test_report_and_real_weather_stay_distinct_and_expire(self):
         now = 1_800_000_000
         fetch = Mock(return_value={"current": {"time": now - 20, "weather_code": 63}})

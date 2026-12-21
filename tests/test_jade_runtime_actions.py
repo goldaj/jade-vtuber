@@ -55,6 +55,16 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(restarted.home.state()["activity"]["kind"], "tea")
         self.clock += 180
         self.assertEqual(restarted.home.state()["activity"]["kind"], "rest")
+        await restarted.room.report({"room": "dressing"})
+        self.clock += 900
+        restarted.home.interact()
+        await restarted.home.flush()
+        restarted = RuntimeActions(self.store, clock=lambda: self.clock)
+        dressing = restarted.home.state()
+        self.assertEqual((dressing["status"], dressing["room"]), ("idle", "dressing"))
+        self.assertIn("wardrobe", dressing["objects"])
+        self.assertNotIn("window", dressing["objects"])
+        self.assertIn("dressing", restarted.home.note())
         await restarted.room.report({"room": "bedroom"})
         self.clock += 75
         self.assertEqual(restarted.home.state()["activity"]["remaining_s"], 60)
@@ -287,8 +297,9 @@ class RuntimeActionsTests(unittest.IsolatedAsyncioTestCase):
     async def test_room_choice_needs_a_renderer_and_replay_cannot_replace_a_manual_choice(self):
         for platform in ("console", "microphone", "mobile", "local_http", "discord", "discord_voice", "twitch"):
             incoming = Incoming(platform, "Alice", "Et si on allait là où tu prends le thé ?")
-            result = await self.call("room_set", source=incoming, target="", value="living")
-            self.assertEqual(result, {"status": "demandé", "room": "living"})
+            for room in ("living", "dressing"):
+                result = await self.call("room_set", source=incoming, target="", value=room)
+                self.assertEqual(result, {"status": "demandé", "room": room})
         action = self.service.for_turn(self.owner)
         request = json.dumps({"operation": "room_set", "target": "", "offset": 0, "value": "kitchen"})
         original = await action(request, call_id="abc")

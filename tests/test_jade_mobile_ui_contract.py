@@ -59,11 +59,11 @@ class MobileUiLayoutContract(unittest.TestCase):
         self.assertIn('.shell:not([data-view="home"]),.shell[data-view="chat"]', CSS)
         self.assertIn('id="portrait-static-room" width="941" height="1672"', HTML)
         self.assertIn('<option value="living">Salon</option>', HTML)
-        self.assertIn('.room:is([data-room="kitchen"],[data-room="living"])[data-avatar-model="next"]', CSS)
-        self.assertIn('.room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"])', CSS)
+        self.assertIn('.room:is([data-room="kitchen"],[data-room="living"],[data-room="dressing"])[data-avatar-model="next"]', CSS)
+        self.assertIn('.room:is([data-room="bedroom"],[data-room="kitchen"],[data-room="living"],[data-room="dressing"])', CSS)
         self.assertNotIn("room-kitchen.webp", CSS + JS + HTML)
         self.assertNotIn("kitchen-effects", HTML)
-        self.assertIn('["bedroom", "kitchen", "living"].includes(room?.dataset.room)', AVATAR)
+        self.assertIn('["bedroom", "kitchen", "living", "dressing"].includes(room?.dataset.room)', AVATAR)
         self.assertIn('.room[data-room="bedroom"] .bedroom-frame{display:block}', CSS)
 
 

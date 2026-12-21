@@ -112,7 +112,13 @@
         holdUntil = weather.expires + 2000;
         weather = null;
       }
-      if (weather && place) {
+      if (room.dataset.room === "dressing") {
+        // Keep the outside observation available to Jade without painting it indoors.
+        clearWorld();
+        const message = weather && place ? place.label + " · " + conditions[weather.condition] +
+          " · Le dressing est sans fenêtre." : "Le dressing est sans fenêtre.";
+        if (source.textContent !== message) source.textContent = message;
+      } else if (weather && place) {
         const state = calendar(new Date(now), place);
         room.dataset.worldPhase = state.phase;
         room.dataset.worldSeason = state.season;

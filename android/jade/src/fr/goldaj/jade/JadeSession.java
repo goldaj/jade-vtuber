@@ -190,7 +190,7 @@ final class JadeSession {
     }
 
     void showRoom() {
-        final String wanted = room, world = sky;
+        final String wanted = room, world = RoomView.exterior(wanted, sky);
         int n = ++page;
         drawing = true;
         scene.backdrop.select(
@@ -341,7 +341,7 @@ final class JadeSession {
                         String next = choice.optString("room");
                         if (!rev.equals(roomRevision)
                                 && (rev.equals("initial")
-                                        || next.matches("bedroom|living|kitchen"))) {
+                                        || RoomView.supports(next))) {
                             expectedRoom = rev;
                             if (!rev.equals("initial")) room = next;
                             if (!drawnRoom.equals(room)) showRoom();
@@ -446,7 +446,7 @@ final class JadeSession {
     void choose(String field, String value) {
         switch (field) {
             case "room-selector":
-                if (!value.matches("bedroom|living|kitchen")) return;
+                if (!RoomView.supports(value)) return;
                 room = value;
                 roomVersion++;
                 manualRoom = true;
@@ -841,7 +841,7 @@ final class JadeSession {
                         "room-selector",
                                 choices(
                                         room, "bedroom", "Chambre", "living", "Salon", "kitchen",
-                                        "Cuisine"),
+                                        "Cuisine", "dressing", "Dressing"),
                         "avatar-hairstyle-selector",
                                 choices(
                                         hair,

@@ -16,6 +16,8 @@ assert.equal(exterior.windowKey({...winter,room:"kitchen"}),"");
 assert.equal(exterior.windowKey({...winter,arActive:"true"}),"");
 assert.equal(exterior.panes.length,19);
 assert.equal(exterior.sideKey(winter),"");
+assert.equal(exterior.sideKey({...winter,room:"dressing"}),"");
+assert.equal(exterior.windowKey({...winter,room:"dressing"}),"");
 for(const room of ["living","kitchen"]){
   const scene={...winter,room};
   assert.equal(exterior.sideKey(scene),"winter/clear/day");
@@ -55,7 +57,7 @@ for(let n=0;n<32;n++){
 // Exercise the actual browser lifecycle, with a deliberately unsupported
 // image and a supported canvas mock. No GPU/DOM dependency in CI.
 function boot(width=864, pixelFailure=false, complete=true, storage=new Map()) {
-  const events={},frames=new Map();let id=0,intersection,draws=0,clears=0;
+  const events={},frames=new Map(),arcs=[];let id=0,intersection,draws=0,clears=0;
   function ctx(){return {
     drawImage(){draws++;},clearRect(){clears++;},fillRect(){},
     createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)};},
@@ -65,19 +67,23 @@ function boot(width=864, pixelFailure=false, complete=true, storage=new Map()) {
       for(let i=0;i<d.length;i+=4){d[i]=220;d[i+1]=167;d[i+2]=160;d[i+3]=255;}
       return {data:d};
     },
-    putImageData(){},beginPath(){},arc(){},fill(){},save(){},restore(){},
+    putImageData(){},beginPath(){},arc(x,y){arcs.push([x,y]);},fill(){},save(){},restore(){},
     createRadialGradient(){return {addColorStop(){}};},
     lineTo(){},moveTo(){},closePath(){},clip(){},quadraticCurveTo(){},stroke(){}
   };}
   function canvas(){const c=ctx();return {hidden:true,getContext(){return c;}};}
   const output=canvas(),room={dataset:{room:"bedroom"},
     addEventListener(n,fn){events[n]=fn;}};
+  const layer=()=>({appendChild(node){node.parentElement=this;}});
+  const bedroom=layer(),plane=layer();
+  bedroom.appendChild(output);
   const backdrop={complete,naturalWidth:width,naturalHeight:1536,
     addEventListener(n,fn){events[n]=fn;}};
   const toggle={checked:true,addEventListener(n,fn){events.toggle=fn;}};
   const status={textContent:""};
   const doc={hidden:false,querySelector(){return room;},getElementById(id){
-    return id==="portrait-bedroom"?backdrop:id==="portrait-bedroom-motion"?output:
+    return id==="portrait-static-room"?{parentElement:plane}:
+      id==="portrait-bedroom"?backdrop:id==="portrait-bedroom-motion"?output:
       id==="portrait-motion-enabled"?toggle:id==="portrait-motion-status"?status:null;},createElement:canvas,
     addEventListener(n,fn){events[n]=fn;}};
   const media={matches:false,addEventListener(n,fn){events.media=fn;}};
@@ -91,7 +97,7 @@ function boot(width=864, pixelFailure=false, complete=true, storage=new Map()) {
   });
   vm.runInContext(preferences,context);
   vm.runInContext(fs.readFileSync(script,"utf8"),context);
-  return {output,room,doc,media,frames,events,backdrop,toggle,status,storage,get draws(){return draws;},get clears(){return clears;},
+  return {output,room,doc,media,frames,events,backdrop,toggle,status,storage,arcs,bedroom,plane,get draws(){return draws;},get clears(){return clears;},
     step(t){const a=[...frames.values()];frames.clear();a.forEach(f=>f(t));},
     intersect(v){intersection([{isIntersecting:v}]);}};
 }
@@ -124,6 +130,27 @@ assert.equal(pending.frames.size,1,"portrait starts as soon as its own image loa
 const unavailable=boot(0);
 assert.equal(unavailable.frames.size,0);
 assert.equal(unavailable.room.dataset.portraitMotion,"unavailable");
+// The dressing must work even when the bedroom image has not loaded.
+unavailable.room.dataset.room="dressing";
+unavailable.events["jade-room-changed"]();
+assert.equal(unavailable.output.parentElement,unavailable.plane);
+assert.equal(unavailable.frames.size,1);
+unavailable.step(0);
+assert.equal(unavailable.arcs.length,56,"28 dust motes with a soft halo");
+unavailable.step(180);
+assert.notDeepEqual(unavailable.arcs[0],unavailable.arcs[56]);
+assert.equal(unavailable.draws,0,"no copied bedroom pixels");
+unavailable.toggle.checked=false;unavailable.events.toggle();
+assert.ok(unavailable.output.hidden);
+assert.equal(unavailable.frames.size,0);
+unavailable.toggle.checked=true;unavailable.events.toggle();
+unavailable.room.dataset.arActive="true";unavailable.events["jade-ar-changed"]();
+assert.equal(unavailable.frames.size,0);
+unavailable.room.dataset.arActive="false";unavailable.events["jade-ar-changed"]();
+assert.equal(unavailable.frames.size,1);
+unavailable.room.dataset.room="bedroom";unavailable.events["jade-room-changed"]();
+assert.equal(unavailable.output.parentElement,unavailable.bedroom);
+assert.equal(unavailable.frames.size,0);
 const scaled=boot(865);assert.equal(scaled.frames.size,1,"same aspect ratio is accepted");
 const unsupported=boot(1200);assert.equal(unsupported.frames.size,1);assert.equal(unsupported.room.dataset.portraitMotion,"partial");
 const failed=boot(864,true);assert.equal(failed.frames.size,1);assert.equal(failed.room.dataset.portraitMotion,"partial");

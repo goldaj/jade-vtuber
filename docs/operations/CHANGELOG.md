@@ -1,3 +1,9 @@
+## 2026-12-21 · Jade 2.4.2 · Dressing sous les combles
+
+Dans **Accueil → Décor**, le **Dressing** rejoint la chambre, le salon et la cuisine. Jade peut aussi s’y rendre à la demande. Des particules flottent sous son unique applique. Cette pièce sans fenêtre conserve ses couleurs par tous les temps.
+
+Les sélecteurs Android et Web, le suivi des pièces et les instructions de Jade partagent ce nouveau choix. Le retour de la météo dans la chambre, la persistance du décor et le cadrage en paysage ont été vérifiés sur le Web. Le rendu sur téléphone reste à valider. [Changements et contrôles](handoffs/2026-12-21-codex-dressing.md).
+
 ## 2026-12-21 · Jade 2.4.1 · Navigation et apparence
 
 Chat passe juste après Accueil sur Android et dans le salon Web. Dans Config, on choisit directement une coiffure et une tenue pour le r21. **Longs ébouriffés**, **Carré fleuri** et **Cozy hiver** gardent les identifiants des choix précédents.

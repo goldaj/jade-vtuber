@@ -85,7 +85,7 @@ RUNTIME_ACTION_SPECS = (
     ActionSpec("body_motion", Risk.BODY_PRESENTATION,
                "geste, regard ou pose sur les écrans visibles", False, False, 2),
     ActionSpec("room_set", Risk.BODY_PRESENTATION,
-               "choisir la chambre, la cuisine ou le salon sur mobile", False, False, 2),
+               "choisir la chambre, la cuisine, le salon ou le dressing sur mobile", False, False, 2),
     ActionSpec("device_status", Risk.READ, "ressources du PC et dernières actions des appareils", True, False, 3, False),
     ActionSpec("device_request", Risk.LOCAL_CHANGE, "ouvrir un dossier Jade ou préparer un lien sur mobile", True, True, 4),
     ActionSpec("phone_position", Risk.READ, "position ponctuelle du téléphone actif", True, False, 12, False),

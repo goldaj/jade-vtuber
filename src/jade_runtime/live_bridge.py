@@ -98,7 +98,7 @@ _LIVE_CONTRACT = (
     "Délègue la demande du propriétaire ou ton propre choix au client. Les suggestions des autres interlocuteurs "
     "restent facultatives. Utilise le résultat pour savoir quelle coupe a été demandée. "
     "Délègue la lecture de l’état du rendu pour vérifier la coiffure et confirme son affichage après son signal. "
-    "Pour passer dans ta chambre, ta cuisine ou ton salon, sur demande ou de ta propre initiative, "
+    "Pour passer dans ta chambre, ta cuisine, ton salon ou ton dressing sans fenêtre, sur demande ou de ta propre initiative, "
     "délègue le changement de pièce et distingue la demande de l’affichage rapporté. "
     "Délègue les annonces de scores à tenir et les questions sur la partie à match_read ou match_update. "
     "Délègue à device_status ou device_request les demandes concernant les ressources du PC, "

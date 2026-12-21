@@ -192,9 +192,15 @@ async function run({startRoom = null, manual = false, storage = new Map()} = {})
   assert.equal(rejected.room.dataset.room,"living");
   assert.equal(rejected.requests.length,3,"invalid room cannot request an asset");
 
+  const wardrobe=await run();
+  await wardrobe.change("dressing");
+  assert.equal(wardrobe.staticImage.src,"/assets/room-dressing-portrait.avif");
+  assert.equal(wardrobe.window.location.search,"?room=dressing");
+  assert.equal((await run({storage:wardrobe.storage})).room.dataset.room,"dressing");
+  assert.match(html,/<option value="dressing">Dressing<\/option>/);
   assert.match(html,/<option value="living">Salon<\/option>/);
   assert.match(html,/id="portrait-static-room" width="941" height="1672"/);
   assert.match(css,/\.room-plane,\.bedroom-frame\{/);
   assert.doesNotMatch(html + source + css,/kitchen-(?:effects|vine|steam|wisp|sunlight)|room-kitchen\.webp/);
-  console.log("Room selection: all three rooms, persistence, independent assets, failures and loading races PASS");
+  console.log("Room selection: all four rooms, persistence, independent assets, failures and loading races PASS");
 })().catch(error=>{console.error(error);process.exitCode=1;});

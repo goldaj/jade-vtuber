@@ -1114,10 +1114,10 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
 
         async def script(action):
             result = await action.runtime_action(json.dumps({
-                "operation": "room_set", "target": "", "value": "kitchen", "offset": 0,
+                "operation": "room_set", "target": "", "value": destination, "offset": 0,
             }), call_id="room")
-            self.assertEqual(result, {"status": "demandé", "room": "kitchen"})
-            return "[INTENT:neutral] J’ai demandé la cuisine."
+            self.assertEqual(result, {"status": "demandé", "room": destination})
+            return "[INTENT:neutral] J’ai demandé le changement de pièce."
 
         self.use_model(ToolModel(script))
         discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
@@ -1125,17 +1125,20 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             conversation_id="dc-" + "a" * 32, input_modality="voice")
         other = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
                      session_id="discord-native-session", generation=2, source=discord)
-        for context in (self.ctx, other):
+        for context, destination, request in (
+            (self.ctx, "kitchen", "On retourne là où tu prépares le petit déjeuner ?"),
+            (other, "dressing", "Tu peux aller là où tu ranges tes tenues sous les combles ?"),
+        ):
             seed = await self.bridge.prepare_context(context["owner"], context["thread_id"],
                                                      source=context.get("source"))
             self.assertIn("ta cuisine", seed["instructions"])
+            self.assertIn("dressing", seed["instructions"])
             await self.bridge.open_session(context)
-            request = "On retourne là où tu prépares le petit déjeuner ?"
             await self.transcript("user", request, 0, 1000, context=context)
             await self.delegation("room-" + context["session_id"], context=context)
             self.assertIn(request, self.model.requests[-1][-1]["content"])
             self.assertEqual(self.settlements[-1][-1], "completed")
-            self.assertEqual(actions.room.current()["room"], "kitchen")
+            self.assertEqual(actions.room.current()["room"], destination)
 
     async def test_hairstyle_can_be_requested_during_mobile_and_discord_live_delegations(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)

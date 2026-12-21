@@ -180,6 +180,15 @@ test("turn off the rendered effects, remember the switch and restore the selecte
       assert.equal(reopened.reports.at(-1).condition, "snow");
     }
   }
+  reopened.room.dataset.room = "dressing";
+  reopened.room.dispatchEvent(new Event("jade-room-changed"));
+  assert.equal(reopened.room.dataset.worldWeather, undefined);
+  assert.equal(reopened.reports.at(-1).room, "dressing");
+  assert.equal(reopened.reports.at(-1).condition, null);
+  assert.equal(reopened.reports.at(-1).phase, null);
+  reopened.room.dataset.room = "bedroom";
+  reopened.room.dispatchEvent(new Event("jade-room-changed"));
+  assert.equal(reopened.room.dataset.worldWeather, "snow");
   assert.equal(reopened.requests.length, 1, "changing rooms reuses the current observation");
   const again = openSalon(storage);
   again.world.start();
