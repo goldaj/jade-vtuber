@@ -70,6 +70,7 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
                             observe();
                             host.render();
                         });
+        avatar.onLook = this::lookChanged;
         addView(avatar, MATCH, MATCH);
         tx = prefs.getFloat("tx", 0);
         ty = prefs.getFloat("ty", 0);
@@ -78,6 +79,8 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
         shake = host.flag("avatar-shake-enabled");
         pose();
         avatar.hair(host.hair.equals("floral-long-bob"));
+        avatar.shoes = Dressing.restored("shoes", prefs.getString("shoes", "auto"));
+        avatar.jewels = Dressing.restored("jewels", prefs.getString("jewels", "auto"));
         avatar.outfit(host.outfit);
         backdrop.motion(host.flag("portrait-motion-enabled"));
         pinch =
@@ -195,7 +198,27 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
         return true;
     }
 
+    private float oldScale, oldX, oldY;
+
+    void fitting(Dressing.Frame next) {
+        Dressing.Frame old = avatar.fitting;
+        avatar.fitting = next;
+        if ((old == null && next == null) || (old != null && next != null && old.slot == next.slot)) return;
+        taps.cancel();
+        stopDrag();
+        if (old == null) {
+            oldScale = scale;
+            oldX = tx;
+            oldY = ty;
+        }
+        tx = next == null ? oldX : 0;
+        ty = next == null ? oldY : 0;
+        scale = next == null ? oldScale : 1;
+        pose();
+    }
+
     private void save() {
+        if (avatar.fitting != null) return;
         prefs.edit().putFloat("tx", tx).putFloat("ty", ty).putFloat("scale", scale).apply();
     }
 
@@ -307,6 +330,13 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
         observe();
     }
 
+    private final Runnable reportLook = this::observe;
+
+    void lookChanged() {
+        removeCallbacks(reportLook);
+        postDelayed(reportLook, 60);
+    }
+
     void observe() {
         if (!host.online || host.closed) return;
         boolean show = bodyShown();
@@ -332,6 +362,7 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
                 supported.put(s);
         try {
             body.put("capabilities", supported);
+            if (show && camera == null && avatar.hasDressing) body.put("wardrobe", a.wardrobe(avatar));
         } catch (JSONException ignored) {
         }
         host.api.report("/api/body-state", body);

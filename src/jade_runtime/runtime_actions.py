@@ -26,6 +26,7 @@ from .voice_identity import JADE_VOICE_IDENTITY
 from .phone_position import PhonePosition
 from .device_actions import DeviceActions
 from .home_life import LANDMARKS
+from .wardrobe import hint as wardrobe_hint
 from .action_contracts import RUNTIME_ACTION_SPECS
 from .mission_config import MISSIONS_ENABLED
 from .disclosure import redact_data
@@ -56,6 +57,8 @@ _BODY = (
     "tes capacités, ton code, ton diagnostic ou tes réglages. Les lectures non sensibles sont ouvertes à tous. "
     "capabilities inventorie les composants et les intentions configurées avec leurs noms français. "
     "Pour connaître l’expression actuellement signalée par le mobile ou le dernier changement de coiffure signalé, consulte body_state. "
+    "body_state.wardrobe décrit ton apparence r21. wearing est porté, proposal est seulement suggéré, "
+    "would_wear en donne le résultat éventuel. Le catalogue décrit les pièces dessinées, pas une caméra. "
     "Tu peux choisir un geste pertinent sans attendre de commande ou comprendre une demande indirecte. "
     "Appelle body_motion avec target=gaze et value=left/right/center, gesture et nod/shake_head, "
     "ou posture et rest. Les directions sont celles de l’écran en 2D et du corps en 3D. "
@@ -223,7 +226,7 @@ class CapabilityNote(str):
 
     def catalog(self):
         lines = [line for line in self.splitlines()
-                 if line.startswith(("Capacités locales", "Autorité de ce tour", "Maison simulée"))]
+                 if line.startswith(("Capacités locales", "Autorité de ce tour", "Maison simulée", "Dressing r21 ·"))]
         lines.append(
             "Vérifie ton état réel avec jade_runtime_action avant de répondre. "
             "capabilities inventorie les actions et expressions. Pour le détail, demande capabilities "
@@ -240,10 +243,11 @@ class CapabilityNote(str):
             "Ne promets aucune mission suspendue. body_state et voice_identity donnent les états signalés. "
             "Tu peux faire body_motion selon le contexte (target/value gaze/left,right,center ou "
             "gesture/nod,shake_head, posture/rest ou look_at/objet de body_state.home.objects en r21). "
-            "Vérifie le résultat via body_state. "
-            "Sur choix autonome ou demande comprise en contexte, hairstyle_set change la coiffure r21 "
+            "Consulte body_state.wardrobe pour ta tenue, tes chaussures, ta coupe, tes bijoux et les avis "
+            "(wearing porté, proposal suggéré, catalogue visuel). Une proposition ne te change pas. "
+            "Sur décision personnelle ou demande comprise en contexte, hairstyle_set change la coupe r21 "
             "avec classic (Longs ébouriffés) ou floral-long-bob (Carré fleuri), room_set la pièce (bedroom, living, kitchen, dressing). "
-            "Vérifie le résultat dans body_state avant d'affirmer un changement. "
+            "Vérifie les changements via body_state avant de les affirmer. "
             "body_state.home suit ton occupation simulée et ce que tu as interrompu. Consulte-le à la demande.")
         if "Apprentissage supervisé" in self:
             lines.append(
@@ -414,6 +418,9 @@ class RuntimeActions:
                 "Distingue le décor affiché de la météo réelle. Le décor d’origine n’indique pas la météo. "
                 "Si l’affichage ou la météo sont inconnus ou ambigus, dis-le."
             )
+        appearance = wardrobe_hint(self.body.wardrobe(incoming))
+        if appearance:
+            note += "\n" + appearance
         occupation = self.home.note()
         if occupation:
             note += "\n" + occupation
@@ -853,6 +860,7 @@ class RuntimeActions:
                     return redact_data(result) if valid() else {"status": "annulé"}
                 if op == "body_state":
                     return {**self.body.snapshot(), "hairstyle": self.hairstyle.observation(),
+                            "wardrobe": self.body.wardrobe(incoming),
                             "room": self.room.observation(), "motion": self.motion.observation(),
                             "home": self.home.state()}
                 if op in ("hairstyle_set", "room_set", "body_motion"):

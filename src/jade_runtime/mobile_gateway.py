@@ -109,6 +109,8 @@ WEB_FILES = {
     "/assets/login-guard.js": ("login-guard.js", "text/javascript; charset=utf-8"),
     "/assets/splash-jade.png": ("splash-jade.png", "image/png"),
     "/assets/r21-face-details.js": ("r21-face-details.js", "text/javascript; charset=utf-8"),
+    "/assets/dressing.js": ("dressing.js", "text/javascript; charset=utf-8"),
+    "/assets/dressing.svg": ("dressing.svg", "image/svg+xml"),
     "/assets/avatar.js": ("avatar.js", "text/javascript; charset=utf-8"),
     "/assets/ar-lite-core.js": ("ar-lite-core.js", "text/javascript; charset=utf-8"),
     "/assets/ar-lite-worker.js": ("ar-lite-worker.js", "text/javascript; charset=utf-8"),
@@ -1136,7 +1138,8 @@ class MobileGateway:
                 await self._json(writer, 400, {"error": "expected JSON"})
                 return
             try:
-                accepted = actions.body.report(json.loads(body))
+                session = headers.get("x-jade-session", "")
+                accepted = actions.body.report(json.loads(body), session=session if SESSION.fullmatch(session) else "")
             except (ValueError, TypeError, UnicodeDecodeError):
                 await self._json(writer, 400, {"error": "invalid body observation"})
                 return

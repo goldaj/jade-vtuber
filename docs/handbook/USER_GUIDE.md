@@ -140,11 +140,26 @@ Les deux rendus utilisent les mêmes vingt mouvements. Quand un catalogue valide
 
 ### Choisir une tenue
 
+Dans **Accueil → Décor → Dressing**, touche le petit cintre près de la penderie. En plein écran, les essayages s’ouvrent directement. La flèche à côté du nom range les commandes et rétablit ton cadrage. Les pièces que tu as choisies restent sur Jade.
+
+| Rubrique | Choix |
+| --- | --- |
+| Tenue | Touche une miniature pour voir la silhouette en pied. Chaque haut reste associé à son bas. |
+| Chaussures | Essaie les salomés menthe, les bottines noires, les chaussons ou les pieds nus. Le cadrage descend sur les pieds. |
+| Coupe | Passe des Longs ébouriffés au Carré fleuri ou inversement. |
+| Bijoux | Choisis les boucles rubis, la broche, la parure complète ou aucun bijou. |
+
+**Pour lui demander son avis**, touche **Proposer à Jade** sous le nom, puis une miniature. La coche verte indique toujours ce que Jade porte. Le cœur rose marque ta proposition. Demande-lui par exemple « Tu les mettrais avec ta tenue actuelle ? ». Tu peux replier le panneau et continuer dans Chat. Touche la proposition pour la retirer, ou la miniature pour porter la pièce. Une suggestion ne commande aucun changement. Elle disparaît en quittant la pièce.
+
+Jade connaît les couleurs et les détails décrits pour ces vêtements. L’application lui indique les pièces de son modèle sans filmer l’écran. Elle sait si la variante **Local** est portée mais ne peut pas en déduire le dessin.
+
+**Avec la tenue**, le premier cintre de Chaussures et Bijoux, reprend les accessoires prévus avec chaque tenue. Un choix explicite remplace cet automatisme sur l’appareil, même en quittant la pièce. Par exemple, choisis les bottines, passe de la robe verte à Cozy hiver, puis touche le cintre des chaussures pour retrouver les chaussons. Le micro reste accessible pendant les essayages. La pièce 2D propose ces commandes sur Android à partir de la 2.5.0 et dans le navigateur.
+
 Sur Android et dans le salon Web, ouvre **Config**. Tu accèdes directement à **Coiffure** et **Tenue** quand le r21 est chargé. Choisis **Longs ébouriffés** ou **Carré fleuri** avec la tenue de ton choix. Tu peux aussi demander à Jade de changer de coiffure pendant la conversation.
 
 La **Robe verte** est la tenue initiale. **Cozy hiver** associe un gilet sauge et un pantalon en flanelle. La **Robe rétro gothique** s’accompagne de collants, bottines et bijoux. **Sous-vêtements** correspond à la parure sauge à marguerites, pieds nus.
 
-Sur **Android 2.4.3**, **Test dynamique** permet d’essayer trois mouvements du gilet. Choisis le réglage sous **Physique**, puis **Rejouer les appuis · 13 s**. Observe le ruban à la taille. En B les deux brins se déplacent séparément. En A2 ils restent ensemble. En A1 ils suivent aussi la maille. [Guide de l’essai](../../android/jade/README.md#essayer-le-gilet-en-mouvement).
+Depuis la 2.4.5, **Cozy hiver** inclut directement le mouvement du gilet. Ton choix de physique fait dans **Test dynamique** reste valable. [Voir les mouvements](../../android/jade/README.md#essayer-le-gilet-en-mouvement).
 
 Le menu déroulant classe les tenues par nom, puis affiche **Sous-vêtements**. Si le PC associé dispose d’une [variante compatible](../operations/handoffs/2026-12-20-codex-tenue-locale.md#installation-privée), **Local** apparaît tout en bas. Le téléphone reçoit la texture à la sélection et la conserve en mémoire pendant l’utilisation.
 

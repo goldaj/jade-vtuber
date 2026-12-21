@@ -1,5 +1,15 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
+## Dressing du r21 · 2.5.0
+
+Dans `mobile_web/dressing.js` et `android/jade/src/fr/goldaj/jade/Dressing.java`, l’interface dépend de la pièce réellement dessinée, de la présence du r21 et du mode 2D. Le plein écran l’ouvre, l’accueil la replie. Le cadre d’essayage est temporaire, y compris si on déplace Jade ou si on zoome. Les pictogrammes de `dressing.svg` sont compilés en ressources Android par `build.py`.
+
+Les commandes de tenue et de coiffure utilisent les sélecteurs existants. La chaussure et les bijoux sont deux préférences de présentation sur chaque client. La valeur `auto` suit la tenue. Aucun changement de session audio ni de modèle. À chaque choix le lecteur construit un masque de visibilité. Le dessin relit les sommets animés par Cubism, avec une seule mise à jour des animations par image. Sous Android, `JadeDressView` est une vue Java du même modèle Core, dans le paquet du Framework pour accéder à son constructeur. Le rig d’origine conserve la propriété des ressources. Sur le Web les adaptateurs visent uniquement l’instance active et sont détachés lors de sa libération.
+
+Le champ facultatif `wardrobe` de `/api/body-state` renseigne `body_state.wardrobe` uniquement pour un r21 visible. Côté natif la référence change après la présentation de l’image EGL. Le Web utilise les choix chargés et renouvelle leur signal au cours de la synchronisation de présentation. `wardrobe.py` résout les réglages automatiques et distingue `wearing`, `browsing`, `proposal` et `proposal.would_wear`. Seuls des identifiants du catalogue sont acceptés. Les informations sont volatiles. Si Chat ou une autre application masque la scène, le dernier affichage reste daté. Au-delà de 90 secondes sans signal visible, il redevient inconnu. Le canal mobile consulte son fil, les autres canaux requièrent un rendu commun aux écrans. En Live le modèle délègue une nouvelle lecture à chaque demande sur le look.
+
+Les raccords sont calibrés sur le r21 v58. Les revers passent devant les chaussures. Sans pantalon, les chaussons réutilisent les chevilles et éliminent la bande de flanelle. Une tenue claire reçoit le rubis au lieu de la dentelle du corsage noir. Le changement de texture locale conserve sa durée de disponibilité et son retour à la tenue publique. Lors d’une évolution du modèle, contrôler la page commune des accessoires, les coordonnées du patron, les deux coiffures et le changement de tenue en mouvement avec [le parcours WebGL](../../tools/jade_r21_outfit_qa.py).
+
 ## Inertie du r21 Android 2.4.6 · 21 décembre 2026
 
 Depuis la 2.4.5, Cozy hiver est une des tenues du modèle r21 commun. Dans la 2.4.6, `PhoneShake` conserve le geste à deux pics. `SceneInertia` dérive la vitesse de son rebond et applique le lissage du glissement. La construction sépare les groupes de mèches et de jupe de ceux des oreilles et des bras, en conservant leur cadence. Les huit sorties textiles restent à 60 Hz. `Avatar` applique la vitesse aux entrées des groupes concernés puis rétablit les paramètres de pose avant le dessin. Une seule instance du modèle est chargée.

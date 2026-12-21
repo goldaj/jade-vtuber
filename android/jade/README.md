@@ -1,8 +1,8 @@
-# Jade pour Android 2.4.6
+# Jade pour Android 2.5.0
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.4.6** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.5.0** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
@@ -12,6 +12,14 @@ Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application �
 4. Lance **Jade** avec l’icône à la fleur. La version personnelle connaît l’adresse du PC. Sur le téléphone associé, la pièce s’ouvre sans code de connexion. **Config** indique la version installée et permet de chercher les mises à jour.
 
 Il suffit de garder cette application. Le raccourci web est facultatif. Les conversations utilisent les services du PC, y compris les éventuels appels payants. Le téléphone charge localement les modèles, les pièces, les paysages et les animations. Android 8 ou plus récent, processeur ARM64 ou x86-64. La vérification de référence porte sur Android 13 x86-64.
+
+## Faire un essayage
+
+Va dans **Accueil → Décor → Dressing**. Touche le cintre ou passe en plein écran. Choisis **Tenue**, **Chaussures**, **Coupe** ou **Bijoux**, puis une miniature. La coche indique le choix actif. Le cadrage suit la zone que tu regardes. En paysage, les commandes se rangent sur la gauche.
+
+Pour lui montrer une autre pièce, touche **Proposer à Jade**, puis la miniature. Un cœur rose la distingue du choix actif. Demande-lui son avis à voix haute ou dans Chat. Touche la ligne rose pour retirer la proposition ou la miniature pour l’enfiler.
+
+Le premier cintre dans **Chaussures** et **Bijoux** remet les accessoires d’origine de la tenue. Les autres choix restent sur l’appareil et suivent Jade dans les autres pièces 2D. Le chevron referme les essayages et rétablit ta vue. La tenue et la coiffure restent aussi disponibles dans Config. [Tous les choix](../../docs/handbook/USER_GUIDE.md#choisir-une-tenue).
 
 ## Essayer le gilet en mouvement
 

@@ -16,6 +16,7 @@ from typing import Protocol
 
 from .home_life import LANDMARKS, HomeLife
 from .intent_engine import INTENTS
+from .wardrobe import Wardrobe
 
 BODY_VERSION = 1
 _VALUES = {
@@ -307,16 +308,16 @@ class MotionStage:
 class BodyObservations:
     """Latest owner-browser reports; volatile, bounded, never authorization.
 
-    No telemetry loop: browser reports only semantic transitions or login.
+    Visible clients refresh their state during presentation sync.
     An old browser report is not evidence that Jade is still visible.
     """
     def __init__(self, *, clock=time.monotonic, ttl=90.0):
         self.clock, self.ttl = clock, ttl
         self.entries = OrderedDict()
 
-    def report(self, value):
+    def report(self, value, *, session=""):
         fields = {"version", "instance", "sequence", "model", "phase", "intent", "visible"}
-        if (not isinstance(value, dict) or set(value) not in (fields, fields | {"capabilities"})
+        if (not isinstance(value, dict) or set(value) - {"capabilities", "wardrobe"} != fields
                 or type(value["version"]) is not int or value["version"] != BODY_VERSION
                 or not isinstance(value["instance"], str) or not _INSTANCE.fullmatch(value["instance"])
                 or type(value["sequence"]) is not int or not 1 <= value["sequence"] <= 2**31 - 1
@@ -337,15 +338,30 @@ class BodyObservations:
                 or len(set(caps)) != len(caps)
                 or (value["model"] == "unavailable" and caps)):
             raise ValueError("invalid reported body capabilities")
+        look = None
+        if "wardrobe" in value:
+            if value["model"] != "r21" or not value["visible"]:
+                raise ValueError("no visible r21")
+            look = Wardrobe.parse(value["wardrobe"])
         now = self.clock()
         key = value["instance"]
         if key in self.entries:
             prior_time, previous = self.entries[key]
             if value["sequence"] <= previous["sequence"]:
                 return False
-            if now - prior_time < .15:
+            # A fitting or withdrawal may arrive just after a facial expression.
+            if (now - prior_time < .15 and previous.get("wardrobe") == look
+                    and previous.get("session", "") == (session if look else "")):
                 return False
         stored = dict(value)
+        if look is not None:
+            stored.update(wardrobe=look, session=session, look_at=now)
+        elif not value["visible"] and value["model"] != "jade-3d" and key in self.entries:
+            # Opening Chat in landscape or switching to Discord can hide the stage.
+            # Keep its last observation without refreshing its time or claiming visibility.
+            previous = self.entries[key][1]
+            if "wardrobe" in previous and previous["session"] == session:
+                stored.update(wardrobe=previous["wardrobe"], session=session, look_at=previous["look_at"])
         if caps is not None:
             stored["capabilities"] = tuple(sorted(caps))
         self.entries[key] = (now, stored)
@@ -353,6 +369,25 @@ class BodyObservations:
         while len(self.entries) > 8:
             self.entries.popitem(last=False)
         return True
+
+    def wardrobe(self, incoming=None):
+        """Use the caller's mobile view, or a consensus for the other channels."""
+        thread = incoming.channel if getattr(incoming, "platform", "") == "mobile" else ""
+        now = self.clock()
+        recent = [item for _, item in self.entries.values()
+                  if "wardrobe" in item and now - item["look_at"] <= self.ttl
+                  and (not thread or item["session"] == thread)]
+        if not recent:
+            return {"status": "inconnu"}
+        active = [item for item in recent if item["visible"]]
+        views = active or recent
+        last = max(views, key=lambda item: item["look_at"])
+        latest = last["wardrobe"]
+        if any(item["wardrobe"].labels() != latest.labels()
+               or item["wardrobe"].suggested() != latest.suggested() for item in views):
+            return {"status": "ambigu", "screens": len(views)}
+        return {"status": "rapporté" if active else "dernier affichage",
+                "age_seconds": round(max(0, now - last["look_at"])), **latest.describe()}
 
     def snapshot(self):
         base = {"version": BODY_VERSION, "capabilities": [],

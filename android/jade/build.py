@@ -39,6 +39,24 @@ def run(*command, capture=False, password=None):
     return result.stdout.decode("utf-8", errors="replace") if capture else ""
 
 
+def dressing_icons(resources):
+    """Compile the salon's path-only icons into normal Android vector drawables."""
+    sprite = ET.parse(REPO / "src/jade_runtime/mobile_web/dressing.svg")
+    ns = "{http://schemas.android.com/apk/res/android}"
+    names = {"d": "pathData", "fill": "fillColor", "stroke": "strokeColor",
+             "stroke-width": "strokeWidth", "stroke-linecap": "strokeLineCap",
+             "stroke-linejoin": "strokeLineJoin"}
+    for symbol in sprite.getroot():
+        name = symbol.attrib["id"]
+        if not re.fullmatch(r"[a-z_]+", name) or symbol.attrib["viewBox"] != "0 0 48 48":
+            raise ValueError(f"Icône du dressing inattendue {name}")
+        vector = ET.Element("vector", {ns + "width": "40dp", ns + "height": "40dp",
+                                       ns + "viewportWidth": "48", ns + "viewportHeight": "48"})
+        for path in symbol:
+            ET.SubElement(vector, "path", {ns + names[k]: v for k, v in path.items() if v != "none"})
+        ET.ElementTree(vector).write(resources / "drawable" / f"fit_{name}.xml", encoding="utf-8")
+
+
 def build(args, work):
     sdk = args.sdk.resolve()
     tools = sdk / "build-tools/35.0.0"
@@ -60,6 +78,7 @@ def build(args, work):
     for folder in (classes, generated, dex, checks):
         folder.mkdir()
     shutil.copytree(HERE / "res", resources)
+    dressing_icons(resources)
     # Only the private build knows the salon address. Neither a login nor a provider
     # credential is part of the application. An unconfigured build asks once.
     origin = (args.salon or "").rstrip("/")

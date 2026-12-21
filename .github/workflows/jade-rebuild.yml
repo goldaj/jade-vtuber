@@ -75,6 +75,7 @@ jobs:
           node tests/mobile_r21_intents_test.js
           node tests/mobile_live_app_test.js
           node tests/mobile_preferences_test.js
+          node --check src/jade_runtime/mobile_web/dressing.js
           node --check src/jade_runtime/mobile_web/avatar.js
           node --check src/jade_runtime/mobile_web/ar-lite-core.js
           node --check src/jade_runtime/mobile_web/ar-lite-worker.js

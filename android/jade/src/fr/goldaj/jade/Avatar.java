@@ -11,6 +11,8 @@ import android.view.*;
 
 import com.live2d.sdk.cubism.framework.CubismFramework;
 import com.live2d.sdk.cubism.framework.math.CubismMatrix44;
+import com.live2d.sdk.cubism.framework.model.CubismModel;
+import com.live2d.sdk.cubism.framework.model.JadeDressView;
 import com.live2d.sdk.cubism.framework.model.CubismUserModel;
 import com.live2d.sdk.cubism.framework.motion.CubismMotion;
 import com.live2d.sdk.cubism.framework.physics.CubismPhysics;
@@ -42,6 +44,11 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     private volatile boolean small, floral, closed;
     private int outfit;
     private volatile boolean hasOutfits;
+    volatile boolean hasDressing;
+    volatile String shoes = "auto", jewels = "auto";
+    volatile Dressing.Look presented;
+    volatile Runnable onLook;
+    volatile Dressing.Frame fitting;
     private volatile String outfitMoc;
     private volatile LocalPage localPage;
 
@@ -292,6 +299,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             rig = null;
         }
         hasOutfits = false;
+        hasDressing = false;
+        presented = null;
         outfitMoc = null;
         state("Préparation de Jade…");
         Rig next = new Rig();
@@ -300,6 +309,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             rig = next;
             outfitMoc = next.mocHash;
             hasOutfits = next.outfitIndex >= 0;
+            hasDressing = hasOutfits && next.dress != null && next.dress.compatible;
             last = 0;
             if (running) gl.post(frame);
             state("");
@@ -364,6 +374,10 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             glClear(GL_COLOR_BUFFER_BIT);
             rig.paint(dt, now);
             if (!eglSwapBuffers(display, surface)) return;
+            if (presented != rig.frameLook) {
+                presented = rig.frameLook;
+                if (onLook != null) post(onLook);
+            }
             int ms = small ? 65 : FRAME_MS;
             gl.postDelayed(frame, Math.max(4, ms + now - SystemClock.uptimeMillis()));
         } catch (RuntimeException | LinkageError failure) {
@@ -375,6 +389,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     private final class Rig extends CubismUserModel {
         private final int[] extra = new int[1];
         private String mocHash;
+        private Dressing.Look frameLook;
         private LocalPage bound;
         private final HashMap<String, CubismMotion[]> motions = new HashMap<>();
         private final CubismMatrix44 matrix = CubismMatrix44.create();
@@ -384,6 +399,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         private int weight = -1;
         private int hair, mouthOpen, eyeLX, eyeRX, eyeX, eyeY, tilt, body;
         private int outfitIndex = -1;
+        private final String[] outfits = R21Outfits.options();
+        private JadeDressView dress;
         private int yaw, pitch, lean, roll, arms;
         private float openness, eyeTargetX, eyeTargetY;
         private boolean next;
@@ -403,7 +420,18 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             if (next) mocHash = LocalOutfit.sha(binary);
             loadModel(binary, true);
             if (model == null) throw new IOException("MOC");
-            setupRenderer(CubismRendererAndroid.create(width, height));
+            // setupRenderer retains this lightweight view. Keep the original
+            // model as the sole update target and the one freed by delete().
+            CubismModel owner = model;
+            try {
+                if (next) {
+                    dress = new JadeDressView(owner);
+                    if (dress.compatible) model = dress;
+                }
+                setupRenderer(CubismRendererAndroid.create(width, height));
+            } finally {
+                model = owner;
+            }
             CubismRendererAndroid renderer = getRenderer();
             renderer.isPremultipliedAlpha(true);
             JSONArray atlas = files.getJSONArray("Textures");
@@ -639,7 +667,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 model.setParameterValue(eyeLX, model.getParameterValue(eyeLX) * blink / .105f);
                 model.setParameterValue(eyeRX, model.getParameterValue(eyeRX) * blink / .105f);
             }
-            if (next) model.setParameterValue(hair, floral ? 1 : 0);
+            boolean bob = floral;
+            if (next) model.setParameterValue(hair, bob ? 1 : 0);
             if (textile != null) {
                 if (settle) {
                     // SDK 5-r.5 stabilization() indexes settings by output (A1 has 3 for 1).
@@ -650,7 +679,16 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 }
                 secondary(textile, dt);
             }
-            if (outfitIndex >= 0) model.setParameterValue(outfitIndex, frameOutfit());
+            if (outfitIndex >= 0) {
+                int value = frameOutfit();
+                model.setParameterValue(outfitIndex, value);
+                String pair = shoes, jewelry = jewels;
+                dress.select(outfits[value * 2], pair, jewelry);
+                String garment = bound == null ? outfits[value * 2] : "local";
+                String style = bob ? "floral-long-bob" : "classic";
+                if (hasDressing && (frameLook == null || !frameLook.matches(garment, pair, style, jewelry)))
+                    frameLook = new Dressing.Look(garment, pair, style, jewelry);
+            }
             openness += (mouth - openness) * Math.min(1, dt * 22);
             if (openness > .01f) model.setParameterValue(mouthOpen, openness);
             model.update();
@@ -667,6 +705,12 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 y += -1209 * unit + size * (2500 - 761) / 3840;
             }
             if (!small) {
+                Dressing.Frame preview = fitting;
+                if (preview != null && next) {
+                    x = preview.x;
+                    y = preview.y;
+                    size = preview.size;
+                }
                 x += dx * w;
                 y = h * .35f + (y - h * .35f) * scale + (dy + offset) * h;
                 size *= scale;

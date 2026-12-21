@@ -1140,6 +1140,47 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(self.settlements[-1][-1], "completed")
             self.assertEqual(actions.room.current()["room"], destination)
 
+    async def test_dressing_reads_the_new_piece_after_mobile_and_discord_live_have_started(self):
+        actions = self.runtime.runtime_actions = RuntimeActions(self.store)
+        answer = "Avec mon gilet sauge, j’essaierais bien ces bottines."
+        seen = []
+
+        async def script(action):
+            result = await action.runtime_action(json.dumps({
+                "operation": "body_state", "target": "", "value": "", "offset": 0,
+            }), call_id="what-is-shown")
+            seen.append(result["wardrobe"])
+            return "[INTENT:neutral] " + answer
+
+        self.use_model(ToolModel(script))
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        discord_context = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                               session_id="discord-native-session", generation=2, source=discord)
+        view = dict(outfit="winter", hair="classic", shoes="auto", jewels="drops", local=False,
+                    section="shoes", proposal=None)
+        event = {"version": 1, "instance": "body_test_first", "model": "r21",
+                 "phase": "idle", "intent": "neutral", "visible": True}
+        for n, context in enumerate((self.ctx, discord_context)):
+            def show(seq, proposal):
+                self.assertTrue(actions.body.report({**event, "sequence": seq,
+                    "wardrobe": {**view, "proposal": proposal}}, session=self.ctx["thread_id"]))
+            show(2*n+1, None)
+            seed = await self.bridge.prepare_context(context["owner"], context["thread_id"],
+                                                     source=context.get("source"))
+            self.assertIn("body_state.wardrobe", seed["instructions"])
+            await self.bridge.open_session(context)
+            show(2*n+2, ["shoes", "gothic"])
+            await self.transcript("user", "Et celles-là, tu en penses quoi ?", context=context)
+            await self.delegation("look-" + context["session_id"], context=context)
+            self.assertEqual(len(seen), n+1)
+            self.assertEqual(seen[-1]["wearing"]["shoes"], "Chaussons")
+            self.assertEqual(seen[-1]["proposal"]["item"], "Bottines noires")
+            self.assertEqual(seen[-1]["proposal"]["would_wear"]["jewels"], "Boucles rubis")
+            self.assertIn("Bottines noires", str(self.model.requests[-1]))
+            self.assertEqual(self.settlements[-1][-1], "completed")
+
     async def test_hairstyle_can_be_requested_during_mobile_and_discord_live_delegations(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
         answer = "J’ai demandé le changement de coiffure sur le mobile."

@@ -1,3 +1,11 @@
+## 2026-12-21 · Les essayages dans le Dressing
+
+Jade 2.5.0, DEV-044 et ART-017, depuis `develop@565c87b`. Dans `android/jade` et `src/jade_runtime/mobile_web`, le cintre et les commandes de plein écran permettent de changer de tenue, chaussures, coupe et bijoux sur Jade. L’affichage réutilise le r21 v58 et son animation. Le serveur et l’export incluent les pictogrammes et le module d’essayage. Aucun dessin du modèle, profil vocal ou fichier privé n’a été ajouté au paquet.
+
+**Proposer à Jade** distingue dans la conversation une suggestion et l’apparence effectivement signalée. `body_contract.py`, `wardrobe.py` et `mobile_gateway.py` alimentent `runtime_actions.py` et le contrat de délégation dans `live_bridge.py`. Une lecture obsolète ou contradictoire ne doit pas faire passer une proposition pour un changement de tenue.
+
+À surveiller lors d’une nouvelle découpe du modèle, les raccords des chaussons et de la broche. [Vérifications, fichiers concernés et limites](handoffs/2026-12-21-codex-essayages.md). La recette sur téléphone est inscrite dans REC-071.
+
 ## 2026-12-21 · Inertie lors des secousses du téléphone
 
 Jade Android 2.4.6 renforce le balancement des brins du nœud de Cozy hiver, des autres vêtements et des cheveux. Les secousses verticales, en profondeur ou diagonales entraînent aussi les pièces libres. Le geste au doigt et le déplacement de Jade gardent leurs réglages. [Mesures et limites](handoffs/2026-12-21-codex-inertie-secousse.md).

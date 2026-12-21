@@ -22,6 +22,8 @@
     avatarModel: value => ["classic", "next"].includes(value),
     avatarHairstyle: value => ["classic", "floral-long-bob"].includes(value),
     avatarOutfit: value => ["green", "base", "gothic", "winter"].includes(value),
+    avatarShoes: value => ["auto", "green", "gothic", "winter", "base"].includes(value),
+    avatarJewelry: value => ["auto", "none", "drops", "brooch", "set"].includes(value),
     avatarHairstyleRevision: value => typeof value === "string" && /^[a-f0-9]{32}$/.test(value),
     deploymentLevel: value => ["all", "warning", "error"].includes(value)
   });

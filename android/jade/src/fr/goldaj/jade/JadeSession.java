@@ -365,7 +365,7 @@ final class JadeSession {
                 });
     }
 
-    private boolean supportsOutfits() {
+    boolean supportsOutfits() {
         return model.equals("next") && !scene.ar() && scene.avatar.hasOutfits();
     }
 
@@ -460,6 +460,13 @@ final class JadeSession {
                 manualHair = true;
                 setHair(value);
                 sendHair();
+                break;
+            case "shoes":
+            case "jewels":
+                if (!supportsOutfits() || !scene.avatar.hasDressing || !value.equals(Dressing.restored(field, value))) return;
+                if ("shoes".equals(field)) scene.avatar.shoes = value;
+                else scene.avatar.jewels = value;
+                prefs.edit().putString(field, value).apply();
                 break;
             case "avatar-outfit-selector":
                 if (!supportsOutfits()) return;
@@ -828,16 +835,20 @@ final class JadeSession {
                 err -> {});
     }
 
-    private static JSONObject choices(String current, String... items) {
+    static JSONObject choices(String current, String... items) {
         JSONArray values = new JSONArray();
         for (int i = 0; i < items.length; i += 2)
             values.put(new JSONArray().put(items[i]).put(items[i + 1]));
         return data("value", current, "options", values);
     }
 
+    boolean localAvailable() {
+        return local != null && local.valid(SystemClock.elapsedRealtime()) && supportsOutfits();
+    }
+
     void render() {
         if (!online || closed) return;
-        boolean available = local != null && local.valid(SystemClock.elapsedRealtime()) && supportsOutfits();
+        boolean available = localAvailable();
         JSONObject clothing = choices(wearingLocal && available ? "local" : outfit, LocalOutfit.menu(available));
         JSONObject fields =
                 data(

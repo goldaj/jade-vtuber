@@ -1,3 +1,7 @@
+## Jade pour Android 2.5.0 et salon Web · 21 décembre 2026
+
+**Accueil → Dressing** propose les [essayages sur la scène 2D](USER_GUIDE.md#choisir-une-tenue). Le cintre est discret en mode normal. Le plein écran ouvre directement les quatre catégories. Les commandes de Config restent synchronisées, les chaussures et bijoux peuvent suivre la tenue ou conserver le choix local. [Passation et limites](../operations/handoffs/2026-12-21-codex-essayages.md). La recette sur téléphone reste ouverte.
+
 ## Jade pour Android 2.4.6 · 21 décembre 2026
 
 La version 2.4.6 (code 20) améliore [la réponse des vêtements et des cheveux aux secousses](../operations/handoffs/2026-12-21-codex-inertie-secousse.md). Le mouvement au doigt sert de référence. La vérification visuelle sur téléphone reste ouverte.

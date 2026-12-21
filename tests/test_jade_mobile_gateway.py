@@ -639,6 +639,46 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         actions.home.interact()
         self.assertNotIn("occupation", await view())
 
+    async def test_dressing_reports_are_scoped_and_resolve_matched_accessories(self):
+        actions = self.runtime.runtime_actions = RuntimeActions()
+        headers = self.headers("application/json") | {"X-Jade-Session": "phone_thread"}
+        event = {"version": 1, "instance": "body_test_first", "sequence": 1, "model": "r21",
+                 "phase": "idle", "intent": "neutral", "visible": True}
+        look = dict(outfit="winter", hair="floral-long-bob", shoes="auto", jewels="auto", local=False,
+                    section="outfit", proposal=["outfit", "gothic"])
+
+        async def submit(view, **values):
+            body = {**event, "wardrobe": view, **values}
+            result = await self.request("POST", "/api/body-state", headers=headers, body=json.dumps(body).encode())
+            return result[0]
+
+        for invalid in ({"outfit": "local"}, {"hair": "command"}, {"section": ["shoes"]},
+                        {"proposal": ["hair", "auto"]}, {"proposal": ["outfit", "local"]},
+                        {"proposal": ["jewels", "invented"]}, {"extra": "never sent to the model"}):
+            self.assertEqual(await submit({**look, **invalid}), 400)
+        self.assertEqual(await submit(look, model="jade-3d"), 400)
+        self.assertEqual(await submit(look), 200)
+        request = json.dumps(dict(operation="body_state", target="", value="", offset=0))
+        for platform in ("mobile", "discord_voice", "discord", "twitch", "console", "microphone", "local_http"):
+            incoming = Incoming(platform, "Alice", "Et celle-ci ?", channel="phone_thread")
+            state = (await actions.for_turn(incoming)(request))["wardrobe"]
+            self.assertEqual(state["wearing"], {"outfit": "Cozy hiver", "hair": "Carré fleuri",
+                             "shoes": "Chaussons", "jewels": "Sans bijoux"})
+            self.assertEqual(state["proposal"]["would_wear"]["shoes"], "Bottines noires")
+            self.assertEqual(state["proposal"]["would_wear"]["jewels"], "Parure rubis")
+            self.assertNotIn("Local", state["catalogue"]["Tenue"])
+            self.assertNotIn("phone_thread", str(state))
+            self.assertIn("Cozy hiver", actions.note(incoming).catalog())
+            self.assertIn("Robe rétro gothique", actions.note(incoming).catalog())
+        headers["X-Jade-Session"] = "tablet_thread"
+        self.assertEqual(await submit({**look, "local": True, "outfit": "local", "proposal": None},
+                                      instance="body_test_tablet"), 200)
+        self.assertEqual(actions.body.wardrobe()["status"], "ambigu")
+        incoming = Incoming("mobile", "Alice", "Et là ?", channel="tablet_thread")
+        self.assertEqual(actions.body.wardrobe(incoming)["wearing"]["outfit"], "Local")
+        self.assertEqual(actions.body.wardrobe(incoming)["wearing"]["shoes"], "Pieds nus")
+        self.assertIsNone(actions.body.wardrobe(incoming)["proposal"])
+
     async def test_requested_motion_delivers_once_to_visible_screen_and_waits_for_receipt(self):
         self.runtime.runtime_actions = actions = RuntimeActions()
         route = "/api/avatar/presentation"
@@ -1232,6 +1272,13 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status, 200)
         self.assertEqual(image[4:12], b"ftypavif")
         self.assertIn(b"Content-Type: image/avif", response)
+        self.assertIn(b'id="dressing-controls"', salon)
+        self.assertLess(loader.index("/assets/dressing.js"), loader.index("/assets/avatar.js"))
+        for asset, kind in (("dressing.js", b"text/javascript"), ("dressing.svg", b"image/svg+xml")):
+            code, payload, response = await self.request("GET", f"/assets/{asset}")
+            self.assertEqual(code, 200)
+            self.assertTrue(payload)
+            self.assertIn(b"Content-Type: " + kind, response)
         for name in ("room-spring.webp", "room-backdrop.webp", "room-curtain.webp", "room-kitchen.webp"):
             self.assertNotIn(name.encode(), salon)
             code, _, _ = await self.request("GET", f"/assets/{name}")

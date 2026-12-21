@@ -124,6 +124,106 @@ def run(page, url, profile, output):
             "exclusiveMeshes": len(plan), "maxOpacityError": max(deviations)}
 
 
+def check_dressing(page, output):
+    """Check the drawn r21, not just the value stored in the garment menu."""
+    room = page.locator("#room-selector")
+    hanger = page.locator(".dressing-hanger")
+    assert hanger.is_hidden()
+    room.select_option("dressing")
+    hanger.tap()
+    grid = page.evaluate("""async () => {
+        const rig = __qaModel, core = rig.internalModel.coreModel;
+        const ids = core.getModel().drawables.ids;
+        const tab = n => document.querySelectorAll('.dressing-rail button')[n].click();
+        const pick = (n, id) => {
+            tab(n);
+            const el = document.querySelector('.dressing-strip [data-item="'+id+'"]');
+            el.click();
+            if (el.getAttribute('aria-pressed') !== 'true') throw Error(id);
+        };
+        function panel(name, on) {
+            const i = ids.indexOf('JAD_R21_' + name);
+            if (i < 0 || core.getDrawableDynamicFlagIsVisible(i) !== on ||
+                Math.abs(core.getDrawableOpacity(i) - Number(on)) > .001) throw Error(name);
+        }
+        let count = 0;
+        for (const style of ['classic', 'floral-long-bob']) {
+            pick(2, style);
+            for (const dress of ['green', 'base', 'winter', 'gothic']) {
+                pick(0, dress);
+                await new Promise(resolve => rig.internalModel.once('beforeModelUpdate', () =>
+                    requestAnimationFrame(() => resolve())));
+                for (const footwear of ['auto','base','winter','gothic','green']) {
+                    pick(1, footwear);
+                    const shoe = footwear === 'auto' ? dress : footwear;
+                    for (const jewels of ['auto','drops','brooch','set','none']) {
+                        pick(3, jewels);
+                        const set = jewels === 'set' || (jewels === 'auto' && dress === 'gothic');
+                        panel('NOIR_BROOCH', set || jewels === 'brooch');
+                        for (const side of ['_R','_L']) {
+                            panel('NOIR_DROP'+side, set || jewels === 'drops');
+                            panel('NOIR_BOOT'+side, shoe === 'gothic');
+                            panel('GREEN_SHOE'+side, shoe === 'green');
+                            panel('HIVER_CHAUSSON'+side, shoe === 'winter');
+                            panel('HIVER_FLANELLE'+side, dress === 'winter');
+                            panel('BARE_FOOT'+side, shoe === 'base' || (shoe === 'winter' && dress !== 'winter'));
+                            panel('NOIR_TIGHTS'+side, dress === 'gothic' && shoe === 'gothic');
+                        }
+                        if (rig !== __qaModel || JadeAvatar.hairstyle !== style || JadeAvatar.outfit !== dress ||
+                            new Set(core.getDrawableRenderOrders()).size !== ids.length) throw Error('rig');
+                        count++;
+                    }
+                }
+            }
+        }
+        pick(0,'winter'); pick(1,'green'); pick(3,'set'); tab(0);
+        return count;
+    }""")
+    assert grid == 200
+    page.screenshot(path=str(output/"dressing.png"))
+    offer = page.locator(".dressing-offer")
+    offer.tap()
+    page.locator('.dressing-strip [data-item="gothic"]').tap()
+    assert page.evaluate("JadeDressing.wardrobe()") == {
+        "outfit": "winter", "shoes": "green", "jewels": "set", "hair": "floral-long-bob",
+        "section": "outfit", "local": False, "proposal": ["outfit", "gothic"]}
+    # Exercise the actual authenticated client path with an offline loopback responder.
+    # An offer describes a hypothetical change, not the current outfit.
+    def answer(route):
+        route.fulfill(json={})
+
+    def wardrobe_post(request):
+        return request.url.endswith("/api/body-state") and "wardrobe" in (request.post_data_json or {})
+
+    page.route("**/api/**", answer)
+    with page.expect_request(wardrobe_post, timeout=8000) as reported:
+        page.evaluate("JadeMobileApp.login('offline')")
+    assert reported.value.headers.get("x-jade-session")
+    assert reported.value.post_data_json["wardrobe"] == page.evaluate("JadeDressing.wardrobe()")
+    page.locator(".dressing-fold").tap()
+    assert page.evaluate("JadeDressing.wardrobe().proposal") == ["outfit", "gothic"]
+    assert hanger.is_visible()
+    page.locator("#fullscreen").tap()
+    page.locator(".dressing-rail").wait_for(state="visible")
+    with page.expect_request(lambda r: wardrobe_post(r) and r.post_data_json["wardrobe"]["proposal"] is None,
+                             timeout=8000):
+        offer.tap()
+    assert page.evaluate("JadeDressing.wardrobe().proposal") is None
+    page.locator("#fullscreen").tap()
+    page.reload(wait_until="domcontentloaded")
+    page.unroute("**/api/**", answer)
+    hanger.wait_for(state="visible", timeout=90000)
+    assert page.evaluate("""JadeAvatar.outfit === 'winter' && JadeAvatar.hairstyle === 'floral-long-bob'
+        && JadePreferences.get('avatarShoes') === 'green' && JadePreferences.get('avatarJewelry') === 'set'""")
+    hanger.tap()
+    for part in (1, 3):
+        page.locator(".dressing-rail button").nth(part).tap()
+        page.locator('.dressing-strip [data-item="auto"]').tap()
+    room.select_option("bedroom")
+    page.locator("#dressing-controls").wait_for(state="hidden")
+    return grid
+
+
 def check_local(page, url, profile_dir, output):
     """Run the same WebGL loader against the PC's verified pack, entirely on loopback."""
     sys.path.insert(0, str(qa.ROOT))
@@ -277,6 +377,7 @@ def main():
                 page.on("pageerror", lambda e: errors.append(str(e)))
                 try:
                     result = run(page, base, profile, args.output)
+                    result["dressing"] = check_dressing(page, args.output)
                     if args.local_profile:
                         # Release the public test's WebGL surfaces before loading
                         # private material. Keep the same preference store.

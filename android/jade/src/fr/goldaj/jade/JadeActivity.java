@@ -38,6 +38,11 @@ public final class JadeActivity extends Activity {
     private JSONObject state = new JSONObject();
     private final TextView[] tabs = new TextView[4];
     FrameLayout stage;
+    JSONObject wardrobe(Avatar avatar) {
+        return dressing == null ? null : dressing.observation(avatar.presented, session.localAvailable());
+    }
+
+    private Dressing dressing;
     private FrameLayout base;
     private Panels panels;
     private TextView live, caption, loading;
@@ -87,6 +92,8 @@ public final class JadeActivity extends Activity {
                             v.setPadding(0, 0, 0, 0);
                             if (exit != null) {
                                 Insets safe = insets.getInsets(WindowInsets.Type.displayCutout());
+                                dressing.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                                dressing.arrange();
                                 exit.setTranslationY(safe.top);
                                 exit.setTranslationX(-safe.right);
                                 live.setTranslationY(safe.top);
@@ -180,6 +187,8 @@ public final class JadeActivity extends Activity {
         content.addView(stage, new LinearLayout.LayoutParams(MATCH, 0, 1));
         session = new JadeSession(this);
         stage.addView(session.scene, MATCH, MATCH);
+        dressing = new Dressing(this);
+        stage.addView(dressing, MATCH, MATCH);
         live = ui.label("", 12, WHITE);
         live.setGravity(Gravity.CENTER);
         live.setTypeface(Typeface.DEFAULT_BOLD);
@@ -428,6 +437,7 @@ public final class JadeActivity extends Activity {
             w.setAttributes(p);
         }
         if (!value && exit != null) {
+            dressing.setPadding(0, 0, 0, 0);
             exit.setTranslationX(0);
             exit.setTranslationY(0);
             live.setTranslationX(0);
@@ -519,7 +529,7 @@ public final class JadeActivity extends Activity {
         if (updates != null) updates.interaction();
     }
 
-    private void layout() {
+    void layout() {
         boolean home = "home".equals(screen), large = home || fullscreen;
         boolean top = home && !fullscreen;
         boolean composing = !large && keyboard;
@@ -547,6 +557,8 @@ public final class JadeActivity extends Activity {
         indicator.topMargin = ui.dp(fullscreen ? 27 : 13);
         live.setLayoutParams(indicator);
         session.scene.small(!large);
+        dressing.update(large, state);
+        dressing.arrange();
         badge();
         boolean landscape =
                 getResources().getConfiguration().orientation
@@ -554,12 +566,14 @@ public final class JadeActivity extends Activity {
         // In landscape the vocal control would otherwise cover her
         // face or hands. Keep the centre available for the avatar.
         FrameLayout.LayoutParams mp = (FrameLayout.LayoutParams) mic.getLayoutParams();
-        mp.gravity = Gravity.BOTTOM | (landscape ? Gravity.END : Gravity.CENTER_HORIZONTAL);
-        mp.rightMargin = landscape ? ui.dp(16) : 0;
+        boolean sideMic = landscape || dressing.expanded();
+        mp.gravity = Gravity.BOTTOM | (sideMic ? Gravity.END : Gravity.CENTER_HORIZONTAL);
+        mp.rightMargin = sideMic ? ui.dp(16) : 0;
         mic.setLayoutParams(mp);
         FrameLayout.LayoutParams cp = (FrameLayout.LayoutParams) caption.getLayoutParams();
-        cp.bottomMargin = ui.dp(landscape ? 14 : 98);
-        cp.leftMargin = cp.rightMargin = ui.dp(landscape ? 94 : 12);
+        cp.bottomMargin = ui.dp(landscape ? 14 : dressing.expanded() ? 140 : 98);
+        cp.rightMargin = ui.dp(sideMic ? 94 : 12);
+        cp.leftMargin = ui.dp(landscape ? (dressing.expanded() ? 325 : 94) : 12);
         caption.setLayoutParams(cp);
         boolean hidePreview = !large && landscape;
         visible(stage, !hidePreview);
@@ -590,6 +604,10 @@ public final class JadeActivity extends Activity {
     }
 
     private void back() {
+        if (dressing != null && dressing.expanded()) {
+            dressing.toggle();
+            return;
+        }
         if (fullscreen) {
             fullscreen(false);
             return;
@@ -832,7 +850,7 @@ public final class JadeActivity extends Activity {
         chat.render(s);
         settings.render(s);
         badge();
-        if (redraw) layout();
+        if (redraw || dressing.update(fullscreen || "home".equals(screen), s)) layout();
         else drawUpdate();
         deliver();
     }

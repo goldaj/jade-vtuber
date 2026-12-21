@@ -683,3 +683,125 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 .jade-native.jade-details .shell .profile-intro{display:contents!important}
 .jade-native.jade-details .shell .conversation .jade-detail{display:block!important;overflow:visible;height:auto;max-height:none;border:0;padding:0;margin:0}
 .jade-native.jade-details .shell #android-copy,.jade-native.jade-details .shell #android-package>p:not(#android-status){display:none!important}
+
+/* Dressing. Only the small hanger is present outside a fitting. The transparent
+   space between controls belongs to Jade's gestures and to the Live mic. */
+#dressing-controls{
+  position:absolute;inset:0;pointer-events:none;z-index:7;color:#284f3e;
+  --trim:#d9b685;--silk:#fff9eefa;--leaf:#315b48;--inset:12px;
+  --shade:0 4px 14px #50261138,0 1px 3px #50261122,inset 0 0 0 3px #fffaf1;
+  user-select:none;-webkit-touch-callout:none;
+}
+.shell.is-room-only #dressing-controls{
+  top:env(safe-area-inset-top,0px);left:env(safe-area-inset-left,0px);
+  right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);
+}
+#dressing-controls[hidden],#dressing-controls [hidden]{display:none}
+#dressing-controls button{
+  display:flex;align-items:center;justify-content:center;flex:none;min-height:0;
+  border:0;background:transparent;color:inherit;padding:0;cursor:pointer;touch-action:manipulation;
+  border-radius:16px;box-shadow:none;
+}
+#dressing-controls button:focus-visible{outline:3px solid #bc673c;outline-offset:-3px}
+#dressing-controls svg{display:block;width:34px;height:34px;pointer-events:none}
+#dressing-controls .dressing-hanger,.dressing-rail,.dressing-tray{
+  position:absolute;background:var(--silk);border:1px solid var(--trim);box-shadow:var(--shade);
+  border-radius:24px;pointer-events:auto;
+}
+#dressing-controls .dressing-hanger{
+  top:64px;right:var(--inset);width:50px;height:50px;border-radius:50%;
+}
+.dressing-rail{
+  right:var(--inset);top:calc(50% - 24px);transform:translateY(-50%);
+  display:flex;flex-direction:column;gap:3px;padding:5px;
+}
+#dressing-controls .dressing-rail button{
+  width:70px;height:65px;flex-direction:column;gap:2px;
+  font:600 11px/1.1 system-ui,sans-serif;letter-spacing:-.25px;
+}
+#dressing-controls .dressing-rail button[aria-pressed=true]{background:#dbe9d3;color:#214b38}
+.dressing-tray{
+  bottom:var(--inset);left:var(--inset);width:calc(100% - 105px);max-width:324px;
+  display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;padding:0 8px 9px;
+}
+.dressing-tray strong{
+  font:700 clamp(15px,4.55cqw,19px)/1.1 Georgia,serif;
+  overflow-wrap:anywhere;letter-spacing:-.25px;
+}
+#dressing-controls .dressing-tray>button:not(.dressing-offer){width:44px;height:44px;justify-self:end}
+#dressing-controls .dressing-offer{
+  align-items:flex-start;flex-direction:column;text-align:left;padding:7px 3px 7px 8px;gap:3px;
+  min-height:53px;min-width:0;
+}
+.dressing-offer span{font:650 12px/1.2 system-ui,sans-serif;color:#945238;overflow-wrap:anywhere}
+#dressing-controls .dressing-offer[aria-pressed=true] span{color:#982f4a}
+#dressing-controls .dressing-strip button.suggested{box-shadow:inset 0 0 0 2px #b4566a;background:#ffe5dd}
+#dressing-controls .dressing-strip button.suggested::before{
+  content:"♥";position:absolute;top:-1px;left:1px;color:#a43654;font:700 15px/1 system-ui;
+}
+#dressing-controls .dressing-tray>button svg{width:25px;height:25px}
+.dressing-strip{
+  grid-column:1/-1;display:flex;justify-content:safe center;gap:5px;position:relative;
+  overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;
+}
+.dressing-strip::-webkit-scrollbar{display:none}
+#dressing-controls .dressing-strip button{
+  position:relative;min-width:44px;max-width:57px;flex:1 0 0;height:52px;
+  background:#f6ead7;border:1px solid #e8d6bc;border-radius:15px;touch-action:pan-x;
+}
+#dressing-controls .dressing-strip svg{width:39px;height:39px}
+#dressing-controls .dressing-strip button[aria-pressed=true]{
+  background:#e4eedc;border:2px solid var(--leaf);
+}
+#dressing-controls .dressing-strip button[aria-pressed=true]::after{
+  content:"✓";position:absolute;right:-1px;bottom:-1px;background:var(--leaf);
+  color:#fff;width:16px;height:16px;border-radius:50%;font:700 12px/16px system-ui;
+}
+.shell .room[data-fitting] .room-bottom{justify-content:flex-end;padding-right:calc(16px + env(safe-area-inset-right,0px))}
+.shell .room[data-fitting] .jade-captions{bottom:calc(141px + env(safe-area-inset-bottom,0px));right:98px;left:8px;transform:none;width:auto}
+.shell .room[data-room=dressing][data-fitting] .avatar-frame,
+.shell .room[data-room=dressing][data-fitting] #avatar-container{
+  inset:0!important;transform:none!important;width:100%!important;height:100%!important;
+}
+@container (max-height:520px) and (max-aspect-ratio:1/1){
+  #dressing-controls .dressing-rail button{height:51px}
+  .dressing-rail{top:calc(50% - 30px)}
+}
+@container (max-width:365px) and (max-aspect-ratio:1/1){
+  .dressing-tray{width:calc(100% - 95px);padding-inline:4px}
+  .dressing-strip{gap:2px}
+  .dressing-offer span{font-size:11px}
+}
+@container (min-aspect-ratio:1/1){
+  #dressing-controls{--panel:clamp(258px,36cqw,310px)}
+  .dressing-rail,.dressing-tray{
+    left:var(--inset);right:auto;transform:none;width:var(--panel);
+  }
+  .dressing-rail{top:calc(50% - 99px);flex-direction:row}
+  #dressing-controls .dressing-rail button{flex:1 1 0;width:auto;height:60px}
+  .dressing-tray{top:calc(50% - 18px);bottom:auto}
+  .dressing-tray strong{font-size:17px}
+  #dressing-controls .dressing-hanger{top:50%;transform:translateY(-50%)}
+  .shell .room[data-fitting] .jade-captions{bottom:10px;left:calc(36cqw + 18px);right:88px}
+}
+@container (min-aspect-ratio:1/1) and (max-height:208px){
+  .dressing-rail{top:calc(50% - 79px);padding:3px}
+  #dressing-controls .dressing-rail button{height:46px}
+  #dressing-controls .dressing-rail svg{width:29px;height:29px}
+  .dressing-tray{top:calc(50% - 19px);padding-bottom:5px}
+  #dressing-controls .dressing-offer{padding:1px 3px 2px 6px;min-height:44px;gap:1px}
+  .dressing-offer span{font-size:11px}
+  #dressing-controls .dressing-strip button{height:46px}
+}
+@container (min-aspect-ratio:1/1) and (max-height:159px){
+  .dressing-rail{top:2px}
+  .dressing-tray{top:58px}
+  #dressing-controls .dressing-tray>button:not(.dressing-offer){height:32px}
+  #dressing-controls .dressing-offer{min-height:34px}
+  .dressing-tray strong{font-size:14px}
+  #dressing-controls .dressing-strip button{height:42px}
+}
+@media (prefers-reduced-motion:no-preference){
+  #dressing-controls button{transition:background .16s,transform .15s}
+  #dressing-controls .dressing-strip button:active,#dressing-controls .dressing-rail button:active{transform:scale(.94)}
+}

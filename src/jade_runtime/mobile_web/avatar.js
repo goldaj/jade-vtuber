@@ -39,6 +39,7 @@
   let cleanupBlocked = false;
   let standingCamera = null;
   let framing = {x:0, y:0, zoom:1};
+  let savedFraming = null, fittingSlot = "";
   let shakeImpulse = null;
   let shakeLayer = null;
   let rendererState = Object.freeze({status:"idle", modelId:null, requestedId:"classic", message:""});
@@ -633,6 +634,7 @@
         select(next) {
           core.setParameterValueByIndex(index, next.value);
           style = next;
+          if (parameter === "ParamJadeOutfit") window.JadeDressing?.sync();
         },
       };
       choice.apply();
@@ -640,6 +642,7 @@
     }
     r21Hair = bindChoice("ParamJadeHairStyle", "avatarHairstyle", R21_HAIRSTYLES);
     r21Outfit = bindChoice("ParamJadeOutfit", "avatarOutfit", R21_OUTFITS);
+    const detachDressing = r21Outfit && window.JadeDressing?.connect(core, r21Outfit);
     const defaultParameters = [], headAxes = [];
     if (typeof core.getParameterDefaultValue === "function") {
       for (const id of R21_MOTION_PARAMETERS) {
@@ -906,6 +909,7 @@
     if (outfit) internal.on?.("beforeModelUpdate", outfit.apply);
     manager?.on?.("motionLoaded", onMotionLoaded);
     return () => {
+      detachDressing?.();
       details?.destroy();
       internal.off?.("beforeMotionUpdate", resetMotionParameters);
       internal.off?.("afterMotionUpdate", updateMotionEffects);
@@ -1544,8 +1548,17 @@
       x += scale * (CLASSIC_CAMERA.eyeX - CLASSIC_CAMERA.width / 2);
       y += scale * (CLASSIC_CAMERA.eyeY - CLASSIC_CAMERA.height / 2)
         - nextScale * height * (R21_EYES.y - .5);
-      standingCamera = {x, y, scale:nextScale, width, height};
-      applyFraming(permitsFraming() ? framingLayout() : null);
+      const layout = permitsFraming() ? framingLayout() : null;
+      const fitting = window.JadeDressing?.camera(layout);
+      const slot = fitting ? room.dataset.fitting : "";
+      if (slot !== fittingSlot) {
+        if (!fittingSlot) savedFraming = framing;
+        framing = slot ? {x:0, y:0, zoom:1} : savedFraming;
+        if (!slot) savedFraming = null;
+        fittingSlot = slot;
+      }
+      standingCamera = fitting ? {...fitting, width, height} : {x, y, scale:nextScale, width, height};
+      applyFraming(layout);
       return;
     }
     model.scale.set(scale);
@@ -1674,6 +1687,8 @@
     activeProfile = null;
     standingCamera = null;
     framing = {x:0, y:0, zoom:1};
+    savedFraming = null;
+    fittingSlot = "";
     headIsolation = null;
     renderRunning = false;
     hasStartedRendering = false;

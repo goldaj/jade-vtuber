@@ -93,6 +93,7 @@
       if (view !== "chat") clearVisionSelection();
     }
     shell.dataset.view = view;
+    window.JadeDressing?.refresh();
     syncMicPlacement();
     if (view !== "home" && !shell.classList.contains("is-room-only")) window.JadeARLite?.stop?.();
     window.JadeAvatar?.resize?.();
@@ -734,6 +735,7 @@
     const controller = new AbortController();
     localRequest = controller;
     outfitSelector.setAttribute("aria-busy", "true");
+    renderOutfitSelector();
     const current = () => controller === localRequest && localOffer?.sha256 === offer.sha256 &&
       Date.now() < localOffer.until && !document.hidden && renderer === avatar();
     const timeout = window.setTimeout(() => controller.abort(), 15000);
@@ -785,6 +787,7 @@
       }));
     }
     outfitSelector.value = localRequest ? "local" : renderer.outfit;
+    window.JadeDressing?.refresh();
   }
   outfitSelector?.addEventListener("change", () => {
     if (outfitSelector.value === "local") { void wearLocalOutfit(); return; }
@@ -811,6 +814,7 @@
       }));
     }
     hairstyleSelector.value = renderer.hairstyle;
+    window.JadeDressing?.refresh();
   }
 
   function playMotionTickets(tickets, session) {
@@ -891,6 +895,8 @@
         if (epoch === localEpoch) refreshLocalOutfit(selection?.localOutfit, started);
         if (selection) {
           command = selection.hairstyle;
+          if (Date.now() - lastLookAt > 45000 && avatar().bodyState?.visible &&
+              window.JadeDressing?.wardrobe?.()) queueBodyReport();
           handlePhonePosition(selection.position, session);
           showDeviceOffer(selection.device, session);
           playMotionTickets(selection.motions, session);
@@ -941,11 +947,12 @@
   });
 
   // A single, low-frequency observational channel. No audio, transcript,
-  // identity data, capture, polling, inference or commands come from it.
+  // images, inference or commands. The existing presentation sync refreshes
+  // a visible outfit before it expires, even when the camera is still.
   const bodyInstance = ("body_" + (window.crypto?.randomUUID?.() ||
     (Date.now().toString(36) + Math.random().toString(36).slice(2)))).replace(/[^A-Za-z0-9_-]/g, "");
-  let bodySequence = 0, bodyTimer = null, bodySending = false, bodyDirty = false;
-  function queueBodyReport() {
+  let bodySequence = 0, bodyTimer = null, bodySending = false, bodyDirty = false, lastLookAt = 0;
+  function queueBodyReport(delay = 250) {
     bodyDirty = true;
     if (!token || bodyTimer !== null || bodySending) return;
     bodyTimer = setTimeout(async () => {
@@ -959,18 +966,25 @@
       const controller = typeof AbortController === "function" ? new AbortController() : null;
       const timeout = controller ? setTimeout(() => controller.abort(), 4000) : null;
       try {
-        await fetch("/api/body-state", {method:"POST", mode:"same-origin", credentials:"omit",
+        const wardrobe = state.visible && state.model === "r21" ? window.JadeDressing?.wardrobe?.() : undefined;
+        const response = await fetch("/api/body-state", {method:"POST", mode:"same-origin", credentials:"omit",
           signal:controller?.signal,
-          cache:"no-store", headers:{"Authorization":"Bearer " + credential, "Content-Type":"application/json"},
-          body:JSON.stringify({...state, instance:bodyInstance, sequence:++bodySequence})});
+          cache:"no-store", headers:{"Authorization":"Bearer " + credential, "Content-Type":"application/json",
+            "X-Jade-Session":thread},
+          body:JSON.stringify({...state, wardrobe, instance:bodyInstance, sequence:++bodySequence})});
+        if (response.ok && wardrobe) lastLookAt = Date.now();
       } catch (_) { /* Observations cannot delay a conversation or force reauthentication. */ }
       finally {
         if (timeout !== null) clearTimeout(timeout);
         bodySending = false;
         if (bodyDirty && token) queueBodyReport();
       }
-    }, 250);
+    }, delay);
   }
+  document.addEventListener?.("jade-wardrobe", () => {
+    lastLookAt = 0;
+    queueBodyReport(60);
+  });
   document.addEventListener?.("jade-body-state", () => { dispatchLiveCue(); queueBodyReport(); });
 
   function settleLiveCue(shown) {
@@ -2967,7 +2981,7 @@
   let fullscreenPending = false;
   let scenePointer = null, previousSceneTap = null;
   let lastTouchTime = -Infinity;
-  const sceneControls = "button,a,input,select,textarea,label,summary,[role='button'],[contenteditable],.room-picker,#ar-lite-stage";
+  const sceneControls = "#dressing-controls,button,a,input,select,textarea,label,summary,[role='button'],[contenteditable],.room-picker,#ar-lite-stage";
   const isSceneControl = target => Boolean(target?.closest?.(sceneControls));
   function resetSceneGesture() {
     scenePointer = null;
@@ -2976,6 +2990,7 @@
   function setRoomFullscreen(active) {
     resetSceneGesture();
     shell.classList.toggle("is-room-only", active);
+    window.JadeDressing?.refresh();
     syncMicPlacement();
     if (!active && shell.dataset.view !== "home") window.JadeARLite?.stop?.();
     const description = active ? "Quitter le plein écran" : "Afficher uniquement Jade en plein écran";

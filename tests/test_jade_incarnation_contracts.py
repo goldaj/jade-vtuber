@@ -54,6 +54,25 @@ class IncarnationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(observations.snapshot()["status"], "périmé")
         self.assertNotIn("visible", observations.snapshot())
 
+    def test_switching_to_chat_retains_the_last_look_but_cannot_prolong_it(self):
+        now = [1.]
+        observations = BodyObservations(clock=lambda: now[0])
+        event = dict(instance="body_test_instance", version=1, phase="idle", intent="neutral",
+                     model="r21", visible=True)
+        look = dict(outfit="green", hair="classic", shoes="winter", jewels="auto", local=False,
+                    section="shoes", proposal=["shoes", "gothic"])
+        observations.report(dict(event, sequence=1, wardrobe=look))
+        now[0] += 5
+        hidden = dict(event, model="unavailable", phase="unavailable", visible=False)
+        observations.report(dict(hidden, sequence=2))
+        self.assertEqual(observations.wardrobe()["status"], "dernier affichage")
+        self.assertEqual(observations.wardrobe()["proposal"]["item"], "Bottines noires")
+        now[0] += 82
+        observations.report(dict(hidden, sequence=3))
+        self.assertEqual(observations.wardrobe()["age_seconds"], 87)
+        now[0] += 4
+        self.assertEqual(observations.wardrobe(), {"status": "inconnu"})
+
     def test_voice_identity_separates_target_from_exact_native_mapping(self):
         settings = Settings()
         classic = classic_voice(settings)
