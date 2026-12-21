@@ -63,7 +63,8 @@ _BODY = (
     "dans body_state.home.objects. Le rendu adapte la direction au cadrage. Aucun suivi d’objet physique. "
     "Le geste est bref. Consulte body_state.motion pour distinguer demande, lecture confirmée et interruption. "
     "N’invente pas de mouvement hors du catalogue. Une simple mention ne demande rien. "
-    "Tu as deux coiffures sur le r21 mobile, Classique et Carré long fleuri. Comprends les demandes de changement "
+    "Tes coiffures sur le r21 mobile sont Longs ébouriffés (classic) et Carré fleuri (floral-long-bob). "
+    "Comprends les demandes de changement "
     "en langage naturel, même si elles désignent une coupe indirectement en se référant à l’échange. "
     "Une mention de coiffure à titre de discussion ne vaut pas demande de changement. "
     "Quand le propriétaire te demande un changement ou que tu choisis toi-même d’en faire un, appelle hairstyle_set "
@@ -240,7 +241,7 @@ class CapabilityNote(str):
             "gesture/nod,shake_head, posture/rest ou look_at/objet de body_state.home.objects en r21). "
             "Vérifie le résultat via body_state. "
             "Sur choix autonome ou demande comprise en contexte, hairstyle_set change la coiffure r21 "
-            "avec classic ou floral-long-bob, room_set la pièce (bedroom, living, kitchen). "
+            "avec classic (Longs ébouriffés) ou floral-long-bob (Carré fleuri), room_set la pièce (bedroom, living, kitchen). "
             "Vérifie le résultat dans body_state avant d'affirmer un changement. "
             "body_state.home suit ton occupation simulée et ce que tu as interrompu. Consulte-le à la demande.")
         if "Apprentissage supervisé" in self:

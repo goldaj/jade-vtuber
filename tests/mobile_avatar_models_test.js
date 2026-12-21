@@ -29,7 +29,10 @@ class Element {
 function client({data = catalogue(), transport = "ok", withUi = true, storage = new Map()} = {}) {
   const selector = new Element(), status = new Element(), room = new Element();
   const document = {
-    getElementById(id) { return withUi ? {"avatar-model-selector":selector, "avatar-model-status":status}[id] : null; },
+    getElementById(id) {
+      if (id === "avatar-model-status") return status;
+      return withUi && id === "avatar-model-selector" ? selector : null;
+    },
     querySelector() { return room; }, createElement() { return new Element(); }
   };
   const timers = new Map(), requests = [], selections = [], lifecycle = [];
@@ -251,6 +254,20 @@ function client({data = catalogue(), transport = "ok", withUi = true, storage = 
   assert.equal(classic.window.JadePreferences.get("avatarModel"), "next");
   assert.equal(classic.window.JadePreferences.get("avatarHairstyle"), "classic");
   assert.equal(classic.window.JadePreferences.get("voiceBoostLevel"), 63);
+  const updated = client({data:catalogue(true), withUi:false});
+  const prefs = updated.window.JadePreferences;
+  prefs.set("avatarR21Migrated", true);
+  prefs.set("avatarModel", "classic");
+  prefs.set("avatarHairstyle", "floral-long-bob");
+  prefs.set("avatarOutfit", "winter");
+  await updated.ready;
+  assert.equal(updated.window.JadeModelCatalog.defaultId, "next");
+  assert.equal(prefs.get("avatarModel"), "next");
+  assert.equal(prefs.get("avatarHairstyle"), "floral-long-bob");
+  assert.equal(prefs.get("avatarOutfit"), "winter");
+  updated.renderer();
+  await updated.room.emit("jade-avatar-state");
+  assert.equal(updated.status.textContent, "r21 non chargé.");
   const only = catalogue(true);
   Object.assign(only.models[0], {available:false, manifestUrl:null});
   const standalone = client({data:only});
@@ -314,7 +331,11 @@ function client({data = catalogue(), transport = "ok", withUi = true, storage = 
     }
   }
   assert(profile, "Profile section has a matching closing tag");
-  assert(profile.includes('id="avatar-model-selector"'), "model control belongs to Profile");
-  assert.equal((html.match(/id="avatar-model-selector"/g) || []).length, 1);
+  assert(!html.includes("avatar-model-selector"), "the model picker has been retired");
+  assert(!profile.includes("(r20)"));
+  for (const id of ["avatar-model-status", "avatar-hairstyle-selector", "avatar-outfit-selector"])
+    assert(profile.includes('id="' + id + '"'));
+  assert.deepEqual(Array.from(html.matchAll(/data-view-target="([^"]+)"/g), m => m[1]),
+    ["home", "chat", "reminders", "profile"]);
   console.log("Avatar catalogue/UI: r21 availability, selection, failures, persistence and metadata validation PASS");
 })().catch(error => {console.error(error); process.exitCode = 1;});

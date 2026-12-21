@@ -552,10 +552,12 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   const hair = await client({hairstyleParameter:true, outfitParameter:true, reactions:true, preferences});
   const hairRenderer = hair.avatar, hairModel = hair.models[0];
   assert.deepEqual(Array.from(hairRenderer.outfits, choice => choice.id), ["winter", "gothic", "green", "base"]);
+  assert.equal(hairRenderer.outfits.find(choice => choice.id === "winter").label, "Cozy hiver");
   assert.equal(hairRenderer.setOutfit("local"), false);
   assert.equal(hairRenderer.outfit, "green");
   assert.equal(hairModel.outfitValue, 0);
   assert.deepEqual(Array.from(hairRenderer.hairstyles, style => style.id), ["classic", "floral-long-bob"]);
+  assert.deepEqual(Array.from(hairRenderer.hairstyles, style => style.label), ["Longs ébouriffés", "Carré fleuri"]);
   assert.equal(hairModel.hairValue, 0);
   hairRenderer.setIntent("excited", {variant:"A"});
   hairRenderer.setSpeaking(true);

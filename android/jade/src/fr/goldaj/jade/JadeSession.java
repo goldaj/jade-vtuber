@@ -31,7 +31,9 @@ final class JadeSession {
     private final Queue<Runnable> requests = new ArrayDeque<>();
     private Runnable result;
     boolean closed, online;
-    String model, room, hair, sky = "", drawnSky = "", drawnRoom = "bedroom";
+    // The retired model preference must not strand an upgraded app on r20.
+    final String model = "next";
+    String room, hair, sky = "", drawnSky = "", drawnRoom = "bedroom";
     String outfit;
     private LocalOutfit local;
     private boolean loadingLocal, wearingLocal;
@@ -62,7 +64,6 @@ final class JadeSession {
         clear = () -> a.subtitle("");
         prefs = DeviceAccess.prefs(a);
         api = new JadeApi(a);
-        model = prefs.getString("model", "next");
         hair = prefs.getString("hair", "classic");
         outfit = R21Outfits.restored(prefs.getString("outfit", null));
         room = prefs.getString("room", "bedroom");
@@ -450,15 +451,6 @@ final class JadeSession {
                 roomVersion++;
                 manualRoom = true;
                 showRoom();
-                break;
-            case "avatar-model-selector":
-                if (!value.equals(model)) {
-                    outfitEpoch++;
-                    updateLocal(null, 0);
-                    model = value;
-                    prefs.edit().putString("model", model).apply();
-                    scene.avatar.select(model);
-                }
                 break;
             case "avatar-hairstyle-selector":
                 hairVersion++;
@@ -850,20 +842,13 @@ final class JadeSession {
                                 choices(
                                         room, "bedroom", "Chambre", "living", "Salon", "kitchen",
                                         "Cuisine"),
-                        "avatar-model-selector",
-                                choices(
-                                        model,
-                                        "next",
-                                        "Jade actuelle (r21)",
-                                        "classic",
-                                        "Jade classique (r20)"),
                         "avatar-hairstyle-selector",
                                 choices(
                                         hair,
                                         "classic",
-                                        "Classique",
+                                        "Longs ébouriffés",
                                         "floral-long-bob",
-                                        "Carré long fleuri"),
+                                        "Carré fleuri"),
                         "avatar-outfit-selector",
                                 clothing,
                         "live-mode-toggle",

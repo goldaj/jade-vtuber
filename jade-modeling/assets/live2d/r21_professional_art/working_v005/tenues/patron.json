@@ -30,8 +30,8 @@
     "hair": "ParamJadeHairStyle",
     "hairName": "Coiffure",
     "hairLabels": [
-      "Classique",
-      "Carré long fleuri"
+      "Longs ébouriffés",
+      "Carré fleuri"
     ],
     "hairStates": [
       0,
@@ -41,7 +41,7 @@
       "Robe verte",
       "Sous-vêtements",
       "Robe rétro gothique",
-      "Gilet sauge et flanelle"
+      "Cozy hiver"
     ],
     "regions": {
       "bust": "JAD_R21_RESTORED_TORSO",

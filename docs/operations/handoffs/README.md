@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[Jade 2.4.1 · Navigation et apparence](2026-12-21-codex-navigation-apparence.md) · 21 décembre 2026.
+
 [Jade 2.4.0 · Gilet sauge et flanelle v57](2026-12-20-codex-hiver-v57.md) · 20 décembre 2026.
 
 [Jade 2.3.4 · Proportions communes v56](2026-12-20-codex-proportions-v56.md) · 20 décembre 2026.

@@ -6,7 +6,7 @@ final class R21Outfits {
         "green", "Robe verte",
         "base", "Sous-vêtements",
         "gothic", "Robe rétro gothique",
-        "winter", "Gilet sauge et flanelle",
+        "winter", "Cozy hiver",
     };
 
     private R21Outfits() {}

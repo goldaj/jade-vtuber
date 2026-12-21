@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Jade 2.4.1 · Navigation et apparence](../../operations/handoffs/2026-12-21-codex-navigation-apparence.md) · 21 décembre 2026.
+
 [ART-017 · Gilet sauge et flanelle v57](../../operations/handoffs/2026-12-20-codex-hiver-v57.md#échanges-accessibles) · 20 décembre 2026.
 
 [ART-017 · Proportions des bras et mains v56](../../operations/handoffs/2026-12-20-codex-proportions-v56.md#échanges-accessibles) · 20 décembre 2026.

@@ -1,3 +1,9 @@
+## 2026-12-21 · Jade 2.4.1 · Navigation et apparence
+
+Chat passe juste après Accueil sur Android et dans le salon Web. Dans Config, on choisit directement une coiffure et une tenue pour le r21. **Longs ébouriffés**, **Carré fleuri** et **Cozy hiver** gardent les identifiants des choix précédents.
+
+Les menus Android et Web, le catalogue des tenues et les instructions de Jade reprennent ces noms. Le cas d’un ancien choix r20 a été vérifié sur le Web, ainsi que les huit combinaisons de coiffure et de tenue. Sur Android, la mise à jour sur un téléphone déjà associé reste à vérifier. [Fichiers et contrôles](handoffs/2026-12-21-codex-navigation-apparence.md).
+
 ## 2026-12-20 · Jade 2.4.0 · Tenue d’hiver
 
 **Gilet sauge et flanelle** rejoint le menu des tenues. Le gilet en maille, le pantalon à carreaux et les chaussons suivent les mouvements de Jade. Le nœud et les deux pans du gilet bougent avec le corps. La robe verte reste le choix initial et les tenues précédentes gardent leurs proportions.

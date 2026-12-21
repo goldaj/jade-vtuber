@@ -59,14 +59,14 @@
   }
 
   function syncState(failure = "") {
-    if (!selector || !status) return;
+    if (!status) return;
     const avatar = window.JadeAvatar;
     const state = avatar?.state;
     const waiting = !loaded || !state || state.status === "idle" || state.status === "loading";
-    selector.disabled = selecting || waiting || typeof avatar?.selectModel !== "function";
-    // The selected option describes the model actually on screen, including
-    // rollback after a failed switch, never the last requested filename.
-    selector.value = get(state?.modelId)?.id || "";
+    if (selector) {
+      selector.disabled = selecting || waiting || typeof avatar?.selectModel !== "function";
+      selector.value = get(state?.modelId)?.id || "";
+    }
     const recovered = state?.status === "ready" && state.modelId !== state.requestedId && state.message;
     status.textContent = failure || (state?.status === "error"
       ? state.message || "Le modèle n’a pas pu être chargé. Tu peux réessayer."
@@ -146,12 +146,12 @@
     if (validProfiles) {
       profiles = validProfiles;
       defaultId = data.defaultId;
-      // Only migrate once, after a usable catalogue. The hairstyle also has a
-      // "classic" value, but it is independent of the selected model.
+      // Old clients could select r20 even after the initial r21 migration.
+      // The independent "classic" hairstyle is still a valid choice.
       const preferences = window.JadePreferences;
-      if (defaultId === "next" && preferences && !preferences.get("avatarR21Migrated", false)) {
+      if (defaultId === "next" && preferences) {
         if (preferences.get("avatarModel") === "classic") preferences.set("avatarModel", "next");
-        preferences.set("avatarR21Migrated", true);
+        if (!preferences.get("avatarR21Migrated", false)) preferences.set("avatarR21Migrated", true);
       }
       if (!get("next")?.available)
         catalogueIssue = "Jade r21 indisponible sur le serveur. Vérifie le paquet du modèle et Git LFS sur le PC, puis recharge le salon.";
@@ -164,6 +164,7 @@
     return profiles;
   })();
   window.JadeModelCatalog = Object.freeze({ready, get defaultId(){
+    if (!selector) return defaultId;
     const preferred = window.JadePreferences?.get("avatarModel", defaultId);
     return get(preferred)?.available ? preferred : defaultId;
   },

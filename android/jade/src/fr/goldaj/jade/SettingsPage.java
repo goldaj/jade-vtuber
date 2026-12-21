@@ -72,7 +72,6 @@ final class SettingsPage {
         ui.add(voice, retry, 2);
         ui.section(content, "Apparence");
         LinearLayout display = ui.card(content);
-        choose(display, "avatar-model-selector", "Modèle");
         choose(display, "avatar-hairstyle-selector", "Coiffure");
         TextView wardrobe = link(display, "Tenue", this::showOutfits);
         wardrobe.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.i_dropdown, 0);

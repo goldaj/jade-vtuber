@@ -3434,8 +3434,8 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/patron.json",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 74462,
-    "sha256": "2602f76e0c5dd0aa1d6a68ae602ac39b45d9b26212b730656b450a025c515de6",
+    "bytes": 74453,
+    "sha256": "9a88bd7a17a78052b8c7935eedebed7048ab80ab84a9310bf83356b795a988c1",
     "storage": "git",
     "selection_reason": "Winter pattern, shared arms and neckline, cuffs, leg attachments and native sway zones"
   },
@@ -3674,8 +3674,8 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/hiver.json",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 1947,
-    "sha256": "21225c9c33e18aaf02bb795071ac7250c351be8d647b679b30b4ba4230dc086b",
+    "bytes": 1934,
+    "sha256": "da6728dccd3ddee5d0689d3769b79ff941761fa60aeb0162b805054720d8850f",
     "storage": "git",
     "selection_reason": "Approved winter outfit design and coverage"
   },

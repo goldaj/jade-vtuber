@@ -11,15 +11,15 @@
   const DEFAULT_PROFILE = Object.freeze({id:"classic", label:"Jade classique (r20)", available:true,
     manifestUrl:"/model/Jade.model3.json", presentation:"seated", classicIntents:true, idleMotion:"Idle"});
   const R21_HAIRSTYLES = Object.freeze([
-    Object.freeze({id:"classic", label:"Classique", value:0}),
-    Object.freeze({id:"floral-long-bob", label:"Carré long fleuri", value:1}),
+    Object.freeze({id:"classic", label:"Longs ébouriffés", value:0}),
+    Object.freeze({id:"floral-long-bob", label:"Carré fleuri", value:1}),
   ]);
   const NO_HAIRSTYLES = Object.freeze([]);
   const R21_OUTFITS = Object.freeze([
     Object.freeze({id:"green", label:"Robe verte", value:0}),
     Object.freeze({id:"base", label:"Sous-vêtements", value:1}),
     Object.freeze({id:"gothic", label:"Robe rétro gothique", value:2}),
-    Object.freeze({id:"winter", label:"Gilet sauge et flanelle", value:3}),
+    Object.freeze({id:"winter", label:"Cozy hiver", value:3}),
   ]);
   const NO_OUTFITS = Object.freeze([]);
   const OUTFIT_MENU = Object.freeze([...R21_OUTFITS].sort((a,b) =>

@@ -583,7 +583,7 @@ function expectLiveColor(phase) {
   assert.equal(mic.attrs["aria-label"], "Micro Live");
 
   const hairstyleOptions = [
-    {id:"classic", label:"Classique"}, {id:"floral-long-bob", label:"Carré long fleuri"},
+    {id:"classic", label:"Longs ébouriffés"}, {id:"floral-long-bob", label:"Carré fleuri"},
   ];
   const hairstyleControl = element("avatar-hairstyle-selector"), hairstyleChoice = element("avatar-hairstyle-choice");
   const publishAvatar = () => element("room").handlers["jade-avatar-state"]();

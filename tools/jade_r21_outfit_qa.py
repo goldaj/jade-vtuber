@@ -78,7 +78,10 @@ def run(page, url, profile, output):
 
     load()
     check(0, 0)
+    assert page.locator(".app-nav-item").all_inner_texts() == ["Accueil", "Chat", "Rappels", "Config"]
     page.locator('[data-view-target="profile"]').click()
+    assert not page.locator("#avatar-model-selector").count()
+    assert page.locator("#avatar-hairstyle-selector option").all_text_contents() == profile["rig"]["hairLabels"]
     assert options.is_visible()
     labels = dict(zip(ids, profile["rig"]["labels"]))
     ordered = sorted(ids, key=lambda key: (key == "base", labels[key].casefold()))

@@ -24,10 +24,10 @@ import java.util.*;
 /** Installed Android home. One native view hierarchy and a single long-lived scene. */
 public final class JadeActivity extends Activity {
     static final String WIDGET = "fr.goldaj.jade.recette.OPEN";
-    private static final String[] TABS = {"home", "reminders", "chat", "profile"};
-    private static final String[] NAMES = {"Accueil", "Rappels", "Chat", "Config"};
+    private static final String[] TABS = {"home", "chat", "reminders", "profile"};
+    private static final String[] NAMES = {"Accueil", "Chat", "Rappels", "Config"};
     private static final int[] ICONS = {
-        R.drawable.i_home, R.drawable.i_reminders, R.drawable.i_chat, R.drawable.i_profile
+        R.drawable.i_home, R.drawable.i_chat, R.drawable.i_reminders, R.drawable.i_profile
     };
     private final Handler main = new Handler(Looper.getMainLooper());
     final Ui ui = new Ui(this);

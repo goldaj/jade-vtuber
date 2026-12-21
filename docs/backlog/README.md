@@ -368,7 +368,7 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 153 | OPS-018 | Transverse | Distribuer les mises à jour et conserver une version de repli | [OPS](03-INSTALLATION-OPS.md) |
 | 154 | REC-035 | Transverse | Compréhension des échanges de groupe et des destinataires | [REC](02-RECETTE.md) |
 | 155 | REC-024 | A | Seule Démo Express distribuée | [REC](02-RECETTE.md) |
-| 156 | REC-055 | B | Vérifier le carré long fleuri en conversation sur Android | [REC](02-RECETTE.md#rec-055--coiffure-r21-en-conversation) |
+| 156 | REC-055 | B | Vérifier le Carré fleuri en conversation sur Android | [REC](02-RECETTE.md#rec-055--coiffure-r21-en-conversation) |
 | 157 | REC-062 | Transverse | Mode incubation orale | [REC](02-RECETTE.md) |
 | 158 | REC-063 | Transverse | Registre des prédictions | [REC](02-RECETTE.md) |
 | 159 | REC-064 | Transverse | Connaissance en lecture seule de son code source | [REC](02-RECETTE.md) |
