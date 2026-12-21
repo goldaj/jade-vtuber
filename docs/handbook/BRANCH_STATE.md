@@ -1,3 +1,7 @@
+## Jade pour Android 2.6.1 et salon Web · 22 décembre 2026
+
+[Activer la tenue locale](../operations/handoffs/2026-12-22-codex-option-locale.md) contrôle la visibilité de Local dans Config et les trois listes de vêtements du Dressing. Chaque client conserve le réglage, actif par défaut. La désactivation rétablit le dernier choix public si Jade porte une pièce locale.
+
 ## Jade pour Android 2.6.0 et salon Web · 21 décembre 2026
 
 Dans **Dressing → Tenue**, hauts, bas et détails se combinent avec les chaussures, la coupe et plusieurs bijoux. Le cœur propose aussi un retrait sans l’appliquer. Jade peut [comparer ses looks](USER_GUIDE.md#choisir-une-tenue) à partir des pièces signalées et des rendus du r21. Une fiche par dessin décrit Local sur le PC. La [passation 2.6.0](../operations/handoffs/2026-12-21-codex-dressing-pieces.md) détaille les contrôles et les limites. REC-071 reste ouverte sur téléphone.

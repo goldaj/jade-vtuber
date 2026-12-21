@@ -17,8 +17,9 @@ final class JadeSession {
     static final String PRESENT = "/api/avatar/presentation",
             HAIR = "/api/avatar/hairstyle",
             REM = "/api/reminders";
+    private static final String LOCAL_ENABLED = "local-outfit-enabled";
     static final String[] FLAGS = {
-        "sound-toggle", "captions-enabled", "portrait-motion-enabled", "avatar-shake-enabled"
+        "sound-toggle", "captions-enabled", LOCAL_ENABLED, "portrait-motion-enabled", "avatar-shake-enabled"
     };
     final JadeActivity a;
     final SharedPreferences prefs;
@@ -373,7 +374,7 @@ final class JadeSession {
 
     private void updateLocal(JSONObject offer, long requested) {
         long now = SystemClock.elapsedRealtime();
-        LocalOutfit next = offer != null && supportsOutfits() && a.foreground
+        LocalOutfit next = offer != null && flag(LOCAL_ENABLED) && supportsOutfits() && a.foreground
                 ? LocalOutfit.renew(local, offer.optString("sha256"), offer.optInt("bytes"),
                         offer.optString("moc"), scene.avatar.outfitMoc(), requested, now)
                 : null;
@@ -614,6 +615,15 @@ final class JadeSession {
                 if (!Arrays.asList(FLAGS).contains(key)) return;
                 boolean next = !flag(key);
                 prefs.edit().putBoolean(key, next).apply();
+                if (key.equals(LOCAL_ENABLED)) {
+                    outfitEpoch++;
+                    if (next) poll();
+                    else if (local != null) {
+                        updateLocal(null, 0);
+                        scene.lookChanged();
+                        return; // updateLocal already refreshed Config and the dressing.
+                    }
+                }
                 if (key.equals("portrait-motion-enabled")) scene.backdrop.motion(next);
                 if (key.equals("avatar-shake-enabled")) scene.shake(next);
                 if (key.equals("captions-enabled") && !next) a.subtitle("");

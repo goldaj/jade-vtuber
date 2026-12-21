@@ -169,7 +169,9 @@ La **Robe verte** est la tenue initiale. **Cozy hiver** associe un gilet sauge e
 
 Depuis la 2.4.5, **Cozy hiver** inclut directement le mouvement du gilet. Ton choix de physique fait dans **Test dynamique** reste valable. [Voir les mouvements](../../android/jade/README.md#essayer-le-gilet-en-mouvement).
 
-Le menu déroulant classe les tenues par nom, puis affiche **Sous-vêtements**. Si le PC associé dispose d’une [variante compatible](../operations/handoffs/2026-12-20-codex-tenue-locale.md#installation-privée), **Local** apparaît tout en bas. Le téléphone reçoit la texture à la sélection et la conserve en mémoire pendant l’utilisation.
+Le menu déroulant classe les tenues par nom, puis affiche **Sous-vêtements**. Si **Activer la tenue locale** est coché et que le PC associé dispose d’une [variante compatible](../operations/handoffs/2026-12-20-codex-tenue-locale.md#installation-privée), **Local** apparaît tout en bas. Le téléphone reçoit la texture à la sélection et la conserve en mémoire pendant l’utilisation.
+
+**Pour masquer Local**, décoche **Activer la tenue locale** juste sous **Tenue** dans Config. Depuis la 2.6.1, ce réglage masque aussi Local dans **Ensembles**, **Hauts** et **Bas** du Dressing. Un essayage Local en cours s’arrête et Jade reprend sa dernière tenue publique. Android et le navigateur conservent chacun leur choix, activé par défaut. Réactiver l’option permet de choisir Local à nouveau sans changer automatiquement de tenue.
 
 La dernière tenue publique choisie reste sur l’appareil après fermeture. Si le PC ne répond plus ou si un fichier requis disparaît, **Local** est masqué et la tenue précédente reprend la main en quelques secondes. Tu peux sélectionner **Local** de nouveau après reconnexion. Une tenue inconnue revient à la robe verte. La ligne Tenue apparaît une fois le modèle chargé. Elle est masquée pour Jade classique, les anciennes versions sans ce réglage et le mode 3D.
 

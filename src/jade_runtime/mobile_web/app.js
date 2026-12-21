@@ -693,8 +693,19 @@
   const outfitChoice = $("avatar-outfit-choice"), outfitSelector = $("avatar-outfit-selector");
   let outfitOptions = null;
   const OUTFIT_TTL = 5500;
-  const canAskLocal = () => avatar().allowLocalOutfit && avatar().outfits?.length;
+  const localToggle = $("local-outfit-enabled");
+  let localEnabled = preferences?.get("localOutfitEnabled", true) ?? true;
+  const canAskLocal = () => localEnabled && avatar().allowLocalOutfit && avatar().outfits?.length;
   let localOffer = null, localRequest = null, localTimer = null, localEpoch = 0;
+  if (localToggle) {
+    localToggle.checked = localEnabled;
+    localToggle.addEventListener("change", () => {
+      localEnabled = localToggle.checked;
+      preferences?.set("localOutfitEnabled", localEnabled);
+      if (localEnabled) scheduleHairstyleSync();
+      else forgetLocalOutfit();
+    });
+  }
   function cancelLocalRequest() {
     localRequest?.abort();
     localRequest = null;
@@ -710,6 +721,8 @@
     renderOutfitSelector();
   }
   function refreshLocalOutfit(offer, started) {
+    // Presentation also refreshes the room and hairstyle while Local is off.
+    if (!localEnabled) return;
     const remaining = started + OUTFIT_TTL - Date.now();
     if (!offer || !/^[0-9a-f]{64}$/.test(offer.sha256) || !/^[0-9a-f]{64}$/.test(offer.moc) ||
         !Number.isInteger(offer.bytes) || offer.bytes < 32 || offer.bytes > 17000000 ||

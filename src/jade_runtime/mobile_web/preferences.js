@@ -24,6 +24,7 @@
     avatarR21Migrated: value => typeof value === "boolean",
     avatarModel: value => ["classic", "next"].includes(value),
     avatarHairstyle: value => ["classic", "floral-long-bob"].includes(value),
+    localOutfitEnabled: value => typeof value === "boolean",
     avatarOutfit: publicPiece,
     avatarGarments: v => v === null || (v && Object.keys(v).length === 4 &&
       publicPiece(v.outfit) && publicPiece(v.top) && publicPiece(v.bottom) &&

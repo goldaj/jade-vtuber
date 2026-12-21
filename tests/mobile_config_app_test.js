@@ -120,6 +120,12 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
   const first = harness(); await first.login();
   assert.equal(first.element("sound-toggle").checked, true, "voice is enabled for a new installation");
   first.emit({active:true, capture:"armed", lease_state:"armed"});
+  assert.equal(first.element("local-outfit-enabled").checked, true);
+  let released = false;
+  first.window.JadeAvatar.allowLocalOutfit = moc => { released = moc === null; };
+  await first.change("local-outfit-enabled", false);
+  assert(released, "turning off Local releases the current fitting");
+  assert(first.state.active && first.stops.length === 0, "Local is independent of the Live conversation");
   assert.equal(first.element("voice-boost-level").value, "100");
   assert.equal(first.options.getVoiceBoostLevel(), 100);
   first.element("voice-boost-level").value = "0";
@@ -136,6 +142,9 @@ function harness(storage = new Map(), device = {permission:"default", subscripti
   assert.equal(first.state.active, false);
 
   const restored = harness(first.storage, first.device); await restored.login();
+  assert.equal(restored.element("local-outfit-enabled").checked, false);
+  await restored.change("local-outfit-enabled", true);
+  assert.equal(harness(restored.storage, restored.device).element("local-outfit-enabled").checked, true);
   assert.equal(restored.element("sound-toggle").checked, false, "closing and opening keeps the unchecked choice");
   assert.equal(restored.element("voice-boost-level").value, "0", "the device remembers zero");
   assert.equal(restored.options.getVoiceBoostLevel(), 0);

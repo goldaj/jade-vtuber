@@ -27,9 +27,10 @@ const storage = new Map();
 const first = open(storage);
 assert.equal(first.get("soundEnabled", true), true);
 assert.equal(first.get("avatarShakeEnabled", false), false);
+assert.equal(first.get("localOutfitEnabled", true), true);
 const settings = {
   soundEnabled:false, voiceBoostLevel:0, notificationsEnabled:false, portraitMotionEnabled:false,
-  avatarShakeEnabled:true, room:"kitchen", avatarModel:"next", avatarHairstyle:"floral-long-bob",
+  avatarShakeEnabled:true, localOutfitEnabled:false, room:"kitchen", avatarModel:"next", avatarHairstyle:"floral-long-bob",
   avatarHairstyleRevision:"a".repeat(32), avatarOutfit:"gothic", avatarShoes:"green",
   avatarJewelry:"drops", deploymentLevel:"error"
 };
@@ -44,7 +45,7 @@ assert.equal(open(storage).get("room"), "living", "salon survives reopening");
 
 for (const [name, value] of [
   ["token","private"], ["thread","chat"], ["liveSession","active"], ["identityId","123"],
-  ["__proto__",{}], ["constructor",{}], ["soundEnabled","false"], ["room","remote"],
+  ["__proto__",{}], ["constructor",{}], ["soundEnabled","false"], ["localOutfitEnabled","false"], ["room","remote"],
   ["avatarModel","../../secret"], ["avatarHairstyle","custom"], ["avatarHairstyleRevision","token"],
   ["avatarOutfit","custom"], ["avatarOutfit",1], ["avatarShoes","local"], ["avatarJewelry","green"],
   ["deploymentLevel","debug"], ["notificationsEnabled",1],

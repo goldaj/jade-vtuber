@@ -1,6 +1,8 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
-## Dressing du r21 · 2.6.0
+## Dressing du r21 · 2.6.1
+
+Le réglage `local-outfit-enabled` dans les préférences Android et `localOutfitEnabled` dans celles du navigateur vaut vrai par défaut. Les clients ignorent les offres locales quand il est désactivé et invalident les réponses en cours. Les contrôles Tenue, Ensembles, Hauts et Bas partagent la disponibilité effective. La synchronisation de la pièce et de la coiffure reste indépendante de ce choix.
 
 Dans `mobile_web/dressing.js` et `android/jade/src/fr/goldaj/jade/Dressing.java`, l’interface dépend de la pièce réellement dessinée, de la présence du r21 et du mode 2D. Le plein écran l’ouvre, l’accueil la replie. Le cadre d’essayage est temporaire, y compris si on déplace Jade ou si on zoome. Les pictogrammes de `dressing.svg` sont compilés en ressources Android par `build.py`.
 

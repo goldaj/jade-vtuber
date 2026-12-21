@@ -1,3 +1,9 @@
+## 2026-12-22 · Masquer la tenue locale
+
+Jade 2.6.1 (code Android 23), DEV-044 et REC-071 depuis `develop@750b1d6`. `SettingsPage.java` et `salon.html` proposent **Activer la tenue locale**. `JadeSession.java`, `app.js` et `preferences.js` mémorisent le choix par client. Désactiver Local retire aussi les pièces du Dressing et empêche qu’une réponse retardée du PC les réactive.
+
+[Passation et vérifications](handoffs/2026-12-22-codex-option-locale.md) · Essayage partiel, chargement interrompu, conservation du choix après rechargement et réactivation sur WebGL et dans la session Java compilée avec périphériques simulés. Confirmation sur le téléphone encore attendue.
+
 ## 2026-12-21 · Composer les tenues et voir les propositions
 
 Jade 2.6.0 (code Android 22), DEV-044, ART-017 et REC-071, depuis `develop@800a3ac`. Les rayons sont conservés. `Garments.java`, `Dressing.java`, `JadeDressView.java`, `JadeSession.java` et `mobile_web/dressing.js` permettent de dissocier hauts, bas et détails. Les bijoux se cumulent. Le r21 conserve le modèle actif et les deux clients distinguent une proposition de retrait d’un retrait appliqué. `tools/jade_r21_outfits.py` synchronise aussi le catalogue de pièces du navigateur. La version publique du dessin reste disponible pendant les essayages temporaires.

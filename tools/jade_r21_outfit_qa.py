@@ -271,7 +271,7 @@ def check_local(page, url, profile_dir, output):
     if not slot.current():
         raise ValueError("Local material unavailable")
     files, model = MobileGateway(None, None, token="offline" * 6)._second_model_files()
-    state = {"online": True, "available": True, "bad": False, "loads": 0}
+    state = {"online": True, "available": True, "bad": False, "loads": 0, "offers": 0}
     pending = []
 
     def assets(route):
@@ -287,6 +287,7 @@ def check_local(page, url, profile_dir, output):
         if not state["online"]:
             return route.abort()
         if path == "/api/avatar/presentation" and route.request.method == "GET":
+            state["offers"] += 1
             return route.fulfill(json={"localOutfit": slot.current()} if state["available"] else {})
         if path == ROUTE:
             assert route.request.headers["authorization"] == "Bearer offline"
@@ -336,6 +337,8 @@ def check_local(page, url, profile_dir, output):
 
     menu(True)
     labels = options.locator("option").all_text_contents()
+    toggle = page.get_by_role("checkbox", name="Activer la tenue locale")
+    assert toggle.is_checked()
     assert labels[-2:] == ["Sous-vêtements", "Local"]
     assert state["loads"] == 0
     try_on()
@@ -368,6 +371,24 @@ def check_local(page, url, profile_dir, output):
     pick("top", "base")
     panels("base", "local")
     assert state["loads"] == 1
+
+    # Disable a partial fitting. A valid PC offer must not reinsert any tile.
+    page.locator('[data-view-target="profile"]').click()
+    toggle.uncheck()
+    restored()
+    page.locator('[data-view-target="home"]').click()
+    page.locator(".dressing-hanger").tap()
+    for group in ("outfit", "top", "bottom"):
+        page.locator(f'.dressing-sections [data-section="{group}"]').tap()
+        assert page.locator('.dressing-strip [data-item="local"]').count() == 0
+        assert page.locator('.dressing-strip [data-item="green"]').count() == 1
+    assert not page.evaluate("JadeDressing.wardrobe().local")
+    page.locator('[data-view-target="profile"]').click()
+    toggle.check()
+    menu(True)
+    assert options.input_value() == "gothic" and state["loads"] == 1
+    try_on()
+    page.locator('[data-view-target="home"]').click()
     room.select_option("bedroom")
     state["available"] = False
     restored()
@@ -399,11 +420,37 @@ def check_local(page, url, profile_dir, output):
     try_on()
     page.evaluate("window.dispatchEvent(new Event('offline'))")
     restored()
+    menu(True)
+    state["hold"] = True
+    options.select_option("local")
+    for _ in range(50):
+        if pending:
+            break
+        page.wait_for_timeout(50)
+    assert pending
+    toggle.uncheck()
+    state["hold"] = False
+    pending.pop().fulfill(body=slot.current(download=True), content_type="image/png")
+    restored()
+    assert not options.get_attribute("aria-busy")
+
     page.reload(wait_until="domcontentloaded", timeout=90000)
     page.wait_for_function("window.JadeAvatar?.state.status === 'ready'", timeout=90000)
+    page.locator('[data-view-target="profile"]').click()
+    assert not toggle.is_checked()
+    count = state["offers"]
+    page.evaluate('JadeMobileApp.login("offline")')
+    for _ in range(100):
+        if state["offers"] > count:
+            break
+        page.wait_for_timeout(50)
+    assert state["offers"] > count
     assert options.input_value() == "gothic"
     assert "Local" not in options.locator("option").all_text_contents()
-    return {"labels": labels, "downloads": state["loads"], "firstLoadPublic": True,
+    toggle.check()
+    menu(True)
+    assert options.input_value() == "gothic"
+    return {"labels": labels, "downloads": state["loads"], "firstLoadPublic": True, "visibilityToggle": True,
             "sameModel": True, "absence": True, "offline": True, "lateResponse": True,
             "wrongDigest": True, "restoredPublicPreference": True}
 
