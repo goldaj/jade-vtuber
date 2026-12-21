@@ -1,8 +1,8 @@
-# Jade pour Android 2.4.3
+# Jade pour Android 2.4.4
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.4.3** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.4.4** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
@@ -18,6 +18,8 @@ Il suffit de garder cette application. Le raccourci web est facultatif. Les conv
 1. Dans **Config → Apparence → Tenue**, choisis **Test dynamique**. Le modèle d’origine reste disponible sous **Cozy hiver**.
 2. Ouvre **Physique** sous la tenue. **B · Brins séparés** est le premier réglage proposé. Chaque brin du ruban rouge a sa propre inertie. **A2 · Ruban solidaire** fait bouger les brins ensemble, indépendamment de la maille. **A1 · Mouvement commun** donne la même impulsion aux trois pièces.
 3. Touche **Rejouer les appuis · 13 s**. Jade revient à l’accueil. Regarde le bas du gilet et les pointes rouges pendant les changements de direction, puis au retour au repos. Tu peux zoomer à la taille et refaire la séquence avec un autre réglage.
+
+Tu peux aussi maintenir Jade du doigt, la déplacer et changer de direction. Les cheveux et les pièces de tissu animées suivent le mouvement avec un léger retard. Le geste manuel reprend la main sur le rejeu. Avec **Réaction aux secousses** activée, une secousse du téléphone produit aussi ce mouvement.
 
 Le choix et la variante sont conservés sur le téléphone. Reprends une autre tenue pour quitter le test. Le réglage et le rejeu disparaissent. La robe verte reste le choix initial à la première installation.
 
@@ -41,7 +43,7 @@ Le choix et la variante sont conservés sur le téléphone. Reprends une autre t
 - **Local** · La dernière option apparaît quand le PC associé répond et dispose de la variante compatible. Elle se charge à la sélection. Le fichier manque, Jade quitte le premier plan ou le PC ne répond plus pendant quelques secondes ? La tenue précédente revient. Sélectionne à nouveau **Local** après reconnexion pour la porter. [Préparer une variante sur le PC](../../docs/operations/handoffs/2026-12-20-codex-tenue-locale.md#installation-privée).
 - **Config** · Coiffure, tenue, animation, météo par position ou ville, streaming, suivi Discord, dépenses OpenAI, contexte, bilans si disponibles, association de comptes, gestion des branches et journal du PC. La chambre d’origine reste disponible sans position ni météo. Les changements de pièce conservent le micro et le fil.
 - **Comptes associés** · Dans Config, ouvre ce panneau pour vérifier si Jade te reconnaît aussi sur Discord. Le téléphone et le navigateur utilisent le même profil sur le PC. Si Discord indique **Associé**, tu n’as aucune commande à envoyer. **Associer un autre compte** reste disponible pour un deuxième compte ou pour Twitch.
-- **Réaction aux secousses** · Active-la dans Config et retourne sur Accueil avec r21. Fais un petit aller-retour du téléphone en moins de 0,4 s. Le corps et les mèches rebondissent puis retrouvent leur place. La réaction reste disponible en plein écran. Elle est suspendue dans les miniatures et avec la caméra AR.
+- **Réaction aux secousses** · Active-la dans Config et retourne sur Accueil avec r21. Fais un petit aller-retour du téléphone en moins de 0,4 s. Le corps, les mèches et le tissu animé rebondissent puis retrouvent leur place. La réaction reste disponible en plein écran. Elle est suspendue dans les miniatures et avec la caméra AR.
 - **AR** · Autorise la caméra. Le modèle apparaît d’abord en aperçu. Indique en bas à gauche la hauteur du téléphone par rapport au sol. Vise un sol texturé à moins de 4 m et touche le point où poser les pieds. Approche-toi, recule ou tourne autour de Jade. Pince pour régler sa taille, touche ailleurs pour la replacer. Le double appui garde le placement. Le bouton cible revient à l’aperçu. Si tu modifies la hauteur, elle s’applique au prochain placement.
 - **Éclairage en AR** · La caméra et les capteurs disponibles estiment la lumière de la pièce. Les plis, les cheveux et le visage réagissent progressivement à la direction et à la teinte dominantes. L’ombre sous les pieds suit le sol. Si la source est hors champ ou le mur très uniforme, la direction est moins précise. Le traitement se fait sur ton téléphone.
 - **Suivi 3D** · La distance et le nombre de repères apparaissent quand le téléphone retrouve assez de détails. Avec **Suivi limité**, vise de nouveau une partie déjà vue du sol. Avec **Hors champ**, reviens vers son emplacement. Une surface unie, un fort mouvement ou un capteur manquant peuvent limiter le suivi. L’image reste sur le téléphone. Touche **AR** ou change d’onglet pour revenir en 2D.

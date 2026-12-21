@@ -23,6 +23,7 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
     private final GestureDetector hold;
     private final SceneTaps taps;
     private float scale, tx, ty, downX, downY;
+    private long touchTime;
     private boolean small, playing, drag, pinching, shake, registered;
     private final PhoneShake detector = new PhoneShake();
     private boolean sensorWarning;
@@ -136,7 +137,10 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
     }
 
     void small(boolean value) {
-        if (small != value) taps.cancel();
+        if (small != value) {
+            taps.cancel();
+            stopDrag();
+        }
         small = value;
         monitor();
         avatar.small(small);
@@ -155,16 +159,28 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
             pinching = drag = false;
             getParent().requestDisallowInterceptTouchEvent(true);
         }
+        if (kind == MotionEvent.ACTION_POINTER_DOWN) {
+            if (drag) save();
+            stopDrag();
+        }
         pinch.onTouchEvent(e);
         hold.onTouchEvent(e);
         taps.touch(e);
-        if (drag && kind == MotionEvent.ACTION_MOVE && !pinching) {
-            tx += (e.getX() - downX) / getWidth();
-            ty += (e.getY() - downY) / getHeight();
+        int width = getWidth(), height = getHeight();
+        if (drag && kind == MotionEvent.ACTION_MOVE && !pinching && width > 0 && height > 0) {
+            float beforeX = tx, beforeY = ty;
+            tx += (e.getX() - downX) / width;
+            ty += (e.getY() - downY) / height;
             pose();
+            if (ready && host.model.equals("next")) {
+                float span = Math.min(width, height);
+                avatar.dragBy((tx - beforeX) * width / span, (ty - beforeY) * height / span,
+                        e.getEventTime() - touchTime, e.getEventTime());
+            }
         }
         downX = e.getX();
         downY = e.getY();
+        touchTime = e.getEventTime();
         if (kind == MotionEvent.ACTION_UP || kind == MotionEvent.ACTION_CANCEL) {
             if (drag || pinching) save();
             drag = false;
@@ -189,10 +205,16 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
         avatar.position(tx, ty, scale);
     }
 
+    private void stopDrag() {
+        drag = false;
+        avatar.clearDrag();
+    }
+
     void reset() {
         taps.cancel();
         detector.reset();
         avatar.impulse = null;
+        stopDrag();
         avatar.motion.interrupt();
         if (camera != null) {
             camera.reset();
@@ -252,6 +274,7 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
     void play(boolean on) {
         if (!on) {
             taps.cancel();
+            stopDrag();
             avatar.motion.interrupt();
         }
         playing = on;
@@ -367,6 +390,7 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
 
     void toggleAr() {
         taps.cancel();
+        stopDrag();
         avatar.motion.interrupt();
         if (camera == null) {
             camera =

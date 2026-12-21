@@ -63,6 +63,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     }
     private volatile float scale = 1, dx, dy, gazeX, gazeY, mouth;
     volatile PhoneShake.Impulse impulse;
+    private volatile SceneInertia.Drag dragMotion;
+    private final SceneInertia inertia = new SceneInertia();
     private final float maxTravel;
     private String selected;
     private final java.util.function.Consumer<String> status;
@@ -111,6 +113,9 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         gl.post(
                 () -> {
                     if (!selected.equals(name)) {
+                        dragMotion = null;
+                        impulse = null;
+                        inertia.reset();
                         motion.interrupt();
                         selected = name;
                         if (surface != null) load();
@@ -187,6 +192,15 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         dx = x;
         dy = y;
         scale = zoom;
+    }
+
+    void dragBy(float x, float y, long elapsed, long time) {
+        dragMotion = x != 0 || y != 0 ? new SceneInertia.Drag(x, y, elapsed, time) : null;
+    }
+
+    void clearDrag() {
+        dragMotion = null;
+        gl.post(inertia::reset);
     }
 
     void intent(String id) {
@@ -423,7 +437,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         private long started = -1;
         private int nextTick;
         private boolean settle;
-        private int weight, bodyY, relaxL, relaxR;
+        private int weight = -1;
+        private int bodyY, relaxL, relaxR;
         private int hair, mouthOpen, eyeLX, eyeRX, eyeX, eyeY, tilt, body;
         private int outfitIndex = -1;
         private int yaw, pitch, lean, roll, arms;
@@ -523,14 +538,16 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 lean = index("ParamJadeIdleLean");
                 roll = index("ParamBodyAngleZ");
                 arms = index("ParamJadeArmFollow");
+                int candidate = index("ParamJadeWeightShift");
+                if (candidate >= 0 && candidate < model.getParameterCount()) weight = candidate;
             }
             if (owner != null) {
-                if (outfitIndex < 0 || DynamicOutfit.WINTER < 0) throw new IOException("tenue");
+                if (outfitIndex < 0 || DynamicOutfit.WINTER < 0 || weight < 0)
+                    throw new IOException("tenue");
                 for (String channel : new String[]{"ParamJadeKnitHem", "ParamJadeTieL", "ParamJadeTieR"}) {
                     int slot = index(channel);
                     if (slot < 0 || slot >= model.getParameterCount()) throw new IOException(channel);
                 }
-                weight = index("ParamJadeWeightShift");
                 bodyY = index("ParamBodyAngleY");
                 relaxL = index("ParamJadeLegRelaxL");
                 relaxR = index("ParamJadeLegRelaxR");
@@ -665,19 +682,32 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             if (motionManager.isFinished()) play("idle");
             motionManager.updateMotion(model, dt);
             PhoneShake.Impulse shake = impulse;
-            float swayX = 0, swayY = 0;
-            if (next && !small && shake != null) {
-                float spring = shake.spring(now);
-                swayX = shake.x * spring;
-                swayY = shake.y * spring;
-                // Feed the rig before physics so hair and clothing follow the movement.
-                model.addParameterValue(yaw, 30 * swayX);
-                model.addParameterValue(pitch, 26 * swayY);
-                model.addParameterValue(tilt, -22 * swayX);
-                model.addParameterValue(body, 15 * swayX);
-                model.addParameterValue(roll, -12 * swayX);
+            SceneInertia.Drag drag = dragMotion;
+            boolean interactive = next && !small;
+            if (interactive && started >= 0
+                    && ((drag != null && drag.time >= started) || (shake != null && shake.start >= started))) {
+                started = -1;
             }
             boolean demo = step(now);
+            float swayX = 0, swayY = 0;
+            if (interactive && !demo) {
+                if (shake != null) {
+                    float spring = shake.spring(now);
+                    swayX = shake.x * spring;
+                    swayY = shake.y * spring;
+                }
+                inertia.sample(drag, now, dt, swayX, swayY);
+                // Feed both solvers before drawing. Coupling to the torso uses the
+                // original garment anchors shared by the skirt and A1/A2/B.
+                model.addParameterValue(yaw, 30 * inertia.x);
+                model.addParameterValue(pitch, 26 * inertia.y);
+                model.addParameterValue(tilt, -22 * inertia.x);
+                model.addParameterValue(body, 15 * inertia.x);
+                model.addParameterValue(roll, -12 * inertia.x);
+                if (weight >= 0) model.addParameterValue(weight, inertia.weightShift());
+            } else {
+                inertia.reset();
+            }
             if (physics != null) physics.evaluate(model, dt);
             float easing = 1 - (float) Math.exp(-dt * 12);
             eyeTargetX += (gazeX - eyeTargetX) * easing;

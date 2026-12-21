@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Jade Android · inertie du glissement et des secousses](../../operations/handoffs/2026-12-21-codex-inertie-gestes-android.md#échanges-accessibles) · 21 décembre 2026.
+
 [Test dynamique · intégrer l’étude dans un choix séparé sur develop](../../operations/handoffs/2026-12-21-codex-test-dynamique.md#échanges-accessibles) · 21 décembre 2026.
 
 [Gilet d’hiver · demande du comparatif et gestes de recherche](../../operations/handoffs/2026-12-21-codex-hiver-dynamique.md#échanges-accessibles) · 21 décembre 2026.

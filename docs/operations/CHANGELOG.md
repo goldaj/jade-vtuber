@@ -1,3 +1,7 @@
+## 2026-12-21 · Inertie de Jade pendant les gestes Android
+
+Jade 2.4.4 transmet la vitesse du glissement et les secousses aux entrées Cubism de la tête, du buste et du transfert de poids. Le r21 et les trois profils du test de gilet reçoivent le geste avant leurs calculs physiques. Le cadrage enregistré suit le déplacement du doigt. Les secousses appliquent un décalage temporaire. Les contrôles ciblent la force du geste, le changement de direction, l’amortissement, le glissement sur la butée et la reprise en main du rejeu. [Passation](handoffs/2026-12-21-codex-inertie-gestes-android.md)
+
 ## 2026-12-21 · ART-017 · Jade 2.4.3, tenue Test dynamique
 
 - **Demande.** Intégrer le gilet d’étude à `develop` dans une seule option distincte. Préserver les tenues existantes et l’application installée.

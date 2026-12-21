@@ -1,3 +1,7 @@
+## Jade pour Android 2.4.4 · 21 décembre 2026
+
+Sur l’accueil et en plein écran 2D, la vitesse d’un déplacement de Jade au doigt et les secousses du téléphone alimentent la physique Cubism des mèches et des vêtements animés. La position reste celle choisie au relâchement. Dans **Test dynamique**, les profils A1, A2 et B réagissent aussi aux gestes manuels. Un déplacement effectif ou une nouvelle secousse reprend la main sur le rejeu. [Passation](../operations/handoffs/2026-12-21-codex-inertie-gestes-android.md)
+
 ## Jade pour Android 2.4.3 · 21 décembre 2026
 
 **Config → Apparence → Tenue → Test dynamique** ouvre les trois variantes de l’[étude du gilet](../../jade-modeling/recherche/hiver-v57/README.md). B est présélectionnée pour le premier essai. Le téléphone peut rejouer les appuis, puis revenir à la tenue précédente. Les tenues courantes, leurs valeurs et l’offre privée restent indépendantes de ce choix. Le salon Web et le modèle VTube Studio gardent leur fonctionnement actuel. [Passation](../operations/handoffs/2026-12-21-codex-test-dynamique.md).
