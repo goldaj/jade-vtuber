@@ -37,7 +37,12 @@ def payload():
     destinations = outputs(groups)
     if not fabrics or set(outputs(winter)) != WINTER or len(destinations) != len(set(destinations)):
         raise ValueError("Invalid garment channels")
-    yield PREFIX + "body.physics3.json", subset(active, body)
+    # Keep the original frame clock and the hair chain order. The shake's
+    # extra velocity must never feed the ears or the arms.
+    loose = [g for g in body if g["Id"].startswith(("PhysicsR21Hair", "PhysicsR21Skirt"))]
+    pose = [g for g in body if g not in loose]
+    yield PREFIX + "body.physics3.json", subset(active, pose)
+    yield PREFIX + "hair-skirt.physics3.json", subset(active, loose)
     yield PREFIX + "B.physics3.json", subset(active, winter + fabrics, cloth=True)
 
     # Older installs can have one of two explicit preferences. Only the original

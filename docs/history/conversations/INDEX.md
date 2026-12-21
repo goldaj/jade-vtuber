@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Jade Android 2.4.6 · inertie du nœud et des cheveux pendant les secousses](../../operations/handoffs/2026-12-21-codex-inertie-secousse.md#échanges-accessibles) · 21 décembre 2026.
+
 [Jade r21 v58 · Cozy et les autres tenues dynamiques](../../operations/handoffs/2026-12-21-codex-tenues-dynamiques.md#échanges-accessibles) · 21 décembre 2026.
 
 [Jade Android · inertie du glissement et des secousses](../../operations/handoffs/2026-12-21-codex-inertie-gestes-android.md#échanges-accessibles) · 21 décembre 2026.

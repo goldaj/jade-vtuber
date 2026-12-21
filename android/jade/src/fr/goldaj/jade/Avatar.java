@@ -379,7 +379,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         private final HashMap<String, CubismMotion[]> motions = new HashMap<>();
         private final CubismMatrix44 matrix = CubismMatrix44.create();
         private int[] textures;
-        private CubismPhysics textile;
+        private CubismPhysics hairSkirt, textile;
         private boolean settle;
         private int weight = -1;
         private int hair, mouthOpen, eyeLX, eyeRX, eyeX, eyeY, tilt, body;
@@ -435,8 +435,9 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 renderer.bindTexture(i, textures[i]);
             }
             if (next) {
-                // Both solvers share this model. Only the free fabric uses a fixed 60 Hz step.
+                // All groups share this model. Only the textile solver uses a fixed 60 Hz step.
                 loadPhysics(read(assets, "garments/body.physics3.json"));
+                hairSkirt = CubismPhysics.create(read(assets, "garments/hair-skirt.physics3.json"));
                 textile = CubismPhysics.create(read(assets, "garments/" + cozyMotion + ".physics3.json"));
                 settle = true;
             } else if (files.has("Physics")) {
@@ -560,6 +561,29 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                     priority);
         }
 
+        // Restore the anchor inputs before other physics, expressions or draw.
+        private void secondary(CubismPhysics solver, float dt) {
+            float swing = solver == hairSkirt ? inertia.hairSwing : 0;
+            float cloth = inertia.clothImpulse();
+            if (swing == 0 && cloth == 0) {
+                solver.evaluate(model, dt);
+                return;
+            }
+            float head = model.getParameterValue(yaw);
+            float angle = model.getParameterValue(tilt);
+            float shift = weight >= 0 ? model.getParameterValue(weight) : 0;
+            try {
+                model.addParameterValue(yaw, 30 * swing);
+                model.addParameterValue(tilt, -22 * swing);
+                if (weight >= 0) model.addParameterValue(weight, cloth);
+                solver.evaluate(model, dt);
+            } finally {
+                model.setParameterValue(yaw, head);
+                model.setParameterValue(tilt, angle);
+                if (weight >= 0) model.setParameterValue(weight, shift);
+            }
+        }
+
         void paint(float dt, long now) {
             phase += dt;
             model.loadParameters();
@@ -568,14 +592,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             PhoneShake.Impulse shake = impulse;
             SceneInertia.Drag drag = dragMotion;
             boolean interactive = next && !small;
-            float swayX = 0, swayY = 0;
             if (interactive) {
-                if (shake != null) {
-                    float spring = shake.spring(now);
-                    swayX = shake.x * spring;
-                    swayY = shake.y * spring;
-                }
-                inertia.sample(drag, now, dt, swayX, swayY);
+                inertia.sample(drag, now, dt, shake);
                 // One torso impulse drives the hair, base skirt and material-specific motion.
                 model.addParameterValue(yaw, 30 * inertia.x);
                 model.addParameterValue(pitch, 26 * inertia.y);
@@ -586,6 +604,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             } else {
                 inertia.reset();
             }
+            if (hairSkirt != null) secondary(hairSkirt, dt);
             if (physics != null) physics.evaluate(model, dt);
             float easing = 1 - (float) Math.exp(-dt * 12);
             eyeTargetX += (gazeX - eyeTargetX) * easing;
@@ -629,7 +648,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                         textile.evaluate(model, 1f / 60);
                     settle = false;
                 }
-                textile.evaluate(model, dt);
+                secondary(textile, dt);
             }
             if (outfitIndex >= 0) model.setParameterValue(outfitIndex, frameOutfit());
             openness += (mouth - openness) * Math.min(1, dt * 22);
@@ -652,9 +671,9 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 y = h * .35f + (y - h * .35f) * scale + (dy + offset) * h;
                 size *= scale;
                 // Only offset the frame. Never persist an impulse as a new framing.
-                float travel = Math.min(maxTravel, .19f * Math.min(w, h));
-                x += shift(swayX * travel, x, w);
-                y += shift(swayY * travel * .8f, y - size * (2500 - 761) / 3840, h);
+                float travel = Math.min(maxTravel, SceneInertia.SHAKE_TRAVEL * Math.min(w, h));
+                x += shift(inertia.shakeX * travel, x, w);
+                y += shift(inertia.shakeY * travel * .8f, y - size * (2500 - 761) / 3840, h);
             }
             eyesX = x;
             eyesY = y - size * (2500 - 761) / 3840;

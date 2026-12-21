@@ -1,5 +1,9 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
+## Inertie du r21 Android 2.4.6 · 21 décembre 2026
+
+Depuis la 2.4.5, Cozy hiver est une des tenues du modèle r21 commun. Dans la 2.4.6, `PhoneShake` conserve le geste à deux pics. `SceneInertia` dérive la vitesse de son rebond et applique le lissage du glissement. La construction sépare les groupes de mèches et de jupe de ceux des oreilles et des bras, en conservant leur cadence. Les huit sorties textiles restent à 60 Hz. `Avatar` applique la vitesse aux entrées des groupes concernés puis rétablit les paramètres de pose avant le dessin. Une seule instance du modèle est chargée.
+
 ## Gilet expérimental sur Android 2.4.3 · 21 décembre 2026
 
 `DynamicOutfit` ajoute un choix virtuel au menu sans étendre les valeurs de `ParamJadeOutfit`. `Avatar` conserve le rig courant, prête les quatre premières textures à un second rig créé à la demande et libère seulement ses ressources propres à la sortie. La page textile de l’essai et le contrôle de compatibilité de Local ont des circuits distincts. [Construction, mesures et reprise](../operations/handoffs/2026-12-21-codex-test-dynamique.md).

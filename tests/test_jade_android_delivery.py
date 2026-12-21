@@ -76,8 +76,14 @@ class AndroidDeliveryTests(unittest.IsolatedAsyncioTestCase):
     def test_shared_garments_and_saved_cozy_profiles(self):
         files = {path.rsplit("/", 1)[1].split(".")[0]: json.loads(data)
                  for path, data in garment_physics.payload()}
-        self.assertEqual(set(files), {"body", "A1", "A2", "B"})
-        body = files["body"]["PhysicsSettings"]
+        self.assertEqual(set(files), {"body", "hair-skirt", "A1", "A2", "B"})
+        loose = files["hair-skirt"]["PhysicsSettings"]
+        pose = files["body"]["PhysicsSettings"]
+        self.assertTrue(all(g["Id"].startswith(("PhysicsR21Hair", "PhysicsR21Skirt")) for g in loose))
+        self.assertEqual(set(garment_physics.outputs(pose)),
+                         {"ParamJadeEarFollowL", "ParamJadeEarFollowR", "ParamJadeArmFollow"})
+        body = loose + pose
+        self.assertNotIn("Fps", files["hair-skirt"]["Meta"])
         self.assertNotIn("Fps", files["body"]["Meta"])
         for n, mode in enumerate(("A1", "A2", "B"), 1):
             cloth = files[mode]

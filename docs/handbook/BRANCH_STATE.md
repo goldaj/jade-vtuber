@@ -1,3 +1,7 @@
+## Jade pour Android 2.4.6 · 21 décembre 2026
+
+La version 2.4.6 (code 20) améliore [la réponse des vêtements et des cheveux aux secousses](../operations/handoffs/2026-12-21-codex-inertie-secousse.md). Le mouvement au doigt sert de référence. La vérification visuelle sur téléphone reste ouverte.
+
 ## Jade pour Android 2.4.5 · 21 décembre 2026
 
 Le [r21 v58](../operations/handoffs/2026-12-21-codex-tenues-dynamiques.md) anime les tenues avec un seul modèle. Le gilet testé dans la version précédente remplace Cozy hiver. Les réglages du comparatif ci-dessous concernent les anciennes versions.

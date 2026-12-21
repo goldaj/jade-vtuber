@@ -1,3 +1,7 @@
+## 2026-12-21 · Inertie lors des secousses du téléphone
+
+Jade Android 2.4.6 renforce le balancement des brins du nœud de Cozy hiver, des autres vêtements et des cheveux. Les secousses verticales, en profondeur ou diagonales entraînent aussi les pièces libres. Le geste au doigt et le déplacement de Jade gardent leurs réglages. [Mesures et limites](handoffs/2026-12-21-codex-inertie-secousse.md).
+
 ## 2026-12-21 · Tenues dynamiques dans le modèle commun
 
 Jade 2.4.5 reprend le gilet de la 2.4.4 directement dans Cozy hiver et convertit le choix de test enregistré au lancement. Le sélecteur d’essai, son rejeu et le chargement d’un second rig disparaissent. Le r21 v58 apporte des sorties physiques aux deux robes, aux pendants et aux bordures ajustées. Sur Android le tissu garde son horloge à 60 Hz. La tenue privée partage le rig et demande un recalage de sa page locale. [Passation et contrôles](handoffs/2026-12-21-codex-tenues-dynamiques.md).

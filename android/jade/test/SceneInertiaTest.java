@@ -1,6 +1,33 @@
 package fr.goldaj.jade;
 
 public final class SceneInertiaTest {
+    private static void checkShake(float ax, float ay, float az, int stepMs) {
+        PhoneShake detector = new PhoneShake();
+        detector.sample(0, 0, 9.81f, 0, 0, 0);
+        detector.sample(40, -ax, 9.81f - ay, -az, 0, 40);
+        PhoneShake.Impulse shake = detector.sample(135, ax, 9.81f + ay, az, 0, 135);
+        if (shake == null) throw new AssertionError("Reversal not detected");
+        SceneInertia motion = new SceneInertia();
+        float min = 0, max = 0, hairMin = 0, hairMax = 0;
+        for (int t = 0; t < 1150; t += stepMs) {
+            long now = shake.start + t;
+            motion.sample(null, now, stepMs * .001f, shake);
+            float position = shake.spring(now);
+            if (motion.x != shake.x * position || motion.y != shake.y * position
+                    || motion.x != motion.shakeX || motion.y != motion.shakeY)
+                throw new AssertionError("Secondary motion must not change the pose or framing");
+            float load = motion.weightShift() + motion.clothImpulse();
+            min = Math.min(min, load);
+            max = Math.max(max, load);
+            hairMin = Math.min(hairMin, motion.hairSwing);
+            hairMax = Math.max(hairMax, motion.hairSwing);
+        }
+        if (min > -.35f || max < .35f || min < -1 || max > 1 || motion.clothImpulse() != 0)
+            throw new AssertionError("Expected bounded swing, reversal and rest: " + min + "/" + max);
+        if (hairMin > -.45f || hairMax < .45f || motion.hairSwing != 0)
+            throw new AssertionError("Hair did not follow and settle");
+    }
+
     public static void main(String[] args) {
         SceneInertia.Drag slow = new SceneInertia.Drag(.07f, 0, 70, 100);
         SceneInertia.Drag fast = new SceneInertia.Drag(.07f, 0, 26, 100);
@@ -9,28 +36,34 @@ public final class SceneInertiaTest {
             throw new AssertionError("Drag speed must have bounded, directional strength");
 
         SceneInertia motion = new SceneInertia();
-        motion.sample(fast, 126, .034f, 0, 0);
+        motion.sample(fast, 126, .034f, null);
         float loaded = motion.weightShift();
         if (motion.y != 0 || loaded < .25f)
             throw new AssertionError("A quick horizontal drag must load the garment");
         SceneInertia.Drag reverse = new SceneInertia.Drag(-.07f, 0, 26, 140);
-        motion.sample(reverse, 160, .034f, 0, 0);
+        motion.sample(reverse, 160, .034f, null);
         if (motion.weightShift() >= 0)
             throw new AssertionError("The garment input must follow a reversal");
-        motion.sample(reverse, 194, .034f, 0, 0);
+        motion.sample(reverse, 194, .034f, null);
         if (motion.weightShift() >= 0)
             throw new AssertionError("Release must not reset the load in one frame");
-        for (long now = 228; now < 700; now += 34) motion.sample(reverse, now, .034f, 0, 0);
+        for (long now = 228; now < 700; now += 34) motion.sample(reverse, now, .034f, null);
         if (motion.x != 0 || motion.y != 0 || motion.weightShift() != 0)
             throw new AssertionError("The load must settle after release");
 
-        motion.sample(null, 700, .034f, 0, .8f);
-        if (motion.weightShift() > -.25f || motion.x != 0)
+        motion.sample(null, 700, .034f, new PhoneShake.Impulse(0, 1, 1, 655));
+        if (motion.weightShift() > -.25f || motion.x != 0 || motion.clothImpulse() == 0)
             throw new AssertionError("A vertical shake must also feed the garment");
         motion.reset();
-        motion.sample(fast, 900, .034f, 0, 0);
-        if (motion.x != 0 || motion.y != 0)
+        motion.sample(fast, 900, .034f, null);
+        if (motion.x != 0 || motion.y != 0 || motion.clothImpulse() != 0 || motion.hairSwing != 0)
             throw new AssertionError("An old movement must not replay");
+        for (int step : new int[]{16, 34, 50, 80}) {
+            checkShake(16, 0, 0, step);
+            checkShake(0, -16, 0, step);
+            checkShake(0, 0, 16, step);
+            checkShake(7, 16, 0, step);
+        }
         System.out.println("Jade gesture inertia OK");
     }
 }
