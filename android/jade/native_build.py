@@ -9,7 +9,7 @@ import urllib.request
 import zipfile
 
 from relight import android_model
-from dynamic_outfit import payload
+from garment_physics import payload
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]

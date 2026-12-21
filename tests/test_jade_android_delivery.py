@@ -15,7 +15,7 @@ if (ROOT / "PREVIEW_NOT_FOR_PUBLICATION.txt").is_file() and not (ROOT / "android
     raise unittest.SkipTest("The isolated source preview intentionally excludes Android")
 
 from android.jade import check_delivery as delivery
-from android.jade import dynamic_outfit
+from android.jade import garment_physics
 
 
 class AndroidDeliveryTests(unittest.IsolatedAsyncioTestCase):
@@ -72,31 +72,31 @@ class AndroidDeliveryTests(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaisesRegex(ValueError, "Unexpected r21 files|Private outfit"):
                     delivery.check_artwork(archive)
 
-    def test_only_textile_groups_are_substepped(self):
-        study = dynamic_outfit.STUDY
-        base = json.loads((study / "profil.json").read_bytes())
-        manifest = ROOT / base["manifest"]
-        refs = json.loads(manifest.read_bytes())["FileReferences"]
-        original = json.loads((manifest.parent / refs["Physics"]).read_bytes())
-        for count, name in enumerate(("A1", "A2", "B"), 1):
-            source = json.loads((study / "runtime" / f"{name}.physics3.json").read_bytes())
-            isolated = json.loads(dynamic_outfit.textile_physics(original, source, count))
-            self.assertEqual(isolated["PhysicsSettings"], source["PhysicsSettings"][15:])
-            meta = isolated["Meta"]
-            self.assertEqual((meta["Fps"], meta["PhysicsSettingCount"]), (60, count))
-            self.assertEqual(len(meta["PhysicsDictionary"]), count)
-            self.assertEqual((meta["TotalInputCount"], meta["TotalOutputCount"], meta["VertexCount"]),
-                             (3 * count, 3, 2 * count))
-            source["PhysicsSettings"][-1]["Output"][0]["Destination"]["Id"] = "ParamJadeOutfit"
-            with self.assertRaisesRegex(ValueError, "textile channels"):
-                dynamic_outfit.textile_physics(original, source, count)
+    @unittest.skipUnless((ROOT / "jade-modeling").exists(), "No modeling assets in preview")
+    def test_shared_garments_and_saved_cozy_profiles(self):
+        files = {path.rsplit("/", 1)[1].split(".")[0]: json.loads(data)
+                 for path, data in garment_physics.payload()}
+        self.assertEqual(set(files), {"body", "A1", "A2", "B"})
+        body = files["body"]["PhysicsSettings"]
+        self.assertNotIn("Fps", files["body"]["Meta"])
+        for n, mode in enumerate(("A1", "A2", "B"), 1):
+            cloth = files[mode]
+            previous = ROOT / f"jade-modeling/recherche/hiver-v57/runtime/{mode}.physics3.json"
+            groups = cloth["PhysicsSettings"]
+            self.assertEqual(body + groups[:n], json.loads(previous.read_bytes())["PhysicsSettings"])
+            self.assertEqual(groups[n:], files["B"]["PhysicsSettings"][3:])
+            self.assertEqual(cloth["Meta"]["Fps"], 60)
+            self.assertEqual(cloth["Meta"]["TotalOutputCount"], 8)
+            self.assertEqual([x["Id"] for x in cloth["Meta"]["PhysicsDictionary"]],
+                             [g["Id"] for g in groups])
+            self.assertFalse(set(garment_physics.outputs(body)) & set(garment_physics.outputs(groups)))
 
-    def test_test_outfit_has_an_exclusive_inventory(self):
-        name = dynamic_outfit.PREFIX + "texture_04.png"
-        with zipfile.ZipFile(BytesIO(), "w") as archive, \
-                patch.object(dynamic_outfit, "payload", return_value=[(name, b"knit")]):
-            archive.writestr(name, b"knit")
-            self.assertEqual(dynamic_outfit.check_dynamic(archive), 1)
-            archive.writestr(dynamic_outfit.PREFIX + "source.psd", b"fixture")
-            with self.assertRaisesRegex(ValueError, "Unexpected Test dynamique"):
-                dynamic_outfit.check_dynamic(archive)
+    def test_garment_inventory_rejects_the_obsolete_second_rig(self):
+        name = garment_physics.PREFIX + "body.physics3.json"
+        with zipfile.ZipFile(BytesIO(), "w") as archive, patch.object(
+                garment_physics, "payload", return_value=[(name, b"body")]):
+            archive.writestr(name, b"body")
+            self.assertEqual(garment_physics.check_garments(archive), 1)
+            archive.writestr("assets/models/dynamic/Jade_Hiver_Etude.moc3", b"fixture")
+            with self.assertRaisesRegex(ValueError, "Unexpected garment"):
+                garment_physics.check_garments(archive)

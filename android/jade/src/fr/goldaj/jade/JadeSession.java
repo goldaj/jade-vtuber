@@ -34,7 +34,7 @@ final class JadeSession {
     // The retired model preference must not strand an upgraded app on r20.
     final String model = "next";
     String room, hair, sky = "", drawnSky = "", drawnRoom = "bedroom";
-    String outfit, outfitMode;
+    String outfit;
     private LocalOutfit local;
     private boolean loadingLocal, wearingLocal;
     private int outfitRequest, outfitEpoch;
@@ -65,9 +65,10 @@ final class JadeSession {
         prefs = DeviceAccess.prefs(a);
         api = new JadeApi(a);
         hair = prefs.getString("hair", "classic");
-        outfit = R21Outfits.restored(prefs.getString("outfit", null));
-        if (prefs.getBoolean("dynamicOutfit", false)) outfit = DynamicOutfit.ID;
-        outfitMode = DynamicOutfit.restoredMode(prefs.getString("dynamicMode", null));
+        boolean previousTest = prefs.getBoolean("dynamicOutfit", false);
+        outfit = LocalOutfit.restored(prefs.getString("outfit", null), previousTest);
+        if (prefs.contains("dynamicOutfit"))
+            prefs.edit().remove("dynamicOutfit").putString("outfit", outfit).apply();
         room = prefs.getString("room", "bedroom");
         boost = prefs.getInt("boost", 0);
         scene = new NativeScene(a, this);
@@ -386,26 +387,7 @@ final class JadeSession {
     private void restoreOutfit() {
         outfitRequest++;
         loadingLocal = wearingLocal = false;
-        scene.avatar.outfit(outfit, outfitMode, this::dynamicFailed);
-    }
-
-    private boolean testingOutfit() {
-        return DynamicOutfit.ID.equals(outfit) && !wearingLocal && !loadingLocal && supportsOutfits();
-    }
-
-    void replayOutfit() {
-        if (!testingOutfit()) return;
-        a.navigate("home");
-        scene.avatar.replayOutfit();
-    }
-
-    void dynamicFailed() {
-        if (closed || !DynamicOutfit.ID.equals(outfit) || wearingLocal) return;
-        outfit = R21Outfits.restored(prefs.getString("outfit", null));
-        prefs.edit().remove("dynamicOutfit").apply();
-        restoreOutfit();
-        render();
-        a.notice("Test dynamique indisponible. Ta tenue précédente est rétablie.");
+        scene.avatar.outfit(outfit);
     }
 
     private void localFailed(int request) {
@@ -485,18 +467,9 @@ final class JadeSession {
                     chooseLocal();
                     return;
                 }
-                boolean testing = DynamicOutfit.ID.equals(value);
-                if (!testing && R21Outfits.index(value) < 0) return;
+                if (R21Outfits.index(value) < 0) return;
                 outfit = value;
-                // Keep the last ordinary outfit for recovery and older app versions.
-                if (testing) prefs.edit().putBoolean("dynamicOutfit", true).apply();
-                else prefs.edit().remove("dynamicOutfit").putString("outfit", outfit).apply();
-                restoreOutfit();
-                break;
-            case DynamicOutfit.FIELD:
-                if (!testingOutfit() || !DynamicOutfit.valid(value)) return;
-                outfitMode = value;
-                prefs.edit().putString("dynamicMode", value).apply();
+                prefs.edit().putString("outfit", outfit).apply();
                 restoreOutfit();
                 break;
         }
@@ -881,8 +854,6 @@ final class JadeSession {
                                         "Carré fleuri"),
                         "avatar-outfit-selector",
                                 clothing,
-                        DynamicOutfit.FIELD,
-                                choices(outfitMode, DynamicOutfit.modes()),
                         "live-mode-toggle",
                                 data(
                                         "checked",
@@ -938,8 +909,6 @@ final class JadeSession {
                         model.equals("next") && !scene.ar(),
                         "outfit",
                         supportsOutfits(),
-                        "testingOutfit",
-                        testingOutfit(),
                         "loadingLocal",
                         loadingLocal && available,
                         "offer",

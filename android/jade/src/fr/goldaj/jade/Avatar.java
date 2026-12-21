@@ -35,12 +35,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     private EGLContext context;
     private EGLSurface surface;
     private Rig rig;
-    // The test owns its MOC, solver and last texture. Only the EGL thread touches these.
-    private static final String STUDY = "models/dynamic/";
-    private Rig study;
-    private String studyMode;
-    private volatile Runnable studyFailed;
-    private boolean replay;
+    private final String cozyMotion;
     private long last;
     private int width, height;
     private boolean running;
@@ -77,6 +72,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     Avatar(JadeActivity activity, String name, java.util.function.Consumer<String> status) {
         super(activity);
         this.status = status;
+        cozyMotion = LocalOutfit.cozyMotion(DeviceAccess.prefs(activity).getString("dynamicMode", null));
         maxTravel = activity.ui.dp(82);
         selected = name;
         assets = activity.getApplicationContext().getAssets();
@@ -131,27 +127,14 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         floral = bob;
     }
 
-    void outfit(String id, String mode, Runnable failed) {
+    void outfit(String id) {
         int next = R21Outfits.index(id);
-        boolean testing = DynamicOutfit.ID.equals(id);
-        if (next < 0 && !testing) return;
+        if (next < 0) return;
         gl.post(() -> {
             if (closed) return;
             localPage = null;
             if (rig != null) rig.dropLocal();
-            studyMode = testing ? DynamicOutfit.restoredMode(mode) : null;
-            studyFailed = testing ? failed : null;
-            if (!testing) {
-                outfit = next;
-                replay = false;
-                dropStudy();
-            }
-        });
-    }
-
-    void replayOutfit() {
-        gl.post(() -> {
-            if (studyMode != null && localPage == null) replay = true;
+            outfit = next;
         });
     }
 
@@ -162,8 +145,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     void localOutfit(LocalOutfit offer, byte[] png, Runnable failed) {
         gl.post(() -> {
             if (closed) return;
-            replay = false;
-            dropStudy();
+
             localPage = new LocalPage(offer, png, failed);
         });
     }
@@ -206,8 +188,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     void intent(String id) {
         gl.post(
                 () -> {
-                    if (study != null) study.play(id);
-                    else if (rig != null) rig.play(id);
+                    if (rig != null) rig.play(id);
                 });
     }
 
@@ -215,7 +196,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         gl.post(
                 () -> {
                     running = on;
-                    if (!on && study != null) study.started = -1;
+
                     gl.removeCallbacks(frame);
                     if (on && rig != null) gl.post(frame);
                 });
@@ -305,7 +286,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
 
     private void load() {
         gl.removeCallbacks(frame);
-        dropStudy();
+
         if (rig != null) {
             rig.free();
             rig = null;
@@ -315,7 +296,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         state("Préparation de Jade…");
         Rig next = new Rig();
         try {
-            next.open(selected, null);
+            next.open(selected);
             rig = next;
             outfitMoc = next.mocHash;
             hasOutfits = next.outfitIndex >= 0;
@@ -336,7 +317,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                     width = w;
                     height = h;
                     if (rig != null) rig.setRenderTargetSize(w, h);
-                    if (study != null) study.setRenderTargetSize(w, h);
+
                 });
     }
 
@@ -356,7 +337,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     private void release() {
         gl.removeCallbacks(frame);
         if (display == null) return;
-        dropStudy();
+
         if (rig != null) {
             rig.free();
             rig = null;
@@ -372,39 +353,6 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         context = null;
     }
 
-    private void dropStudy() {
-        if (study != null) {
-            study.free();
-            study = null;
-        }
-    }
-
-    private void paintSelected(float dt, long now) {
-        if (studyMode != null && localPage == null && rig.outfitIndex >= 0) {
-            try {
-                if (study == null) {
-                    study = new Rig();
-                    study.open(selected, rig);
-                }
-                study.configure(studyMode, replay);
-                replay = false;
-                study.paint(dt, now);
-                return;
-            } catch (IOException | JSONException | RuntimeException | LinkageError | OutOfMemoryError error) {
-                android.util.Log.e("JadeScene", "Test dynamique", error);
-                replay = false;
-                dropStudy();
-                studyMode = null;
-                Runnable failed = studyFailed;
-                post(() -> {
-                    if (!closed && studyFailed == failed) failed.run();
-                });
-                glClear(GL_COLOR_BUFFER_BIT);
-            }
-        }
-        rig.paint(dt, now);
-    }
-
     private void drawFrame() {
         if (!running || rig == null || closed || surface == null) return;
         long now = SystemClock.uptimeMillis();
@@ -414,7 +362,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             glViewport(0, 0, width, height);
             glClearColor(0, 0, 0, 0);
             glClear(GL_COLOR_BUFFER_BIT);
-            paintSelected(dt, now);
+            rig.paint(dt, now);
             if (!eglSwapBuffers(display, surface)) return;
             int ms = small ? 65 : FRAME_MS;
             gl.postDelayed(frame, Math.max(4, ms + now - SystemClock.uptimeMillis()));
@@ -431,14 +379,9 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         private final HashMap<String, CubismMotion[]> motions = new HashMap<>();
         private final CubismMatrix44 matrix = CubismMatrix44.create();
         private int[] textures;
-        private int shared;
         private CubismPhysics textile;
-        private String profile;
-        private long started = -1;
-        private int nextTick;
         private boolean settle;
         private int weight = -1;
-        private int bodyY, relaxL, relaxR;
         private int hair, mouthOpen, eyeLX, eyeRX, eyeX, eyeY, tilt, body;
         private int outfitIndex = -1;
         private int yaw, pitch, lean, roll, arms;
@@ -450,15 +393,14 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             return model.getParameterIndex(CubismFramework.getIdManager().getId(key));
         }
 
-        void open(String id, Rig owner) throws IOException, JSONException {
+        void open(String id) throws IOException, JSONException {
             next = id.equals("next");
             String root = "models/" + id + "/";
             JSONObject files =
                     new JSONObject(new String(read(assets, root + "Jade.model3.json"), "UTF-8"))
                             .getJSONObject("FileReferences");
-            byte[] binary = read(assets, owner == null ? root + files.getString("Moc")
-                    : STUDY + "Jade_Hiver_Etude.moc3");
-            if (next && owner == null) mocHash = LocalOutfit.sha(binary);
+            byte[] binary = read(assets, root + files.getString("Moc"));
+            if (next) mocHash = LocalOutfit.sha(binary);
             loadModel(binary, true);
             if (model == null) throw new IOException("MOC");
             setupRenderer(CubismRendererAndroid.create(width, height));
@@ -468,22 +410,14 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             textures = new int[atlas.length()];
             int[] limit = new int[1];
             glGetIntegerv(GL_MAX_TEXTURE_SIZE, limit, 0);
-            if (owner != null) {
-                if (textures.length != 5 || owner.textures.length != 5) throw new IOException("atlas");
-                shared = 4;
-                for (int i = 0; i < shared; i++) {
-                    textures[i] = owner.textures[i];
-                    renderer.bindTexture(i, textures[i]);
-                }
-            }
-            glGenTextures(textures.length - shared, textures, shared);
-            for (int i = shared; i < textures.length; i++) {
+            glGenTextures(textures.length, textures, 0);
+            for (int i = 0; i < textures.length; i++) {
                 BitmapFactory.Options opts = new BitmapFactory.Options();
                 opts.inScaled = false;
                 // The 4096 sheets contain mostly transparent padding. Preserve
                 // the smaller hair atlas and avoid exceeding the device GPU limit.
                 opts.inJustDecodeBounds = true;
-                String asset = owner == null ? root + atlas.getString(i) : STUDY + "texture_04.png";
+                String asset = root + atlas.getString(i);
                 try (InputStream input = assets.open(asset)) {
                     BitmapFactory.decodeStream(input, null, opts);
                 }
@@ -500,7 +434,14 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 upload(textures[i], image);
                 renderer.bindTexture(i, textures[i]);
             }
-            if (files.has("Physics")) loadPhysics(read(assets, root + files.getString("Physics")));
+            if (next) {
+                // Both solvers share this model. Only the free fabric uses a fixed 60 Hz step.
+                loadPhysics(read(assets, "garments/body.physics3.json"));
+                textile = CubismPhysics.create(read(assets, "garments/" + cozyMotion + ".physics3.json"));
+                settle = true;
+            } else if (files.has("Physics")) {
+                loadPhysics(read(assets, root + files.getString("Physics")));
+            }
             JSONObject groups = files.optJSONObject("Motions");
             if (groups != null)
                 for (Iterator<String> it = groups.keys(); it.hasNext(); ) {
@@ -541,65 +482,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 int candidate = index("ParamJadeWeightShift");
                 if (candidate >= 0 && candidate < model.getParameterCount()) weight = candidate;
             }
-            if (owner != null) {
-                if (outfitIndex < 0 || DynamicOutfit.WINTER < 0 || weight < 0)
-                    throw new IOException("tenue");
-                for (String channel : new String[]{"ParamJadeKnitHem", "ParamJadeTieL", "ParamJadeTieR"}) {
-                    int slot = index(channel);
-                    if (slot < 0 || slot >= model.getParameterCount()) throw new IOException(channel);
-                }
-                bodyY = index("ParamBodyAngleY");
-                relaxL = index("ParamJadeLegRelaxL");
-                relaxR = index("ParamJadeLegRelaxR");
-            }
             model.saveParameters();
             play("idle");
-        }
-
-        void configure(String mode, boolean restart) throws IOException {
-            if (!restart && mode.equals(profile)) return;
-            textile = CubismPhysics.create(read(assets, STUDY + mode + ".physics3.json"));
-            profile = mode;
-            settle = !restart;
-            started = restart ? SystemClock.uptimeMillis() : -1;
-            nextTick = 0;
-        }
-
-        // Every variant receives the same 780 inputs, even when a frame is late.
-        // Only the three textile drivers are substepped. The face remains live.
-        private boolean step(long now) {
-            if (started < 0) return false;
-            int tick = DynamicOutfit.tick(now - started);
-            int end = DynamicOutfit.DURATION * DynamicOutfit.HZ;
-            float initialWeight = model.getParameterValue(weight);
-            float initialRoll = model.getParameterValue(roll);
-            float initialBody = model.getParameterValue(body);
-            while (nextTick <= tick && nextTick < end) {
-                float t = (float) nextTick++ / DynamicOutfit.HZ;
-                float w = DynamicOutfit.shift(t), drift = DynamicOutfit.drift(t);
-                model.setParameterValue(weight, w);
-                model.setParameterValue(roll, 4.2f * DynamicOutfit.shift(t - .092f) + .6f * drift);
-                model.setParameterValue(body, 4.9f * w - 1.6f * drift);
-                textile.evaluate(model, 1f / DynamicOutfit.HZ);
-            }
-            float t = (float) tick / DynamicOutfit.HZ;
-            float w = DynamicOutfit.shift(t), u = DynamicOutfit.shift(t - .092f);
-            float head = DynamicOutfit.shift(t + .12f);
-            float blend = Math.min(1, Math.min(t, DynamicOutfit.DURATION - t) / .3f);
-            model.setParameterValue(weight, initialWeight, 1 - blend);
-            model.setParameterValue(roll, initialRoll, 1 - blend);
-            model.setParameterValue(body, initialBody, 1 - blend);
-            if (tick == end) {
-                started = -1;
-                return false;
-            }
-            model.setParameterValue(bodyY, 1.5f * Math.abs(u), blend);
-            model.setParameterValue(yaw, 11.6f * head, blend);
-            model.setParameterValue(tilt, -5.4f * u, blend);
-            model.setParameterValue(pitch, -3.6f * Math.abs(head), blend);
-            model.setParameterValue(relaxL, Math.max(0, w) * .32f, blend);
-            model.setParameterValue(relaxR, Math.max(0, -w) * .32f, blend);
-            return true;
         }
 
         private void upload(int texture, Bitmap image) throws IOException {
@@ -684,21 +568,15 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             PhoneShake.Impulse shake = impulse;
             SceneInertia.Drag drag = dragMotion;
             boolean interactive = next && !small;
-            if (interactive && started >= 0
-                    && ((drag != null && drag.time >= started) || (shake != null && shake.start >= started))) {
-                started = -1;
-            }
-            boolean demo = step(now);
             float swayX = 0, swayY = 0;
-            if (interactive && !demo) {
+            if (interactive) {
                 if (shake != null) {
                     float spring = shake.spring(now);
                     swayX = shake.x * spring;
                     swayY = shake.y * spring;
                 }
                 inertia.sample(drag, now, dt, swayX, swayY);
-                // Feed both solvers before drawing. Coupling to the torso uses the
-                // original garment anchors shared by the skirt and A1/A2/B.
+                // One torso impulse drives the hair, base skirt and material-specific motion.
                 model.addParameterValue(yaw, 30 * inertia.x);
                 model.addParameterValue(pitch, 26 * inertia.y);
                 model.addParameterValue(tilt, -22 * inertia.x);
@@ -715,14 +593,14 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             model.addParameterValue(eyeX, eyeTargetX * .72f);
             model.addParameterValue(eyeY, eyeTargetY * .58f);
             model.addParameterValue(tilt, (float) Math.sin(phase * 1.23f) * 1.3f + eyeTargetX * 3);
-            if (!demo) model.addParameterValue(body, (float) Math.sin(phase * .92) * 1.6f);
+            model.addParameterValue(body, (float) Math.sin(phase * .92) * 1.6f);
             if (next) {
                 cues.at(motion, now);
                 if (cues.weight > 0) model.setParameterValue(eyeX, cues.eye, cues.weight);
                 model.addParameterValue(yaw, cues.yaw);
                 model.addParameterValue(pitch, cues.pitch);
                 model.addParameterValue(tilt, cues.roll);
-                if (!demo && cues.lean > 0) {
+                if (cues.lean > 0) {
                     model.addParameterValue(roll, -2.6f * cues.lean);
                     model.addParameterValue(lean, .32f * cues.lean);
                     model.addParameterValue(arms, -.16f * cues.lean);
@@ -744,16 +622,16 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             }
             if (next) model.setParameterValue(hair, floral ? 1 : 0);
             if (textile != null) {
-                model.setParameterValue(outfitIndex, DynamicOutfit.WINTER);
                 if (settle) {
                     // SDK 5-r.5 stabilization() indexes settings by output (A1 has 3 for 1).
                     // Settle at the current pose before making a new solver visible.
-                    for (int i = 0; i < DynamicOutfit.HZ; i++)
-                        textile.evaluate(model, 1f / DynamicOutfit.HZ);
+                    for (int i = 0; i < 60; i++)
+                        textile.evaluate(model, 1f / 60);
                     settle = false;
                 }
-                if (!demo) textile.evaluate(model, dt);
-            } else if (outfitIndex >= 0) model.setParameterValue(outfitIndex, frameOutfit());
+                textile.evaluate(model, dt);
+            }
+            if (outfitIndex >= 0) model.setParameterValue(outfitIndex, frameOutfit());
             openness += (mouth - openness) * Math.min(1, dt * 22);
             if (openness > .01f) model.setParameterValue(mouthOpen, openness);
             model.update();
@@ -792,7 +670,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
 
         void free() {
             dropLocal();
-            if (textures != null) glDeleteTextures(textures.length - shared, textures, shared);
+            if (textures != null) glDeleteTextures(textures.length, textures, 0);
             delete();
         }
     }

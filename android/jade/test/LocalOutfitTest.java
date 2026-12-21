@@ -18,19 +18,15 @@ public final class LocalOutfitTest {
 
     public static void main(String[] args) throws Exception {
         String[] standard = LocalOutfit.menu(false), all = LocalOutfit.menu(true);
-        check(standard.length == R21Outfits.options().length + 2);
-        check(Arrays.asList(standard).indexOf("dynamic") == standard.length - 4);
-        check("Test dynamique".equals(standard[standard.length - 3]));
-        check(R21Outfits.index("dynamic") < 0 && DynamicOutfit.WINTER == 3);
-        check("B".equals(DynamicOutfit.restoredMode(null)));
-        check("B".equals(DynamicOutfit.restoredMode("../other")));
-        check("A2".equals(DynamicOutfit.restoredMode("A2")) && DynamicOutfit.valid("A1"));
-        check(DynamicOutfit.shift(-1) == 0 && DynamicOutfit.shift(13) == 0);
-        check(Math.abs(DynamicOutfit.shift(2.4f) - .67f) < .0001f);
-        check(Math.abs(DynamicOutfit.shift(8.1f) - .78f) < .0001f);
-        check(DynamicOutfit.drift(11) == 0 && DynamicOutfit.shift(11) == 0);
-        check(DynamicOutfit.tick(-1) == 0 && DynamicOutfit.tick(1_000) == 60);
-        check(DynamicOutfit.tick(12_999) == 779 && DynamicOutfit.tick(13_000) == 780);
+        check(standard.length == R21Outfits.options().length);
+        check(!Arrays.asList(standard).contains("dynamic") && R21Outfits.index("dynamic") < 0);
+        check("winter".equals(LocalOutfit.restored("green", true)));
+        check("winter".equals(LocalOutfit.restored("dynamic", false)));
+        check("gothic".equals(LocalOutfit.restored("gothic", false)));
+        check("green".equals(LocalOutfit.restored(null, false)));
+        for (String saved : new String[]{"A1", "A2", "B"})
+            check(saved.equals(LocalOutfit.cozyMotion(saved)));
+        check("B".equals(LocalOutfit.cozyMotion(null)) && "B".equals(LocalOutfit.cozyMotion("../bad")));
         check(all.length == standard.length + 2 && "base".equals(all[all.length - 4]));
         check("local".equals(all[all.length - 2]) && "Local".equals(all[all.length - 1]));
         check(Arrays.equals(standard, Arrays.copyOf(all, standard.length)));

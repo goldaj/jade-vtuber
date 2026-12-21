@@ -25,7 +25,6 @@ final class SettingsPage {
     private String previous = "";
     private boolean adjusting;
     private static final String OUTFIT = "avatar-outfit-selector";
-    private final TextView replay;
     private PopupMenu outfitMenu;
     private JSONObject clothing;
 
@@ -78,10 +77,6 @@ final class SettingsPage {
         wardrobe.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.i_dropdown, 0);
         wardrobe.setTag("Tenue");
         choices.put(OUTFIT, wardrobe);
-        choose(display, DynamicOutfit.FIELD, "Physique");
-        replay = link(display, "Rejouer les appuis · 13 s", v -> a.session.replayOutfit());
-        visible(choices.get(DynamicOutfit.FIELD), false);
-        visible(replay, false);
         toggle(display, "portrait-motion-enabled", "Animations du décor");
         toggle(display, "avatar-shake-enabled", "Réaction aux secousses");
         ui.section(content, "Notifications et diffusion");
@@ -173,10 +168,6 @@ final class SettingsPage {
                     .setChecked(id.equals(clothing.optString("value")))
                     .setOnMenuItemClickListener(item -> {
                         if (outfitMenu == popup && a.session != null) a.session.choose(OUTFIT, id);
-                        if (DynamicOutfit.ID.equals(id)) replay.post(() -> {
-                            if (replay.isShown()) replay.requestRectangleOnScreen(
-                                    new android.graphics.Rect(0, 0, replay.getWidth(), replay.getHeight()));
-                        });
                         return true;
                     });
         }
@@ -233,10 +224,8 @@ final class SettingsPage {
             visible(
                     button,
                     (!name.contains("hairstyle") || state.optBoolean("hair"))
-                            && (!name.contains("outfit") || state.optBoolean("outfit"))
-                            && (!DynamicOutfit.FIELD.equals(name) || state.optBoolean("testingOutfit")));
+                            && (!name.contains("outfit") || state.optBoolean("outfit")));
         }
-        visible(replay, state.optBoolean("testingOutfit"));
         visible(retry, state.optBoolean("retry"));
         hint(notice, state.optString("notices"));
         if (!adjusting) level.setProgress(state.optInt("boost"));

@@ -15,7 +15,7 @@ final class LocalOutfit {
     static final int PAGE = 4;
     static final int EDGE = 2048;
     static final long TTL = 5500;
-    private static final String[] PUBLIC = ordered(DynamicOutfit.options());
+    private static final String[] PUBLIC = ordered(R21Outfits.options());
     final String digest, moc;
     final int bytes;
     volatile long until;
@@ -42,6 +42,15 @@ final class LocalOutfit {
             result[n++] = items[i + 1];
         }
         return result;
+    }
+
+    static String restored(String id, boolean wasTesting) {
+        return wasTesting || "dynamic".equals(id) ? "winter" : R21Outfits.restored(id);
+    }
+
+    // Honour the old comparison preference without exposing a second outfit.
+    static String cozyMotion(String saved) {
+        return "A1".equals(saved) || "A2".equals(saved) ? saved : "B";
     }
 
     static String[] menu(boolean local) {

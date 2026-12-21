@@ -14,7 +14,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from android.jade.dynamic_outfit import check_dynamic
+from android.jade.garment_physics import check_garments
 from src.jade_runtime.avatar_r21 import R21_MANIFEST, R21_MODEL, inventory, read_manifest
 from src.jade_runtime.mobile_android import Companion
 from src.jade_runtime.mobile_gateway import MobileGateway
@@ -118,10 +118,10 @@ def main():
     asyncio.run(check_download(args.profile, package))
     with zipfile.ZipFile(package.path) as apk:
         count = check_artwork(apk)
-        dynamic_count = check_dynamic(apk)
+        garment_count = check_garments(apk)
     print(json.dumps({"version": package.version, "code": descriptor["code"], "bytes": package.size,
                       "offer": True, "verified_ranges": 2, "verified_r21_files": count,
-                      "verified_dynamic_files": dynamic_count}))
+                      "verified_garment_files": garment_count}))
 
 
 if __name__ == "__main__":

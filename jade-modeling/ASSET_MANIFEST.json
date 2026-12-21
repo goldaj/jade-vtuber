@@ -2002,10 +2002,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 3183,
-    "sha256": "1b4539656ccb7a81a20e199a603a4d4455400ca0707b82f658894421ccb5c33c",
+    "bytes": 3218,
+    "sha256": "2979fda3815b55351d90d62ca023474722b6c4635c2694caa8ef57084b9a8bd0",
     "storage": "git",
-    "selection_reason": "Active r21 v57 with four public outfits, 53 parameters and 21 preserved motions"
+    "selection_reason": "Active r21 v58 with four dynamic outfits and all 21 motions"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json",
@@ -3450,8 +3450,8 @@
   {
     "path": "jade-modeling/tools/wardrobe_adapter.py",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 768,
-    "sha256": "ccdc9331a0cbfbdaa645b11edae95410036827aae2378e9ed18acd22dda7ab9d",
+    "bytes": 866,
+    "sha256": "e780d3b220b520bf355a14a873dd643b8be466b9bac14c17e82ee501ccebfa54",
     "storage": "git",
     "selection_reason": "Adapter for the owner project document serializer"
   },
@@ -3633,7 +3633,7 @@
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/hiver-v57-2719fd3995/Jade_r21_mobile.moc3",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-checkpoint",
     "bytes": 5441920,
     "sha256": "2719fd399510cb17f2daf4ee0ffc4bd19c635813c28fa986ef559a7296dbdbcc",
     "storage": "lfs",
@@ -3641,7 +3641,7 @@
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/hiver-v57-2719fd3995/Jade_r21_mobile.cdi3.json",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-checkpoint",
     "bytes": 5234,
     "sha256": "ca7aaa3776ec681080b5fe62c4b892c00009e90faa4e451fc801b304e2ee3e86",
     "storage": "git",
@@ -3649,7 +3649,7 @@
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/hiver-v57-2719fd3995/texture_04.png",
-    "source_group": "jade-r21-mobile-current",
+    "source_group": "jade-r21-mobile-checkpoint",
     "bytes": 3946189,
     "sha256": "eb0bac26fe594645d83579b9ac152d7967bf582ef4dbf762b7804879acd10819",
     "storage": "lfs",
@@ -3682,9 +3682,65 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Hiver.psd",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 5679780,
-    "sha256": "c4f7c86a365f74f617dce6004a6c8b9272b71bbb79adb3bd45c3888e74e1de03",
+    "bytes": 5865966,
+    "sha256": "2191e72edbf60bc4dc1b8000edb92a44998612672c3819ed1f10d9a4ad1d3e76",
     "storage": "lfs",
-    "selection_reason": "Twelve separated layers for the winter outfit"
+    "selection_reason": "Sixteen layers with separate knit and ribbon ends"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v58-001736e176/Jade_r21_mobile.cdi3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 5936,
+    "sha256": "b9d15655ae6a9ada2331438ebef998d96b1ebd0c186854158536e0274bcbd026",
+    "storage": "git",
+    "selection_reason": "r21 v58 shared runtime with independent garment channels"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v58-001736e176/Jade_r21_mobile.moc3",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 5667648,
+    "sha256": "001736e176300e8ba094ef8b7a246883f9ee172f1626652ed06b23a1af931f9b",
+    "storage": "lfs",
+    "selection_reason": "r21 v58 shared runtime with independent garment channels"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v58-001736e176/Jade_r21_mobile.physics3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 55027,
+    "sha256": "58edeb16a472106c2a6eb229af3fe856a79d5f74ee8002c285a51f75a581e1f2",
+    "storage": "git",
+    "selection_reason": "r21 v58 shared runtime with independent garment channels"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v58-001736e176/texture_04.png",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 3999923,
+    "sha256": "e86a4ac79f2fc2f449e0859fdcd5cc82c0a3f5e4ae289e09ff0102146156c5ac",
+    "storage": "lfs",
+    "selection_reason": "r21 v58 shared runtime with independent garment channels"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v58_tenues.cmo3",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 73845819,
+    "sha256": "83233dbbacc63b3d04cbedb59a9bd9e91963408bbd9f61b6d35af9a5d89aa079",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v58, 61 parameters, 141 meshes"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/inertie.json",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 2208,
+    "sha256": "27edb1aabf2f25bf5b8362fd7cdbc14b0de3d8832b692f1f08cdbcbeea641d74",
+    "storage": "git",
+    "selection_reason": "Motion guides and pendulums for the other three outfits"
+  },
+  {
+    "path": "jade-modeling/tools/tenues_dynamiques.py",
+    "source_group": "jade-r21-wardrobe",
+    "storage": "git",
+    "selection_reason": "Rebuild the v58 clothing rig with the wardrobe toolkit",
+    "bytes": 2062,
+    "sha256": "f30c7b418be6bee8ea983c6bc8c4cf5d0f9766d70a7f6f93d582e5a10ab93c08"
   }
 ]

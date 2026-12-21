@@ -1,0 +1,59 @@
+{
+  "template": "ParamJadeSkirtSway",
+  "input": "PhysicsR21SkirtHem",
+  "channels": [
+    {
+      "name": "Robe verte - ourlet",
+      "group": "PhysicsClothGreen", "parameter": "ParamJadeGreenHem",
+      "settings": [0.82, 0.61, 1.65, 7, 1.28],
+      "panels": [
+        {"mesh": "JAD_R21_RESTORED_SKIRT", "zones": [
+          {"x": [900, 1180, 2620, 2900], "y": [2080, 2960, 3070, 3340], "delta": [62, 0]},
+          {"x": [880, 1200, 1370, 1910], "y": [2210, 2900, 3070, 3340], "delta": [3, 12]},
+          {"x": [1910, 2450, 2620, 2920], "y": [2210, 2900, 3070, 3340], "delta": [3, -12]}
+        ]}
+      ]
+    },
+    {
+      "name": "Nocturne - jupon",
+      "group": "PhysicsClothNoir", "parameter": "ParamJadeNoirHem",
+      "settings": [0.70, 0.91, 1.25, 10, 1.12],
+      "panels": [
+        {"mesh": "JAD_R21_NOIR_SKIRT", "zones": [
+          {"x": [600, 900, 2950, 3210], "y": [2080, 3110, 3280, 3500], "delta": [48, 0]},
+          {"x": [600, 900, 1150, 1920], "y": [2240, 3030, 3300, 3500], "delta": [6, 8]},
+          {"x": [1920, 2690, 2950, 3210], "y": [2240, 3030, 3300, 3500], "delta": [6, -8]}
+        ]}
+      ]
+    },
+    {
+      "name": "Nocturne - pendant droit",
+      "group": "PhysicsClothDropR", "parameter": "ParamJadeDropR",
+      "settings": [0.88, 0.54, 2.0, 5, 1.37],
+      "panels": [
+        {"mesh": "JAD_R21_NOIR_DROP_R", "pivot": [1349, 673], "bend": 39, "degrees": 18}
+      ]
+    },
+    {
+      "name": "Nocturne - pendant gauche",
+      "group": "PhysicsClothDropL", "parameter": "ParamJadeDropL",
+      "settings": [0.88, 0.59, 2.0, 5, 1.37],
+      "panels": [
+        {"mesh": "JAD_R21_NOIR_DROP_L", "pivot": [2482, 664], "bend": 39, "degrees": 18}
+      ]
+    },
+    {
+      "name": "Parure - finition souple",
+      "group": "PhysicsClothTrim", "parameter": "ParamJadeLaceTrim",
+      "settings": [0.56, 0.42, 2.1, 4, 1.12],
+      "panels": [
+        {"mesh": "JAD_R21_BASE_BRA", "zones": [
+          {"x": [1590, 1760, 2080, 2250], "y": [1510, 1660, 1705, 1770], "delta": [6, 0]}
+        ]},
+        {"mesh": "JAD_R21_BASE_BRIEF", "zones": [
+          {"x": [1470, 1700, 2140, 2370], "y": [2220, 2360, 2450, 2570], "delta": [5, 0]}
+        ]}
+      ]
+    }
+  ]
+}

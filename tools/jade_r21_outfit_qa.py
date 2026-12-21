@@ -46,6 +46,10 @@ def expected(profile):
     for sheet in profile["sheets"]:
         for piece in sheet["pieces"]:
             plan[piece["id"]] = piece["rig"]["show"]
+    # The winter study split the original panels without adding an outfit state.
+    winter = json.loads((qa.ROOT / "jade-modeling/recherche/hiver-v57/profil.json").read_bytes())
+    for key in (winter["shirt"], winter["knot"], *(tie["id"] for tie in winter["ties"])):
+        plan[key] = plan[winter["knit"]]
     return plan
 
 
@@ -65,7 +69,12 @@ def run(page, url, profile, output):
         loads.append(round(1000*(time.monotonic()-begin)))
 
     def check(i, hair):
-        page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
+        # Pixi can skip browser frames. Sample after the next actual Cubism tick.
+        page.evaluate("""() => {
+            window.__qaTick = false;
+            __qaModel.internalModel.once('beforeModelUpdate', () => { window.__qaTick = true; });
+        }""")
+        page.wait_for_function("window.__qaTick", timeout=4000)
         snap = page.evaluate(SNAPSHOT)
         assert snap["choice"] == ids[i] and options.input_value() == ids[i], snap["choice"]
         assert snap["value"] == i and snap["hair"] == hair and snap["canvases"] == 1, str(snap)[:120]
@@ -228,7 +237,7 @@ def check_local(page, url, profile_dir, output):
     try_on()
     page.evaluate("window.dispatchEvent(new Event('offline'))")
     restored()
-    page.reload(wait_until="domcontentloaded")
+    page.reload(wait_until="domcontentloaded", timeout=90000)
     page.wait_for_function("window.JadeAvatar?.state.status === 'ready'", timeout=90000)
     assert options.input_value() == "gothic"
     assert "Local" not in options.locator("option").all_text_contents()
@@ -269,6 +278,11 @@ def main():
                 try:
                     result = run(page, base, profile, args.output)
                     if args.local_profile:
+                        # Release the public test's WebGL surfaces before loading
+                        # private material. Keep the same preference store.
+                        page.close()
+                        page = context.new_page()
+                        page.on("pageerror", lambda e: errors.append(str(e)))
                         result["local"] = check_local(page, base, args.local_profile, args.output)
                 except Exception:
                     print(json.dumps({"errors": errors[:3], "renderer": page.evaluate("window.JadeAvatar?.state")}))

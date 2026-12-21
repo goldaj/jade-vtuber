@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[Jade r21 v58 · dynamique des tenues dans Android 2.4.5](2026-12-21-codex-tenues-dynamiques.md) · 21 décembre 2026.
+
 [ART-017 · Test dynamique dans Jade pour Android 2.4.3](2026-12-21-codex-test-dynamique.md) · 21 décembre 2026.
 
 [ART-017 · Gilet d’hiver, comparatif sur branche dédiée](2026-12-21-codex-hiver-dynamique.md) · 21 décembre 2026.

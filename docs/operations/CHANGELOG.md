@@ -1,3 +1,7 @@
+## 2026-12-21 · Tenues dynamiques dans le modèle commun
+
+Jade 2.4.5 reprend le gilet de la 2.4.4 directement dans Cozy hiver et convertit le choix de test enregistré au lancement. Le sélecteur d’essai, son rejeu et le chargement d’un second rig disparaissent. Le r21 v58 apporte des sorties physiques aux deux robes, aux pendants et aux bordures ajustées. Sur Android le tissu garde son horloge à 60 Hz. La tenue privée partage le rig et demande un recalage de sa page locale. [Passation et contrôles](handoffs/2026-12-21-codex-tenues-dynamiques.md).
+
 ## 2026-12-21 · Inertie de Jade pendant les gestes Android
 
 Jade 2.4.4 transmet la vitesse du glissement et les secousses aux entrées Cubism de la tête, du buste et du transfert de poids. Le r21 et les trois profils du test de gilet reçoivent le geste avant leurs calculs physiques. Le cadrage enregistré suit le déplacement du doigt. Les secousses appliquent un décalage temporaire. Les contrôles ciblent la force du geste, le changement de direction, l’amortissement, le glissement sur la butée et la reprise en main du rejeu. [Passation](handoffs/2026-12-21-codex-inertie-gestes-android.md)

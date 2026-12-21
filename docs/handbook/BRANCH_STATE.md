@@ -1,3 +1,7 @@
+## Jade pour Android 2.4.5 · 21 décembre 2026
+
+Le [r21 v58](../operations/handoffs/2026-12-21-codex-tenues-dynamiques.md) anime les tenues avec un seul modèle. Le gilet testé dans la version précédente remplace Cozy hiver. Les réglages du comparatif ci-dessous concernent les anciennes versions.
+
 ## Jade pour Android 2.4.4 · 21 décembre 2026
 
 Sur l’accueil et en plein écran 2D, la vitesse d’un déplacement de Jade au doigt et les secousses du téléphone alimentent la physique Cubism des mèches et des vêtements animés. La position reste celle choisie au relâchement. Dans **Test dynamique**, les profils A1, A2 et B réagissent aussi aux gestes manuels. Un déplacement effectif ou une nouvelle secousse reprend la main sur le rejeu. [Passation](../operations/handoffs/2026-12-21-codex-inertie-gestes-android.md)

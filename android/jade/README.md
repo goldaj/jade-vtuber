@@ -1,8 +1,8 @@
-# Jade pour Android 2.4.4
+# Jade pour Android 2.4.5
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.4.4** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.4.5** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
@@ -15,13 +15,9 @@ Il suffit de garder cette application. Le raccourci web est facultatif. Les conv
 
 ## Essayer le gilet en mouvement
 
-1. Dans **Config → Apparence → Tenue**, choisis **Test dynamique**. Le modèle d’origine reste disponible sous **Cozy hiver**.
-2. Ouvre **Physique** sous la tenue. **B · Brins séparés** est le premier réglage proposé. Chaque brin du ruban rouge a sa propre inertie. **A2 · Ruban solidaire** fait bouger les brins ensemble, indépendamment de la maille. **A1 · Mouvement commun** donne la même impulsion aux trois pièces.
-3. Touche **Rejouer les appuis · 13 s**. Jade revient à l’accueil. Regarde le bas du gilet et les pointes rouges pendant les changements de direction, puis au retour au repos. Tu peux zoomer à la taille et refaire la séquence avec un autre réglage.
+Dans **Config → Apparence → Tenue**, choisis **Cozy hiver**. La maille et les deux brins du ruban suivent les mouvements de Jade. Si tu portais **Test dynamique**, la mise à jour te remet directement sur Cozy avec ton dernier réglage. Les nouvelles installations gardent la robe verte par défaut et les brins séparés pour Cozy.
 
-Tu peux aussi maintenir Jade du doigt, la déplacer et changer de direction. Les cheveux et les pièces de tissu animées suivent le mouvement avec un léger retard. Le geste manuel reprend la main sur le rejeu. Avec **Réaction aux secousses** activée, une secousse du téléphone produit aussi ce mouvement.
-
-Le choix et la variante sont conservés sur le téléphone. Reprends une autre tenue pour quitter le test. Le réglage et le rejeu disparaissent. La robe verte reste le choix initial à la première installation.
+Sur l’accueil ou en plein écran 2D, maintiens Jade du doigt, déplace-la puis change de direction. Avec **Réaction aux secousses** activée, tu peux aussi secouer le téléphone. L’inertie est automatique et dépend de la pièce portée. Observe l’ourlet de la robe verte, le jupon et les boucles d’oreilles de la tenue sombre ou le mouvement plus discret des bordures ajustées.
 
 ## Mises à jour depuis Jade
 

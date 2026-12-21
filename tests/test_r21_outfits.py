@@ -49,7 +49,15 @@ class Wardrobe(unittest.TestCase):
         self.assertEqual([x.get("Name") for x in info["Parameters"] if x["Id"] == "ParamJadeOutfit"], ["Tenue"])
         self.assertEqual(current["Textures"][:-1], previous["Textures"])
         self.assertNotEqual(current["Moc"], previous["Moc"])
-        for key in ("Moc", "DisplayInfo", "Textures"):
+        physics = read(R21_MODEL/current["Physics"])
+        base = read(R21_MODEL/previous["Physics"])["PhysicsSettings"]
+        self.assertEqual(physics["PhysicsSettings"][:len(base)], base)
+        channels = read(CLOTHES/"inertie.json")["channels"]
+        added = {c["parameter"] for c in channels} | {"ParamJadeKnitHem", "ParamJadeTieL", "ParamJadeTieR"}
+        self.assertTrue(added <= {p["Id"] for p in info["Parameters"]})
+        self.assertCountEqual([o["Destination"]["Id"] for g in physics["PhysicsSettings"][len(base):]
+                               for o in g["Output"]], added)
+        for key in ("Moc", "DisplayInfo", "Textures", "Physics"):
             del previous[key], current[key]
         self.assertEqual(original, delivered)
 
@@ -109,7 +117,8 @@ class Wardrobe(unittest.TestCase):
         files += [CLOTHES/s["file"] for s in self.profile["sheets"]]
         files += sorted({CLOTHES/p["art"]["file"]
                          for s in self.profile["sheets"] for p in s["pieces"] if "art" in p})
-        files += [app.parent/materials[k] for k in ("Moc", "DisplayInfo")]
+        files += [app.parent/materials[k] for k in ("Moc", "DisplayInfo", "Physics")]
+        files += [CLOTHES/"inertie.json", CLOTHES.parent/"Jade_r21_v58_tenues.cmo3"]
         files += [app.parent/t for t in materials["Textures"]]
         for file in files:
             entry = entries[file.relative_to(ROOT).as_posix()]
