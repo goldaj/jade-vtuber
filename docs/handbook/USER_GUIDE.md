@@ -144,16 +144,24 @@ Dans **Accueil → Décor → Dressing**, touche le petit cintre près de la pen
 
 | Rubrique | Choix |
 | --- | --- |
-| Tenue | Touche une miniature pour voir la silhouette en pied. Chaque haut reste associé à son bas. |
+| Tenue → Ensembles | Rappelle la robe verte, le style rétro, Cozy hiver, la parure sauge ou Local si le PC le propose. |
+| Tenue → Hauts et Bas | Choisis le haut puis le bas indépendamment. Les deux parties de chaque robe peuvent se porter séparément. |
+| Tenue → Détails | Ajoute ou retire le gilet, la ceinture ou les collants. Sous le pantalon, les collants restent sélectionnés et cachés. |
 | Chaussures | Essaie les salomés menthe, les bottines noires, les chaussons ou les pieds nus. Le cadrage descend sur les pieds. |
 | Coupe | Passe des Longs ébouriffés au Carré fleuri ou inversement. |
-| Bijoux | Choisis les boucles rubis, la broche, la parure complète ou aucun bijou. |
+| Bijoux | Touche chaque bijou indépendamment. Deux coches indiquent que les boucles et la broche sont portées ensemble. Retouche un bijou pour l’enlever. |
+
+**Pour essayer le pull avec les bottines**, choisis **Hauts → Pull crème**, **Bas → Culotte sauge**, puis **Chaussures → Bottines noires** et **Bijoux → Boucles rubis**. Ouvre **Détails** si tu veux ajouter le gilet ou enlever un accessoire. Une combinaison dépareillée apparaît comme **Tenue personnalisée** dans Config.
 
 **Pour lui demander son avis**, touche **Proposer à Jade** sous le nom, puis une miniature. La coche verte indique toujours ce que Jade porte. Le cœur rose marque ta proposition. Demande-lui par exemple « Tu les mettrais avec ta tenue actuelle ? ». Tu peux replier le panneau et continuer dans Chat. Touche la proposition pour la retirer, ou la miniature pour porter la pièce. Une suggestion ne commande aucun changement. Elle disparaît en quittant la pièce.
 
-Jade connaît les couleurs et les détails décrits pour ces vêtements. L’application lui indique les pièces de son modèle sans filmer l’écran. Elle sait si la variante **Local** est portée mais ne peut pas en déduire le dessin.
+Tu peux aussi proposer de **retirer** un bijou ou un détail déjà coché. Le cœur apparaît à côté de la coche. Jade sait alors que tu envisages de l’enlever. La proposition disparaît quand tu touches la miniature pour faire le changement.
 
-**Avec la tenue**, le premier cintre de Chaussures et Bijoux, reprend les accessoires prévus avec chaque tenue. Un choix explicite remplace cet automatisme sur l’appareil, même en quittant la pièce. Par exemple, choisis les bottines, passe de la robe verte à Cozy hiver, puis touche le cintre des chaussures pour retrouver les chaussons. Le micro reste accessible pendant les essayages. La pièce 2D propose ces commandes sur Android à partir de la 2.5.0 et dans le navigateur.
+**Ce que Jade voit**. Pour donner son avis, elle peut consulter côte à côte sa tenue et la proposition, ou regarder un ensemble du catalogue. Ce sont des rendus de son r21 en pose neutre. L’application signale les choix sans filmer ton écran. Si la scène est masquée, Jade distingue le dernier aperçu de ce qui est actuellement visible. La description de **Local** appartient au dessin enregistré sur le PC. Sans fiche, elle ne déduit pas le dessin d’une autre tenue.
+
+L’analyse visuelle utilise les services de conversation configurés sur le PC. À la demande du modèle, les rendus sélectionnés, y compris Local si concerné, peuvent être envoyés à OpenAI et compter dans le coût du tour. Les consultations ordinaires de l’état du modèle utilisent uniquement du texte.
+
+**Avec la tenue**, le premier cintre de Chaussures, remet les chaussures de l’ensemble. Les bijoux suivent d’abord l’ensemble. Dès que tu en touches un, ta sélection est conservée, même si tu changes d’ensemble. Le micro reste accessible pendant les essayages. La sélection par pièce est disponible dans le navigateur et dans Jade pour Android à partir de la 2.6.0.
 
 Sur Android et dans le salon Web, ouvre **Config**. Tu accèdes directement à **Coiffure** et **Tenue** quand le r21 est chargé. Choisis **Longs ébouriffés** ou **Carré fleuri** avec la tenue de ton choix. Tu peux aussi demander à Jade de changer de coiffure pendant la conversation.
 

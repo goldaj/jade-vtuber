@@ -740,6 +740,15 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
   content:"♥";position:absolute;top:-1px;left:1px;color:#a43654;font:700 15px/1 system-ui;
 }
 #dressing-controls .dressing-tray>button svg{width:25px;height:25px}
+.dressing-sections{
+  grid-column:1/-1;display:flex;align-items:center;margin:0 0 6px;padding:2px;
+  background:#f3e8d6;border-radius:20px;gap:1px;
+}
+#dressing-controls .dressing-sections button{
+  flex:1 0 auto;min-width:40px;height:32px;padding:0 4px;
+  font:650 clamp(10px,3cqw,12px)/1 system-ui,sans-serif;letter-spacing:-.25px;
+}
+#dressing-controls .dressing-sections button[aria-pressed=true]{background:var(--leaf);color:#fff}
 .dressing-strip{
   grid-column:1/-1;display:flex;justify-content:safe center;gap:5px;position:relative;
   overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;
@@ -793,6 +802,15 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
   .dressing-offer span{font-size:11px}
   #dressing-controls .dressing-strip button{height:46px}
 }
+@container (min-aspect-ratio:1/1) and (max-height:254px){
+  #dressing-controls:has(.dressing-sections:not([hidden])) .dressing-rail{top:3px}
+  #dressing-controls:has(.dressing-sections:not([hidden])) .dressing-tray{top:78px}
+  #dressing-controls .dressing-sections button{height:27px}
+}
+@container (min-aspect-ratio:1/1) and (max-height:215px){
+  #dressing-controls:has(.dressing-sections:not([hidden])) .dressing-tray{top:58px}
+  #dressing-controls:has(.dressing-sections:not([hidden])) .dressing-rail button{height:46px}
+}
 @container (min-aspect-ratio:1/1) and (max-height:159px){
   .dressing-rail{top:2px}
   .dressing-tray{top:58px}
@@ -800,6 +818,31 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
   #dressing-controls .dressing-offer{min-height:34px}
   .dressing-tray strong{font-size:14px}
   #dressing-controls .dressing-strip button{height:42px}
+}
+/* A short landscape home stage has no room for two stacked panels. */
+@container (min-aspect-ratio:2/1) and (max-height:208px) and (min-width:480px){
+  #dressing-controls .dressing-rail,
+  #dressing-controls:has(.dressing-sections:not([hidden])) .dressing-rail{
+    flex-direction:column;top:50%;transform:translateY(-50%);width:103px;padding:3px;gap:0;
+  }
+  #dressing-controls .dressing-rail button,
+  #dressing-controls:has(.dressing-sections:not([hidden])) .dressing-rail button{
+    flex:none;flex-direction:row;justify-content:start;padding-left:4px;gap:4px;
+    height:clamp(22px,calc(25cqh - 4px),42px);width:100%;
+  }
+  #dressing-controls .dressing-rail svg{width:22px;height:22px}
+  #dressing-controls .dressing-tray,
+  #dressing-controls:has(.dressing-sections:not([hidden])) .dressing-tray{
+    left:121px;top:50%;transform:translateY(-50%);width:clamp(221px,34cqw,285px);
+  }
+  .shell .room[data-fitting] .jade-captions{left:calc(34cqw + 130px)}
+}
+@container (min-aspect-ratio:2/1) and (max-height:135px) and (min-width:480px){
+  .dressing-tray{padding-bottom:3px}
+  .dressing-sections{margin-bottom:2px}
+  #dressing-controls .dressing-sections button{height:22px;font-size:10px}
+  #dressing-controls .dressing-strip button{height:clamp(30px,calc(100cqh - 76px),42px)}
+  #dressing-controls .dressing-strip svg{height:100%}
 }
 @media (prefers-reduced-motion:no-preference){
   #dressing-controls button{transition:background .16s,transform .15s}

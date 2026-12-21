@@ -6,6 +6,7 @@ import time
 
 from .context_budget import (CURRENT, MIN_OUTPUT_RESERVE, ContextJournal, ContextOverflow, count,
                              field, fingerprint, fits, size, wire)
+from .wardrobe_views import VisualState
 
 PAGE = "jade_read_result"
 PAGE_TOOL = {
@@ -237,7 +238,24 @@ def _check(plan, params):
             plan.track("results", original[i]["output"], kept,
                        reason="consultation antérieure écartée" if i in removed else
                        "pages disponibles" if messages[i] is not original[i] else "résultat complet")
-    plan.request(raw)
+    # Reserve units for small low-detail views, never tokenize JPEG/base64.
+    # Keep the latest comparison intact. An older view, or one whose matching
+    # text was paged, must not push out dialogue, actions or the answer.
+    image_units = 0
+    for i in reversed(range(len(params["input"]))):
+        item = params["input"][i]
+        if not isinstance(item, VisualState):
+            continue
+        units = 512 * len(item.images)
+        if not fits(raw, plan.available - image_units - units):
+            plan.expand_for_tools()
+        kept = fits(raw, plan.available - image_units - units)
+        if kept:
+            image_units += units
+        else:
+            params["input"][i] = dict(item)
+        plan.track("results", units, units if kept else 0, reason="vues du dressing", quantity=len(item.images))
+    plan.request(raw, image_units=image_units)
     return params
 
 

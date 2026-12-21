@@ -1142,6 +1142,9 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_dressing_reads_the_new_piece_after_mobile_and_discord_live_have_started(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
+        views = []
+        actions.wardrobe_views = SimpleNamespace(
+            read=lambda look, choice: (None, (("Essai", b"sample-view"),)) if look.proposal and choice == "" else (None, ()))
         answer = "Avec mon gilet sauge, j’essaierais bien ces bottines."
         seen = []
 
@@ -1149,6 +1152,10 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             result = await action.runtime_action(json.dumps({
                 "operation": "body_state", "target": "", "value": "", "offset": 0,
             }), call_id="what-is-shown")
+            visual = await action.runtime_action(json.dumps({
+                "operation": "body_state", "target": "dressing", "value": "", "offset": 0,
+            }), call_id="what-is-drawn")
+            views.append((visual.images, json.dumps(visual)))
             seen.append(result["wardrobe"])
             return "[INTENT:neutral] " + answer
 
@@ -1175,6 +1182,8 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             await self.transcript("user", "Et celles-là, tu en penses quoi ?", context=context)
             await self.delegation("look-" + context["session_id"], context=context)
             self.assertEqual(len(seen), n+1)
+            self.assertEqual(views[-1][0], (("Essai", b"sample-view"),))
+            self.assertNotIn("sample-view", views[-1][1])
             self.assertEqual(seen[-1]["wearing"]["shoes"], "Chaussons")
             self.assertEqual(seen[-1]["proposal"]["item"], "Bottines noires")
             self.assertEqual(seen[-1]["proposal"]["would_wear"]["jewels"], "Boucles rubis")

@@ -115,6 +115,15 @@ def enroll(directory: Path, root: Path, *, public=R21_MODEL, replace=False):
     return package.offer()
 
 
+def _descriptions(data):
+    keys = {"outfit", "top", "bottom"}
+    if (type(data) is not dict or set(data) != keys
+            or any(type(text) is not str or not text.strip() or len(text) > 320
+                   or not text.isprintable() for text in data.values())):
+        raise ValueError("expected one short description per item (outfit, top, bottom)")
+    return {key: value.strip() for key, value in data.items()}
+
+
 class LocalOutfit:
     """Check all registered files on every heartbeat. Cache stamps, never image bytes."""
     def __init__(self, directory, *, public=R21_MODEL):
@@ -143,6 +152,32 @@ class LocalOutfit:
         self._cache = (host, version), package, tuple(map(_stamp, package.files))
         return package
 
+    def describe(self, *, save=None):
+        """One card per original drawing. Never touch the art or its registration."""
+        with self._lock:
+            try:
+                package = self._checked()
+                root = self.config.parent / "wardrobe"
+                target = root / (package.source + ".json")
+                if save is not None:
+                    details = _descriptions(save)
+                    root.mkdir(exist_ok=True)
+                    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=root, delete=False) as out:
+                        json.dump(details, out, ensure_ascii=False, indent=2)
+                        out.write("\n")
+                    tmp = Path(out.name)
+                    try:
+                        tmp.replace(target)
+                    finally:
+                        tmp.unlink(missing_ok=True)
+                    return details
+                if _stamp(target)[2] <= 8192:
+                    return _descriptions(json.loads(target.read_text(encoding="utf-8")))
+            except (OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError):
+                if save is not None:
+                    raise
+            return None
+
     def current(self, *, download=False):
         with self._lock:
             try:
@@ -163,10 +198,15 @@ def main():
     parser.add_argument("--private-dir", required=True, type=Path)
     parser.add_argument("--register", type=Path, help="Local folder holding the source and compatible model")
     parser.add_argument("--replace", action="store_true")
+    parser.add_argument("--description", type=Path, help="Private JSON for the active drawing (outfit, top, bottom)")
     args = parser.parse_args()
+    details = _descriptions(json.loads(args.description.read_text(encoding="utf-8-sig"))) if args.description else None
     if args.register:
         enroll(args.private_dir, args.register.resolve(strict=True), replace=args.replace)
-    ready = bool(LocalOutfit(args.private_dir).current(download=True))
+    local = LocalOutfit(args.private_dir)
+    if details:
+        local.describe(save=details)
+    ready = bool(local.current(download=True))
     print(json.dumps({"available": ready}))
     return 0 if ready else 1
 

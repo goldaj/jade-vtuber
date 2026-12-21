@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 
 SLOTS = {
     "outfit": "Tenue", "shoes": "Chaussures", "hair": "Coupe", "jewels": "Bijoux",
+    "top": "Hauts", "bottom": "Bas", "layers": "Détails",
 }
 # The same choices and visual details as the v58 artwork. Local is a replaceable
 # texture, so its appearance cannot be inferred from its underlying mesh.
@@ -15,6 +16,25 @@ _ITEMS = {
         "winter": ("Cozy hiver", "gilet torsadé sauge à marguerite, haut crème, pantalon de flanelle à carreaux et nœud rouge"),
         "base": ("Sous-vêtements", "parure sauge à marguerites"),
         "local": ("Local", "variante locale, aspect inconnu"),
+    },
+    "top": {
+        "green": ("Haut fleuri", "haut vert menthe à marguerites, manches courtes"),
+        "gothic": ("Haut rétro", "corsage noir à broderies et manches bouffantes"),
+        "winter": ("Pull crème", "maille gaufrée crème à petits boutons rouges"),
+        "base": ("Brassière sauge", "fines bretelles et petite marguerite"),
+        "local": ("Haut Local", "aspect à vérifier sur la variante active"),
+    },
+    "bottom": {
+        "green": ("Jupe fleurie", "jupe menthe évasée à grandes fleurs blanches et jaunes"),
+        "gothic": ("Jupe rétro", "jupe noire brodée de roses, liseré rouge"),
+        "winter": ("Pantalon flanelle", "pantalon ample à carreaux brique et nœud rouge"),
+        "base": ("Culotte sauge", "petite marguerite au centre"),
+        "local": ("Bas Local", "aspect à vérifier sur la variante active"),
+    },
+    "layers": {
+        "cardigan": ("Gilet sauge", "gilet torsadé ouvert, poches et marguerite"),
+        "belt": ("Ceinture rubis", "fine ceinture rouge, boucle argentée"),
+        "tights": ("Collants noirs", "voile sombre sur les jambes, caché sous un pantalon"),
     },
     "shoes": {
         "green": ("Salomés menthe", "souliers vert menthe à bride"),
@@ -34,6 +54,22 @@ _ITEMS = {
     },
 }
 _AUTO = {"shoes", "jewels"}
+_BASE = frozenset(("outfit", "shoes", "hair", "jewels"))
+_LEGACY = _BASE | {"local", "section", "proposal"}
+_MIX = _LEGACY | {"top", "bottom", "layers"}
+_JEWELS = ("drops", "brooch")
+
+
+def preset(outfit):
+    layers = {"winter": ("cardigan",), "gothic": ("belt", "tights")}.get(outfit, ())
+    return dict(outfit=outfit, top=outfit, bottom=outfit, layers=layers)
+
+
+def _selection(raw, allowed):
+    if (type(raw) is not list or len(raw) > len(allowed) or any(type(i) is not str or i not in allowed for i in raw)
+            or len(set(raw)) != len(raw)):
+        raise ValueError("invalid dressing accessories")
+    return tuple(i for i in allowed if i in raw)
 
 
 @dataclass(frozen=True)
@@ -41,59 +77,125 @@ class Wardrobe:
     outfit: str
     shoes: str
     hair: str
-    jewels: str
+    jewels: str | tuple[str, ...]
     local: bool
     section: str
     proposal: tuple[str, str] | None
+    top: str = ""
+    bottom: str = ""
+    layers: tuple[str, ...] = ()
 
     @classmethod
     def parse(cls, raw):
-        if (type(raw) is not dict or set(raw) != SLOTS.keys() | {"local", "section", "proposal"}
-                or type(raw["local"]) is not bool or type(raw["section"]) is not str
-                or raw["section"] and raw["section"] not in SLOTS):
+        if (type(raw) is not dict or raw.keys() not in (_LEGACY, _MIX) or type(raw["local"]) is not bool
+                or type(raw["section"]) is not str or raw["section"] and raw["section"] not in SLOTS):
             raise ValueError("invalid dressing state")
+        mixed = "top" in raw
+        fields = SLOTS if mixed else _BASE
+        if raw["section"] and raw["section"] not in fields:
+            raise ValueError("invalid dressing section")
 
         def valid(slot, key):
-            return (type(slot) is str and slot in SLOTS and type(key) is str
+            return (type(slot) is str and slot in fields and type(key) is str
                     and (key in _ITEMS[slot] or (slot in _AUTO and key == "auto"))
                     and (key != "local" or raw["local"]))
 
-        if not all(valid(slot, raw[slot]) for slot in SLOTS):
-            raise ValueError("invalid clothing selection")
+        values = raw.copy()
+        for slot in fields:
+            if mixed and slot == "layers":
+                values[slot] = _selection(raw[slot], _ITEMS[slot])
+            elif mixed and slot == "jewels" and raw[slot] != "auto":
+                values[slot] = _selection(raw[slot], _JEWELS)
+            elif not valid(slot, raw[slot]):
+                raise ValueError("invalid clothing selection")
         proposal = raw["proposal"]
         if proposal is not None:
-            if type(proposal) is not list or len(proposal) != 2 or not valid(*proposal):
+            if (type(proposal) is not list or len(proposal) != 2 or not valid(*proposal)
+                    or mixed and proposal[0] == "jewels" and proposal[1] not in _JEWELS):
                 raise ValueError("invalid clothing suggestion")
-            proposal = tuple(proposal)
-        return cls(**{**raw, "proposal": proposal})
+            values["proposal"] = tuple(proposal)
+        return cls(**values)
 
-    def pieces(self):
+    def effective(self):
+        """Resolve defaults once. Item-by-item changes keep the preset's automatic pair."""
         shoes = self.shoes
         if shoes == "auto":
             shoes = "base" if self.outfit == "local" else self.outfit
         jewels = self.jewels
         if jewels == "auto":
             jewels = "set" if self.outfit == "gothic" else "none"
-        return dict(outfit=self.outfit, shoes=shoes, hair=self.hair, jewels=jewels)
+        return shoes, jewels
+
+    def pieces(self):
+        shoes, jewels = self.effective()
+        result = preset(self.outfit)
+        if self.top:
+            result.update(top=self.top, bottom=self.bottom, layers=self.layers)
+        elif shoes != "gothic" and self.outfit == "gothic":
+            # 2.5 only drew the original stockings with boots.
+            result["layers"] = ("belt",)
+        if isinstance(jewels, str):
+            jewels = {"set": _JEWELS, "none": ()}.get(jewels, (jewels,))
+        return dict(**result, shoes=shoes, hair=self.hair, jewels=jewels)
+
+    def appearance(self):
+        """Compare a legacy preset and a composition by their actual rendered pieces."""
+        def visible(view):
+            pieces = view.pieces()
+            pieces.pop("outfit")  # The preset supplies defaults, it is not an extra layer.
+            return pieces
+        return visible(self), self.proposal, visible(self.preview()) if self.proposal else None
 
     def labels(self):
-        return {slot: _ITEMS[slot][key][0] for slot, key in self.pieces().items()}
+        if not self.top:
+            shoes, jewels = self.effective()
+            ids = dict(outfit=self.outfit, shoes=shoes, hair=self.hair, jewels=jewels)
+            return {slot: _ITEMS[slot][key][0] for slot, key in ids.items()}
+        pieces = self.pieces()
+        result = {slot: _ITEMS[slot][pieces[slot]][0] for slot in ("top", "bottom", "shoes", "hair")}
+        for slot, empty in (("layers", "Sans accessoires"), ("jewels", "Sans bijoux")):
+            result[slot] = ", ".join(_ITEMS[slot][key][0] for key in pieces[slot]) or empty
+        return result
+
+    def preview(self):
+        if not self.proposal:
+            return None
+        slot, key = self.proposal
+        if self.top and slot == "outfit":
+            return replace(self, **preset(key), proposal=None)
+        if self.top and slot in ("layers", "jewels"):
+            selected = self.pieces()[slot]
+            ids = tuple(i for i in _ITEMS[slot] if (i in selected) != (i == key))
+            return replace(self, **{slot: ids}, proposal=None)
+        return replace(self, **{slot: key}, proposal=None)
 
     def suggested(self):
         if not self.proposal:
             return None
         slot, key = self.proposal
-        after = replace(self, **{slot: key})
-        return {"category": SLOTS[slot], "item": "Avec la tenue" if key == "auto" else _ITEMS[slot][key][0],
-                "would_wear": after.labels()}
+        result = {"category": SLOTS[slot], "item": "Avec la tenue" if key == "auto" else _ITEMS[slot][key][0],
+                  "would_wear": self.preview().labels()}
+        if self.top and slot in ("layers", "jewels"):
+            result["action"] = "retirer" if key in self.pieces()[slot] else "ajouter"
+        return result
 
-    def describe(self):
-        catalogue = {SLOTS[slot]: {label: detail for key, (label, detail) in entries.items()
-                                    if key != "local" or self.local}
-                     for slot, entries in _ITEMS.items()}
+    def describe(self, local_card=None):
+        catalogue = catalog(local_card, local=self.local, mixed=bool(self.top))
         return {"wearing": self.labels(), "proposal": self.suggested(),
                 "with_outfit": [SLOTS[k] for k in SLOTS if getattr(self, k) == "auto"],
                 "browsing": SLOTS.get(self.section), "catalogue": catalogue}
+
+
+def catalog(local_card=None, *, local=False, mixed=True):
+    def available(slot, key):
+        if key == "local" and not local:
+            return False
+        return not mixed or slot != "jewels" or key in _JEWELS
+
+    details = local_card or {}
+    return {SLOTS[slot]: {label: details.get(slot, detail) if key == "local" else detail
+                          for key, (label, detail) in entries.items() if available(slot, key)}
+            for slot, entries in _ITEMS.items() if mixed or slot in _BASE}
 
 
 def hint(state):
@@ -109,5 +211,6 @@ def hint(state):
         text += " Rayon ouvert « " + state["browsing"] + " »."
     if proposal := state["proposal"]:
         key = proposal["category"]
-        text += f" Proposition distincte ({key}) « {proposal['item']} ». Donne ton avis si pertinent."
+        how = proposal.get("action", "essayer")
+        text += f" Proposition distincte ({key}) · {how} « {proposal['item']} ». Donne ton avis si pertinent."
     return text

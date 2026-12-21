@@ -493,6 +493,12 @@ async def console(*, live=False, voice=False, mic=False, twitch=False,
                 discord=discord_client, voice=discord_voice_bridge, mobile=mobile_gateway,
                 live=live_manager, twitch=twitch_client, avatar=avatar_client)
             actions.register_world_weather_reader(world_weather.consult)
+            if providers is None:
+                from src.jade_runtime.config import mobile_private_dir
+                from src.jade_runtime.mobile_local_outfit import LocalOutfit
+                from src.jade_runtime.wardrobe_views import WardrobeViews
+                if profile := mobile_private_dir():
+                    actions.wardrobe_views = WardrobeViews(profile, LocalOutfit(profile))
             runtime.runtime_actions = actions
             # Probes describe actual composition, not remote connection health.
             for name, description, probe in (

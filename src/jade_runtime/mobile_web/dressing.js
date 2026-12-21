@@ -3,15 +3,59 @@
 (() => {
   const shoes = [["auto", "Avec la tenue"], ["green", "Salomés menthe"], ["gothic", "Bottines noires"],
     ["winter", "Chaussons"], ["base", "Pieds nus"]];
-  const jewels = [["auto", "Avec la tenue"], ["none", "Sans bijoux"], ["drops", "Boucles rubis"],
-    ["brooch", "Broche rubis"], ["set", "Parure rubis"]];
+  const jewels = [["drops", "Boucles rubis"], ["brooch", "Broche rubis"]];
+  const layers = [["cardigan", "Gilet sauge"], ["belt", "Ceinture rubis"], ["tights", "Collants noirs"]];
+  const tops = [["winter", "Pull crème"], ["gothic", "Haut rétro"], ["green", "Haut fleuri"], ["base", "Brassière sauge"]];
+  const bottoms = [["winter", "Pantalon flanelle"], ["gothic", "Jupe rétro"], ["green", "Jupe fleurie"], ["base", "Culotte sauge"]];
   const slots = [
     ["outfit", "Tenue", "avatar-outfit-selector"],
     ["shoes", "Chaussures", "avatarShoes", shoes],
     ["hair", "Coupe", "avatar-hairstyle-selector"],
     ["jewels", "Bijoux", "avatarJewelry", jewels]
   ];
+  const parts = [slots[0], ["top", "Hauts", null, tops], ["bottom", "Bas", null, bottoms],
+    ["layers", "Détails", null, layers]];
   const preference = key => window.JadePreferences?.get(key, "auto") ?? "auto";
+  const toggle = (ids, id) => ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id];
+  function preset(outfit) {
+    return {outfit, top:outfit, bottom:outfit, layers:outfit === "winter" ? ["cardigan"] :
+      outfit === "gothic" ? ["belt", "tights"] : []};
+  }
+  function matched(look) {
+    if (!look || look.top !== look.bottom) return "";
+    const expected = preset(look.top).layers;
+    return expected.length === look.layers.length && expected.every(id => look.layers.includes(id)) ? look.top : "";
+  }
+  // 2.5 stored one combined key. From the first manual toggle on, save individual IDs.
+  function jewelry() {
+    const value = preference("avatarJewelry");
+    if (value === "auto" || Array.isArray(value)) return value;
+    return value === "none" ? [] : value === "set" ? ["drops", "brooch"] : [value];
+  }
+  function wornJewels(look) {
+    return look.jewels === "auto" ? (look.outfit === "gothic" ? ["drops", "brooch"] : []) : look.jewels;
+  }
+  let temporary = null;
+  function garments(id) {
+    if (id === "local") return temporary || preset("local");
+    const saved = window.JadePreferences?.get("avatarGarments");
+    return saved?.outfit === id ? saved : preset(id);
+  }
+  function startLocal(section) {
+    const current = garments(window.JadeAvatar.outfit);
+    temporary = section === "top" || section === "bottom" ? {...current, [section]:"local"} : preset("local");
+  }
+  function wearPiece(section, id) {
+    const current = garments(window.JadeAvatar.outfit);
+    const next = {...current, [section]:section === "layers" ? toggle(current.layers, id) : id};
+    if (next.top === "local" || next.bottom === "local") {
+      temporary = next;
+    } else {
+      if (next.outfit === "local") next.outfit = "base";
+      window.JadeAvatar.setOutfit(next.outfit, next);
+    }
+    adapter.sync();
+  }
 
   // UV bounds of the mesh, independent of atlas packing. Cubism V points up.
   function bounds(uv) {
@@ -23,10 +67,29 @@
     return {l, r, b, t};
   }
 
-  function bind(core, outfit) {
+  // The original waffle knit and flannel stop behind the cardigan. Refit their
+  // outside columns once in UV space, then keep the live Cubism displacements.
+  function offset(name, x, y) {
+    const ramp = v => Math.max(0, Math.min(1, v));
+    if (name === "shirt") {
+      const dx = x - .515;
+      const gain = Math.min(1, y * 5.7) * (114 + 57 * Math.max(0, 1 - Math.abs(y - .52) * 3.3));
+      return Math.sign(dx) * ramp((Math.abs(dx) - .08) / .23) * gain;
+    }
+    if (name === "waist") {
+      const dx = x - .51;
+      const gain = 22 + 179 * ramp((y - .13) / .69);
+      return Math.sign(dx) * gain * ramp((Math.abs(dx) - .07) / (.30 + .10 * y));
+    }
+    const left = name === "left";
+    const gain = 193 * (1 - Math.pow(ramp(y / .176), 2.6));
+    return (left ? -1 : 1) * gain * ramp(((left ? 1 - x : x) - .115) / (.43 + y));
+  }
+
+  function bind(core, outfit, renderer) {
     const ids = core.getModel?.()?.drawables?.ids;
     const methods = ["getDrawableOpacity", "getDrawableDynamicFlagIsVisible", "getDrawableRenderOrders",
-      "getDrawableVertexUvs", "getDrawableVertices"];
+      "getDrawableVertexUvs", "getDrawableVertices", "getDrawableTextureIndices"];
     if (!ids || methods.some(key => typeof core[key] !== "function")) return null;
     const original = Object.fromEntries(methods.map(key => [key, core[key]]));
     const index = name => ids.indexOf("JAD_R21_" + name);
@@ -34,12 +97,49 @@
     const legs = pair("BARE_LEG"), tights = pair("NOIR_TIGHTS"), pants = pair("HIVER_FLANELLE");
     const feet = pair("BARE_FOOT"), flats = pair("GREEN_SHOE"), boots = pair("NOIR_BOOT");
     const slippers = pair("HIVER_CHAUSSON"), drops = pair("NOIR_DROP"), brooch = index("NOIR_BROOCH");
-    if ([...legs, ...tights, ...pants, ...feet, ...flats, ...boots, ...slippers, ...drops, brooch]
-      .some(i => i < 0)) return null;
+    const upper = [index("BASE_BRA"), ...pair("BASE_STRAP")], waist = index("BASE_WAIST");
+    const neck = index("BASE_NECKLINE"), brief = index("BASE_BRIEF"), torso = index("RESTORED_TORSO");
+    const bodice = index("NOIR_BODICE"), belt = index("NOIR_BELT"), puff = pair("NOIR_PUFF");
+    const skirt = index("RESTORED_SKIRT"), black = index("NOIR_SKIRT");
+    const shirt = index("HIVER_GAUFRE"), band = index("HIVER_RUBAN");
+    const sleeves = pair("HIVER_MANCHE"), knit = index("HIVER_MAILLE");
+    const cardigan = [knit, ...sleeves, ...pair("HIVER_REVERS")];
+    const reserve = pair("HIVER_RESERVE");
+    const waistTie = [band, index("HIVER_NOEUD"), ...pair("HIVER_LIEN")];
+    if ([...legs, ...tights, ...pants, ...feet, ...flats, ...boots, ...slippers, ...drops, brooch,
+      ...upper, waist, neck, brief, torso, bodice, belt, ...puff, skirt, black, shirt, ...cardigan,
+      ...waistTie, ...reserve].some(i => i < 0)) return null;
 
-    // The dark lace belongs to the retro neckline. Pin the matching ruby on other tops.
-    const trim = new Map(), points = new Map();
+    const units = core.getCanvasWidth() / 3840;
+    const trim = new Map(), points = new Map(), shifts = new Map();
     const gem = bounds(core.getDrawableVertexUvs(drops[0]));
+    for (const [i, name] of [[shirt, "shirt"], [band, "waist"], [pants[0], "left"], [pants[1], "right"]]) {
+      const uv = core.getDrawableVertexUvs(i), {l, r, b, t} = bounds(uv);
+      const delta = new Float32Array(uv.length);
+      for (let k = 0; k < uv.length; k += 2) {
+        const x = (uv[k]-l)/(r-l), y = (t-uv[k+1])/(t-b);
+        delta[k] = units * offset(name, x, y);
+        if (i === shirt) delta[k+1] = -units * Math.max(0, (y - .7) / .3) * (63 - 116*(x-.5)**2);
+        if (i === band) delta[k+1] = -units * Math.max(0, 32 - y * 150);
+      }
+      shifts.set(i, delta);
+      points.set(i, new Float32Array(uv.length));
+    }
+    // The neckline has a second ruby painted under the detachable brooch.
+    // Pinch the two tiny mesh columns into their shared, animated centre seam
+    // when the pin is off. Moving UVs alone still leaves a sliver of red.
+    const tuck = [], unbelted = core.getDrawableVertexUvs(bodice).slice();
+    points.set(bodice, new Float32Array(unbelted.length));
+    const box = bounds(unbelted);
+    for (let k = 2; k < unbelted.length-2; k += 2) {
+      const x = (unbelted[k]-box.l)/(box.r-box.l), y = (box.t-unbelted[k+1])/(box.t-box.b);
+      if (Math.abs(x-.5) < .01 && y > .33 && y < .53 &&
+          unbelted[k-1] === unbelted[k+1] && unbelted[k+1] === unbelted[k+3]) tuck.push(k);
+    }
+    for (let k = 1; k < unbelted.length; k += 2) {
+      const y = (box.t-unbelted[k])/(box.t-box.b);
+      if (y > .82) unbelted[k] = box.t - (box.t-box.b)*(.82 + (y-.82)*.32);
+    }
     for (const i of [...slippers, ...feet, brooch]) {
       const uv = core.getDrawableVertexUvs(i).slice();
       points.set(i, new Float32Array(uv.length));
@@ -57,32 +157,60 @@
       }
       trim.set(i, uv);
     }
-    const units = core.getCanvasWidth() / 3840;
-    const mask = new Int8Array(ids.length);
+    const mask = new Int8Array(ids.length), privatePanel = new Uint8Array(ids.length);
     const order = new Int32Array(ids.length);
-    let ankle, cuff, pin, low, previous, footwear, jewelry;
+    let ankle, cuff, pin, low, fit, tunic, hide, footwear, tint, shading, previous, coverWaist;
+    const show = (indices, on) => { for (const i of indices) mask[i] = +on; };
     function sync() {
-      const dress = outfit.id === "local" ? "base" : outfit.id;
-      const shoe = preference("avatarShoes"), jewel = preference("avatarJewelry");
-      if (dress === previous && shoe === footwear && jewel === jewelry) return;
-      previous = dress; footwear = shoe; jewelry = jewel;
-      ankle = shoe === "winter" && dress !== "winter";
-      cuff = dress === "winter" && shoe !== "auto" && shoe !== "winter";
-      pin = dress !== "gothic" && (jewel === "brooch" || jewel === "set");
-      low = pin && dress === "base";
+      const current = garments(outfit.id), {top, bottom, layers} = current;
+      const shoe = preference("avatarShoes");
+      const gems = wornJewels({...current, jewels:jewelry()});
+      const key = JSON.stringify([current, shoe, gems]);
+      if (key === previous) return;
+      previous = key;
+      footwear = shoe === "auto" ? current.outfit === "local" ? "base" : current.outfit : shoe;
+      const retro = top === "gothic", flannel = bottom === "winter", dark = bottom === "gothic";
+      const bra = top === "base" || top === "local", shorts = bottom === "base" || bottom === "local";
+      const stockings = layers.includes("tights") && !flannel;
+      const originalHose = stockings && dark && footwear === "gothic";
+      const buckle = layers.includes("belt"), stone = gems.includes("brooch");
+      tunic = layers.includes("cardigan");
+      fit = !tunic;
+      coverWaist = !shorts && (bra || (top === "winter" && !flannel));
+      ankle = footwear === "winter" && !flannel;
+      cuff = flannel && footwear !== "winter";
+      pin = !retro && stone;
+      low = pin && bra;
+      tint = stockings && !originalHose;
+      hide = (stone ? 0 : 1) | (buckle ? 0 : 2);
       mask.fill(-1);
-      const show = (pair, on) => { for (const i of pair) mask[i] = +on; };
-      if (shoe !== "auto" && shoe !== dress) {
-        show(legs, dress !== "winter");
-        show(tights, false);
-        show(feet, shoe === "base" || ankle);
-        show(slippers, shoe === "winter");
-        show(flats, shoe === "green");
-        show(boots, shoe === "gothic");
-      }
-      if (jewel !== "auto") {
-        show(drops, jewel === "drops" || jewel === "set");
-        mask[brooch] = +(jewel === "brooch" || jewel === "set");
+      mask[neck] = +(top !== "green");
+      mask[waist] = +(coverWaist || shorts);
+      show(upper, bra);
+      mask[torso] = +(top === "green");
+      mask[bodice] = +retro;
+      show(puff, retro && !tunic);
+      mask[shirt] = +(top === "winter");
+      show(cardigan, tunic);
+      mask[brief] = +shorts;
+      mask[skirt] = +(bottom === "green");
+      mask[black] = +dark;
+      mask[belt] = +buckle;
+      show(pants, flannel);
+      show(waistTie, flannel);
+      show(reserve, flannel && tunic);
+      show(legs, !flannel && !originalHose);
+      show(tights, originalHose);
+      show(feet, footwear === "base" || ankle);
+      show(slippers, footwear === "winter");
+      show(flats, footwear === "green");
+      show(boots, footwear === "gothic");
+      show(drops, gems.includes("drops"));
+      mask[brooch] = +stone;
+      privatePanel.fill(0);
+      if (outfit.id === "local") {
+        if (top === "local") for (const i of [...upper, neck]) privatePanel[i] = 1;
+        if (bottom === "local") for (const i of [brief, waist, ...legs]) privatePanel[i] = 1;
       }
     }
     sync();
@@ -90,25 +218,61 @@
     const opacity = original.getDrawableOpacity.bind(core);
     core.getDrawableDynamicFlagIsVisible = i => mask[i] < 0 ? visible(i) : mask[i] === 1;
     core.getDrawableOpacity = i => mask[i] < 0 ? opacity(i) : mask[i];
+    // Outside the original skirt/boot pairing the short tights mesh lacks thighs
+    // and ankles. Apply the knit colour to the continuous limbs in the draw pass.
+    const color = renderer?.getModelColor;
+    core.getDrawableTextureIndices = i => {
+      shading = tint && (legs.includes(i) || feet.includes(i));
+      return privatePanel[i] ? 5 : original.getDrawableTextureIndices.call(core, i);
+    };
+    if (color) renderer.getModelColor = () => {
+      const c = color.call(renderer);
+      if (shading) { c.R *= .31; c.G *= .295; c.B *= .35; }
+      return c;
+    };
+    function bringForward(front, under) {
+      if (order[front] < order[under]) {
+        const saved = order[under]; order[under] = order[front]; order[front] = saved;
+      }
+    }
     core.getDrawableRenderOrders = () => {
       const source = original.getDrawableRenderOrders.call(core);
-      if ((!ankle && !cuff) || source.length !== order.length) return source;
+      if ((!ankle && !cuff && !coverWaist && !tunic) || source.length !== order.length) return source;
       order.set(source);
-      // Preserve Cubism's per-frame permutation. Shoes go behind trouser cuffs,
-      // but fluffy slippers go in front of the ankle on a bare leg.
-      const back = ankle ? feet : footwear === "base" ? feet : footwear === "green" ? flats : boots;
-      for (const front of ankle ? slippers : pants) for (const under of back) {
-        if (order[front] < order[under]) {
-          const saved = order[under]; order[under] = order[front]; order[front] = saved;
+      if (ankle || cuff) {
+        const back = ankle || footwear === "base" ? feet : footwear === "green" ? flats : boots;
+        for (const front of ankle ? slippers : pants) for (const under of back) bringForward(front, under);
+      }
+      if (coverWaist) {
+        // Put the waist behind the skirt without moving the skirt in front of the hands.
+        const first = Math.min(order[skirt], order[black]);
+        if (order[waist] > first) {
+          for (let i = 0; i < order.length; i++) if (i !== waist && order[i] >= first && order[i] < order[waist]) order[i]++;
+          order[waist] = first;
         }
       }
+      if (tunic) for (const sleeve of sleeves) bringForward(sleeve, torso);
       return order;
     };
-    core.getDrawableVertexUvs = i => ((pin && i === brooch) || (ankle && slippers.includes(i)))
-      ? trim.get(i) : original.getDrawableVertexUvs.call(core, i);
+    core.getDrawableVertexUvs = i => i === bodice && (hide & 2) ? unbelted :
+      ((pin && i === brooch) || (ankle && slippers.includes(i))) ? trim.get(i) : original.getDrawableVertexUvs.call(core, i);
     core.getDrawableVertices = i => {
       const v = original.getDrawableVertices.call(core, i);
-      if (!(low && i === brooch) && !(ankle && i !== brooch && points.has(i))) return v;
+      if (i === bodice && (hide & 1)) {
+        const out = points.get(i);
+        out.set(v);
+        for (const k of tuck) {
+          out[k-2] = out[k+2] = v[k];
+          out[k-1] = out[k+3] = v[k+1];
+        }
+        return out;
+      }
+      if (fit && shifts.has(i)) {
+        const out = points.get(i), delta = shifts.get(i);
+        for (let k = 0; k < v.length; k++) out[k] = v[k] + delta[k];
+        return out;
+      }
+      if (!(low && i === brooch) && !(ankle && (slippers.includes(i) || feet.includes(i)))) return v;
       const out = points.get(i), foot = feet.includes(i), center = i === slippers[0] ? 1725 : 2085;
       for (let k = 0; k < v.length; k += 2) {
         out[k] = v[k];
@@ -122,28 +286,36 @@
       }
       return out;
     };
-    return {sync, destroy: () => Object.assign(core, original)};
+    return {sync, destroy() {
+      Object.assign(core, original);
+      if (color) renderer.getModelColor = color;
+    }};
   }
 
   const byId = id => document.getElementById(id);
   const root = byId("dressing-controls"), room = root?.closest(".room"), shell = root?.closest(".shell");
   let slot = slots[0], open = false, mode = "", signature = "", adapter = null;
-  let hanger, rail, tray, strip, label, collapse, offer, hint;
-  let proposing = false, proposal = null, lastView = "";
-
+  let hanger, rail, tray, strip, label, collapse, offer, hint, sections;
+  let proposing = false, proposal = null, lastView = "", part = parts[0];
+  const multiple = name => name === "jewels" || name === "layers";
   function wardrobe() {
     const avatar = window.JadeAvatar;
     if (!adapter || !avatar?.outfit || !avatar.hairstyle) return undefined;
     const local = avatar.outfits.some(item => item.id === "local");
-    return {outfit:avatar.outfit, hair:avatar.hairstyle, shoes:preference("avatarShoes"),
-      jewels:preference("avatarJewelry"), local, section:open ? slot[0] : "",
+    return {...garments(avatar.outfit), hair:avatar.hairstyle, shoes:preference("avatarShoes"),
+      jewels:jewelry(), local, section:open ? slot[0] : "",
       proposal:proposal ? [proposal.slot, proposal.id] : null};
   }
-
+  function selected(look, name) {
+    if (!look) return [];
+    if (name === "jewels") return wornJewels(look);
+    if (name === "layers") return look.layers;
+    return [name === "outfit" ? matched(look) : look[name]];
+  }
   function reportChange() {
     const look = wardrobe();
     if (proposal && (room.dataset.room !== "dressing" || !look || (proposal.id === "local" && !look.local)
-        || (proposal.original !== look[proposal.slot] && look[proposal.slot] === proposal.id))) {
+        || (proposal.active !== selected(look, proposal.slot).includes(proposal.id)))) {
       proposal = null;
       if (look) look.proposal = null;
     }
@@ -177,18 +349,26 @@
   }
 
   function choose(id, title) {
+    const name = slot[0];
     if (proposing) {
       proposing = false;
-      proposal = {slot:slot[0], id, title, original:wardrobe()?.[slot[0]]};
+      const active = selected(wardrobe(), name).includes(id);
+      proposal = {slot:name, id, title, active};
       refresh();
       return;
     }
     proposal = null;
-    if (slot[3]) {
-      window.JadePreferences?.set(slot[2], id);
+    if (id === "local") {
+      const selector = byId(slots[0][2]);
+      selector.value = id;
+      if (selector.value === id) selector.dispatchEvent(new CustomEvent("change", {detail:{section:name}}));
+    } else if (parts.includes(slot) && slot !== slots[0]) {
+      wearPiece(name, id);
+      document.dispatchEvent(new Event("jade-garments"));
+    } else if (slot[3]) {
+      window.JadePreferences?.set(slot[2], name === "jewels" ? toggle(wornJewels(wardrobe()), id) : id);
       adapter.sync();
     } else {
-      // Reuse Config's normal path, including voice-driven hair and a revocable local outfit.
       const selector = byId(slot[2]);
       selector.value = id;
       if (selector.value === id) selector.dispatchEvent(new Event("change", {bubbles:true}));
@@ -204,13 +384,15 @@
     const next = enabled ? (full ? "full" : "home") : "";
     if (next !== mode) {
       open = next === "full";
-      if (!next) slot = slots[0];
+      if (!next) slot = part = slots[0];
       mode = next;
     }
     root.hidden = !enabled;
     hanger.hidden = open;
     hanger.setAttribute("aria-expanded", String(open));
     rail.hidden = tray.hidden = !open;
+    const clothing = parts.includes(slot);
+    sections.hidden = !clothing;
     const previous = room.dataset.fitting;
     if (open) room.dataset.fitting = slot[0];
     else if (previous) delete room.dataset.fitting;
@@ -220,34 +402,46 @@
     if (!open) return;
     const [name, , key, items] = slot;
     const select = items ? null : byId(key);
-    const options = items || Array.from(select.options, o => [o.value, o.textContent]);
-    const current = items ? preference(key) : select.value;
-    const loading = select?.getAttribute("aria-busy") === "true";
+    const look = wardrobe();
+    const options = !items ? Array.from(select.options).filter(o => o.value).map(o => [o.value, o.textContent])
+      : look.local && (name === "top" || name === "bottom")
+        ? [...items, ["local", name === "top" ? "Haut Local" : "Bas Local"]] : items;
+    const current = selected(look, name);
+    const loading = clothing && byId(slots[0][2])?.getAttribute("aria-busy") === "true";
     const nextSignature = [name, ...options.map(([id]) => id)].join("/");
     if (signature !== nextSignature) {
       signature = nextSignature;
       strip.replaceChildren(...options.map(([id, title]) => {
-        const icon = id === "auto" ? "hanger" : (name + "_" + id).replaceAll("-", "_");
+        const icon = id === "auto" ? "hanger" : id === "local" ? "outfit_local"
+          : (name + "_" + id).replaceAll("-", "_");
         const item = button(icon, title, () => choose(id, title));
         item.dataset.item = id;
         return item;
       }));
-      rail.querySelectorAll("button").forEach((el, i) => el.setAttribute("aria-pressed", String(slots[i] === slot)));
+      rail.querySelectorAll("button").forEach((el, i) => el.setAttribute("aria-pressed",
+        String(i === 0 ? clothing : slots[i] === slot)));
+      sections.querySelectorAll("button").forEach((el, i) => el.setAttribute("aria-pressed", String(parts[i] === slot)));
       strip.setAttribute("aria-label", slot[1]);
     }
-    const title = loading ? "Chargement…" : options.find(([id]) => id === current)?.[1] || slot[1];
-    const heading = proposing ? "Choisis une pièce" : title;
-    const note = proposing ? "Annuler la proposition ×" : proposal ? "Proposé · " + proposal.title + " ×" : "♡ Proposer à Jade";
+    const picked = options.filter(([id]) => current.includes(id)).map(([, title]) => title);
+    const title = name === "layers" ? (picked.map(s => s.split(" ")[0]).join(" · ") || "Sans accessoires")
+      : name === "jewels" && picked.length === 2 ? "Boucles et broche"
+      : picked[0] || (name === "jewels" ? "Sans bijoux" : "Tenue personnalisée");
+    const heading = proposing ? "Choisis une pièce" : loading ? "Chargement…" : title;
+    const remove = proposal && multiple(proposal.slot) && proposal.active;
+    const note = proposing ? "Annuler la proposition ×" : proposal
+      ? (remove ? "Retirer · " : "Proposé · ") + proposal.title + " ×" : "♡ Proposer à Jade";
     if (label.textContent !== heading) label.textContent = heading;
     if (hint.textContent !== note) hint.textContent = note;
     offer.setAttribute("aria-label", proposal ? "Retirer la proposition « " + proposal.title + " »" :
       proposing ? "Annuler la proposition" : "Proposer à Jade");
     offer.setAttribute("aria-pressed", String(proposing || Boolean(proposal)));
     for (const b of strip.children) {
-      const active = b.dataset.item === current;
+      const active = current.includes(b.dataset.item);
       const shown = proposal?.slot === name && proposal.id === b.dataset.item;
       b.classList.toggle("suggested", shown);
-      b.setAttribute("aria-label", (proposing ? "Proposer " : "") + b.title + (shown ? ", proposé à Jade" : ""));
+      const verb = multiple(name) ? (active ? "Retirer " : "Ajouter ") : "";
+      b.setAttribute("aria-label", (proposing ? "Proposer · " : "") + verb + b.title + (shown ? ", proposé à Jade" : ""));
       if (b.getAttribute("aria-pressed") !== String(active)) {
         b.setAttribute("aria-pressed", String(active));
         if (active) strip.scrollLeft = b.offsetLeft + (b.offsetWidth - strip.clientWidth) / 2;
@@ -275,8 +469,11 @@
   }
 
   window.JadeDressing = {
-    connect(core, outfit) {
-      adapter = bind(core, outfit);
+    get ready() { return Boolean(adapter); },
+    selection: () => adapter && window.JadeAvatar?.outfit ? matched(garments(window.JadeAvatar.outfit)) : null,
+    startLocal, dropLocal() { temporary = null; },
+    connect(core, outfit, renderer) {
+      adapter = bind(core, outfit, renderer);
       return () => { adapter?.destroy(); adapter = null; refresh(); };
     },
     sync: () => adapter?.sync(), refresh, camera, wardrobe
@@ -289,7 +486,7 @@
   rail.setAttribute("role", "group");
   rail.setAttribute("aria-label", "Essayages");
   for (const entry of slots) {
-    rail.append(button("tab_" + entry[0], entry[1], () => { slot = entry; refresh(); }, true));
+    rail.append(button("tab_" + entry[0], entry[1], () => { slot = entry === slots[0] ? part : entry; refresh(); }, true));
   }
   tray = document.createElement("div");
   tray.className = "dressing-tray";
@@ -310,7 +507,20 @@
   strip = document.createElement("div");
   strip.className = "dressing-strip";
   strip.setAttribute("role", "group");
-  tray.append(offer, collapse, strip);
+  sections = document.createElement("div");
+  sections.className = "dressing-sections";
+  sections.setAttribute("role", "group");
+  sections.setAttribute("aria-label", "Composer la tenue");
+  for (const entry of parts) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.section = entry[0];
+    b.textContent = entry === slots[0] ? "Ensembles" : entry[1];
+    b.addEventListener("click", () => { slot = part = entry; refresh(); });
+    sections.append(b);
+  }
+  tray.append(offer, collapse, sections, strip);
+  new ResizeObserver(() => { if (open) window.JadeAvatar?.resize?.(); }).observe(tray);
   root.append(hanger, rail, tray);
   room.addEventListener("jade-room-changed", refresh);
   room.addEventListener("jade-ar-changed", refresh);

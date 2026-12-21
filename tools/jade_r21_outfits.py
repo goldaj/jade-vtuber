@@ -80,8 +80,8 @@ def outputs(profile=PROFILE):
     desktop = RUNTIME/"avatar_r21.py"
     return {
         ANDROID/"R21Outfits.java": java_source(options),
-        preferences: updated(preferences, r"^    avatarOutfit: value => .*?$",
-                             f"    avatarOutfit: value => [{ids}].includes(value),"),
+        preferences: updated(preferences, r"^  const publicPiece = value => .*?$",
+                             f"  const publicPiece = value => [{ids}].includes(value);"),
         avatar: updated(avatar, r"^  const R21_OUTFITS = Object\.freeze\(\[\n(?:    Object\.freeze\([^\n]+\n)+  \]\);$",
                         "  const R21_OUTFITS = Object.freeze([\n"+js+"\n  ]);"),
         desktop: updated(desktop, r"^R21_OUTFITS = \(.+\)$", f"R21_OUTFITS = ({ids})"),

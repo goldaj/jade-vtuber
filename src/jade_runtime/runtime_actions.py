@@ -26,7 +26,8 @@ from .voice_identity import JADE_VOICE_IDENTITY
 from .phone_position import PhonePosition
 from .device_actions import DeviceActions
 from .home_life import LANDMARKS
-from .wardrobe import hint as wardrobe_hint
+from .wardrobe import catalog as wardrobe_catalog, hint as wardrobe_hint
+from .wardrobe_views import VisualState
 from .action_contracts import RUNTIME_ACTION_SPECS
 from .mission_config import MISSIONS_ENABLED
 from .disclosure import redact_data
@@ -58,7 +59,9 @@ _BODY = (
     "capabilities inventorie les composants et les intentions configurées avec leurs noms français. "
     "Pour connaître l’expression actuellement signalée par le mobile ou le dernier changement de coiffure signalé, consulte body_state. "
     "body_state.wardrobe décrit ton apparence r21. wearing est porté, proposal est seulement suggéré, "
-    "would_wear en donne le résultat éventuel. Le catalogue décrit les pièces dessinées, pas une caméra. "
+    "would_wear en donne le résultat éventuel. Pour regarder ou donner ton avis, utilise body_state "
+    "target=dressing, value vide (porté et proposition), wearing, proposal, catalogue ou un ensemble "
+    "(green, gothic, winter, base, local). Seules les images jointes montrent les rendus du r21 en pose neutre. "
     "Tu peux choisir un geste pertinent sans attendre de commande ou comprendre une demande indirecte. "
     "Appelle body_motion avec target=gaze et value=left/right/center, gesture et nod/shake_head, "
     "ou posture et rest. Les directions sont celles de l’écran en 2D et du corps en 3D. "
@@ -244,7 +247,7 @@ class CapabilityNote(str):
             "Tu peux faire body_motion selon le contexte (target/value gaze/left,right,center ou "
             "gesture/nod,shake_head, posture/rest ou look_at/objet de body_state.home.objects en r21). "
             "Consulte body_state.wardrobe pour ta tenue, tes chaussures, ta coupe, tes bijoux et les avis "
-            "(wearing porté, proposal suggéré, catalogue visuel). Une proposition ne te change pas. "
+            "(wearing porté, proposal suggéré). Pour voir les dessins, target=dressing. Une proposition ne te change pas. "
             "Sur décision personnelle ou demande comprise en contexte, hairstyle_set change la coupe r21 "
             "avec classic (Longs ébouriffés) ou floral-long-bob (Carré fleuri), room_set la pièce (bedroom, living, kitchen, dressing). "
             "Vérifie les changements via body_state avant de les affirmer. "
@@ -312,6 +315,7 @@ class RuntimeActions:
         self.capabilities = {}
         self.specs = {spec.identifier: spec for spec in RUNTIME_ACTION_SPECS}
         self.body = BodyObservations()
+        self.wardrobe_views = None
         self.motion = MotionStage(self.body)
         self.hairstyle = HairstyleSelection()
         self.room = RoomSelection(store, clock=clock)
@@ -633,6 +637,36 @@ class RuntimeActions:
                     return "Échec de l'action et retour arrière non confirmé ; réglage désactivé."
             return "Action non confirmée ; aucune relance automatique."
 
+    async def _body_state(self, incoming, target, choice, timeout):
+        state, look = self.body.dressing_view(incoming)
+        snapshot = {**self.body.snapshot(), "hairstyle": self.hairstyle.observation(),
+                    "wardrobe": state, "room": self.room.observation(),
+                    "motion": self.motion.observation(), "home": self.home.state()}
+        illustrated = target == "dressing"
+        card, images = None, ()
+        if self.wardrobe_views and (illustrated or look and look.local):
+            try:
+                card, images = await asyncio.wait_for(asyncio.to_thread(
+                    self.wardrobe_views.read, look, choice if illustrated else None), timeout=timeout)
+            except TimeoutError:
+                state["views"] = "Délai de rendu dépassé."
+        if look is not None:
+            state.update(look.describe(card))
+        if illustrated and choice == "catalogue":
+            state["catalogue"] = wardrobe_catalog(card, local=bool(card or look and look.local))
+        elif card and (not look or not look.local):
+            state["local_description"] = card
+        if illustrated:
+            if not images:
+                state.setdefault("views", "Aucun rendu disponible pour cette sélection.")
+            else:
+                if state["status"] == "dernier affichage":
+                    images = [("Dernière tenue signalée" if title == "Tenue portée" else title, jpeg)
+                              for title, jpeg in images]
+                state["views"] = "Rendus de référence uniquement si joints, sans caméra. Voir l’état et l’âge du relevé."
+                return VisualState(snapshot, images)
+        return snapshot
+
     def for_turn(self, incoming, *, valid=lambda: True):
         calls = 0
         trading_attempted = False
@@ -859,10 +893,8 @@ class RuntimeActions:
                         timeout=spec.timeout_seconds)
                     return redact_data(result) if valid() else {"status": "annulé"}
                 if op == "body_state":
-                    return {**self.body.snapshot(), "hairstyle": self.hairstyle.observation(),
-                            "wardrobe": self.body.wardrobe(incoming),
-                            "room": self.room.observation(), "motion": self.motion.observation(),
-                            "home": self.home.state()}
+                    result = await self._body_state(incoming, target, args["value"], spec.timeout_seconds)
+                    return result if valid() else {"status": "annulé"}
                 if op in ("hairstyle_set", "room_set", "body_motion"):
                     if (target and op != "body_motion") or args["offset"] != 0:
                         return {"status": "refusé"}

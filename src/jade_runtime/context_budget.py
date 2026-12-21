@@ -274,8 +274,8 @@ class TurnPlan:
                 detail["score"] = round(score, 3)
             self.details.append(detail)
 
-    def request(self, text):
-        self.requests.append({"estimate": count(text), "bytes": len(text.encode())})
+    def request(self, text, *, image_units=0):
+        self.requests.append({"estimate": count(text) + image_units, "bytes": len(text.encode())})
 
     def usage(self, usage):
         if not self.requests or usage is None:

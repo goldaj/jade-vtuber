@@ -1,3 +1,11 @@
+## 2026-12-21 · Composer les tenues et voir les propositions
+
+Jade 2.6.0 (code Android 22), DEV-044, ART-017 et REC-071, depuis `develop@800a3ac`. Les rayons sont conservés. `Garments.java`, `Dressing.java`, `JadeDressView.java`, `JadeSession.java` et `mobile_web/dressing.js` permettent de dissocier hauts, bas et détails. Les bijoux se cumulent. Le r21 conserve le modèle actif et les deux clients distinguent une proposition de retrait d’un retrait appliqué. `tools/jade_r21_outfits.py` synchronise aussi le catalogue de pièces du navigateur. La version publique du dessin reste disponible pendant les essayages temporaires.
+
+`body_contract.py` et `wardrobe.py` distinguent les sélections et calculent l’aperçu. `mobile_local_outfit.py` lit une fiche par source sans réinscription. `tools/jade_r21_lookbook.py` exporte les calques du r21 hors Git. `wardrobe_views.py` les assemble à la demande. `runtime_actions.py`, `live_bridge.py`, `responses_chat.py` et le budget de contexte raccordent les vues au dialogue et aux délégations vocales.
+
+[Passation et vérifications](handoffs/2026-12-21-codex-dressing-pieces.md) · 416 contrôles de sélection WebGL, comparaison de rendus directs, émulateur Android 13 et appels du SDK vers un transport simulé. Le contrôle final sur téléphone et l’avis réel du modèle restent ouverts.
+
 ## 2026-12-21 · Les essayages dans le Dressing
 
 Jade 2.5.0, DEV-044 et ART-017, depuis `develop@565c87b`. Dans `android/jade` et `src/jade_runtime/mobile_web`, le cintre et les commandes de plein écran permettent de changer de tenue, chaussures, coupe et bijoux sur Jade. L’affichage réutilise le r21 v58 et son animation. Le serveur et l’export incluent les pictogrammes et le module d’essayage. Aucun dessin du modèle, profil vocal ou fichier privé n’a été ajouté au paquet.

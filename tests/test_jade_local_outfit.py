@@ -50,6 +50,26 @@ class OfflinePackage:
 
 
 class PackageTests(OfflinePackage, unittest.TestCase):
+    def test_description_belongs_to_the_registered_drawing_and_does_not_replace_it(self):
+        first = self.source.read_bytes()
+        profile = (self.profile / CONFIG).read_bytes()
+        card = {"outfit": "Premier essai", "top": "Haut A", "bottom": "Bas A"}
+        self.assertIsNone(self.slot.describe())
+        self.slot.describe(save=card)
+        with self.assertRaises(ValueError):
+            self.slot.describe(save={"top": "Incomplet"})
+        self.assertEqual(self.slot.describe(), card)
+        self.assertEqual((self.profile / CONFIG).read_bytes(), profile)
+        self.assertEqual(self.source.read_bytes(), first)
+        self.assertEqual(self.slot.current(download=True), self.material)
+        self.source.write_bytes(solid(2, 45))
+        enroll(self.profile, self.art, public=self.public, replace=True)
+        self.assertIsNone(self.slot.describe())
+        self.slot.describe(save={**card, "outfit": "Deuxième essai"})
+        self.source.write_bytes(first)
+        enroll(self.profile, self.art, public=self.public, replace=True)
+        self.assertEqual(self.slot.describe(), card)
+
     def test_complete_model_this_pc_and_source_required_after_a_cache_hit(self):
         self.assertEqual(self.slot.current(), self.offer)
         self.assertEqual(self.slot.current(download=True), self.material)

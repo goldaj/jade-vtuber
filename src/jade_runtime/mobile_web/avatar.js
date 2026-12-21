@@ -642,7 +642,7 @@
     }
     r21Hair = bindChoice("ParamJadeHairStyle", "avatarHairstyle", R21_HAIRSTYLES);
     r21Outfit = bindChoice("ParamJadeOutfit", "avatarOutfit", R21_OUTFITS);
-    const detachDressing = r21Outfit && window.JadeDressing?.connect(core, r21Outfit);
+    const detachDressing = r21Outfit && window.JadeDressing?.connect(core, r21Outfit, internal.renderer);
     const defaultParameters = [], headAxes = [];
     if (typeof core.getParameterDefaultValue === "function") {
       for (const id of R21_MOTION_PARAMETERS) {
@@ -1084,9 +1084,10 @@
 
   function releaseLocalPage() {
     if (!localPage) return;
-    const {mounted, previous, choice, texture} = localPage;
+    const {mounted, choice, texture} = localPage;
     localPage = null;
-    mounted.textures[LOCAL_PAGE] = previous;
+    if (mounted.textures.at(-1) === texture) mounted.textures.pop();
+    window.JadeDressing?.dropLocal();
     if (model === mounted) r21Outfit?.select(choice);
     texture.destroy(true);
   }
@@ -1111,11 +1112,12 @@
       return localAvailable ? LOCAL_MENU : OUTFIT_MENU;
     },
     get outfit() { return this.outfits.length ? r21Outfit.id : null; },
-    setOutfit(id) {
+    setOutfit(id, garments = null) {
       if (!this.outfits.length) return false;
       const choice = R21_OUTFITS.find(candidate => candidate.id === id);
       if (!choice) return false;
       releaseLocalPage();
+      window.JadePreferences?.set("avatarGarments", garments);
       r21Outfit.select(choice);
       window.JadePreferences?.set("avatarOutfit", id);
       return true;
@@ -1126,16 +1128,23 @@
       if (!localAvailable) releaseLocalPage();
       return localAvailable;
     },
-    useLocalOutfit(image, moc) {
+    useLocalOutfit(image, moc, section = "outfit") {
       if (!localAvailable || localPage || !this.outfits.length || modelLease?.mocSha !== moc ||
           image.naturalWidth !== 2048 || image.naturalHeight !== 2048) return false;
       const choice = R21_OUTFITS.find(item => item.id === r21Outfit.id);
-      const previous = model.textures[LOCAL_PAGE];
+      if (model.textures.length !== LOCAL_PAGE + 1) return false;
       // Private decoded pixels have no URL in Pixi's shared texture cache.
       const texture = new window.PIXI.Texture(new window.PIXI.BaseTexture(image));
       if (!texture.valid) { texture.destroy(true); return false; }
-      localPage = {mounted:model, previous, choice, texture};
-      model.textures[LOCAL_PAGE] = texture;
+      // Index 4 stays public. Only the chosen panels sample the temporary page.
+      if (window.JadeDressing?.ready) {
+        window.JadeDressing.startLocal(section);
+        localPage = {mounted:model, choice, texture};
+        model.textures.push(texture);
+      } else {
+        texture.destroy(true);
+        return false;
+      }
       r21Outfit.select(LOCAL_CHOICE);
       return true;
     },

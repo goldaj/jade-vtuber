@@ -1,8 +1,8 @@
-# Jade pour Android 2.5.0
+# Jade pour Android 2.6.0
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.5.0** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.6.0** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
@@ -17,9 +17,11 @@ Il suffit de garder cette application. Le raccourci web est facultatif. Les conv
 
 Va dans **Accueil → Décor → Dressing**. Touche le cintre ou passe en plein écran. Choisis **Tenue**, **Chaussures**, **Coupe** ou **Bijoux**, puis une miniature. La coche indique le choix actif. Le cadrage suit la zone que tu regardes. En paysage, les commandes se rangent sur la gauche.
 
-Pour lui montrer une autre pièce, touche **Proposer à Jade**, puis la miniature. Un cœur rose la distingue du choix actif. Demande-lui son avis à voix haute ou dans Chat. Touche la ligne rose pour retirer la proposition ou la miniature pour l’enfiler.
+**Exemple**. Dans **Tenue → Ensembles**, choisis **Cozy hiver**. Ouvre **Bas** et touche **Culotte sauge**. Dans **Détails**, touche **Gilet sauge** pour l’enlever si tu veux garder le pull crème seul. Choisis ensuite les bottines noires dans **Chaussures**, puis les boucles dans **Bijoux**. Chaque bijou a sa propre coche. Touche la broche pour l’ajouter et touche-la encore pour la retirer.
 
-Le premier cintre dans **Chaussures** et **Bijoux** remet les accessoires d’origine de la tenue. Les autres choix restent sur l’appareil et suivent Jade dans les autres pièces 2D. Le chevron referme les essayages et rétablit ta vue. La tenue et la coiffure restent aussi disponibles dans Config. [Tous les choix](../../docs/handbook/USER_GUIDE.md#choisir-une-tenue).
+**Proposer à Jade** puis une miniature montre une possibilité sans modifier sa tenue. Un cœur marque la proposition. Essaie « Tu la garderais, la broche ? ». Jade peut consulter ses rendus de référence et comparer les deux versions. Touche la ligne rose pour annuler ou la miniature pour appliquer ce changement.
+
+Le cintre dans **Chaussures** remet les souliers de l’ensemble. Le chevron referme les essayages et rétablit ta vue. Les choix publics restent sur l’appareil. Les pièces **Local**, si le PC les propose, restent temporaires. [Tous les choix et les images consultables](../../docs/handbook/USER_GUIDE.md#choisir-une-tenue).
 
 ## Essayer le gilet en mouvement
 

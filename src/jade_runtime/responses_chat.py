@@ -8,6 +8,7 @@ Jade and never recovered from an OpenAI conversation identifier.
 from __future__ import annotations
 
 import asyncio
+import base64
 from contextlib import aclosing
 import inspect
 import json
@@ -19,6 +20,7 @@ from .web_search import WEB_TOOL
 from .documents import DOCUMENT_TOOL
 from .reminders import REMINDER_TOOL
 from .runtime_actions import RUNTIME_TOOL
+from .wardrobe_views import VisualState
 from .intent_engine import INTENTS, parse_reply
 from .cognitive_feedback import RUNTIME_ARGUMENT_LIMIT
 from .disclosure import redact_data, contains_secret_payload
@@ -342,7 +344,17 @@ class ResponsesChat:
             )
         if stream:
             params["stream"] = True
-        return guard_request(params, plan)
+        params = guard_request(params, plan)
+        # Expand only here. No pixels in history, logs, paged results or token counts.
+        for i, item in enumerate(params["input"]):
+            if isinstance(item, VisualState):
+                content = [{"type": "input_text", "text": item["output"]}]
+                for title, jpeg in item.images:
+                    url = "data:image/jpeg;base64," + base64.b64encode(jpeg).decode("ascii")
+                    content.append({"type": "input_text", "text": title})
+                    content.append({"type": "input_image", "image_url": url, "detail": "low"})
+                params["input"][i] = {**item, "output": content}
+        return params
 
     def _request_log(self, operation, *, with_tools, stream):
         event("openai_request", operation=operation, endpoint="/v1/responses",
@@ -533,6 +545,7 @@ class ResponsesChat:
             else:
                 outcome = {"status": "refusé", "level": None}
 
+            images = outcome.images if name == "jade_runtime_action" and isinstance(outcome, VisualState) else ()
             outcome = redact_data(outcome)
             # Never put private retrieved summaries into audit events.
             audit_outcome = ({"status": outcome.get("status"),
@@ -556,11 +569,12 @@ class ResponsesChat:
                   "reminder_tool_result" if name == "jade_manage_reminders" else "memory_tool_result",
                   call_index=index, name=name, call_id=call["call_id"],
                   outcome=audit_outcome, confirmation_waited=waited)
-            outputs.append({
+            item = {
                 "type": "function_call_output",
                 "call_id": call["call_id"],
                 "output": json.dumps(outcome, ensure_ascii=False),
-            })
+            }
+            outputs.append(VisualState(item, images) if images else item)
         return outputs
 
     async def _after_tool(self, messages, response, action, plan=None):

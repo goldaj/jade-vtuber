@@ -1,0 +1,146 @@
+"""Piece-level outfit observations and the Responses boundary. No network or private files."""
+import base64
+import json
+from types import SimpleNamespace
+import unittest
+from unittest.mock import AsyncMock, Mock, patch
+
+from src.jade_runtime.context_budget import ContextJournal
+from src.jade_runtime.messages import Incoming
+from src.jade_runtime.responses_chat import ResponsesChat
+from src.jade_runtime.runtime_actions import RuntimeActions
+from src.jade_runtime.wardrobe import Wardrobe
+from src.jade_runtime.wardrobe_views import VisualState, key
+from src.jade_runtime.web_search import ToolActions
+
+
+MIX = dict(outfit="winter", top="winter", bottom="base", layers=["cardigan"],
+           shoes="gothic", hair="classic", jewels=["drops"], local=True,
+           section="jewels", proposal=["jewels", "brooch"])
+BODY = dict(version=1, instance="body_test_first", sequence=1, model="r21",
+            phase="idle", intent="neutral", visible=True, wardrobe=MIX)
+CALL = dict(operation="body_state", target="dressing", value="", offset=0)
+
+
+class DressingTests(unittest.IsolatedAsyncioTestCase):
+    def test_combinations_and_proposals_are_independent(self):
+        worn = Wardrobe.parse(MIX)
+        self.assertEqual(key(worn), "winter/base/1/gothic/0/1")
+        self.assertEqual(key(worn.preview()), "winter/base/1/gothic/0/3")
+        self.assertEqual(worn.suggested()["action"], "ajouter")
+        self.assertEqual(worn.labels()["jewels"], "Boucles rubis")
+        remove = Wardrobe.parse({**MIX, "jewels": ["brooch", "drops"]})
+        self.assertEqual(remove.suggested()["action"], "retirer")
+        self.assertEqual(remove.preview().labels(), worn.labels())
+        preview = Wardrobe.parse({**MIX, "proposal": ["layers", "cardigan"]}).preview()
+        self.assertEqual(key(preview), "winter/base/0/gothic/0/1")
+        look = Wardrobe.parse({**MIX, "proposal": ["outfit", "green"]}).preview()
+        self.assertEqual(key(look), "green/green/0/gothic/0/1")
+        # Previous apps used a single jewellery choice.
+        legacy = {k: v for k, v in MIX.items() if k not in ("top", "bottom", "layers")}
+        old = Wardrobe.parse({**legacy, "jewels": "set", "outfit": "gothic"})
+        self.assertEqual(key(old), "gothic/gothic/6/gothic/0/3")
+
+    def test_two_app_versions_agree_without_inventing_a_shared_selection(self):
+        actions = RuntimeActions()
+        legacy = dict(outfit="winter", hair="classic", shoes="gothic", jewels="drops",
+                      local=True, section="outfit", proposal=None)
+        mixed = dict(MIX, bottom="winter", proposal=None)
+        actions.body.report({**BODY, "wardrobe": legacy}, session="one")
+        other = dict(BODY, instance="body_test_second", wardrobe=mixed)
+        actions.body.report(other, session="two")
+        self.assertEqual(actions.body.wardrobe()["status"], "rapporté")
+        actions.body.report(dict(other, sequence=2, wardrobe=MIX), session="two")
+        self.assertEqual(actions.body.wardrobe()["status"], "ambigu")
+        incoming = Incoming("mobile", "Alice", "Mon avis ?", channel="two")
+        self.assertEqual(actions.body.wardrobe(incoming)["wearing"]["bottom"], "Culotte sauge")
+
+    async def test_no_active_screen_does_not_prevent_a_catalogue_lookup(self):
+        actions = RuntimeActions()
+        incoming = Incoming("discord", "Alice", "Ton catalogue ?", channel="700")
+        card = {"outfit": "Tenue A", "top": "Haut A", "bottom": "Bas A"}
+        actions.wardrobe_views = Mock()
+        actions.wardrobe_views.read.return_value = (card, ())
+        result = await actions.for_turn(incoming)(json.dumps({**CALL, "value": "catalogue"}))
+        state = result["wardrobe"]
+        self.assertEqual(state["status"], "inconnu")
+        self.assertNotIn("wearing", state)
+        self.assertEqual(state["catalogue"]["Tenue"]["Local"], "Tenue A")
+        self.assertIn("Cozy hiver", state["catalogue"]["Tenue"])
+
+    def test_unavailable_or_invalid_items_cannot_come_from_the_phone(self):
+        for delta in ({"jewels": "set"}, {"jewels": ["drops", "drops"]}, {"layers": ["coat"]},
+                      {"layers": "belt"}, {"top": []}, {"bottom": "local", "local": False},
+                      {"proposal": ["jewels", "none"]}, {"proposal": ["layers", "auto"]},
+                      {"image": "example"}, {"description": "extra"}):
+            with self.subTest(delta=delta), self.assertRaises(ValueError):
+                Wardrobe.parse({**MIX, **delta})
+
+    async def test_real_actions_feed_illustrated_tool_output_without_serializing_pixels(self):
+        actions = RuntimeActions()
+        self.assertTrue(actions.body.report(BODY, session="phone_thread"))
+        source = Incoming("mobile", "Alice", "Et avec la broche ?", channel="phone_thread")
+        views = actions.wardrobe_views = Mock()
+        images = [("Actuelle", b"\xff\xd8sample-one"), ("Proposée", b"\xff\xd8sample-two")]
+        card = {"outfit": "Tenue A", "top": "Haut A", "bottom": "Bas A"}
+        views.read.return_value = (card, images)
+        tool = ToolActions(runtime_action=actions.for_turn(source))
+        call = dict(type="function_call", name="jade_runtime_action", call_id="look",
+                    arguments=json.dumps(CALL))
+        create = AsyncMock(side_effect=[
+            dict(status="completed", output=[call], output_text=""),
+            dict(status="completed", output=[], output_text="La broche va bien avec mes boucles.")])
+        settings = SimpleNamespace(model="test", reasoning_effort="low", max_completion_tokens=1024)
+        chat = ResponsesChat(SimpleNamespace(responses=SimpleNamespace(create=create)), settings)
+        with patch("src.jade_runtime.responses_chat.event") as audit:
+            await chat.complete_with_tools([dict(role="user", content="Et avec la broche ?")], tool)
+        views.read.assert_called_once_with(Wardrobe.parse(MIX), "")
+        result = create.await_args.kwargs["input"][-1]
+        self.assertEqual(result["call_id"], "look")
+        content = result["output"]
+        state = json.loads(content[0]["text"])["wardrobe"]
+        self.assertEqual(state["wearing"]["jewels"], "Boucles rubis")
+        self.assertEqual(state["proposal"]["action"], "ajouter")
+        self.assertEqual(state["catalogue"]["Hauts"]["Haut Local"], "Haut A")
+        self.assertEqual(state["catalogue"]["Bas"]["Bas Local"], "Bas A")
+        for i, (label, binary) in enumerate(images):
+            self.assertEqual(content[1 + i*2]["text"], label)
+            encoded = base64.b64encode(binary).decode("ascii")
+            self.assertEqual(content[2 + i*2], dict(type="input_image", detail="low",
+                             image_url="data:image/jpeg;base64," + encoded))
+            self.assertNotIn(encoded, str(audit.call_args_list))
+
+    async def test_plain_lookup_and_unavailable_view_remain_text_only(self):
+        actions = RuntimeActions()
+        actions.body.report(BODY, session="phone_thread")
+        source = Incoming("discord_voice", "Alice", "Ta tenue ?", channel="700")
+        action = actions.for_turn(source)
+        actions.wardrobe_views = Mock()
+        actions.wardrobe_views.read.return_value = (None, ())
+        simple = await action(json.dumps({**CALL, "target": ""}))
+        self.assertIs(type(simple), dict)
+        actions.wardrobe_views.read.assert_called_once_with(Wardrobe.parse(MIX), None)
+        absent = await action(json.dumps(CALL))
+        self.assertIs(type(absent), dict)
+        self.assertIn("Aucun rendu", absent["wardrobe"]["views"])
+        self.assertEqual(absent["wardrobe"]["wearing"]["bottom"], "Culotte sauge")
+
+    def test_budget_drops_only_images_never_binary_chunks_or_unpaired_calls(self):
+        text = json.dumps({"status": "ok", "wardrobe": {"wearing": "Pull"}})
+        call = dict(type="function_call", call_id="look", name="jade_runtime_action", arguments=json.dumps(CALL))
+        result = VisualState(dict(type="function_call_output", call_id="look", output=text),
+                             [("Vue", b"\xff\xd8" + b"x" * 50_000)] * 5)
+        messages = [dict(role="user", content="Montre-moi"), call, result]
+        settings = SimpleNamespace(model="test", reasoning_effort="low", max_completion_tokens=2048)
+        chat = ResponsesChat(None, settings)
+        tight = ContextJournal().begin("mobile", output_tokens=2048, limit=4096)
+        answer = chat._arguments(messages, plan=tight)
+        self.assertEqual(answer["input"], messages)
+        self.assertIs(type(answer["input"][-1]), dict)
+        self.assertFalse(tight.pages)
+        ample = ContextJournal().begin("mobile", output_tokens=2048)
+        answer = chat._arguments(messages, plan=ample)
+        self.assertEqual(len(answer["input"][-1]["output"]), 11)
+        self.assertEqual(ample.requests[-1]["estimate"] - tight.requests[-1]["estimate"], 5 * 512)
+        self.assertLess(ample.requests[-1]["bytes"], 1024)
+        self.assertEqual(result["output"], text)

@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[Dressing · composer une tenue pièce par pièce](2026-12-21-codex-dressing-pieces.md) · 21 décembre 2026.
+
 [Dressing · essayages sur la scène 2D](2026-12-21-codex-essayages.md) · 21 décembre 2026.
 
 [Jade Android 2.4.6 · inertie lors des secousses](2026-12-21-codex-inertie-secousse.md) · 21 décembre 2026.

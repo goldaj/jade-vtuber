@@ -8,85 +8,122 @@ import android.view.*;
 import android.widget.*;
 import fr.goldaj.jade.recette.R;
 import org.json.*;
+import java.util.Arrays;
+import java.util.List;
 
 /** Native controls over the one live stage. Only its cards receive touches. */
 final class Dressing extends FrameLayout {
-    private static final String[] KEYS = {"avatar-outfit-selector", "shoes", "avatar-hairstyle-selector", "jewels"};
-    private static final String[] SLOTS = {"outfit", "shoes", "hair", "jewels"};
+    private static final String[] KEYS = {"avatar-outfit-selector", "shoes", "avatar-hairstyle-selector",
+            "jewels", "top", "bottom", "layers"};
+    private static final String[] SLOTS = {"outfit", "shoes", "hair", "jewels", "top", "bottom", "layers"};
+    private static final int[] GARMENTS = {0, 4, 5, 6};
+    private static final String[] PARTS = {"Ensembles", "Hauts", "Bas", "Détails"};
     private static final String[] TABS = {"Tenue", "Chaussures", "Coupe", "Bijoux"};
     private static final int[] ICONS = {R.drawable.fit_tab_outfit, R.drawable.fit_tab_shoes,
             R.drawable.fit_tab_hair, R.drawable.fit_tab_jewels};
     private static final String[] SHOES = {"auto", "Avec la tenue", "green", "Salomés menthe",
             "gothic", "Bottines noires", "winter", "Chaussons", "base", "Pieds nus"};
-    private static final String[] JEWELS = {"auto", "Avec la tenue", "none", "Sans bijoux",
-            "drops", "Boucles rubis", "brooch", "Broche rubis", "set", "Parure rubis"};
+    private static final String[] JEWELS = {"drops", "Boucles rubis", "brooch", "Broche rubis"};
+    private static final String[] LAYERS = {"cardigan", "Gilet sauge", "belt", "Ceinture rubis", "tights", "Collants noirs"};
+    private static final String[] TOPS = {"winter", "Pull crème", "gothic", "Haut rétro",
+            "green", "Haut fleuri", "base", "Brassière sauge"};
+    private static final String[] BOTTOMS = {"winter", "Pantalon flanelle", "gothic", "Jupe rétro",
+            "green", "Jupe fleurie", "base", "Culotte sauge"};
     private static final int CREAM = 0xfafff9ee, GOLD = 0xffd9b685, LEAF = 0xff315b48;
 
-    static String restored(String slot, String id) {
-        String[] items = "shoes".equals(slot) ? SHOES : JEWELS;
-        for (int i = 0; i < items.length; i += 2) if (items[i].equals(id)) return id;
+    static String shoes(String id) {
+        for (int i = 0; i < SHOES.length; i += 2) if (SHOES[i].equals(id)) return id;
         return "auto";
     }
+
+    private static String[] parts(String[] items, boolean local, String title) {
+        if (!local) return items;
+        String[] result = Arrays.copyOf(items, items.length + 2);
+        result[items.length] = "local";
+        result[items.length + 1] = title;
+        return result;
+    }
+
+    private static boolean multiple(int index) { return index == 3 || index == 6; }
+    private boolean clothing() { return slot == 0 || slot >= 4; }
 
     private final JadeActivity a;
     private final Ui ui;
     private final ImageButton hanger;
-    private final LinearLayout rail, tray, strip;
+    private final LinearLayout rail, tray, strip, sections;
     private final TextView label, suggestion;
     private final LinearLayout offer;
     private final HorizontalScrollView scroll;
     private final TextView[] tabs = new TextView[4];
-    private int mode, slot, stripWidth, renderedSlot = -1;
+    private int mode, slot, part, stripWidth, renderedSlot = -1;
     private boolean open, proposing;
     private int proposed = -1;
-    private String proposedId = "", proposedTitle = "", previous = "";
+    private String proposedId = "", proposedTitle = "";
+    private boolean wasWorn;
 
     /** The last frame actually swapped by EGL. The UI can be ahead of it. */
     static final class Look {
-        final String outfit, shoes, hair, jewels;
+        final Garments fit;
+        final String shoes, hair;
+        final List<String> jewels;
 
-        Look(String outfit, String shoes, String hair, String jewels) {
-            this.outfit = outfit;
+        Look(Garments fit, String shoes, String hair, List<String> jewels) {
+            this.fit = fit;
             this.shoes = shoes;
             this.hair = hair;
             this.jewels = jewels;
         }
 
-        String value(int part) {
-            return part == 0 ? outfit : part == 1 ? shoes : part == 2 ? hair : jewels;
+        boolean wears(int part, String id) {
+            switch (part) {
+                case 0: return fit.matched().equals(id);
+                case 1: return shoes.equals(id);
+                case 2: return hair.equals(id);
+                case 3: return fit.worn(jewels).contains(id);
+                case 4: return fit.top.equals(id);
+                case 5: return fit.bottom.equals(id);
+                case 6: return fit.layers.contains(id);
+                default: return false;
+            }
         }
 
-        boolean matches(String garment, String pair, String style, String jewelry) {
-            return outfit.equals(garment) && shoes.equals(pair) && hair.equals(style) && jewels.equals(jewelry);
+        boolean matches(Garments garment, String pair, String style, List<String> jewelry) {
+            return fit == garment && shoes.equals(pair) && hair.equals(style) && jewels == jewelry;
         }
     }
 
     private void clearProposal() {
         proposing = false;
         proposed = -1;
-        proposedId = proposedTitle = previous = "";
+        proposedId = proposedTitle = "";
+        wasWorn = false;
     }
 
     JSONObject observation(Look look, boolean local) {
-        if (look == null || (!local && look.outfit.equals("local"))) return null;
+        if (look == null || (!local && look.fit.local())) return null;
+        // An offer may immediately follow a tap. Do not compare it with the
+        // old EGL frame while the selected pieces are still being drawn.
+        if (proposed >= 0 && !look.matches(a.session.current(), a.session.scene.avatar.shoes,
+                a.session.hair, a.session.scene.avatar.jewels)) return null;
         if (proposed >= 0 && ((!local && proposedId.equals("local"))
-                || (!previous.equals(proposedId) && look.value(proposed).equals(proposedId)))) {
+                || wasWorn != look.wears(proposed, proposedId))) {
             clearProposal();
             refresh();
         }
         Object proposal = proposed < 0 ? JSONObject.NULL : new JSONArray().put(SLOTS[proposed]).put(proposedId);
-        return data("outfit", look.outfit, "shoes", look.shoes, "hair", look.hair, "jewels", look.jewels,
+        return data("outfit", look.fit.outfit, "top", look.fit.top, "bottom", look.fit.bottom,
+                "layers", new JSONArray(look.fit.layers), "shoes", look.shoes, "hair", look.hair,
+                "jewels", look.jewels.contains("auto") ? "auto" : new JSONArray(look.jewels),
                 "local", local, "section", open ? SLOTS[slot] : "", "proposal", proposal);
     }
 
-    private void select(String field, String id, String title) {
+    private void select(String field, String id, String title, boolean selected) {
         if (proposing) {
             proposing = false;
             proposed = slot;
             proposedId = id;
             proposedTitle = title;
-            Look look = a.session.scene.avatar.presented;
-            previous = look == null ? "" : look.value(slot);
+            wasWorn = selected;
             refresh();
         } else {
             clearProposal();
@@ -115,8 +152,9 @@ final class Dressing extends FrameLayout {
             t.setCompoundDrawablePadding(ui.dp(1));
             t.setFocusable(true);
             t.setOnClickListener(v -> {
-                if (part != slot) {
-                    slot = part;
+                int index = part == 0 ? this.part : part;
+                if (index != slot) {
+                    slot = index;
                     a.session.scene.lookChanged();
                     refresh();
                     arrange();
@@ -155,6 +193,25 @@ final class Dressing extends FrameLayout {
         fold.setBackground(ui.ink(0, 20));
         row.addView(fold, ui.dp(44), MATCH);
         tray.addView(row, MATCH, ui.dp(54));
+        sections = ui.row();
+        sections.setBackground(ui.shape(0xfff3e8d6, 20));
+        ui.pad(sections, 2, 2);
+        for (int i = 0; i < PARTS.length; i++) {
+            int target = GARMENTS[i];
+            TextView choice = ui.label(PARTS[i], 12, LEAF);
+            choice.setGravity(Gravity.CENTER);
+            choice.setSingleLine();
+            choice.setTypeface(Typeface.DEFAULT_BOLD);
+            choice.setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP);
+            choice.setFocusable(true);
+            choice.setOnClickListener(v -> {
+                slot = part = target;
+                refresh();
+                a.session.scene.lookChanged();
+            });
+            sections.addView(choice, new LinearLayout.LayoutParams(0, MATCH, i == 0 ? 1.4f : 1));
+        }
+        tray.addView(sections, MATCH, ui.dp(36));
         scroll = new HorizontalScrollView(a);
         scroll.setHorizontalScrollBarEnabled(false);
         scroll.setFillViewport(true);
@@ -203,7 +260,7 @@ final class Dressing extends FrameLayout {
             s.scene.lookChanged();
             mode = next;
             open = mode == 2;
-            if (mode == 0) slot = 0;
+            if (mode == 0) slot = part = 0;
             visible(this, mode != 0);
         }
         if (open) refresh();
@@ -213,9 +270,15 @@ final class Dressing extends FrameLayout {
     private void refresh() {
         if (!open) return;
         Avatar avatar = a.session.scene.avatar;
+        Garments fit = a.session.current();
+        boolean local = a.session.localAvailable();
+        List<String> gems = fit.worn(avatar.jewels);
         JSONObject choices;
         if (slot == 1) choices = JadeSession.choices(avatar.shoes, SHOES);
-        else if (slot == 3) choices = JadeSession.choices(avatar.jewels, JEWELS);
+        else if (slot == 3) choices = JadeSession.choices("", JEWELS);
+        else if (slot == 4) choices = JadeSession.choices(fit.top, parts(TOPS, local, "Haut Local"));
+        else if (slot == 5) choices = JadeSession.choices(fit.bottom, parts(BOTTOMS, local, "Bas Local"));
+        else if (slot == 6) choices = JadeSession.choices("", LAYERS);
         else {
             JSONObject controls = state.optJSONObject("controls");
             if (controls == null) return;
@@ -224,19 +287,39 @@ final class Dressing extends FrameLayout {
         if (choices == null) return;
         JSONArray items = choices.optJSONArray("options");
         if (items == null || items.length() == 0 || stripWidth == 0) return;
-        boolean loading = slot == 0 && state.optBoolean("loadingLocal");
+        boolean loading = clothing() && state.optBoolean("loadingLocal");
         String active = loading ? "local" : choices.optString("value");
-        text(label, proposing ? "Choisis une pièce" : loading ? "Chargement…" : SettingsPage.selected(choices));
+        String title = SettingsPage.selected(choices);
+        if (slot == 3) title = gems.size() == 2 ? "Boucles et broche" : gems.contains("drops")
+                ? "Boucles rubis" : gems.contains("brooch") ? "Broche rubis" : "Sans bijoux";
+        else if (slot == 6) {
+            StringBuilder description = new StringBuilder();
+            for (int j = 0; j < LAYERS.length; j += 2) {
+                if (!fit.layers.contains(LAYERS[j])) continue;
+                if (description.length() > 0) description.append(" · ");
+                description.append(LAYERS[j + 1].split(" ")[0]);
+            }
+            title = description.length() == 0 ? "Sans accessoires" : description.toString();
+        } else if (slot == 0 && title.isEmpty()) title = "Tenue personnalisée";
+        text(label, proposing ? "Choisis une pièce" : loading ? "Chargement…" : title);
         text(suggestion, proposing ? "Annuler la proposition ×" : proposed >= 0
-                ? "Proposé · " + proposedTitle + " ×" : "♡ Proposer à Jade");
+                ? (multiple(proposed) && wasWorn ? "Retirer · " : "Proposé · ") + proposedTitle + " ×" : "♡ Proposer à Jade");
         suggestion.setTextColor(proposing || proposed >= 0 ? 0xff982f4a : 0xff945238);
         offer.setContentDescription(proposed >= 0 ? "Retirer la proposition « " + proposedTitle + " »"
                 : proposing ? "Annuler la proposition" : label.getText() + ", proposer à Jade");
         if (renderedSlot != slot || strip.getChildCount() != items.length()) {
             renderedSlot = slot;
             for (int i = 0; i < tabs.length; i++) {
-                tabs[i].setSelected(i == slot);
-                tabs[i].setBackground(ui.ink(i == slot ? 0xffdbe9d3 : 0, 16));
+                boolean here = i == 0 ? clothing() : i == slot;
+                tabs[i].setSelected(here);
+                tabs[i].setBackground(ui.ink(here ? 0xffdbe9d3 : 0, 16));
+            }
+            for (int i = 0; i < PARTS.length; i++) {
+                TextView choice = (TextView) sections.getChildAt(i);
+                boolean here = GARMENTS[i] == slot;
+                choice.setSelected(here);
+                choice.setBackground(ui.ink(here ? LEAF : 0, 16));
+                choice.setTextColor(here ? WHITE : LEAF);
             }
             strip.removeAllViews();
             int gap = ui.dp(5);
@@ -247,11 +330,11 @@ final class Dressing extends FrameLayout {
                 String id = option.optString(0);
                 FrameLayout tile = new FrameLayout(a);
                 tile.setTag(id);
-                final String title = option.optString(1);
-                tile.setContentDescription(title);
+                final String itemTitle = option.optString(1);
+                tile.setContentDescription(itemTitle);
                 tile.setFocusable(true);
                 final String field = KEYS[slot];
-                tile.setOnClickListener(v -> select(field, id, title));
+                tile.setOnClickListener(v -> select(field, id, itemTitle, v.isSelected()));
                 ImageView image = new ImageView(a);
                 image.setImageResource(icon(slot, id));
                 tile.addView(image, new LayoutParams(ui.dp(39), ui.dp(39), Gravity.CENTER));
@@ -272,9 +355,11 @@ final class Dressing extends FrameLayout {
         }
         for (int i = 0; i < strip.getChildCount(); i++) {
             FrameLayout tile = (FrameLayout) strip.getChildAt(i);
-            boolean selected = active.equals(tile.getTag());
+            boolean selected = slot == 3 ? gems.contains(tile.getTag()) : slot == 6
+                    ? fit.layers.contains(tile.getTag()) : active.equals(tile.getTag());
             boolean shown = proposed == slot && proposedId.equals(tile.getTag());
-            tile.setContentDescription((proposing ? "Proposer " : "") + items.optJSONArray(i).optString(1)
+            String verb = multiple(slot) ? (selected ? "Retirer " : "Ajouter ") : "";
+            tile.setContentDescription((proposing ? "Proposer · " : "") + verb + items.optJSONArray(i).optString(1)
                     + (shown ? ", proposé à Jade" : ""));
             if (tile.getBackground() != null && selected == tile.isSelected() && shown == tile.isActivated()) continue;
             tile.setSelected(selected);
@@ -292,13 +377,16 @@ final class Dressing extends FrameLayout {
 
     private static int icon(int slot, String id) {
         if (slot == 2) return "classic".equals(id) ? R.drawable.fit_hair_classic : R.drawable.fit_hair_floral_long_bob;
-        if (slot == 3) {
+        if (slot == 3) return "drops".equals(id) ? R.drawable.fit_jewels_drops : R.drawable.fit_jewels_brooch;
+        if (slot == 6) return "cardigan".equals(id) ? R.drawable.fit_layers_cardigan
+                : "tights".equals(id) ? R.drawable.fit_layers_tights : R.drawable.fit_layers_belt;
+        if (slot == 4 || slot == 5) {
             switch (id) {
-                case "none": return R.drawable.fit_jewels_none;
-                case "drops": return R.drawable.fit_jewels_drops;
-                case "brooch": return R.drawable.fit_jewels_brooch;
-                case "set": return R.drawable.fit_jewels_set;
-                default: return R.drawable.fit_hanger;
+                case "winter": return slot == 4 ? R.drawable.fit_top_winter : R.drawable.fit_bottom_winter;
+                case "gothic": return slot == 4 ? R.drawable.fit_top_gothic : R.drawable.fit_bottom_gothic;
+                case "green": return slot == 4 ? R.drawable.fit_top_green : R.drawable.fit_bottom_green;
+                case "base": return slot == 4 ? R.drawable.fit_top_base : R.drawable.fit_bottom_base;
+                default: return R.drawable.fit_outfit_local;
             }
         }
         switch (id) {
@@ -342,27 +430,43 @@ final class Dressing extends FrameLayout {
         int card = wide ? Math.min(ui.dp(310), Math.max(ui.dp(240), Math.round(w * .36f)))
                 : Math.min(ui.dp(324), w - ui.dp(105));
         card = Math.max(ui.dp(135), Math.min(w - ui.dp(22), card));
-        boolean compact = wide && h < ui.dp(208);
+        boolean compact = wide && h < ui.dp(clothing() ? 245 : 208);
+        // The toolbar and navigation can leave less than 200dp on Home.
+        boolean beside = w >= ui.dp(480) && h < ui.dp(209);
+        boolean tiny = wide && h < ui.dp(209) && clothing();
+        if (beside) card = Math.min(ui.dp(285), Math.max(ui.dp(221), Math.round(w * .34f)));
+        int trayLeft = ui.dp(beside ? 121 : 12);
+        boolean row = wide && !beside;
         int itemHeight = ui.dp(wide ? (compact ? 46 : 60) : h < ui.dp(520) ? 51 : 65);
-        int railHeight = ui.dp(10) + (wide ? itemHeight : 4 * itemHeight + ui.dp(9));
-        int railWidth = wide ? card : ui.dp(82);
+        if (beside) itemHeight = Math.max(ui.dp(22), Math.min(ui.dp(43), (h - ui.dp(16)) / 4));
+        int railHeight = ui.dp(10) + (row ? itemHeight : 4 * itemHeight + (beside ? 0 : ui.dp(9)));
+        int railWidth = beside ? ui.dp(103) : wide ? card : ui.dp(82);
         int railLeft = wide ? ui.dp(12) : w - ui.dp(12) - railWidth;
-        int rowHeight = compact ? 44 : 54;
+        int rowHeight = tiny ? 36 : compact ? 44 : 54;
         tray.getChildAt(0).setLayoutParams(ui.lp(MATCH, ui.dp(rowHeight)));
-        int trayHeight = ui.dp(rowHeight + 61);
-        int y = wide ? Math.max(0, (h - railHeight - trayHeight - ui.dp(7)) / 2)
+        visible(sections, clothing());
+        int optionHeight = tiny ? 25 : compact ? 30 : 36;
+        int choiceHeight = tiny ? 40 : compact ? 44 : 52;
+        LinearLayout.LayoutParams group = ui.lp(MATCH, ui.dp(optionHeight));
+        group.bottomMargin = ui.dp(tiny ? 2 : 6);
+        sections.setLayoutParams(group);
+        scroll.setLayoutParams(ui.lp(MATCH, ui.dp(choiceHeight)));
+        int trayHeight = ui.dp(rowHeight + choiceHeight + 9) +
+                (clothing() ? group.height + group.bottomMargin : 0);
+        int y = beside ? Math.max(0, (h - railHeight) / 2)
+                : wide ? Math.max(0, (h - railHeight - trayHeight - ui.dp(7)) / 2)
                 : Math.max(ui.dp(mode == 2 ? 61 : 44), (h - railHeight) / 2 - ui.dp(24));
-        rail.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        rail.setOrientation(row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         for (int i = 0; i < tabs.length; i++) {
             TextView t = tabs[i];
-            LinearLayout.LayoutParams tab = wide ? new LinearLayout.LayoutParams(0, itemHeight, 1)
+            LinearLayout.LayoutParams tab = row ? new LinearLayout.LayoutParams(0, itemHeight, 1)
                     : new LinearLayout.LayoutParams(MATCH, itemHeight);
             if (!wide && i != 0) tab.topMargin = ui.dp(3);
             t.setLayoutParams(tab);
             android.graphics.drawable.Drawable art = a.getDrawable(ICONS[i]);
-            int edge = Math.min(ui.dp(34), itemHeight - ui.dp(18));
+            int edge = beside ? ui.dp(21) : Math.min(ui.dp(34), itemHeight - ui.dp(18));
             art.setBounds(0, 0, edge, edge);
-            t.setCompoundDrawables(null, art, null, null);
+            t.setCompoundDrawables(beside ? art : null, beside ? null : art, null, null);
         }
         if (stripWidth != card - ui.dp(18)) {
             stripWidth = card - ui.dp(18);
@@ -370,10 +474,11 @@ final class Dressing extends FrameLayout {
         }
         refresh();
         place(rail, railLeft, y, railWidth, railHeight);
-        int trayTop = wide ? y + railHeight + ui.dp(7) : h - trayHeight - ui.dp(12);
-        place(tray, ui.dp(12), trayTop, card, trayHeight);
-        a.session.scene.fitting(new Frame(slot,
-                getPaddingLeft() + (wide ? card + ui.dp(17) : ui.dp(4)),
+        int trayTop = beside ? Math.max(0, (h - trayHeight) / 2)
+                : wide ? y + railHeight + ui.dp(7) : h - trayHeight - ui.dp(12);
+        place(tray, trayLeft, trayTop, card, trayHeight);
+        a.session.scene.fitting(new Frame(clothing() ? 0 : slot,
+                getPaddingLeft() + (wide ? trayLeft + card + ui.dp(5) : ui.dp(4)),
                 getPaddingTop() + ui.dp(wide ? 8 : 54),
                 getPaddingLeft() + (wide ? w - ui.dp(80) : railLeft - ui.dp(4)),
                 getPaddingTop() + (wide ? h - ui.dp(6) : trayTop - ui.dp(4))));

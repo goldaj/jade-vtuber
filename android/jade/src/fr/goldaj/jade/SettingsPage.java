@@ -219,7 +219,8 @@ final class SettingsPage {
                 clothing = data;
             }
             text(button, button.getTag() + "   ·   " + (wardrobe && state.optBoolean("loadingLocal")
-                    ? "Chargement de Local…" : selected(data)));
+                    ? "Chargement de Local…" : wardrobe && data != null && data.optString("value").isEmpty()
+                      ? "Tenue personnalisée" : selected(data)));
             enable(button, data != null && !data.optBoolean("disabled"));
             visible(
                     button,

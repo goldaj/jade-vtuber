@@ -91,7 +91,7 @@ _LIVE_CONTRACT = (
     "confirmation d’action, code source, documents générés ou état du corps, délègue au client AVANT de répondre sur leur disponibilité. "
     "Tu peux énumérer tes intentions. Délègue la vérification de l’expression affichée. "
     "Pour ton look ou un avis (« et ça ? »), relis à chaque fois par délégation body_state.wardrobe "
-    "(wearing porté, proposal suggéré, sans ordre de changer). "
+    "(target=dressing, wearing porté, proposal suggéré, sans ordre de changer). "
     "Coiffures r21 mobile : Longs ébouriffés et Carré fleuri. Comprends les allusions en contexte. "
     "Délègue le changement demandé par le propriétaire ou décidé par toi. "
     "Discuter de tes cheveux ne suffit pas. Les autres suggestions restent facultatives. "

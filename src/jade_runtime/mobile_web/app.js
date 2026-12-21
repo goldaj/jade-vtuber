@@ -728,10 +728,16 @@
     localTimer = window.setTimeout(forgetLocalOutfit, remaining);
     renderOutfitSelector();
   }
-  async function wearLocalOutfit() {
+  async function wearLocalOutfit(section = "outfit") {
     const offer = localOffer, renderer = avatar();
     if (!offer || document.hidden || !token || Date.now() >= offer.until) return forgetLocalOutfit();
-    if (renderer.outfit === "local" || localRequest) return;
+    if (renderer.outfit === "local") {
+      window.JadeDressing?.startLocal(section);
+      window.JadeDressing?.sync();
+      renderOutfitSelector();
+      return;
+    }
+    cancelLocalRequest();
     const controller = new AbortController();
     localRequest = controller;
     outfitSelector.setAttribute("aria-busy", "true");
@@ -757,7 +763,7 @@
       const image = new Image();
       try { image.src = url; await image.decode(); }
       finally { URL.revokeObjectURL(url); }
-      if (current() && !renderer.useLocalOutfit(image, offer.moc)) throw new Error("rig");
+      if (current() && !renderer.useLocalOutfit(image, offer.moc, section)) throw new Error("rig");
     } catch (_) {
       if (controller === localRequest) {
         forgetLocalOutfit();
@@ -786,11 +792,22 @@
         return option;
       }));
     }
-    outfitSelector.value = localRequest ? "local" : renderer.outfit;
+    const selected = localRequest ? "local" : window.JadeDressing?.selection?.() ?? renderer.outfit;
+    const mixed = outfitSelector.querySelector?.('option[value=""]');
+    if (!selected && !mixed) {
+      const current = new Option("Tenue personnalisée", "");
+      current.disabled = current.hidden = true;
+      outfitSelector.prepend(current);
+    } else if (selected) mixed?.remove();
+    outfitSelector.value = selected;
     window.JadeDressing?.refresh();
   }
-  outfitSelector?.addEventListener("change", () => {
-    if (outfitSelector.value === "local") { void wearLocalOutfit(); return; }
+  document.addEventListener("jade-garments", () => {
+    cancelLocalRequest();
+    renderOutfitSelector();
+  });
+  outfitSelector?.addEventListener("change", event => {
+    if (outfitSelector.value === "local") { void wearLocalOutfit(event.detail?.section); return; }
     cancelLocalRequest();
     avatar().setOutfit?.(outfitSelector.value);
     renderOutfitSelector();

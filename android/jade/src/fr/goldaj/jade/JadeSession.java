@@ -34,7 +34,8 @@ final class JadeSession {
     // The retired model preference must not strand an upgraded app on r20.
     final String model = "next";
     String room, hair, sky = "", drawnSky = "", drawnRoom = "bedroom";
-    String outfit;
+    Garments garments;
+    private Garments temporary;
     private LocalOutfit local;
     private boolean loadingLocal, wearingLocal;
     private int outfitRequest, outfitEpoch;
@@ -66,9 +67,10 @@ final class JadeSession {
         api = new JadeApi(a);
         hair = prefs.getString("hair", "classic");
         boolean previousTest = prefs.getBoolean("dynamicOutfit", false);
-        outfit = LocalOutfit.restored(prefs.getString("outfit", null), previousTest);
+        String outfit = LocalOutfit.restored(prefs.getString("outfit", null), previousTest);
         if (prefs.contains("dynamicOutfit"))
             prefs.edit().remove("dynamicOutfit").putString("outfit", outfit).apply();
+        garments = Garments.restored(outfit, prefs.getString("garments", ""));
         room = prefs.getString("room", "bedroom");
         boost = prefs.getInt("boost", 0);
         scene = new NativeScene(a, this);
@@ -387,7 +389,8 @@ final class JadeSession {
     private void restoreOutfit() {
         outfitRequest++;
         loadingLocal = wearingLocal = false;
-        scene.avatar.outfit(outfit);
+        temporary = null;
+        scene.avatar.outfit(garments);
     }
 
     private void localFailed(int request) {
@@ -396,9 +399,29 @@ final class JadeSession {
         if (a.foreground) a.notice("Tenue locale indisponible. Ta tenue précédente est conservée.");
     }
 
-    private void chooseLocal() {
+    Garments current() {
+        return wearingLocal && temporary != null && localAvailable() ? temporary : garments;
+    }
+
+    private void apply(Garments next) {
+        if (next.local()) {
+            if (!wearingLocal) {
+                chooseLocal(next);
+                return;
+            }
+            temporary = next;
+            scene.avatar.updateLocal(next);
+        } else {
+            garments = next;
+            prefs.edit().putString("outfit", next.outfit).putString("garments", next.saved()).apply();
+            restoreOutfit();
+        }
+        render();
+    }
+
+    private void chooseLocal(Garments next) {
         LocalOutfit offer = local;
-        if (offer == null || !offer.valid(SystemClock.elapsedRealtime()) || loadingLocal || wearingLocal)
+        if (offer == null || !offer.valid(SystemClock.elapsedRealtime()) || wearingLocal)
             return;
         final int request = ++outfitRequest;
         loadingLocal = true;
@@ -420,7 +443,8 @@ final class JadeSession {
                     }
                     loadingLocal = false;
                     wearingLocal = true;
-                    scene.avatar.localOutfit(offer, bytes, () -> localFailed(request));
+                    temporary = next;
+                    scene.avatar.localOutfit(offer, bytes, next, () -> localFailed(request));
                     render();
                 },
                 error -> localFailed(request));
@@ -462,23 +486,25 @@ final class JadeSession {
                 sendHair();
                 break;
             case "shoes":
-            case "jewels":
-                if (!supportsOutfits() || !scene.avatar.hasDressing || !value.equals(Dressing.restored(field, value))) return;
-                if ("shoes".equals(field)) scene.avatar.shoes = value;
-                else scene.avatar.jewels = value;
+                if (!supportsOutfits() || !scene.avatar.hasDressing || !value.equals(Dressing.shoes(value))) return;
+                scene.avatar.shoes = value;
                 prefs.edit().putString(field, value).apply();
                 break;
-            case "avatar-outfit-selector":
-                if (!supportsOutfits()) return;
-                if ("local".equals(value)) {
-                    chooseLocal();
-                    return;
-                }
-                if (R21Outfits.index(value) < 0) return;
-                outfit = value;
-                prefs.edit().putString("outfit", outfit).apply();
-                restoreOutfit();
+            case "jewels":
+                if (!supportsOutfits() || !scene.avatar.hasDressing) return;
+                scene.avatar.jewels = current().toggleJewel(scene.avatar.jewels, value);
+                prefs.edit().putString(field, String.join(",", scene.avatar.jewels)).apply();
                 break;
+            case "top":
+            case "bottom":
+            case "layers":
+                if (!supportsOutfits() || !scene.avatar.hasDressing) return;
+                apply(current().choose(field, value));
+                return;
+            case "avatar-outfit-selector":
+                if (!supportsOutfits() || (!"local".equals(value) && R21Outfits.index(value) < 0)) return;
+                apply(Garments.preset(value));
+                return;
         }
         render();
     }
@@ -849,7 +875,7 @@ final class JadeSession {
     void render() {
         if (!online || closed) return;
         boolean available = localAvailable();
-        JSONObject clothing = choices(wearingLocal && available ? "local" : outfit, LocalOutfit.menu(available));
+        JSONObject clothing = choices(current().matched(), LocalOutfit.menu(available));
         JSONObject fields =
                 data(
                         "room-selector",

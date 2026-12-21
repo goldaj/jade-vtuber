@@ -83,5 +83,18 @@ tabOne.set("room", "kitchen");
 tabTwo.set("soundEnabled", false);
 assert.equal(open(shared).get("room"), "kitchen", "independent tab changes preserve unrelated settings");
 assert.equal(open(shared).get("soundEnabled"), false);
+
+const fitting = new Map(), look = open(fitting);
+const custom = {outfit:"winter", top:"winter", bottom:"base", layers:["cardigan", "belt"]};
+assert.ok(look.set("avatarGarments", custom));
+assert.ok(look.set("avatarJewelry", ["brooch", "drops"]));
+assert.ok(!look.set("avatarJewelry", ["brooch", "brooch"]));
+assert.ok(!look.set("avatarJewelry", ["set"]));
+assert.ok(!look.set("avatarGarments", {...custom, top:"local"}));
+assert.ok(!look.set("avatarGarments", {...custom, layers:["belt","belt"]}));
+assert.deepEqual(structuredClone(open(fitting).get("avatarGarments")), custom);
+assert.deepEqual([...open(fitting).get("avatarJewelry")], ["brooch","drops"]);
+assert.ok(look.set("avatarJewelry", []));
+assert.deepEqual([...open(fitting).get("avatarJewelry")], []);
 assert(Object.isFrozen(first));
 console.log("Mobile preferences: reload, whitelist, defaults, invalid/blocked storage and cross-tab preservation PASS");

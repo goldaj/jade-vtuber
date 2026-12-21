@@ -370,7 +370,7 @@ class BodyObservations:
             self.entries.popitem(last=False)
         return True
 
-    def wardrobe(self, incoming=None):
+    def dressing_view(self, incoming=None):
         """Use the caller's mobile view, or a consensus for the other channels."""
         thread = incoming.channel if getattr(incoming, "platform", "") == "mobile" else ""
         now = self.clock()
@@ -378,16 +378,22 @@ class BodyObservations:
                   if "wardrobe" in item and now - item["look_at"] <= self.ttl
                   and (not thread or item["session"] == thread)]
         if not recent:
-            return {"status": "inconnu"}
+            return {"status": "inconnu"}, None
         active = [item for item in recent if item["visible"]]
         views = active or recent
         last = max(views, key=lambda item: item["look_at"])
         latest = last["wardrobe"]
-        if any(item["wardrobe"].labels() != latest.labels()
-               or item["wardrobe"].suggested() != latest.suggested() for item in views):
-            return {"status": "ambigu", "screens": len(views)}
+        appearance = latest.appearance()
+        if any(item["wardrobe"].appearance() != appearance for item in views):
+            return {"status": "ambigu", "screens": len(views)}, None
         return {"status": "rapporté" if active else "dernier affichage",
-                "age_seconds": round(max(0, now - last["look_at"])), **latest.describe()}
+                "age_seconds": round(max(0, now - last["look_at"]))}, latest
+
+    def wardrobe(self, incoming=None):
+        state, look = self.dressing_view(incoming)
+        if look is not None:
+            state.update(look.describe())
+        return state
 
     def snapshot(self):
         base = {"version": BODY_VERSION, "capabilities": [],

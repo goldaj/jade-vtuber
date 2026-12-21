@@ -3,6 +3,9 @@
 "use strict";
 (() => {
   const STORAGE_KEY = "jade.mobile.preferences.v1";
+  const publicPiece = value => ["green", "base", "gothic", "winter"].includes(value);
+  const subset = (value, ids) => Array.isArray(value) && value.length <= ids.length &&
+    value.every(id => ids.includes(id)) && new Set(value).size === value.length;
   const validators = Object.freeze({
     soundEnabled: value => typeof value === "boolean",
     captionsEnabled: value => typeof value === "boolean",
@@ -21,9 +24,13 @@
     avatarR21Migrated: value => typeof value === "boolean",
     avatarModel: value => ["classic", "next"].includes(value),
     avatarHairstyle: value => ["classic", "floral-long-bob"].includes(value),
-    avatarOutfit: value => ["green", "base", "gothic", "winter"].includes(value),
+    avatarOutfit: publicPiece,
+    avatarGarments: v => v === null || (v && Object.keys(v).length === 4 &&
+      publicPiece(v.outfit) && publicPiece(v.top) && publicPiece(v.bottom) &&
+      subset(v.layers, ["cardigan", "belt", "tights"])),
     avatarShoes: value => ["auto", "green", "gothic", "winter", "base"].includes(value),
-    avatarJewelry: value => ["auto", "none", "drops", "brooch", "set"].includes(value),
+    avatarJewelry: value => ["auto", "none", "drops", "brooch", "set"].includes(value) ||
+      subset(value, ["drops", "brooch"]),
     avatarHairstyleRevision: value => typeof value === "string" && /^[a-f0-9]{32}$/.test(value),
     deploymentLevel: value => ["all", "warning", "error"].includes(value)
   });
