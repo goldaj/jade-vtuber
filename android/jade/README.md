@@ -1,8 +1,8 @@
-# Jade pour Android 2.7.2
+# Jade pour Android 2.8.0
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.7.2** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.8.0** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
@@ -19,9 +19,13 @@ Active **Sous-titres** dans Config. Les dernières lignes de la réponse restent
 
 ## Faire un essayage
 
-Va dans **Accueil → Décor → Dressing**. Touche le cintre ou passe en plein écran. Choisis **Tenue**, **Chaussures**, **Coupe** ou **Bijoux**, puis une miniature. La coche indique le choix actif. Le cadrage suit la zone que tu regardes. En paysage, les commandes se rangent sur la gauche.
+Va dans **Accueil → Décor → Dressing**. Touche le cintre ou passe en plein écran. Choisis **Tenue**, **Chaussures**, **Coupe**, **Barrettes** ou **Bijoux**, puis une miniature. La coche indique le choix actif. Le cadrage suit la zone que tu regardes. En paysage, les commandes se rangent sur la gauche.
 
-**Exemple**. Dans **Tenue → Ensembles**, choisis **Cozy hiver**. Ouvre **Bas** et touche **Culotte sauge**. Dans **Détails**, touche **Gilet sauge** pour l’enlever si tu veux garder le pull crème seul. Choisis ensuite les bottines noires dans **Chaussures**, puis les boucles dans **Bijoux**. Chaque bijou a sa propre coche. Touche la broche pour l’ajouter et touche-la encore pour la retirer.
+**Pour essayer Rose poudré**, ouvre **Tenue → Ensembles**. Tu peux reprendre le caraco ivoire dans **Hauts**, la jupe brodée dans **Bas** et les ballerines roses dans **Chaussures**. Dans **Détails**, touche séparément le cache-cœur, le nœud de taille et les socquettes pour les ajouter ou les retirer. Le cache-cœur remplace le gilet et le nœud remplace la ceinture.
+
+**Barrettes** propose **Sans barrette**, **Marguerite sauge**, **Marguerite rose** et **Avec la tenue**. Les trois premiers choix restent en place lors d’un changement de vêtements ou de coupe. Le dernier suit l’ensemble de départ et met le nœud rose avec Rose poudré. Si tu portais déjà le carré avant la mise à jour, la marguerite sauge est conservée. Tu peux désormais l’enlever sans toucher à la coupe.
+
+**Pour composer un autre ensemble**, dans **Tenue → Ensembles**, choisis **Cozy hiver**. Ouvre **Bas** et touche **Culotte sauge**. Dans **Détails**, touche **Gilet sauge** pour l’enlever si tu veux garder le pull crème seul. Choisis ensuite les bottines noires dans **Chaussures**, puis les boucles dans **Bijoux**. Chaque bijou a sa propre coche. Touche la broche pour l’ajouter et touche-la encore pour la retirer.
 
 **À la voix ou par écrit**, dis par exemple « Garde ton pull, mets la culotte sauge et ajoute la broche ». Dès que le r21 affiche le résultat, Jade en reçoit la confirmation. Si tu as déjà marqué une proposition avec le cœur, tu peux simplement lui dire « Oui, mets-la ». Les [exemples de commandes](../../docs/handbook/USER_GUIDE.md#choisir-une-tenue) précisent les combinaisons possibles.
 
@@ -51,7 +55,7 @@ Sur l’accueil ou en plein écran 2D, maintiens Jade du doigt, déplace-la puis
 - **Voix** · En classique, maintiens le micro pendant que tu parles. Refais l’appui long après la première autorisation Android. En Live, touche le micro pour l’ouvrir ou le couper. Bleu clair indique un micro coupé, bleu foncé une écoute en veille et rouge une conversation active. Quand la parole et la réponse audio s’arrêtent, le micro et la pastille peuvent redevenir bleu foncé pendant que la connexion reste ouverte. Tu peux reparler sans toucher le micro. Les touches de volume pilotent le son de la communication pendant le Live. La voix et les sous-titres se règlent dans Config.
 - **Chat** · Envoie un texte, consulte le dernier échange ou ouvre un nouveau fil. Envoyer un texte pendant le Live ferme le micro et garde la conversation. Le lecteur d’images dépend de sa disponibilité sur le PC. Les documents se sauvegardent depuis la réponse. **Partager → Écrire à Jade** prépare un brouillon. Un widget peut ouvrir l’accueil, le chat ou les rappels.
 - **Rappels** · Crée, modifie, reporte, annule ou confirme une échéance. Active **Config → Rappels sur ce téléphone** pour les notifications Android. Toucher une notification ouvre le rappel. Confirmer sa lecture reste une action séparée. Le téléphone programme les alertes et demande périodiquement une synchronisation au PC. Android peut les retarder selon le réseau et la batterie.
-- **Coiffure et tenue** · Dans **Config → Apparence**, choisis **Longs ébouriffés** ou **Carré fleuri**. La tenue **Cozy hiver** habille Jade du gilet sauge et du pantalon en flanelle. La robe verte reste sa première tenue. Les vêtements et les cheveux se changent indépendamment. Ces réglages 2D disparaissent en AR.
+- **Coiffure et tenue** · Dans **Config → Apparence**, choisis **Longs ébouriffés** ou **Carré long**. La tenue **Cozy hiver** habille Jade du gilet sauge et du pantalon en flanelle. La robe verte reste sa première tenue. Les vêtements et les cheveux se changent indépendamment. Ces réglages 2D disparaissent en AR.
 - **À la voix ou dans Chat** · Dis par exemple « Garde ton pull, mets les bottines et ajoute la broche ». Jade peut choisir une pièce, plusieurs bijoux ou un ensemble depuis la scène 2D, en classique et en Live. Le cœur reste une proposition. [Choisir une tenue](../../docs/handbook/USER_GUIDE.md#choisir-une-tenue).
 - **Mouvement du r21** · Depuis la 2.7.2, le buste et le haut suivent la respiration et réagissent aux gestes de Jade, même déhanchée. Déplace-la puis relâche pour voir le retour amorti. Les secousses utilisent le réglage existant. Le gilet atténue légèrement le mouvement.
 - **Local** · L’interrupteur **Config → Apparence → Local** est activé par défaut. Désactive-le pour masquer Local dans le menu Tenue et dans les ensembles, hauts et bas du Dressing. Jade reprend alors la dernière tenue publique. Le téléphone mémorise ce choix. Réactive-le pour retrouver l’option quand le PC associé propose une variante compatible. Elle se charge à la sélection. Le fichier manque, Jade quitte le premier plan ou le PC ne répond plus pendant quelques secondes ? La tenue précédente revient. Sélectionne à nouveau **Local** après reconnexion pour la porter. [Préparer une variante sur le PC](../../docs/operations/handoffs/2026-12-20-codex-tenue-locale.md#installation-privée).

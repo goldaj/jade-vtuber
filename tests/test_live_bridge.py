@@ -1254,7 +1254,7 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
                 seed = await self.bridge.prepare_context(
                     context["owner"], context["thread_id"], source=context.get("source"))
                 self.assertIn("Longs ébouriffés", seed["instructions"])
-                self.assertIn("Carré fleuri", seed["instructions"])
+                self.assertIn("Carré long", seed["instructions"])
                 await self.bridge.open_session(context)
                 await self.transcript("assistant", "J’ai essayé le carré et repris la coupe habituelle.",
                                       0, 500, context=context)

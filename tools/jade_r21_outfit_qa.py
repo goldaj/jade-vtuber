@@ -50,6 +50,13 @@ def expected(profile):
     winter = json.loads((qa.ROOT / "jade-modeling/recherche/hiver-v57/profil.json").read_bytes())
     for key in (winter["shirt"], winter["knot"], *(tie["id"] for tie in winter["ties"])):
         plan[key] = plan[winter["knit"]]
+    extension = json.loads((qa.BUNDLE.parents[2] / "working_v005/tenues/rose.json").read_bytes())
+    for key in extension["rig"]["extend"]["visible"]:
+        plan[key] = [*plan[key], extension["rig"]["selector"]["states"].index("rose")]
+    for sheet in extension["sheets"]:
+        for piece in sheet["pieces"]:
+            if not piece["rig"].get("selector"):
+                plan[piece["id"]] = piece["rig"]["show"]
     return plan
 
 
@@ -129,7 +136,8 @@ def torso_probe(page, panel):
 
 
 def run(page, url, profile, output):
-    ids = profile["rig"]["selector"]["states"]
+    catalog = json.loads((qa.BUNDLE.parents[2] / "working_v005/tenues/rose.json").read_bytes())["rig"]
+    ids = catalog["selector"]["states"]
     plan = expected(profile)
     options = page.locator("#avatar-outfit-selector")
     results = []
@@ -160,7 +168,8 @@ def run(page, url, profile, output):
         assert not wrong, (i, hair, wrong)
         deviations.append(max(abs(opacity[key] - int(i in states)) for key, states in plan.items()))
         if ids[i] not in travel:
-            panels = {"green": "RESTORED_TORSO", "base": "BASE_BRA", "winter": "HIVER_GAUFRE", "gothic": "NOIR_BODICE"}
+            panels = {"green": "RESTORED_TORSO", "base": "BASE_BRA", "winter": "HIVER_GAUFRE", "gothic": "NOIR_BODICE",
+                      "rose": "ROSE_CARACO"}
             travel[ids[i]] = torso_probe(page, panels[ids[i]])
         results.append([i, hair])
 
@@ -169,9 +178,9 @@ def run(page, url, profile, output):
     assert page.locator(".app-nav-item").all_inner_texts() == ["Accueil", "Chat", "Rappels", "Config"]
     page.locator('[data-view-target="profile"]').click()
     assert not page.locator("#avatar-model-selector").count()
-    assert page.locator("#avatar-hairstyle-selector option").all_text_contents() == profile["rig"]["hairLabels"]
+    assert page.locator("#avatar-hairstyle-selector option").all_text_contents() == catalog["hairLabels"]
     assert options.is_visible()
-    labels = dict(zip(ids, profile["rig"]["labels"]))
+    labels = dict(zip(ids, catalog["labels"]))
     ordered = sorted(ids, key=lambda key: (key == "base", labels[key].casefold()))
     assert options.locator("option").all_text_contents() == [labels[key] for key in ordered]
     for hair, haircut in enumerate(("classic", "floral-long-bob")):
@@ -252,7 +261,7 @@ def check_dressing(page, output):
                 Math.abs(core.getDrawableOpacity(i) - Number(on)) > .001) throw Error(name);
         }
         let count = 0;
-        const items = ['green', 'base', 'winter', 'gothic'];
+        const items = ['green', 'base', 'winter', 'gothic', 'rose'];
         const rigOk = () => {
             if (rig !== __qaModel || new Set(core.getDrawableRenderOrders()).size !== ids.length)
                 throw Error('rig');
@@ -260,16 +269,26 @@ def check_dressing(page, output):
         };
         for (const style of ['classic', 'floral-long-bob']) {
             pick(2, style);
+            for (const clip of ['rose', 'none', 'daisy', 'auto']) {
+                pick(3, clip);
+                await new Promise(resolve => rig.internalModel.once('beforeModelUpdate', () =>
+                    requestAnimationFrame(() => resolve())));
+                panel('BOB_BOW', clip === 'daisy');
+                panel('ROSE_BARRETTE', clip === 'rose');
+                if (JadeAvatar.hairstyle !== style) throw Error('clip changed hairstyle');
+            }
             for (const dress of items) {
                 tab(0); section('outfit'); pick(0, dress);
                 await new Promise(resolve => rig.internalModel.once('beforeModelUpdate', () =>
                     requestAnimationFrame(() => resolve())));
-                for (const footwear of ['auto','base','winter','gothic','green']) {
+                panel('ROSE_BARRETTE', dress === 'rose');
+                panel('BOB_BOW', false);
+                for (const footwear of ['auto', ...items]) {
                     pick(1, footwear);
                     const shoe = footwear === 'auto' ? dress : footwear;
                     for (const [gem, drops, pin] of [['drops',true,false], ['brooch',true,true],
                             ['drops',false,true], ['brooch',false,false]]) {
-                        pick(3, gem, gem === 'drops' ? drops : pin);
+                        pick(4, gem, gem === 'drops' ? drops : pin);
                         panel('NOIR_BROOCH', pin);
                         for (const side of ['_R','_L']) {
                             panel('NOIR_DROP'+side, drops);
@@ -277,7 +296,10 @@ def check_dressing(page, output):
                             panel('GREEN_SHOE'+side, shoe === 'green');
                             panel('HIVER_CHAUSSON'+side, shoe === 'winter');
                             panel('HIVER_FLANELLE'+side, dress === 'winter');
-                            panel('BARE_FOOT'+side, shoe === 'base' || (shoe === 'winter' && dress !== 'winter'));
+                            panel('ROSE_BALLERINE'+side, shoe === 'rose');
+                            panel('ROSE_SOCQUETTE'+side, dress === 'rose');
+                            panel('BARE_FOOT'+side, dress !== 'rose' && (shoe === 'base' || shoe === 'rose'
+                                || (shoe === 'winter' && dress !== 'winter')));
                             panel('NOIR_TIGHTS'+side, dress === 'gothic' && shoe === 'gothic');
                         }
                         if (JadeAvatar.hairstyle !== style || JadeAvatar.outfit !== dress) throw Error('preset');
@@ -290,13 +312,19 @@ def check_dressing(page, output):
                 section('top'); pick(0,top);
                 section('bottom'); pick(0,bottom);
                 section('layers');
-                for (const layer of ['cardigan','belt','cardigan','tights','cardigan','belt','cardigan','tights']) {
+                for (const layer of ['cardigan','belt','wrap','ribbon','socks','tights','wrap','ribbon','socks','tights']) {
                     find(layer).click();
                     const now = JadeDressing.wardrobe();
                     if (now.top !== top || now.bottom !== bottom || now.jewels.length) throw Error('piece');
                     panel('HIVER_MAILLE', now.layers.includes('cardigan'));
                     panel('NOIR_BELT', now.layers.includes('belt'));
-                    panel('NOIR_TIGHTS_L', bottom === 'gothic' && now.layers.includes('tights'));
+                    panel('NOIR_TIGHTS_L', bottom === 'gothic' && now.layers.includes('tights')
+                        && !now.layers.includes('socks'));
+                    panel('ROSE_CARACO', top === 'rose');
+                    panel('ROSE_JUPE', bottom === 'rose');
+                    panel('ROSE_CACHECOEUR', now.layers.includes('wrap'));
+                    panel('ROSE_NOEUD', now.layers.includes('ribbon'));
+                    panel('ROSE_SOCQUETTE_L', bottom !== 'winter' && now.layers.includes('socks'));
                     panel('RESTORED_TORSO', top === 'green');
                     panel('RESTORED_SKIRT', bottom === 'green');
                     panel('NOIR_BODICE', top === 'gothic');
@@ -310,10 +338,10 @@ def check_dressing(page, output):
             }
         }
         section('outfit'); pick(0,'winter'); section('bottom'); pick(0,'base');
-        pick(1,'gothic'); pick(3,'drops'); pick(3,'brooch');
+        pick(1,'gothic'); pick(4,'drops'); pick(4,'brooch');
         return count;
     }""")
-    assert grid == 416
+    assert grid == 2 * (5 * 6 * 4 + 5 * 5 * 10)
     page.screenshot(path=str(output/"dressing.png"))
     offer = page.locator(".dressing-offer")
     offer.tap()
@@ -321,7 +349,7 @@ def check_dressing(page, output):
     assert page.evaluate("JadeDressing.wardrobe()") == {
         "outfit": "winter", "top": "winter", "bottom": "base", "layers": ["cardigan"],
         "shoes": "gothic", "jewels": ["drops", "brooch"], "hair": "floral-long-bob",
-        "section": "jewels", "local": False, "proposal": ["jewels", "brooch"]}
+        "section": "jewels", "decoration": "auto", "local": False, "proposal": ["jewels", "brooch"]}
     # Exercise the actual authenticated client path with an offline loopback responder.
     # An offer describes a hypothetical change, not the current outfit.
     def answer(route):
@@ -353,11 +381,43 @@ def check_dressing(page, output):
         && JadePreferences.get('avatarJewelry').join(',') === 'drops,brooch'
         && JadeDressing.wardrobe().bottom === 'base' && !JadeDressing.wardrobe().proposal""")
     hanger.tap()
-    page.locator(".dressing-rail button").nth(3).tap()
+    page.locator(".dressing-rail button").nth(4).tap()
     page.locator('.dressing-strip [data-item="brooch"]').tap()
     assert page.evaluate("JadeDressing.wardrobe().jewels") == ["drops"]
     page.locator(".dressing-rail button").nth(1).tap()
     page.locator('.dressing-strip [data-item="auto"]').tap()
+
+    def select(tab, item, group=None):
+        page.locator(".dressing-rail button").nth(tab).tap()
+        if group:
+            page.locator(f'.dressing-sections [data-section="{group}"]').tap()
+        page.locator(f'.dressing-strip [data-item="{item}"]').tap()
+
+    def clip(expected):
+        page.wait_for_function("""expected => {
+            // Pixi restores saved parameter values between ticks. Check the meshes actually drawn.
+            const {drawables} = __qaModel.internalModel.coreModel.getModel();
+            const opacity = name => drawables.opacities[drawables.ids.indexOf("JAD_R21_"+name)];
+            return opacity("BOB_BOW") === Number(expected === 1)
+                && opacity("ROSE_BARRETTE") === Number(expected === 2);
+        }""", arg=expected, timeout=8000)
+
+    select(4, "drops")
+    select(0, "rose", "outfit")
+    clip(2)
+    select(3, "none")
+    clip(0)
+    select(0, "wrap", "layers")
+    select(0, "ribbon", "layers")
+    page.screenshot(path=str(output/"caraco.png"))
+    select(0, "green", "outfit")
+    select(3, "rose")
+    select(2, "classic")
+    select(3, "rose")
+    clip(2)
+    page.screenshot(path=str(output/"barrettes.png"))
+    select(0, "rose", "outfit")
+    select(3, "auto")
     room.select_option("bedroom")
     page.locator("#dressing-controls").wait_for(state="hidden")
     return grid
@@ -434,13 +494,13 @@ def check_local(page, url, profile_dir, output):
         snap = page.evaluate(SNAPSHOT)
         assert snap["value"] == 1 and snap["canvases"] == 1
         assert page.evaluate("""() => previousModel === __qaModel && previousTexture === __qaModel.textures[4]
-            && __qaModel.textures[5].valid && __qaModel.textures[5] !== previousTexture && JadePreferences.get('avatarOutfit') === 'gothic'""")
+            && __qaModel.textures[6].valid && __qaModel.textures[6] !== previousTexture && JadePreferences.get('avatarOutfit') === 'gothic'""")
 
     def restored():
         menu(False)
         assert options.input_value() == "gothic"
         assert page.evaluate("""() => previousModel === __qaModel && previousTexture === __qaModel.textures[4]
-            && __qaModel.textures.length === 5 && previousTexture.valid && JadeAvatar.outfit === 'gothic'""")
+            && __qaModel.textures.length === 6 && previousTexture.valid && JadeAvatar.outfit === 'gothic'""")
 
     menu(True)
     labels = options.locator("option").all_text_contents()
@@ -456,8 +516,8 @@ def check_local(page, url, profile_dir, output):
             const source = id => core.getDrawableTextureIndices(core.getModel().drawables.ids.indexOf("JAD_R21_"+id));
             const look = JadeDressing.wardrobe();
             return look.top === top && look.bottom === bottom &&
-                source("BASE_BRA") === (top === "local" ? 5 : 4) &&
-                source("BASE_BRIEF") === (bottom === "local" ? 5 : 4) &&
+                source("BASE_BRA") === (top === "local" ? 6 : 4) &&
+                source("BASE_BRIEF") === (bottom === "local" ? 6 : 4) &&
                 !JSON.stringify(JadePreferences.get("avatarGarments",null)).includes("local");
         }""", [top, bottom])
 
@@ -482,6 +542,7 @@ def check_local(page, url, profile_dir, output):
 
     def change(ticket, result):
         before = page.evaluate("JadeDressing.fitKey(JadeDressing.wardrobe())")
+        result += "/auto"
         state["fitting"] = {"id": ticket, "before": before, "after": result}
         page.wait_for_function("key => JadeDressing.fitKey(JadeDressing.wardrobe()) === key",
                                arg=result, timeout=16000)
@@ -575,7 +636,7 @@ def check_local(page, url, profile_dir, output):
     change("local-panel", "winter/winter/local/cardigan/gothic/brooch,drops")
     panels("winter", "local")
     change("public", "gothic/gothic/gothic/belt,tights/auto/auto")
-    assert page.evaluate("JadeAvatar.outfit === 'gothic' && __qaModel.textures.length === 5")
+    assert page.evaluate("JadeAvatar.outfit === 'gothic' && __qaModel.textures.length === 6")
     return {"labels": labels, "downloads": state["loads"], "firstLoadPublic": True, "visibilityToggle": True, "fittings": 5, "torsoDp360": local_travel,
             "sameModel": True, "absence": True, "offline": True, "lateResponse": True,
             "wrongDigest": True, "restoredPublicPreference": True}

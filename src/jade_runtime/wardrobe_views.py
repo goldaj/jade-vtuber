@@ -22,7 +22,7 @@ LOG = logging.getLogger("jade.wardrobe")
 FRAME = (384, 736)
 RECT = struct.Struct("<4H")
 _NAMES = {"green": "Robe verte", "gothic": "Robe rétro gothique", "winter": "Cozy hiver",
-          "base": "Sous-vêtements", "local": "Local"}
+          "rose": "Rose poudré", "base": "Sous-vêtements", "local": "Local"}
 
 
 @lru_cache(maxsize=8)
@@ -33,7 +33,7 @@ def _asset_hash(path, stamp):
 
 
 def version():
-    digest = hashlib.sha256(b"r21-rgba-v1")
+    digest = hashlib.sha256(b"r21-rgba-v2")
     manifest = (R21_MODEL / R21_MANIFEST).read_bytes().replace(b"\r\n", b"\n")
     digest.update(manifest)
     digest.update((Path(__file__).parent / "mobile_web" / "dressing.js").read_bytes().replace(b"\r\n", b"\n"))
@@ -50,9 +50,21 @@ def key(look):
         return sum(1 << i for i, item in enumerate(choices) if item in items)
     pieces = look.pieces()
     style = int(pieces["hair"] == "floral-long-bob")
-    extras = mask(pieces["layers"], ("cardigan", "belt", "tights"))
+    extras = mask(pieces["layers"], ("cardigan", "belt", "tights", "wrap", "ribbon", "socks"))
     gems = mask(pieces["jewels"], ("drops", "brooch"))
     return "/".join((pieces["top"], pieces["bottom"], str(extras), pieces["shoes"], str(style), str(gems)))
+
+
+def passes(index, view):
+    """Hair clips are the two frontmost drawings, independent of all garments."""
+    sequence = index["table"].get(key(view))
+    if not sequence:
+        return None
+    clip = view.pieces()["decoration"]
+    if clip == "none":
+        return sequence
+    style = int(view.hair == "floral-long-bob")
+    return [*sequence, index["clips"][f"{style}/{clip}"]]
 
 
 def _surface(archive, sequence, cache=None):
@@ -117,7 +129,8 @@ class WardrobeViews:
                 if choice in (outfit, "catalogue"):
                     requested.append(("Ensemble · " + title, Wardrobe(
                         **preset(outfit), shoes="auto", jewels="auto", hair=look.hair if look else "classic",
-                        local=outfit == "local", section="", proposal=None)))
+                        local=outfit == "local", section="", proposal=None,
+                        decoration=look.decoration if look else "auto")))
         if not requested:
             return []
         import pygame
@@ -128,7 +141,7 @@ class WardrobeViews:
             if index.get("version") != version():
                 return []
             for title, view in requested:
-                sequence = index["table"].get(key(view))
+                sequence = passes(index, view)
                 if not sequence:
                     continue
                 pieces = view.pieces()

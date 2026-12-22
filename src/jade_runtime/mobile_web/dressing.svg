@@ -100,12 +100,6 @@
     <path d="M9 29l2 5m28-5-2 5" fill="none" stroke="#BCDFA1" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M17 27h3m8 0h3" fill="none" stroke="#505E62" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
     <path d="M23 32q1 1 3 0" fill="none" stroke="#B27160" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M8.724 10a3.2760000000000002 3.2760000000000002 0 1 1 6.5520000000000005 0a3.2760000000000002 3.2760000000000002 0 1 1 -6.5520000000000005 0Z" fill="#FFF6DA"/>
-    <path d="M12.724 13a3.2760000000000002 3.2760000000000002 0 1 1 6.5520000000000005 0a3.2760000000000002 3.2760000000000002 0 1 1 -6.5520000000000005 0Z" fill="#FFF6DA"/>
-    <path d="M10.724 17a3.2760000000000002 3.2760000000000002 0 1 1 6.5520000000000005 0a3.2760000000000002 3.2760000000000002 0 1 1 -6.5520000000000005 0Z" fill="#FFF6DA"/>
-    <path d="M6.724 17a3.2760000000000002 3.2760000000000002 0 1 1 6.5520000000000005 0a3.2760000000000002 3.2760000000000002 0 1 1 -6.5520000000000005 0Z" fill="#FFF6DA"/>
-    <path d="M4.724 13a3.2760000000000002 3.2760000000000002 0 1 1 6.5520000000000005 0a3.2760000000000002 3.2760000000000002 0 1 1 -6.5520000000000005 0Z" fill="#FFF6DA"/>
-    <path d="M8.975999999999999 14a3.024 3.024 0 1 1 6.048 0a3.024 3.024 0 1 1 -6.048 0Z" fill="#EEA440"/>
   </symbol>
   <symbol id="tab_hair" viewBox="0 0 48 48">
     <path d="M16 9q13-9 22 3 6 9 2 17l5 8-11-3 1 7q-10-2-14-14l-2-10Z" fill="#94BC77" stroke="#365548" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
@@ -284,5 +278,79 @@
     <path d="M19.869999999999997 36a2.03 2.03 0 1 1 4.06 0a2.03 2.03 0 1 1 -4.06 0Z" fill="#FFBB9F"/>
     <path d="M36 25q.9 4.2 5 5q-4.2 .9 -5 5q-.9 -4.2 -5 -5q4.2 -.9 5 -5Z" fill="#D99542"/>
     <path d="M12 29q.9 3.2 4 4q-3.2 .9 -4 4q-.9 -3.2 -4 -4q3.2 -.9 4 -4Z" fill="#D99542"/>
+  </symbol>
+  <symbol id="tab_decoration" viewBox="0 0 48 48">
+    <path d="M21 22L5 38l9-1 2 6 8-17 8 17 2-6 9 1-16-16Z" fill="#A5CA89" stroke="#40664D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23 18Q4 4 4 15v11q0 7 19-1h2q19 8 19 1V15q0-11-19 3Z" fill="#A5CA89" stroke="#40664D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12 19l10 3-12 2m26-5-10 3 12 2" fill="none" stroke="#40664D" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M24 13c4-7 10-2 7 3 8-2 9 5 3 7 5 5-1 10-6 6 0 7-8 7-8 0-5 4-11-1-6-6-6-2-5-9 3-7-3-5 3-10 7-3Z" fill="#FFF9ED" stroke="#846452" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M20 21a4 4 0 1 1 8 0a4 4 0 1 1 -8 0Z" fill="#EAA83E"/>
+  </symbol>
+  <symbol id="decoration_daisy" viewBox="0 0 48 48">
+    <path d="M21 22L5 38l9-1 2 6 8-17 8 17 2-6 9 1-16-16Z" fill="#A2AE68" stroke="#435E39" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23 18Q4 4 4 15v11q0 7 19-1h2q19 8 19 1V15q0-11-19 3Z" fill="#A2AE68" stroke="#435E39" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12 19l10 3-12 2m26-5-10 3 12 2" fill="none" stroke="#435E39" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M24 13c4-7 10-2 7 3 8-2 9 5 3 7 5 5-1 10-6 6 0 7-8 7-8 0-5 4-11-1-6-6-6-2-5-9 3-7-3-5 3-10 7-3Z" fill="#FFF9ED" stroke="#846452" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M20 21a4 4 0 1 1 8 0a4 4 0 1 1 -8 0Z" fill="#EAA83E"/>
+  </symbol>
+  <symbol id="decoration_rose" viewBox="0 0 48 48">
+    <path d="M21 22L5 38l9-1 2 6 8-17 8 17 2-6 9 1-16-16Z" fill="#D67886" stroke="#88445A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23 18Q4 4 4 15v11q0 7 19-1h2q19 8 19 1V15q0-11-19 3Z" fill="#D67886" stroke="#88445A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12 19l10 3-12 2m26-5-10 3 12 2" fill="none" stroke="#88445A" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M24 13c4-7 10-2 7 3 8-2 9 5 3 7 5 5-1 10-6 6 0 7-8 7-8 0-5 4-11-1-6-6-6-2-5-9 3-7-3-5 3-10 7-3Z" fill="#FFF9ED" stroke="#846452" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M20 21a4 4 0 1 1 8 0a4 4 0 1 1 -8 0Z" fill="#EAA83E"/>
+  </symbol>
+  <symbol id="layers_ribbon" viewBox="0 0 48 48">
+    <path d="M21 22L5 38l9-1 2 6 8-17 8 17 2-6 9 1-16-16Z" fill="#D67886" stroke="#88445A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M23 18Q4 4 4 15v11q0 7 19-1h2q19 8 19 1V15q0-11-19 3Z" fill="#D67886" stroke="#88445A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12 19l10 3-12 2m26-5-10 3 12 2" fill="none" stroke="#88445A" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M19 18Q24 15 29 18V25Q24 28 19 25Z" fill="#F6AEA8" stroke="#88445A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="decoration_none" viewBox="0 0 48 48">
+    <path d="M24 4a20 20 0 1 1-0.01 0M11 11l26 26" fill="none" stroke="#617564" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="layers_wrap" viewBox="0 0 48 48">
+    <path d="M14 6 6 11 2 34q3 5 8 3l4-16-1 20q11 3 22 0l-1-20 4 16q5 2 8-3l-4-23-8-5-10 15Z" fill="#F6AEA8" stroke="#88445A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14 6l16 24m4-24L23 22M14 33h20M6 31l4-16m32 16-4-16" fill="none" stroke="#88445A" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 10l13 18M31 12l-6 9M15 37h17" fill="none" stroke="#FFEFDA" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="outfit_rose" viewBox="0 0 48 48">
+    <path d="M15 17 5 40Q8 44 14 42 17 46 23 43 29 46 34 43 39 44 43 40L33 17Z" fill="#FFEFDA" stroke="#846452" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 3 9 7 5 24l6 1 4-10v7h18v-7l4 10 6-1-4-17-9-4-6 10Z" fill="#F6AEA8" stroke="#88445A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M18 3l11 17m1-17-6 10M15 20h18m-3 0-3 10m3-10 3 10" fill="none" stroke="#88445A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M30 20q-8-5-6 2l6-1 6 1q2-7-6-2" fill="#D67886" stroke="#88445A" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M13.1 38a1.9 1.9 0 1 1 3.8 0a1.9 1.9 0 1 1 -3.8 0Z" fill="#D67886"/>
+    <path d="M22.1 39a1.9 1.9 0 1 1 3.8 0a1.9 1.9 0 1 1 -3.8 0Z" fill="#D67886"/>
+    <path d="M31.1 38a1.9 1.9 0 1 1 3.8 0a1.9 1.9 0 1 1 -3.8 0Z" fill="#D67886"/>
+  </symbol>
+  <symbol id="top_rose" viewBox="0 0 48 48">
+    <path d="M12 6h4v8q5-2 8 2 3-4 8-2V6h4l3 15-3 10 2 10q-14 4-28 0l2-10-3-10Z" fill="#FFEFDA" stroke="#846452" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M11 18q3-3 6 0 4-1 7 3 3-4 7-3 3-3 6 0M14 34q3 2 11 2" fill="none" stroke="#CF926E" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="bottom_rose" viewBox="0 0 48 48">
+    <path d="M14 7h20l1 6 10 24q-4 6-10 3-5 6-11 2-6 4-11-2-6 3-10-3l10-24Z" fill="#FFEFDA" stroke="#846452" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M13 13h22m-16 0-4 15m14-15 4 15M24 16v13" fill="none" stroke="#C79F86" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M11 37l-1-6m1 4 2-2" fill="none" stroke="#738A58" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 31a2 2 0 1 1 4 0a2 2 0 1 1 -4 0Z" fill="#D67886"/>
+    <path d="M24 37l-1-6m1 4 2-2" fill="none" stroke="#738A58" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M21 31a2 2 0 1 1 4 0a2 2 0 1 1 -4 0Z" fill="#D67886"/>
+    <path d="M37 37l-1-6m1 4 2-2" fill="none" stroke="#738A58" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M34 31a2 2 0 1 1 4 0a2 2 0 1 1 -4 0Z" fill="#D67886"/>
+  </symbol>
+  <symbol id="shoes_rose" viewBox="0 0 48 48">
+    <path d="M3 32l1-18q2-10 9-10t9 11v17q0 12-10 12t-9-12Z" fill="#D67886" stroke="#88445A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M7 25V15q1-8 6-8t5 8l1 10q-6 5-12 0Z" fill="#FFEFDA" stroke="#88445A" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M13 31q-9-6-6 2l6-2 6 2q2-8-6-2" fill="#FFE3CE" stroke="#88445A" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M25 32l1-18q2-10 9-10t9 11v17q0 12-10 12t-9-12Z" fill="#D67886" stroke="#88445A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M29 25V15q1-8 6-8t5 8l1 10q-6 5-12 0Z" fill="#FFEFDA" stroke="#88445A" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M35 31q-9-6-6 2l6-2 6 2q2-8-6-2" fill="#FFE3CE" stroke="#88445A" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="layers_socks" viewBox="0 0 48 48">
+    <path d="M7 10h14v18l-7 12q-6 7-10 0-2-3 4-11Z" fill="#FFEFDA" stroke="#846452" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M7 6h14l3 10q-1 4-6 2-4 4-7 0-5 2-7-2Z" fill="#FFFCF1" stroke="#846452" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M8 10h12m-7 13v6" fill="none" stroke="#C99F86" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M28 10h14v18l-7 12q-6 7-10 0-2-3 4-11Z" fill="#FFEFDA" stroke="#846452" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M28 6h14l3 10q-1 4-6 2-4 4-7 0-5 2-7-2Z" fill="#FFFCF1" stroke="#846452" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M29 10h12m-7 13v6" fill="none" stroke="#C99F86" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
   </symbol>
 </svg>

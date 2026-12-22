@@ -95,7 +95,7 @@ def build(profile, sdk, chromium):
             report = page.evaluate(source, {"local": bool(current), "clothing": clothes,
                                             "width": FRAME[0], "height": FRAME[1]})
             print("Combinations", len(report["table"]), "render passes", report["count"], flush=True)
-            if not 0 < report["count"] < 300 or len(report["table"]) != (6400 if current else 4096):
+            if not 0 < report["count"] < 300 or len(report["table"]) != (51840 if current else 36000):
                 raise ValueError("Unexpected rendering grid")
             with tempfile.NamedTemporaryFile(dir=gallery.path.parent, delete=False) as out:
                 target = Path(out.name)
@@ -110,6 +110,9 @@ def build(profile, sdk, chromium):
             # Compare a complete WebGL frame to the same selection assembled
             # from our independent passes before replacing the previous book.
             samples = [
+                ["rose","rose",56,"rose",1,0,2], ["rose","green",0,"rose",0,0,1],
+                ["winter","rose",24,"base",0,2,2], ["rose","gothic",36,"green",1,3,1],
+                ["rose","winter",8,"rose",1,0], ["gothic","rose",48,"gothic",0,1],
                 ["green","green",0,"green",0,0], ["gothic","gothic",6,"gothic",1,3],
                 ["winter","winter",1,"winter",0,0], ["winter","base",1,"gothic",0,1],
                 ["base","base",0,"base",1,0], ["gothic","winter",0,"green",0,2],
@@ -117,13 +120,17 @@ def build(profile, sdk, chromium):
                 ["green","gothic",5,"winter",1,3], ["winter","green",4,"base",1,2],
             ]
             if current:
-                samples += [["local","local",0,"base",0,0], ["local","base",0,"winter",1,1],
+                samples += [["local","rose",56,"rose",1,0,1], ["rose","local",0,"green",0,0,2],
+                            ["local","local",0,"base",0,0], ["local","base",0,"winter",1,1],
                             ["winter","local",1,"gothic",0,3], ["base","local",4,"base",1,2]]
             with zipfile.ZipFile(target) as archive:
                 errors = []
                 for item in samples:
                     png = base64.b64decode(page.evaluate("i => pass(i)", item), validate=True)
-                    errors.append(verify(archive, report["table"]["/".join(map(str, item))], png))
+                    passes = list(report["table"]["/".join(map(str, item[:6]))])
+                    if len(item) > 6:
+                        passes.append(report["clips"][str(item[4]) + ("/daisy" if item[6] == 1 else "/rose")])
+                    errors.append(verify(archive, passes, png))
                 if current:
                     before = page.evaluate("originalLocal()")
                     after = page.evaluate("pass(['local','local',0,'base',0,0])")

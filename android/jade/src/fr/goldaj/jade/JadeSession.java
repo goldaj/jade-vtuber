@@ -391,10 +391,14 @@ final class JadeSession {
     }
 
     private String selectionKey() {
-        return current().fitKey(scene.avatar.shoes, scene.avatar.jewels);
+        return current().fitKey(scene.avatar.shoes, scene.avatar.jewels) + "/" + scene.avatar.decoration;
     }
 
     private void accessories(Garments.Fitting next) {
+        if (next.decoration != null) {
+            scene.avatar.decoration = next.decoration;
+            prefs.edit().putString("decoration", next.decoration).apply();
+        }
         scene.avatar.shoes = next.shoes;
         scene.avatar.jewels = next.jewels;
         prefs.edit().putString("shoes", next.shoes).putString("jewels", String.join(",", next.jewels)).apply();
@@ -520,6 +524,11 @@ final class JadeSession {
                 manualHair = true;
                 setHair(value);
                 sendHair();
+                break;
+            case "decoration":
+                if (!supportsOutfits() || !scene.avatar.hasDressing || !Garments.decoration(value)) return;
+                scene.avatar.decoration = value;
+                prefs.edit().putString(field, value).apply();
                 break;
             case "shoes":
                 if (!supportsOutfits() || !scene.avatar.hasDressing || !value.equals(Dressing.shoes(value))) return;
@@ -945,7 +954,7 @@ final class JadeSession {
                                         "classic",
                                         "Longs ébouriffés",
                                         "floral-long-bob",
-                                        "Carré fleuri"),
+                                        "Carré long"),
                         "avatar-outfit-selector",
                                 clothing,
                         "live-mode-toggle",

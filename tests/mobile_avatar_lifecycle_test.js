@@ -551,13 +551,13 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   const preferences = new Map([["avatarOutfit","unsupported"]]);
   const hair = await client({hairstyleParameter:true, outfitParameter:true, reactions:true, preferences});
   const hairRenderer = hair.avatar, hairModel = hair.models[0];
-  assert.deepEqual(Array.from(hairRenderer.outfits, choice => choice.id), ["winter", "gothic", "green", "base"]);
+  assert.deepEqual(Array.from(hairRenderer.outfits, choice => choice.id), ["winter", "gothic", "green", "rose", "base"]);
   assert.equal(hairRenderer.outfits.find(choice => choice.id === "winter").label, "Cozy hiver");
   assert.equal(hairRenderer.setOutfit("local"), false);
   assert.equal(hairRenderer.outfit, "green");
   assert.equal(hairModel.outfitValue, 0);
   assert.deepEqual(Array.from(hairRenderer.hairstyles, style => style.id), ["classic", "floral-long-bob"]);
-  assert.deepEqual(Array.from(hairRenderer.hairstyles, style => style.label), ["Longs ébouriffés", "Carré fleuri"]);
+  assert.deepEqual(Array.from(hairRenderer.hairstyles, style => style.label), ["Longs ébouriffés", "Carré long"]);
   assert.equal(hairModel.hairValue, 0);
   hairRenderer.setIntent("excited", {variant:"A"});
   hairRenderer.setSpeaking(true);
@@ -570,7 +570,7 @@ async function client({hidden = false, reactions = false, random = Math.random, 
   assert.equal(hairRenderer.setHairstyle("floral-long-bob"), true);
   assert.equal(hairModel.hairValue, 1, "apply the native parameter on the mounted model immediately");
   assert.equal(hairRenderer.setHairstyle("unknown-style"), false);
-  const outfits = ["green", "base", "gothic", "winter"];
+  const outfits = ["green", "base", "gothic", "winter", "rose"];
   for (const from of outfits) for (const to of outfits) if (from !== to) {
     assert.equal(hairRenderer.setOutfit(from), true);
     assert.equal(hairRenderer.setOutfit(to), true);

@@ -146,12 +146,15 @@ Dans **Accueil → Décor → Dressing**, touche le petit cintre près de la pen
 
 | Rubrique | Choix |
 | --- | --- |
-| Tenue → Ensembles | Rappelle la robe verte, le style rétro, Cozy hiver, la parure sauge ou Local si le PC le propose. |
+| Tenue → Ensembles | Rappelle la robe verte, le style rétro, Cozy hiver, Rose poudré, la parure sauge ou Local si le PC le propose. |
 | Tenue → Hauts et Bas | Choisis le haut puis le bas indépendamment. Les deux parties de chaque robe peuvent se porter séparément. |
-| Tenue → Détails | Ajoute ou retire le gilet, la ceinture ou les collants. Sous le pantalon, les collants restent sélectionnés et cachés. |
-| Chaussures | Essaie les salomés menthe, les bottines noires, les chaussons ou les pieds nus. Le cadrage descend sur les pieds. |
-| Coupe | Passe des Longs ébouriffés au Carré fleuri ou inversement. |
+| Tenue → Détails | Combine le gilet ou le cache-cœur avec la ceinture ou le nœud. Les collants et les socquettes sont indépendants. Le pantalon les masque sans les décocher. |
+| Chaussures | Essaie les salomés menthe, les bottines noires, les chaussons, les ballerines roses ou les pieds nus. Le cadrage descend sur les pieds. |
+| Coupe | Passe des Longs ébouriffés au Carré long ou inversement. |
+| Barrettes | Garde la marguerite sauge ou rose sur les deux coupes, choisis **Sans barrette**, ou laisse **Avec la tenue** suivre l’ensemble. |
 | Bijoux | Touche chaque bijou indépendamment. Deux coches indiquent que les boucles et la broche sont portées ensemble. Retouche un bijou pour l’enlever. |
+
+**Pour porter la jupe brodée seule avec un autre haut**, choisis **Bas → Jupe brodée**. La sélection des autres pièces reste en place. Tu peux aussi dire « Mets le caraco ivoire avec la jupe brodée et la barrette sauge, garde tes chaussures ». Pour enlever la décoration sans changer de coupe, dis « Enlève ta barrette ».
 
 **Pour essayer le pull avec les bottines**, choisis **Hauts → Pull crème**, **Bas → Culotte sauge**, puis **Chaussures → Bottines noires** et **Bijoux → Boucles rubis**. Ouvre **Détails** si tu veux ajouter le gilet ou enlever un accessoire. Une combinaison dépareillée apparaît comme **Tenue personnalisée** dans Config.
 
@@ -176,9 +179,9 @@ L’analyse visuelle utilise les services de conversation configurés sur le PC.
 
 **Avec la tenue**, le premier cintre de Chaussures, remet les chaussures de l’ensemble. Les bijoux suivent d’abord l’ensemble. Dès que tu en touches un, ta sélection est conservée, même si tu changes d’ensemble. Le micro reste accessible pendant les essayages. La sélection par pièce est disponible dans le navigateur et dans Jade pour Android à partir de la 2.6.0.
 
-Sur Android et dans le salon Web, ouvre **Config**. Tu accèdes directement à **Coiffure** et **Tenue** quand le r21 est chargé. Choisis **Longs ébouriffés** ou **Carré fleuri** avec la tenue de ton choix. Tu peux aussi demander à Jade de changer de coiffure pendant la conversation.
+Sur Android et dans le salon Web, ouvre **Config**. Tu accèdes directement à **Coiffure** et **Tenue** quand le r21 est chargé. Choisis **Longs ébouriffés** ou **Carré long** avec la tenue de ton choix. Tu peux aussi demander à Jade de changer de coiffure pendant la conversation.
 
-La **Robe verte** est la tenue initiale. **Cozy hiver** associe un gilet sauge et un pantalon en flanelle. La **Robe rétro gothique** s’accompagne de collants, bottines et bijoux. **Sous-vêtements** correspond à la parure sauge à marguerites, pieds nus.
+La **Robe verte** est la tenue initiale. **Rose poudré** associe un cache-cœur rose à un caraco et une jupe ivoire. **Cozy hiver** associe un gilet sauge et un pantalon en flanelle. La **Robe rétro gothique** s’accompagne de collants, bottines et bijoux. **Sous-vêtements** correspond à la parure sauge à marguerites, pieds nus.
 
 Depuis la 2.4.5, **Cozy hiver** inclut directement le mouvement du gilet. Ton choix de physique fait dans **Test dynamique** reste valable. [Voir les mouvements](../../android/jade/README.md#essayer-le-gilet-en-mouvement).
 

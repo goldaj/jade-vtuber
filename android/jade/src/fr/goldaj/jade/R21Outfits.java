@@ -7,6 +7,7 @@ final class R21Outfits {
         "base", "Sous-vêtements",
         "gothic", "Robe rétro gothique",
         "winter", "Cozy hiver",
+        "rose", "Rose poudré",
     };
 
     private R21Outfits() {}

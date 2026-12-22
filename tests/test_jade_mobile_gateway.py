@@ -662,7 +662,7 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         for platform in ("mobile", "discord_voice", "discord", "twitch", "console", "microphone", "local_http"):
             incoming = Incoming(platform, "Alice", "Et celle-ci ?", channel="phone_thread")
             state = (await actions.for_turn(incoming)(request))["wardrobe"]
-            self.assertEqual(state["wearing"], {"outfit": "Cozy hiver", "hair": "Carré fleuri",
+            self.assertEqual(state["wearing"], {"outfit": "Cozy hiver", "hair": "Carré long",
                              "shoes": "Chaussons", "jewels": "Sans bijoux"})
             self.assertEqual(state["proposal"]["would_wear"]["shoes"], "Bottines noires")
             self.assertEqual(state["proposal"]["would_wear"]["jewels"], "Parure rubis")
@@ -702,6 +702,25 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         event["sequence"] += 1
         await post()
         self.assertNotIn("fitting", await poll())
+
+        # Current clients set the clip separately and confirm it from the next rendered frame.
+        view.update(decoration="none")
+        event["sequence"] += 1
+        await post()
+        look = json.dumps({"outfit": "rose", "decoration": "daisy", "remove": ["wrap"]})
+        request = json.dumps(dict(call, target="look", value=look))
+        self.assertEqual((await actions.for_turn(incoming)(request))["status"], "demandé")
+        change = (await poll())["fitting"]
+        self.assertEqual(change["before"], "winter/winter/base/cardigan/auto/drops/none")
+        self.assertEqual(change["after"], "rose/rose/rose/ribbon,socks/auto/drops/daisy")
+        view.update(outfit="rose", top="rose", bottom="rose", layers=["socks", "ribbon"], decoration="daisy")
+        event["sequence"] += 1
+        await post()
+        self.assertNotIn("fitting", await poll())
+        worn = actions.body.wardrobe(incoming)["wearing"]
+        self.assertEqual(worn["decoration"], "Marguerite sauge")
+        self.assertEqual(worn["top"], "Caraco ivoire")
+        self.assertEqual(worn["shoes"], "Ballerines roses")
 
     async def test_requested_motion_delivers_once_to_visible_screen_and_waits_for_receipt(self):
         self.runtime.runtime_actions = actions = RuntimeActions()

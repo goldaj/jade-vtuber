@@ -79,6 +79,8 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
         shake = host.flag("avatar-shake-enabled");
         pose();
         avatar.hair(host.hair.equals("floral-long-bob"));
+        avatar.decoration = Garments.initialDecoration(prefs.getString("decoration", null), host.hair);
+        if (!prefs.contains("decoration")) prefs.edit().putString("decoration", avatar.decoration).apply();
         avatar.shoes = Dressing.shoes(prefs.getString("shoes", "auto"));
         avatar.jewels = Garments.jewelry(prefs.getString("jewels", "auto"));
         avatar.outfit(host.garments);

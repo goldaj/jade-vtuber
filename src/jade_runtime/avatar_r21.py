@@ -12,7 +12,7 @@ R21_MODEL = (ROOT / "jade-modeling/assets/live2d/r21_professional_art/livraison"
 R21_PUBLIC_PREFIX = "public-v1/"
 MODEL_FILE = re.compile(r"[A-Za-z0-9_./-]{1,140}\Z")
 R21_MANIFEST = "Jade_r21_mobile.model3.json"
-R21_OUTFITS = ("green", "base", "gothic", "winter")
+R21_OUTFITS = ("green", "base", "gothic", "winter", "rose")
 R21_EXPRESSIONS = ("Blink", "WinkL", "WinkR", "Surprised")
 INTENT_GROUPS = {label: label.capitalize() for label in (
     "neutral", "playful", "excited", "curious", "tender", "reassuring",

@@ -12,7 +12,7 @@ import re
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILE = ROOT / "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/patron.json"
+PROFILE = ROOT / "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/rose.json"
 RUNTIME = ROOT / "src/jade_runtime"
 WEB = RUNTIME / "mobile_web"
 ANDROID = ROOT / "android/jade/src/fr/goldaj/jade"

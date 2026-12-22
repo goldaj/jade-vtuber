@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Jade v59 · Rose poudré et barrettes](../../operations/handoffs/2026-12-22-codex-rose.md#échanges-accessibles) · 22 décembre 2026. Décisions successives et bilan de réalisation, avec les limites des sources accessibles.
+
 [Reprise du dépôt, documentation et synchronisation des branches](../../operations/handoffs/2026-12-22-codex-reprise.md#échanges-accessibles) · 22 décembre 2026. Extraits par rôle et limites de couverture. Consulter séparément les [règles actuelles](../../../AGENTS.md).
 
 [Dynamique du buste r21 · gestes, poses et respiration](../../operations/handoffs/2026-12-22-codex-dynamique-r21.md#échanges-accessibles) · 22 décembre 2026.

@@ -3,7 +3,7 @@
 "use strict";
 (() => {
   const STORAGE_KEY = "jade.mobile.preferences.v1";
-  const publicPiece = value => ["green", "base", "gothic", "winter"].includes(value);
+  const publicPiece = value => ["green", "base", "gothic", "winter", "rose"].includes(value);
   const subset = (value, ids) => Array.isArray(value) && value.length <= ids.length &&
     value.every(id => ids.includes(id)) && new Set(value).size === value.length;
   const validators = Object.freeze({
@@ -23,13 +23,16 @@
       (value.time_zone === null || (typeof value.time_zone === "string" && value.time_zone.length <= 100))),
     avatarR21Migrated: value => typeof value === "boolean",
     avatarModel: value => ["classic", "next"].includes(value),
+    avatarDecoration: value => ["none", "daisy", "rose", "auto"].includes(value),
     avatarHairstyle: value => ["classic", "floral-long-bob"].includes(value),
     localOutfitEnabled: value => typeof value === "boolean",
     avatarOutfit: publicPiece,
     avatarGarments: v => v === null || (v && Object.keys(v).length === 4 &&
       publicPiece(v.outfit) && publicPiece(v.top) && publicPiece(v.bottom) &&
-      subset(v.layers, ["cardigan", "belt", "tights"])),
-    avatarShoes: value => ["auto", "green", "gothic", "winter", "base"].includes(value),
+      subset(v.layers, ["cardigan", "belt", "tights", "wrap", "ribbon", "socks"]) &&
+      !(v.layers.includes("wrap") && v.layers.includes("cardigan")) &&
+      !(v.layers.includes("ribbon") && v.layers.includes("belt"))),
+    avatarShoes: value => value === "auto" || publicPiece(value),
     avatarJewelry: value => ["auto", "none", "drops", "brooch", "set"].includes(value) ||
       subset(value, ["drops", "brooch"]),
     avatarHairstyleRevision: value => typeof value === "string" && /^[a-f0-9]{32}$/.test(value),
@@ -52,6 +55,8 @@
   }
 
   let values = read();
+  // Migrate the old built-in bow once. A cut change must never reset a chosen clip.
+  const legacyBob = values.avatarHairstyle === "floral-long-bob" && !values.avatarDecoration;
   window.JadePreferences = Object.freeze({
     get(key, fallback) {
       return valid(key, values[key]) ? values[key] : fallback;
@@ -61,6 +66,7 @@
       // Merge with the last stored settings so another tab's unrelated choice
       // survives. Keep this session usable even when writing is unavailable.
       values = {...values, ...read(), [key]:value};
+      if (key === "avatarHairstyle" && !values.avatarDecoration) values.avatarDecoration = "auto";
       try {
         if (!window.localStorage) return false;
         window.localStorage.setItem(STORAGE_KEY, JSON.stringify({version:1, values}));
@@ -70,4 +76,5 @@
       }
     }
   });
+  if (legacyBob) window.JadePreferences.set("avatarDecoration", "daisy");
 })();

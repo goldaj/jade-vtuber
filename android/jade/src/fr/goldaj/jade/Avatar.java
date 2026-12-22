@@ -46,7 +46,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
     private Garments garments = Garments.preset("green"), temporary;
     private volatile boolean hasOutfits;
     volatile boolean hasDressing;
-    volatile String shoes = "auto";
+    volatile String shoes = "auto", decoration = "auto";
     volatile java.util.List<String> jewels = Garments.jewelry("auto");
     volatile Dressing.Look presented;
     volatile Runnable onLook;
@@ -410,7 +410,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         private boolean settle;
         private int weight = -1, breath = -1;
         private int hair, mouthOpen, eyeLX, eyeRX, eyeX, eyeY, tilt, body;
-        private int outfitIndex = -1;
+        private int outfitIndex = -1, decorationIndex = -1;
         private JadeDressView dress;
         private int yaw, pitch, lean, roll, arms;
         private float openness, eyeTargetX, eyeTargetY;
@@ -436,7 +436,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             CubismModel owner = model;
             try {
                 if (next) {
-                    dress = new JadeDressView(owner);
+                    dress = new JadeDressView(owner, files.getJSONArray("Textures").length());
                     if (dress.compatible) model = dress;
                 }
                 setupRenderer(CubismRendererAndroid.create(width, height));
@@ -501,6 +501,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                     motions.put(label.toLowerCase(Locale.ROOT), clips);
                 }
             hair = index("ParamJadeHairStyle");
+            decorationIndex = index("ParamJadeHairAccessory");
             if (next) {
                 int candidate = index("ParamJadeOutfit");
                 // A virtual parameter allocated by Cubism cannot switch clothes.
@@ -547,7 +548,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         void dropLocal() {
             if (extra[0] == 0) return;
             CubismRendererAndroid renderer = getRenderer();
-            renderer.bindTexture(LocalOutfit.PAGE + 1, 0);
+            renderer.bindTexture(textures.length, 0);
             glDeleteTextures(1, extra, 0);
             extra[0] = 0;
             bound = null;
@@ -581,7 +582,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                     return outfit;
                 }
                 CubismRendererAndroid renderer = getRenderer();
-                renderer.bindTexture(LocalOutfit.PAGE + 1, extra[0]);
+                renderer.bindTexture(textures.length, extra[0]);
                 bound = page;
                 return R21Outfits.index("base");
             } catch (IOException | RuntimeException | OutOfMemoryError error) {
@@ -698,6 +699,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 String pair = shoes;
                 java.util.List<String> jewelry = jewels;
                 Garments fit = bound == null ? garments : temporary;
+                String clip = decoration;
+                if (decorationIndex >= 0) model.setParameterValue(decorationIndex, fit.hairAccessory(clip));
                 dress.select(fit, pair, jewelry);
                 dress.torsoMotion.step(dt, inertia.x, inertia.y, model.getParameterValue(body),
                         model.getParameterValue(roll), weight < 0 ? 0 : model.getParameterValue(weight),
@@ -705,8 +708,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                         model.getParameterValue(pitch) - 26 * inertia.y,
                         breath < 0 ? 0 : model.getParameterValue(breath));
                 String style = bob ? "floral-long-bob" : "classic";
-                if (hasDressing && (frameLook == null || !frameLook.matches(fit, pair, style, jewelry)))
-                    frameLook = new Dressing.Look(fit, pair, style, jewelry);
+                if (hasDressing && (frameLook == null || !frameLook.matches(fit, pair, style, jewelry, clip)))
+                    frameLook = new Dressing.Look(fit, pair, style, jewelry, clip);
             }
             openness += (mouth - openness) * Math.min(1, dt * 22);
             if (openness > .01f) model.setParameterValue(mouthOpen, openness);

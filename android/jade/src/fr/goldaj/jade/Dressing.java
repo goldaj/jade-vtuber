@@ -14,20 +14,24 @@ import java.util.List;
 /** Native controls over the one live stage. Only its cards receive touches. */
 final class Dressing extends FrameLayout {
     private static final String[] KEYS = {"avatar-outfit-selector", "shoes", "avatar-hairstyle-selector",
-            "jewels", "top", "bottom", "layers"};
-    private static final String[] SLOTS = {"outfit", "shoes", "hair", "jewels", "top", "bottom", "layers"};
+            "jewels", "top", "bottom", "layers", "decoration"};
+    private static final String[] SLOTS = {"outfit", "shoes", "hair", "jewels", "top", "bottom", "layers", "decoration"};
     private static final int[] GARMENTS = {0, 4, 5, 6};
     private static final String[] PARTS = {"Ensembles", "Hauts", "Bas", "Détails"};
-    private static final String[] TABS = {"Tenue", "Chaussures", "Coupe", "Bijoux"};
+    private static final String[] TABS = {"Tenue", "Chaussures", "Coupe", "Barrettes", "Bijoux"};
+    private static final int[] TAB_SLOTS = {0, 1, 2, 7, 3};
+    private static final String[] CLIPS = {"auto", "Avec la tenue", "none", "Sans barrette",
+            "daisy", "Marguerite sauge", "rose", "Marguerite rose"};
     private static final int[] ICONS = {R.drawable.fit_tab_outfit, R.drawable.fit_tab_shoes,
-            R.drawable.fit_tab_hair, R.drawable.fit_tab_jewels};
+            R.drawable.fit_tab_hair, R.drawable.fit_tab_decoration, R.drawable.fit_tab_jewels};
     private static final String[] SHOES = {"auto", "Avec la tenue", "green", "Salomés menthe",
-            "gothic", "Bottines noires", "winter", "Chaussons", "base", "Pieds nus"};
+            "gothic", "Bottines noires", "winter", "Chaussons", "rose", "Ballerines roses", "base", "Pieds nus"};
     private static final String[] JEWELS = {"drops", "Boucles rubis", "brooch", "Broche rubis"};
-    private static final String[] LAYERS = {"cardigan", "Gilet sauge", "belt", "Ceinture rubis", "tights", "Collants noirs"};
-    private static final String[] TOPS = {"winter", "Pull crème", "gothic", "Haut rétro",
+    private static final String[] LAYERS = {"cardigan", "Gilet sauge", "belt", "Ceinture rubis", "tights", "Collants noirs",
+            "wrap", "Cache-cœur rose", "ribbon", "Nœud de taille", "socks", "Socquettes ivoire"};
+    private static final String[] TOPS = {"rose", "Caraco ivoire", "winter", "Pull crème", "gothic", "Haut rétro",
             "green", "Haut fleuri", "base", "Brassière sauge"};
-    private static final String[] BOTTOMS = {"winter", "Pantalon flanelle", "gothic", "Jupe rétro",
+    private static final String[] BOTTOMS = {"rose", "Jupe brodée", "winter", "Pantalon flanelle", "gothic", "Jupe rétro",
             "green", "Jupe fleurie", "base", "Culotte sauge"};
     private static final int CREAM = 0xfafff9ee, GOLD = 0xffd9b685, LEAF = 0xff315b48;
 
@@ -45,7 +49,7 @@ final class Dressing extends FrameLayout {
     }
 
     private static boolean multiple(int index) { return index == 3 || index == 6; }
-    private boolean clothing() { return slot == 0 || slot >= 4; }
+    private boolean clothing() { return slot == 0 || (slot >= 4 && slot <= 6); }
 
     private final JadeActivity a;
     private final Ui ui;
@@ -54,7 +58,7 @@ final class Dressing extends FrameLayout {
     private final TextView label, suggestion;
     private final LinearLayout offer;
     private final HorizontalScrollView scroll;
-    private final TextView[] tabs = new TextView[4];
+    private final TextView[] tabs = new TextView[TABS.length];
     private int mode, slot, part, stripWidth, renderedSlot = -1;
     private boolean open, proposing;
     private int proposed = -1;
@@ -64,10 +68,11 @@ final class Dressing extends FrameLayout {
     /** The last frame actually swapped by EGL. The UI can be ahead of it. */
     static final class Look {
         final Garments fit;
-        final String shoes, hair;
+        final String shoes, hair, decoration;
         final List<String> jewels;
 
-        Look(Garments fit, String shoes, String hair, List<String> jewels) {
+        Look(Garments fit, String shoes, String hair, List<String> jewels, String decoration) {
+            this.decoration = decoration;
             this.fit = fit;
             this.shoes = shoes;
             this.hair = hair;
@@ -83,12 +88,13 @@ final class Dressing extends FrameLayout {
                 case 4: return fit.top.equals(id);
                 case 5: return fit.bottom.equals(id);
                 case 6: return fit.layers.contains(id);
+                case 7: return decoration.equals(id);
                 default: return false;
             }
         }
 
-        boolean matches(Garments garment, String pair, String style, List<String> jewelry) {
-            return fit == garment && shoes.equals(pair) && hair.equals(style) && jewels == jewelry;
+        boolean matches(Garments garment, String pair, String style, List<String> jewelry, String clip) {
+            return fit == garment && shoes.equals(pair) && hair.equals(style) && jewels == jewelry && decoration.equals(clip);
         }
     }
 
@@ -104,7 +110,7 @@ final class Dressing extends FrameLayout {
         // An offer may immediately follow a tap. Do not compare it with the
         // old EGL frame while the selected pieces are still being drawn.
         if (proposed >= 0 && !look.matches(a.session.current(), a.session.scene.avatar.shoes,
-                a.session.hair, a.session.scene.avatar.jewels)) return null;
+                a.session.hair, a.session.scene.avatar.jewels, a.session.scene.avatar.decoration)) return null;
         if (proposed >= 0 && ((!local && proposedId.equals("local"))
                 || wasWorn != look.wears(proposed, proposedId))) {
             clearProposal();
@@ -113,6 +119,7 @@ final class Dressing extends FrameLayout {
         Object proposal = proposed < 0 ? JSONObject.NULL : new JSONArray().put(SLOTS[proposed]).put(proposedId);
         return data("outfit", look.fit.outfit, "top", look.fit.top, "bottom", look.fit.bottom,
                 "layers", new JSONArray(look.fit.layers), "shoes", look.shoes, "hair", look.hair,
+                "decoration", look.decoration,
                 "jewels", look.jewels.contains("auto") ? "auto" : new JSONArray(look.jewels),
                 "local", local, "section", open ? SLOTS[slot] : "", "proposal", proposal);
     }
@@ -143,7 +150,7 @@ final class Dressing extends FrameLayout {
         rail = ui.col();
         ui.pad(rail, 5, 5);
         for (int i = 0; i < tabs.length; i++) {
-            final int part = i;
+            final int part = TAB_SLOTS[i];
             TextView t = tabs[i] = ui.label(TABS[i], 11, LEAF);
             t.setGravity(Gravity.CENTER);
             t.setTypeface(Typeface.DEFAULT_BOLD);
@@ -278,6 +285,7 @@ final class Dressing extends FrameLayout {
         else if (slot == 3) choices = JadeSession.choices("", JEWELS);
         else if (slot == 4) choices = JadeSession.choices(fit.top, parts(TOPS, local, "Haut Local"));
         else if (slot == 5) choices = JadeSession.choices(fit.bottom, parts(BOTTOMS, local, "Bas Local"));
+        else if (slot == 7) choices = JadeSession.choices(avatar.decoration, CLIPS);
         else if (slot == 6) choices = JadeSession.choices("", LAYERS);
         else {
             JSONObject controls = state.optJSONObject("controls");
@@ -310,7 +318,7 @@ final class Dressing extends FrameLayout {
         if (renderedSlot != slot || strip.getChildCount() != items.length()) {
             renderedSlot = slot;
             for (int i = 0; i < tabs.length; i++) {
-                boolean here = i == 0 ? clothing() : i == slot;
+                boolean here = i == 0 ? clothing() : TAB_SLOTS[i] == slot;
                 tabs[i].setSelected(here);
                 tabs[i].setBackground(ui.ink(here ? 0xffdbe9d3 : 0, 16));
             }
@@ -378,10 +386,22 @@ final class Dressing extends FrameLayout {
     private static int icon(int slot, String id) {
         if (slot == 2) return "classic".equals(id) ? R.drawable.fit_hair_classic : R.drawable.fit_hair_floral_long_bob;
         if (slot == 3) return "drops".equals(id) ? R.drawable.fit_jewels_drops : R.drawable.fit_jewels_brooch;
+        if (slot == 7) {
+            switch (id) {
+                case "daisy": return R.drawable.fit_decoration_daisy;
+                case "rose": return R.drawable.fit_decoration_rose;
+                case "none": return R.drawable.fit_decoration_none;
+                default: return R.drawable.fit_hanger;
+            }
+        }
+        if (slot == 6 && id.equals("wrap")) return R.drawable.fit_layers_wrap;
+        if (slot == 6 && id.equals("ribbon")) return R.drawable.fit_layers_ribbon;
+        if (slot == 6 && id.equals("socks")) return R.drawable.fit_layers_socks;
         if (slot == 6) return "cardigan".equals(id) ? R.drawable.fit_layers_cardigan
                 : "tights".equals(id) ? R.drawable.fit_layers_tights : R.drawable.fit_layers_belt;
         if (slot == 4 || slot == 5) {
             switch (id) {
+                case "rose": return slot == 4 ? R.drawable.fit_top_rose : R.drawable.fit_bottom_rose;
                 case "winter": return slot == 4 ? R.drawable.fit_top_winter : R.drawable.fit_bottom_winter;
                 case "gothic": return slot == 4 ? R.drawable.fit_top_gothic : R.drawable.fit_bottom_gothic;
                 case "green": return slot == 4 ? R.drawable.fit_top_green : R.drawable.fit_bottom_green;
@@ -390,6 +410,7 @@ final class Dressing extends FrameLayout {
             }
         }
         switch (id) {
+            case "rose": return slot == 0 ? R.drawable.fit_outfit_rose : R.drawable.fit_shoes_rose;
             case "base": return slot == 0 ? R.drawable.fit_outfit_base : R.drawable.fit_shoes_base;
             case "winter": return slot == 0 ? R.drawable.fit_outfit_winter : R.drawable.fit_shoes_winter;
             case "gothic": return slot == 0 ? R.drawable.fit_outfit_gothic : R.drawable.fit_shoes_gothic;
@@ -438,8 +459,8 @@ final class Dressing extends FrameLayout {
         int trayLeft = ui.dp(beside ? 121 : 12);
         boolean row = wide && !beside;
         int itemHeight = ui.dp(wide ? (compact ? 46 : 60) : h < ui.dp(520) ? 51 : 65);
-        if (beside) itemHeight = Math.max(ui.dp(22), Math.min(ui.dp(43), (h - ui.dp(16)) / 4));
-        int railHeight = ui.dp(10) + (row ? itemHeight : 4 * itemHeight + (beside ? 0 : ui.dp(9)));
+        if (beside) itemHeight = Math.max(ui.dp(22), Math.min(ui.dp(43), (h - ui.dp(16)) / tabs.length));
+        int railHeight = ui.dp(10) + (row ? itemHeight : tabs.length * itemHeight + (beside ? 0 : ui.dp(3 * (tabs.length - 1))));
         int railWidth = beside ? ui.dp(103) : wide ? card : ui.dp(82);
         int railLeft = wide ? ui.dp(12) : w - ui.dp(12) - railWidth;
         int rowHeight = tiny ? 36 : compact ? 44 : 54;
@@ -492,7 +513,7 @@ final class Dressing extends FrameLayout {
 
         Frame(int slot, int left, int top, int right, int bottom) {
             this.slot = slot;
-            boolean head = slot == 2 || slot == 3;
+            boolean head = slot == 2 || slot == 3 || slot == 7;
             float w = Math.max(50, right - left), h = Math.max(60, bottom - top);
             float scale = slot == 1 ? Math.min(w / 1250, h / 1840)
                     : Math.min(w / (head ? 1410 : 1910), h / (head ? 2140 : 4910));

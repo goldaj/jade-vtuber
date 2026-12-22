@@ -6,7 +6,7 @@ Le tableau de [toutes les cartes](#vue-globale-ordonnée) conserve le rang et le
 
 | Si la demande porte sur… | Premier travail utile | Point de contrôle |
 | --- | --- | --- |
-| Les dernières livraisons Android | REC-066 pour les sous-titres, REC-071 pour les pièces, le Dressing et la physique. Lire la [fiche de reprise](../operations/handoffs/2026-12-22-codex-reprise.md) avant de retoucher le modèle. | Distinguer version proposée et installée. Les essais physiques manquants ne justifient pas de réécrire les fonctions déjà intégrées. |
+| Les dernières livraisons Android | REC-066 pour les sous-titres, REC-071 pour [Rose poudré et les barrettes](../operations/handoffs/2026-12-22-codex-rose.md), le Dressing et la physique. Lire la [fiche de reprise](../operations/handoffs/2026-12-22-codex-reprise.md) avant de retoucher le modèle. | Distinguer version proposée et installée. Les essais physiques manquants ne justifient pas de réécrire les fonctions déjà intégrées. |
 | Le prochain développement P0 | DEV-096. Examiner la fin de tour sur une pause suivie d’une reprise. Distinguer détection audio, transcription provisoire et délai de lecture. | Relier la preuve à REC-060. Préserver la fin des réponses de groupe. |
 | La mémoire P0 | DEV-070 puis DEV-071. Qualifier les associations selon la personne, le projet et la nature du propos, puis vérifier les allusions ambiguës. | Réutiliser le classement de REC-057 et le fil de DEV-121. Contrôler les dépendances de DEV-071, dont DEV-066. |
 | Une recette P0 en conditions réelles | REC-058 et REC-059 pour les règles et souvenirs à chaud. REC-060 pour les délais et annulations, REC-070 pour le volume. | Séparer classique et Live, téléphone et Discord. Ne pas rouvrir les validations acquises. |

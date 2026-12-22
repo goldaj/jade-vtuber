@@ -32,7 +32,7 @@ const settings = {
   soundEnabled:false, voiceBoostLevel:0, notificationsEnabled:false, portraitMotionEnabled:false,
   avatarShakeEnabled:true, localOutfitEnabled:false, room:"kitchen", avatarModel:"next", avatarHairstyle:"floral-long-bob",
   avatarHairstyleRevision:"a".repeat(32), avatarOutfit:"gothic", avatarShoes:"green",
-  avatarJewelry:"drops", deploymentLevel:"error"
+  avatarDecoration:"none", avatarJewelry:"drops", deploymentLevel:"error"
 };
 for (const [name, value] of Object.entries(settings)) assert.equal(first.set(name, value), true);
 const second = open(storage);
@@ -47,11 +47,20 @@ for (const [name, value] of [
   ["token","private"], ["thread","chat"], ["liveSession","active"], ["identityId","123"],
   ["__proto__",{}], ["constructor",{}], ["soundEnabled","false"], ["localOutfitEnabled","false"], ["room","remote"],
   ["avatarModel","../../secret"], ["avatarHairstyle","custom"], ["avatarHairstyleRevision","token"],
-  ["avatarOutfit","custom"], ["avatarOutfit",1], ["avatarShoes","local"], ["avatarJewelry","green"],
+  ["avatarOutfit","custom"], ["avatarOutfit",1], ["avatarShoes","local"], ["avatarDecoration","gothic"], ["avatarJewelry","green"],
   ["deploymentLevel","debug"], ["notificationsEnabled",1],
   ["voiceBoostLevel",-1], ["voiceBoostLevel",101], ["voiceBoostLevel",1.5], ["voiceBoostLevel","50"]
 ]) assert.equal(second.set(name, value), false, "reject " + name);
 assert.deepEqual(Object.keys(JSON.parse(storage.get(key)).values).sort(), Object.keys(settings).sort());
+
+storage.set(key, JSON.stringify({version:1,values:{avatarHairstyle:"floral-long-bob"}}));
+const migrated = open(storage);
+assert.equal(migrated.get("avatarDecoration"), "daisy");
+migrated.set("avatarHairstyle", "classic");
+assert.equal(open(storage).get("avatarDecoration"), "daisy");
+migrated.set("avatarDecoration", "rose");
+migrated.set("avatarHairstyle", "floral-long-bob");
+assert.equal(open(storage).get("avatarDecoration"), "rose");
 
 // Every stored field is checked on read too, not only on application writes.
 storage.set(key, JSON.stringify({version:1,values:{soundEnabled:false,token:"secret",room:"evil",avatarModel:"next"}}));
@@ -85,6 +94,9 @@ tabTwo.set("soundEnabled", false);
 assert.equal(open(shared).get("room"), "kitchen", "independent tab changes preserve unrelated settings");
 assert.equal(open(shared).get("soundEnabled"), false);
 
+const fresh = new Map();
+open(fresh).set("avatarHairstyle", "floral-long-bob");
+assert.equal(open(fresh).get("avatarDecoration"), "auto", "a new cut is not a legacy bow on reload");
 const fitting = new Map(), look = open(fitting);
 const custom = {outfit:"winter", top:"winter", bottom:"base", layers:["cardigan", "belt"]};
 assert.ok(look.set("avatarGarments", custom));

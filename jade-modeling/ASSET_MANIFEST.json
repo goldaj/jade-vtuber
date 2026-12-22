@@ -2002,10 +2002,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
     "source_group": "jade-r21-mobile-current",
-    "bytes": 3218,
-    "sha256": "2979fda3815b55351d90d62ca023474722b6c4635c2694caa8ef57084b9a8bd0",
+    "bytes": 3271,
+    "sha256": "c12c811f7e351e75c0d5957d6cdd1a01799c5d9ade8a9561a553a86b3e3480f1",
     "storage": "git",
-    "selection_reason": "Active r21 v58 with four dynamic outfits and all 21 motions"
+    "selection_reason": "Active r21 v59, five public outfits, independent hair accessories and 21 motions"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json",
@@ -3742,5 +3742,77 @@
     "selection_reason": "Rebuild the v58 clothing rig with the wardrobe toolkit",
     "bytes": 2062,
     "sha256": "f30c7b418be6bee8ea983c6bc8c4cf5d0f9766d70a7f6f93d582e5a10ab93c08"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.v58.json",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 3218,
+    "sha256": "2979fda3815b55351d90d62ca023474722b6c4635c2694caa8ef57084b9a8bd0",
+    "storage": "git",
+    "selection_reason": "v58 public baseline for the Rose extension and migration checks"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/rose.json",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 13853,
+    "sha256": "8dec1f4975474eb844ff736e082c0c19c301d581ba5dfeb9a3c28670accf13c5",
+    "storage": "git",
+    "selection_reason": "Rose registration, garment rails, new atlas and separate hair accessory selector"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/Jade_Rose_source.png",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 2117823,
+    "sha256": "9e366c41d08187767e0d9444eb547e9838ae5dbc81a8b20ba10adf1fa66b5803",
+    "storage": "lfs",
+    "selection_reason": "Original transparent material sheet for Rose"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Rose.psd",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 5446657,
+    "sha256": "370f4b11aab4a6803845232070ba7c96d026990fabc09566449fe8fcfd2093df",
+    "storage": "lfs",
+    "selection_reason": "Editable Rose artwork with fourteen registered panels"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v59_rose.cmo3",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 80488708,
+    "sha256": "0e0d3e8f1aa8207e6c04ada04844aa2ad6ed1c62519b6e3b18302ab706f3675a",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v59, 62 parameters, 155 meshes and independent hair accessories"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v59-39eeab3fb7/Jade_r21_mobile.moc3",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 8378752,
+    "sha256": "39eeab3fb7d544fb44b2741b647ea70339351bc548ab1ead400339f52cc9be49",
+    "storage": "lfs",
+    "selection_reason": "r21 v59 shared runtime with Rose and accessory switch"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v59-39eeab3fb7/Jade_r21_mobile.cdi3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 6158,
+    "sha256": "e8c8b07dfdbcf4d7f1aaffd85147eb8fe0fdaa2d790e95586b6f4392813bf91f",
+    "storage": "git",
+    "selection_reason": "r21 v59 shared runtime with Rose and accessory switch"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v59-39eeab3fb7/texture_05.png",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 2305329,
+    "sha256": "eb364aa9c562efb855ff2066ca51a28ba0adc249599c7dafd21e30120f269f5b",
+    "storage": "lfs",
+    "selection_reason": "r21 v59 shared runtime with Rose and accessory switch"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/rose-brief.json",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 1085,
+    "sha256": "3b6f818cced8a9f12c63c2c0ac5a3af6bfb4d568dd008d1ccc1bacea5fe9f9b9",
+    "storage": "git",
+    "selection_reason": "Rose art direction, targets and independently wearable pieces"
   }
 ]

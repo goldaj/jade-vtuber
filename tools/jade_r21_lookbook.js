@@ -26,7 +26,8 @@ async ({local, clothing, width, height}) => {
   const originalTexture = c.getDrawableTextureIndices.bind(c);
   const getVertices = c.getDrawableVertices.bind(c);
   const renderer = doll.internalModel.renderer;
-  JadeDressing.connect(c, pick, renderer);
+  const page = doll.textures.length - Number(local);
+  JadeDressing.connect(c, pick, renderer, page);
   if (!JadeDressing.ready) throw Error("Unknown rig");
   const visible = c.getDrawableDynamicFlagIsVisible.bind(c);
   let include = null;
@@ -36,18 +37,20 @@ async ({local, clothing, width, height}) => {
     if (!idsFor.has(array)) idsFor.set(array, idsFor.size);
     return idsFor.get(array);
   };
-  let hair = -1;
-  function fit([top,bottom,extras,shoes,style,jewels]) {
-    const layers = ["cardigan","belt","tights"].filter((_,i)=>extras & 1<<i);
+  let hair = -1, clip = -1;
+  function fit([top,bottom,extras,shoes,style,jewels,accessory=0]) {
+    const layers = ["cardigan","belt","tights","wrap","ribbon","socks"].filter((_,i)=>extras & 1<<i);
     values = {avatarGarments:{outfit:"green", top,bottom,layers}, avatarShoes:shoes,
       avatarJewelry:["drops","brooch"].filter((_,i)=>jewels & 1<<i)};
     pick.id = top==="local" || bottom==="local" ? "local" : "green";
     if (pick.id==="local") JadeDressing.startLocal(top==="local" ? "top" : "bottom");
     JadeDressing.sync();
-    if (style !== hair) {
+    if (style !== hair || clip !== accessory) {
       hair = style;
+      clip = accessory;
       raw.parameters.values.set(raw.parameters.defaultValues);
       c.setParameterValueById("ParamJadeHairStyle", hair);
+      c.setParameterValueById("ParamJadeHairAccessory", clip);
       c.setParameterValueById("ParamEyeLOpen", 1);
       c.setParameterValueById("ParamEyeROpen", 1);
       c.update();
@@ -80,10 +83,26 @@ async ({local, clothing, width, height}) => {
       return groups.get(tag);
     });
   }
-  const shoes = ["base","winter","green","gothic"], items = local ? [...shoes,"local"] : shoes;
+  const shoes = ["base","winter","green","gothic","rose"], items = local ? [...shoes,"local"] : shoes;
   for (const style of [0,1]) for (const top of items) for (const bottom of items)
-    for (let extras=0;extras<8;extras++) for (const pair of shoes)
-      for (let gems=0;gems<4;gems++) record([top,bottom,extras,pair,style,gems]);
+    for (let extras=0;extras<64;extras++) {
+      if ((extras & 9) === 9 || (extras & 18) === 18) continue; // two knits or two belts
+      for (const pair of shoes) for (let gems=0;gems<4;gems++)
+        record([top,bottom,extras,pair,style,gems]);
+    }
+  // Factor the last two meshes out instead of tripling the combination table.
+  const clips = {};
+  for (const [id, name, value] of [["BOB_BOW","daisy",1],["ROSE_BARRETTE","rose",2]]) {
+    const i = ids.indexOf("JAD_R21_"+id);
+    for (const style of [0,1]) {
+      const look = ["green","green",0,"green",style,0,value];
+      fit(look);
+      if (i < 0 || !visible(i) || c.getDrawableOpacity(i) < .99 ||
+          c.getDrawableRenderOrders()[i] < ids.length - 2) throw Error("Unexpected hair clip ordering");
+      clips[style+"/"+name] = layers.length;
+      layers.push({look,indices:[i]});
+    }
+  }
   window.pass = input => {
     const {look,indices} = typeof input==="number" ? layers[input] : {look:input};
     fit(look);
@@ -91,7 +110,7 @@ async ({local, clothing, width, height}) => {
     if (!indices) {
       // Independently check the same pose with the selector used by the app.
       const id = pick.id === "local" ? "base" : look[0];
-      c.setParameterValueById("ParamJadeOutfit", ["green","base","gothic","winter"].indexOf(id));
+      c.setParameterValueById("ParamJadeOutfit", ["green","base","gothic","winter","rose"].indexOf(id));
       c.update();
     }
     app.render();
@@ -103,10 +122,10 @@ async ({local, clothing, width, height}) => {
     const original = c.getDrawableTextureIndices;
     c.getDrawableTextureIndices = i => {
       const index = originalTexture(i);
-      return index === 4 ? 5 : index;
+      return index === 4 ? page : index;
     };
     try { return window.pass(["local","local",0,"base",0,0]); }
     finally { c.getDrawableTextureIndices = original; }
   };
-  return {table,count:layers.length};
+  return {table,clips,count:layers.length};
 }

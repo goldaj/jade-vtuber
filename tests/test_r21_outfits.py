@@ -29,6 +29,7 @@ class Wardrobe(unittest.TestCase):
     def setUp(self):
         self.profile = read(CLOTHES/"patron.json")
         self.rig = self.profile["rig"]
+        self.rose = read(CLOTHES/"rose.json")
 
     def test_mobile_web_android_and_desktop_catalogues(self):
         from src.jade_runtime.avatar_r21 import R21_OUTFITS
@@ -37,7 +38,7 @@ class Wardrobe(unittest.TestCase):
         spec.loader.exec_module(catalogue)
         for file, text in catalogue.outputs().items():
             self.assertEqual(file.read_text(encoding="utf-8"), text, file.name)
-        self.assertEqual(list(R21_OUTFITS), self.rig["selector"]["states"])
+        self.assertEqual(list(R21_OUTFITS), self.rose["rig"]["selector"]["states"])
         self.assertEqual(R21_OUTFITS[:4], ("green", "base", "gothic", "winter"))
 
     def test_unchanged_runtime_excluding_the_new_outfit_materials(self):
@@ -47,7 +48,11 @@ class Wardrobe(unittest.TestCase):
         current, previous = (p["FileReferences"] for p in (delivered, original))
         info = read(R21_MODEL/current["DisplayInfo"])
         self.assertEqual([x.get("Name") for x in info["Parameters"] if x["Id"] == "ParamJadeOutfit"], ["Tenue"])
-        self.assertEqual(current["Textures"][:-1], previous["Textures"])
+        v58 = read(CLOTHES/self.rose["model"])["FileReferences"]
+        self.assertEqual(v58["Textures"][:-1], previous["Textures"])
+        self.assertEqual(current["Textures"][:-1], v58["Textures"])
+        self.assertEqual(current["Physics"], v58["Physics"])
+        self.assertIn("ParamJadeHairAccessory", [p["Id"] for p in info["Parameters"]])
         self.assertNotEqual(current["Moc"], previous["Moc"])
         physics = read(R21_MODEL/current["Physics"])
         base = read(R21_MODEL/previous["Physics"])["PhysicsSettings"]
@@ -106,6 +111,22 @@ class Wardrobe(unittest.TestCase):
             self.assertIn(state, plan[a])
             self.assertIn(state, plan[b])
 
+    def test_rose_extends_only_clothes_and_separates_hair_clip(self):
+        spec = self.rose
+        self.assertEqual(asset(CLOTHES/spec["source"])[0], spec["rig"]["sourceSha256"])
+        sheet, = spec["sheets"]
+        self.assertEqual(asset(CLOTHES/sheet["file"])[0], sheet["sha256"])
+        clip = spec["rig"]["extend"]["accessory"]
+        self.assertEqual(clip["selector"]["states"], ["none", "daisy", "rose"])
+        self.assertEqual(clip["detach"], {"JAD_R21_BOB_BOW": [1]})
+        parts = {p["id"].removeprefix("JAD_R21_ROSE_"): p["rig"] for p in sheet["pieces"]}
+        self.assertEqual(len(parts), 14)
+        decoration = parts.pop("BARRETTE")
+        self.assertEqual(decoration["selector"], clip["selector"]["id"])
+        self.assertEqual(decoration["show"], [2])
+        for name, part in parts.items():
+            self.assertEqual(part["show"], [4], name)
+
     def test_catalogue_covers_sources_and_active_assets(self):
         entries = {item["path"]: item for item in read(ROOT/"jade-modeling/ASSET_MANIFEST.json")}
         app = (CLOTHES/self.profile["delivery"]["manifest"]).resolve()
@@ -113,6 +134,9 @@ class Wardrobe(unittest.TestCase):
         files = [app, (CLOTHES/self.profile["model"]).resolve(), CLOTHES.parent/(self.profile["output"]+".cmo3")]
         files += [CLOTHES.parent/(s["id"]+".psd") for s in self.profile["sheets"]]
         files += [CLOTHES/"patron.json", CLOTHES/self.profile["brief"]]
+        files += [CLOTHES/"rose.json", CLOTHES/self.rose["brief"], CLOTHES/self.rose["sheets"][0]["file"],
+                  (CLOTHES/self.rose["model"]).resolve(), CLOTHES.parent/"Jade_Rose.psd",
+                  CLOTHES.parent/(self.rose["output"]+".cmo3")]
         files += [CLOTHES/e["file"] for e in self.profile["delivery"]["textures"].values()]
         files += [CLOTHES/s["file"] for s in self.profile["sheets"]]
         files += sorted({CLOTHES/p["art"]["file"]

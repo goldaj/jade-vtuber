@@ -1,3 +1,7 @@
+## 2026-12-22 · Rose poudré et barrettes interchangeables
+
+[Android 2.8.0, code 27 et r21 v59](handoffs/2026-12-22-codex-rose.md) depuis `develop@5241fa1`. ART-017 et REC-071. Le caraco, le cache-cœur, le nœud, la jupe, les socquettes et les ballerines rejoignent le Dressing. Les barrettes sauge et rose suivent les deux coiffures. Le modèle garde ses animations et ses canaux de physique. Sélection manuelle et commandes de tenue partagent les mêmes choix. Validation physique sur le téléphone à confirmer.
+
 ## 2026-12-22 · Reprise du dépôt et référence de livraison
 
 [Passation](handoffs/2026-12-22-codex-reprise.md) depuis `develop@7e3a6a7`. Le propriétaire demande une reprise documentée, puis la synchronisation de `main` et le maintien des deux branches permanentes. Le [guide des agents](../handbook/AI_HANDOFF.md) relie les demandes au code et aux contrôles. Les manuels distinguent Android et Web, la source r21 v58 et ses jalons, les fonctions présentes et leurs recettes. Les fiches datées sont indexées. Seule l’empreinte documentaire de `CONTINUATION.md` change dans le manifeste artistique. Aucun changement de programme, d’APK ou de modèle. La vérification locale des guides, du contrat de backlog et des 468 fichiers du manifeste est passée.

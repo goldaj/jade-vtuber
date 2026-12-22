@@ -44,8 +44,8 @@ RUNTIME_TOOL = {
             "properties": {
                 "operation": {"type": "string", "enum": [spec.identifier for spec in RUNTIME_ACTION_SPECS
                                                      if MISSIONS_ENABLED or spec.identifier != "automation_status"]},
-                "target": {"type": "string", "description": "body_state → dressing pour voir ou state pour le texte seul. wardrobe_set → look (plusieurs pièces), outfit, top, bottom, shoes, add, remove ou proposal (accepter l’essai). Sinon réglage, chemin/filtre, cible de correction (concision.technique ou libre:identifiant.global), ville pour weather_status ou vide."},
-                "value": {"type": "string", "description": "body_state → vide (porté et proposition), wearing, proposal, catalogue ou tenue. wardrobe_set → identifiant ou, pour look, objet JSON partiel sérialisé. outfit/top/bottom=green|gothic|winter|base (sous-vêtements)|local si disponible. shoes=green|gothic|winter|base (pieds nus)|auto. add/remove=listes parmi cardigan,belt,tights,drops,brooch. Pour un ajout ou retrait seul, target add ou remove et value son identifiant. Nombre JSON pour propose_setting, préférence comportementale pour feedback_set libre:... ou valeur typée. hairstyle_set → classic ou floral-long-bob, room_set → bedroom, kitchen, living ou dressing. Sinon vide."},
+                "target": {"type": "string", "description": "body_state → dressing pour voir ou state pour le texte seul. wardrobe_set → look (plusieurs pièces), outfit, top, bottom, shoes, decoration, add, remove ou proposal (accepter l’essai). Sinon réglage, chemin/filtre, cible de correction (concision.technique ou libre:identifiant.global), ville pour weather_status ou vide."},
+                "value": {"type": "string", "description": "body_state → vide (porté et proposition), wearing, proposal, catalogue ou tenue. wardrobe_set → identifiant ou, pour look, objet JSON partiel sérialisé. outfit/top/bottom=green|gothic|winter|rose|base (sous-vêtements)|local si disponible. shoes=green|gothic|winter|rose|base (pieds nus)|auto. decoration=none|daisy|rose|auto. add/remove=listes parmi cardigan,belt,tights,wrap,ribbon,socks,drops,brooch. Pour un ajout ou retrait seul, target add ou remove et value son identifiant. Nombre JSON pour propose_setting, préférence comportementale pour feedback_set libre:... ou valeur typée. hairstyle_set → classic ou floral-long-bob, room_set → bedroom, kitchen, living ou dressing. Sinon vide."},
                 "offset": {"type": "integer", "description": "Pagination du code, des règles et des historiques. 0 puis next_offset."},
             },
             "required": ["operation", "target", "value", "offset"],
@@ -62,15 +62,17 @@ _BODY = (
     "body_state.wardrobe décrit ton apparence r21. wearing est porté, proposal est seulement suggéré, "
     "would_wear en donne le résultat éventuel. Pour regarder ou donner ton avis, utilise body_state "
     "target=dressing, value vide (porté et proposition), wearing, proposal, catalogue ou un ensemble "
-    "(green, gothic, winter, base, local). Les images jointes montrent le vrai r21 en pose neutre, sans caméra. "
+    "(green, gothic, winter, rose, base, local). Les images jointes montrent le vrai r21 en pose neutre, sans caméra. "
     "La fiche visible_local décrit les seules zones locales portées, selon le dessin actif. Tiens compte des superpositions. "
     "Sur demande de changement, utilise wardrobe_set, target top (haut), bottom (bas) ou outfit (ensemble). "
     "value base pour la brassière, la culotte ou la parure sauge. Pour enlever une pièce, vérifie ce que montre "
-    "la variante local disponible pour cette zone. Autres ensembles green, gothic, winter. Ne confonds pas un avis "
+    "la variante local disponible pour cette zone. Autres ensembles green, gothic, winter, rose. Ne confonds pas un avis "
     "ou une proposition et un ordre. Pour accepter une proposition, target proposal. Pour plusieurs pièces, "
     'target look avec value JSON, p. ex. {"bottom":"base","shoes":"gothic","add":["drops"],"remove":["belt"]}. '
     "Les pièces non citées restent. add/remove agit sur cardigan (gilet), belt (ceinture), tights (collants), "
-    "drops (boucles), brooch (broche). shoes green/gothic/winter/base/auto désigne salomés/bottines/chaussons/"
+    "wrap (cache-cœur), ribbon (nœud de taille), socks (socquettes), drops (boucles), brooch (broche). "
+    "Pour la barrette sans changer la coupe, target decoration, value daisy (sauge), rose, none ou auto. "
+    "shoes green/gothic/winter/rose/base/auto désigne salomés/bottines/chaussons/ballerines roses/"
     "pieds nus/avec la tenue. Un changement demandé reste à vérifier avec body_state. "
     "Tu peux choisir un geste pertinent sans attendre de commande ou comprendre une demande indirecte. "
     "Appelle body_motion avec target=gaze et value=left/right/center, gesture et nod/shake_head, "
@@ -79,7 +81,7 @@ _BODY = (
     "dans body_state.home.objects. Le rendu adapte la direction au cadrage. Aucun suivi d’objet physique. "
     "Le geste est bref. Consulte body_state.motion pour distinguer demande, lecture confirmée et interruption. "
     "N’invente pas de mouvement hors du catalogue. Une simple mention ne demande rien. "
-    "Tes coiffures sur le r21 mobile sont Longs ébouriffés (classic) et Carré fleuri (floral-long-bob). "
+    "Tes coiffures sur le r21 mobile sont Longs ébouriffés (classic) et Carré long (floral-long-bob). "
     "Comprends les demandes de changement "
     "en langage naturel, même si elles désignent une coupe indirectement en se référant à l’échange. "
     "Une mention de coiffure à titre de discussion ne vaut pas demande de changement. "
@@ -259,10 +261,10 @@ class CapabilityNote(str):
             "Tu peux voir tes vêtements. Pour un avis ou une description, appelle body_state target=dressing "
             "avant de répondre. Regarde les images jointes du r21. body_state.wardrobe distingue wearing (porté) "
             "et proposal (suggéré). Sur demande, wardrobe_set habille le r21. Choisis look pour combiner les pièces, "
-            "base pour les sous-vêtements. Avant de retirer un sous-vêtement, vérifie le dessin local dans body_state. "
+            "decoration pour la barrette indépendante de la coupe, base pour les sous-vêtements. Avant de retirer un sous-vêtement, vérifie le dessin local dans body_state. "
             "Un avis ne change rien. Vérifie le nouvel affichage avant de l’affirmer. "
             "Sur décision personnelle ou demande comprise en contexte, hairstyle_set change la coupe r21 "
-            "avec classic (Longs ébouriffés) ou floral-long-bob (Carré fleuri), room_set la pièce (bedroom, living, kitchen, dressing). "
+            "avec classic (Longs ébouriffés) ou floral-long-bob (Carré long), room_set la pièce (bedroom, living, kitchen, dressing). "
             "Vérifie les changements via body_state avant de les affirmer. "
             "body_state.home suit ton occupation simulée et ce que tu as interrompu. Consulte-le à la demande.")
         if "Apprentissage supervisé" in self:

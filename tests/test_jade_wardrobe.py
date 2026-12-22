@@ -58,6 +58,26 @@ class DressingTests(unittest.IsolatedAsyncioTestCase):
                 worn.compose("look", json.dumps(invalid))
         self.assertEqual(worn.fit_key(), "winter/winter/base/cardigan/gothic/drops")
 
+    def test_rose_pieces_and_clip_are_independent_and_backwards_compatible(self):
+        old = Wardrobe.parse({**MIX, "hair": "floral-long-bob"})
+        self.assertEqual(old.pieces()["decoration"], "daisy")
+        with self.assertRaises(ValueError):
+            old.compose("decoration", "rose")
+        bob = Wardrobe.parse({**MIX, "hair": "floral-long-bob", "decoration": "none",
+                              "section": "decoration", "proposal": ["decoration", "rose"]})
+        self.assertEqual(bob.pieces()["decoration"], "none")
+        self.assertEqual(bob.preview().fit_key(), bob.fit_key().removesuffix("none") + "rose")
+        worn = bob.compose("look", '{"outfit":"rose","shoes":"auto","decoration":"auto"}')
+        self.assertEqual(worn.fit_key(), "rose/rose/rose/ribbon,socks,wrap/auto/drops/auto")
+        self.assertEqual(worn.pieces()["shoes"], "rose")
+        self.assertEqual(worn.pieces()["decoration"], "rose")
+        mixed = worn.compose("look", '{"top":"green","add":["belt","cardigan"],"decoration":"daisy"}')
+        self.assertEqual(mixed.fit_key(), "rose/green/rose/belt,cardigan,socks/auto/drops/daisy")
+        self.assertEqual(mixed.change("outfit", "winter").pieces()["decoration"], "daisy")
+        self.assertEqual(mixed.compose("remove", "socks").hair, "floral-long-bob")
+        with self.assertRaises(ValueError):
+            mixed.compose("look", '{"layers":["belt","ribbon"]}')
+
     def test_two_app_versions_agree_without_inventing_a_shared_selection(self):
         actions = RuntimeActions()
         legacy = dict(outfit="winter", hair="classic", shoes="gothic", jewels="drops",

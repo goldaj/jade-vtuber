@@ -12,7 +12,7 @@
     manifestUrl:"/model/Jade.model3.json", presentation:"seated", classicIntents:true, idleMotion:"Idle"});
   const R21_HAIRSTYLES = Object.freeze([
     Object.freeze({id:"classic", label:"Longs ébouriffés", value:0}),
-    Object.freeze({id:"floral-long-bob", label:"Carré fleuri", value:1}),
+    Object.freeze({id:"floral-long-bob", label:"Carré long", value:1}),
   ]);
   const NO_HAIRSTYLES = Object.freeze([]);
   const R21_OUTFITS = Object.freeze([
@@ -20,6 +20,7 @@
     Object.freeze({id:"base", label:"Sous-vêtements", value:1}),
     Object.freeze({id:"gothic", label:"Robe rétro gothique", value:2}),
     Object.freeze({id:"winter", label:"Cozy hiver", value:3}),
+    Object.freeze({id:"rose", label:"Rose poudré", value:4}),
   ]);
   const NO_OUTFITS = Object.freeze([]);
   const OUTFIT_MENU = Object.freeze([...R21_OUTFITS].sort((a,b) =>
@@ -643,7 +644,7 @@
     }
     r21Hair = bindChoice("ParamJadeHairStyle", "avatarHairstyle", R21_HAIRSTYLES);
     r21Outfit = bindChoice("ParamJadeOutfit", "avatarOutfit", R21_OUTFITS);
-    const detachDressing = r21Outfit && window.JadeDressing?.connect(core, r21Outfit, internal.renderer);
+    const detachDressing = r21Outfit && window.JadeDressing?.connect(core, r21Outfit, internal.renderer, mounted.textures?.length);
     const defaultParameters = [], headAxes = [];
     if (typeof core.getParameterDefaultValue === "function") {
       for (const id of R21_MOTION_PARAMETERS) {
@@ -911,11 +912,18 @@
     internal.on?.("beforeMotionUpdate", resetMotionParameters);
     internal.on?.("afterMotionUpdate", updateMotionEffects);
     internal.on?.("beforeModelUpdate", updateFace);
+    const clip = core.getModel?.()?.parameters?.ids?.indexOf("ParamJadeHairAccessory") ?? -1;
+    const applyClip = () => {
+      const mode = window.JadePreferences?.get("avatarDecoration", "auto") ?? "auto";
+      const rose = mode === "auto" ? outfit?.id === "rose" : mode === "rose";
+      core.setParameterValueByIndex(clip, rose ? 2 : mode === "daisy" ? 1 : 0);
+    };
     const hair = r21Hair;
     if (hair) internal.on?.("beforeModelUpdate", hair.apply);
     // Apply after motions and physics. A clothing event is never interpolated.
     const outfit = r21Outfit;
     if (outfit) internal.on?.("beforeModelUpdate", outfit.apply);
+    if (clip >= 0) internal.on?.("beforeModelUpdate", applyClip);
     manager?.on?.("motionLoaded", onMotionLoaded);
     return () => {
       touchSpeed = null;
@@ -926,6 +934,7 @@
       internal.off?.("beforeModelUpdate", updateFace);
       if (hair) internal.off?.("beforeModelUpdate", hair.apply);
       if (outfit) internal.off?.("beforeModelUpdate", outfit.apply);
+      if (clip >= 0) internal.off?.("beforeModelUpdate", applyClip);
       manager?.off?.("motionLoaded", onMotionLoaded);
     };
   }
@@ -1142,7 +1151,7 @@
       if (!localAvailable || localPage || !this.outfits.length || modelLease?.mocSha !== moc ||
           image.naturalWidth !== 2048 || image.naturalHeight !== 2048) return false;
       const choice = R21_OUTFITS.find(item => item.id === r21Outfit.id);
-      if (model.textures.length !== LOCAL_PAGE + 1) return false;
+      if (model.textures.length <= LOCAL_PAGE) return false;
       // Private decoded pixels have no URL in Pixi's shared texture cache.
       const texture = new window.PIXI.Texture(new window.PIXI.BaseTexture(image));
       if (!texture.valid) { texture.destroy(true); return false; }

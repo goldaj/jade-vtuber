@@ -811,6 +811,7 @@
     } else if (!avatar().setOutfit(fit.outfit, fit)) return;
     window.JadePreferences.set("avatarShoes", shoes);
     window.JadePreferences.set("avatarJewelry", jewels);
+    if (next.decoration) window.JadePreferences.set("avatarDecoration", next.decoration);
     dressing.sync();
     renderOutfitSelector();
     queueBodyReport(0);

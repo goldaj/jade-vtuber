@@ -1,0 +1,402 @@
+{
+  "version": 1,
+  "profile": "Jade_r21",
+  "targets": ["cubism", "vts", "web", "android"],
+  "brief": "rose-brief.json",
+  "poses": {
+    "appui-gauche": {
+      "ParamBodyAngleX": 8,
+      "ParamBodyAngleZ": -6,
+      "ParamBreath": 0.85,
+      "ParamJadeWeightShift": 0.68,
+      "ParamJadeSkirtSway": 0.87,
+      "ParamJadeArmFollow": 0.73,
+      "ParamJadeLegRelaxL": 0.7,
+      "ParamAngleX": -24,
+      "ParamAngleY": 9,
+      "ParamAngleZ": -9
+    },
+    "appui-droit": {
+      "ParamBodyAngleX": -9,
+      "ParamBodyAngleZ": 7,
+      "ParamBreath": 0.15,
+      "ParamJadeWeightShift": -0.75,
+      "ParamJadeSkirtSway": -0.93,
+      "ParamJadeArmFollow": -0.89,
+      "ParamJadeLegRelaxR": 0.8,
+      "ParamAngleX": 24,
+      "ParamAngleY": -7,
+      "ParamAngleZ": 9
+    }
+  },
+  "atlasSize": 2048,
+  "model": "../../livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.v58.json",
+  "delivery": {
+    "manifest": "../../livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
+    "vtsTemplate": "../../livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_v45.vtube.json",
+    "textures": {
+      "3": {
+        "file": "texture_03_vts.png",
+        "sha256": "da025e638299f29cc3a3722b890d03ce2cb8ef58e0219befa1c4d4fc65d27029"
+      }
+    }
+  },
+  "source": "../Jade_r21_v58_tenues.cmo3",
+  "output": "Jade_r21_v59_rose",
+  "rig": {
+    "selector": {
+      "id": "ParamJadeOutfit",
+      "name": "Tenue",
+      "from": "ParamJadeHairStyle",
+      "states": ["green", "base", "gothic", "winter", "rose"]
+    },
+    "hair": "ParamJadeHairStyle",
+    "hairName": "Coiffure",
+    "hairLabels": ["Longs ébouriffés", "Carré long"],
+    "hairStates": [0, 1],
+    "labels": ["Robe verte", "Sous-vêtements", "Robe rétro gothique", "Cozy hiver", "Rose poudré"],
+    "canvas": [3840, 5000],
+    "template": "JAD_R21_ARM_L_UPPER",
+    "sourceSha256": "83233dbbacc63b3d04cbedb59a9bd9e91963408bbd9f61b6d35af9a5d89aa079",
+    "regions": {
+      "bust": "JAD_R21_RESTORED_TORSO",
+      "waist": "JAD_R21_RESTORED_TORSO",
+      "skirt": "JAD_R21_RESTORED_SKIRT",
+      "armLeft": "JAD_R21_ARM_L_WHOLE",
+      "armRight": "JAD_R21_ARM_R_WHOLE",
+      "legLeft": "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+      "legRight": "JAD_R21_LEG_FOOT_L_CONTINUOUS",
+      "earLeft": "JAD_R21_RESTORED_EAR_R",
+      "earRight": "JAD_R21_RESTORED_EAR_L",
+      "clip": "JAD_R21_BOB_BOW"
+    },
+    "seams": [
+      ["JAD_R21_ROSE_CARACO","JAD_R21_ROSE_JUPE",4],
+      ["JAD_R21_ROSE_CACHECOEUR","JAD_R21_ROSE_MANCHE_L",4],
+      ["JAD_R21_ROSE_CACHECOEUR","JAD_R21_ROSE_MANCHE_R",4],
+      ["JAD_R21_ROSE_CEINTURE","JAD_R21_ROSE_CACHECOEUR",4],
+      ["JAD_R21_ROSE_CEINTURE","JAD_R21_ROSE_NOEUD",4],
+      ["JAD_R21_ROSE_NOEUD","JAD_R21_ROSE_LIEN_R",4],
+      ["JAD_R21_ROSE_NOEUD","JAD_R21_ROSE_LIEN_L",4],
+      ["JAD_R21_ROSE_BALLERINE_L","JAD_R21_ROSE_SOCQUETTE_L",4],
+      ["JAD_R21_ROSE_BALLERINE_R","JAD_R21_ROSE_SOCQUETTE_R",4]
+    ],
+    "extend": {
+      "visible": ["JAD_R21_BARE_LEG_R", "JAD_R21_BARE_LEG_L", "JAD_R21_BARE_ARM_R", "JAD_R21_BARE_ARM_L", "JAD_R21_BASE_NECKLINE"],
+      "accessory": {
+        "labels": ["Sans barrette", "Marguerite sauge", "Marguerite rose"],
+        "selector": {
+          "id": "ParamJadeHairAccessory",
+          "name": "Accessoire cheveux",
+          "from": "ParamJadeHairStyle",
+          "states": ["none", "daisy", "rose"]
+        },
+        "detach": {"JAD_R21_BOB_BOW": [1]}
+      }
+    }
+  },
+  "sheets": [
+    {
+      "id": "Jade_Rose",
+      "file": "Jade_Rose_source.png",
+      "size": [1254, 1254],
+      "alpha": [50, 216],
+      "pieces": [
+        {
+          "id": "JAD_R21_ROSE_SOCQUETTE_R",
+          "rows": [[920, 995, 1120], [1220, 995, 1120]],
+          "transform": [2.14, 1.94921, -540.98, 2386.4762],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 487,
+            "cell": 8,
+            "donor": "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+            "show": [4],
+            "rails": [
+              [915, 1057, 4170, 1721, 2],
+              [977, 1057, 4288, 1724, 2.02],
+              [1006, 1057, 4349, 1725, 2.13],
+              [1050, 1057, 4445, 1730, 2.14],
+              [1130, 1057, 4600, 1740, 1.91],
+              [1230, 1057, 4784, 1742, 1.83]
+            ]
+          }
+        },
+        {
+          "id": "JAD_R21_ROSE_BALLERINE_R",
+          "rows": [[960, 726, 853], [1228, 726, 853]],
+          "transform": [1.91, 1.65079, 212.1, 2771.2698],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 488,
+            "cell": 7,
+            "donor": "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+            "show": [4],
+            "rails": [
+              [920, 790, 4290, 1721, 1.75],
+              [1020, 790, 4450, 1730, 1.79],
+              [1110, 790, 4605, 1743, 1.91],
+              [1235, 790, 4810, 1751, 2.04]
+            ]
+          },
+          "holes": [
+            [
+              [915, 748, 832],
+              [978, 753, 827],
+              [1034, 755, 825],
+              [1070, 752, 828],
+              [1095, 753, 827],
+              [1108, 757, 823],
+              [1118, 767, 813],
+              [1124, 778, 802],
+              [1127, 790, 790]
+            ]
+          ]
+        },
+        {
+          "id": "JAD_R21_ROSE_SOCQUETTE_L",
+          "rows": [[920, 1122, 1247], [1220, 1122, 1247]],
+          "transform": [2.14, 1.94921, -444.76, 2386.4762],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 487,
+            "cell": 8,
+            "donor": "JAD_R21_LEG_FOOT_L_CONTINUOUS",
+            "show": [4],
+            "rails": [
+              [915, 1184, 4170, 2089, 2],
+              [977, 1184, 4288, 2086, 2.02],
+              [1006, 1184, 4349, 2085, 2.13],
+              [1050, 1184, 4445, 2080, 2.14],
+              [1130, 1184, 4600, 2070, 1.91],
+              [1230, 1184, 4784, 2068, 1.83]
+            ]
+          }
+        },
+        {
+          "id": "JAD_R21_ROSE_BALLERINE_L",
+          "rows": [[960, 857, 984], [1228, 857, 984]],
+          "transform": [1.91, 1.65079, 329.89, 2771.2698],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 488,
+            "cell": 7,
+            "donor": "JAD_R21_LEG_FOOT_L_CONTINUOUS",
+            "show": [4],
+            "rails": [
+              [920, 921, 4290, 2089, 1.75],
+              [1020, 921, 4450, 2080, 1.79],
+              [1110, 921, 4605, 2067, 1.91],
+              [1235, 921, 4810, 2059, 2.04]
+            ]
+          },
+          "holes": [
+            [
+              [915, 879, 963],
+              [978, 884, 958],
+              [1034, 886, 956],
+              [1070, 883, 959],
+              [1095, 884, 958],
+              [1108, 888, 954],
+              [1118, 898, 944],
+              [1124, 909, 933],
+              [1127, 921, 921]
+            ]
+          ]
+        },
+        {
+          "id": "JAD_R21_ROSE_JUPE",
+          "rows": [[587, 235, 511], [626, 225, 520], [820, 10, 657], [982, 2, 687], [1100, 2, 722], [1224, 12, 722]],
+          "transform": [2.05, 1.87156, 1159.45, 750.4954],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 498,
+            "cell": 16,
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "show": [4],
+            "rails": [
+              [580, 371, 1836, 1920, 1.95],
+              [641, 371, 1953, 1920, 1.96],
+              [765, 367, 2181, 1920, 2.16],
+              [880, 365, 2390, 1920, 2.05],
+              [1080, 365, 2767, 1911, 1.89],
+              [1234, 365, 3060, 1911, 1.92]
+            ],
+            "sway": {
+              "parameter": "ParamJadeGreenHem",
+              "zones": [{"x": [0, 620, 3220, 3840], "y": [1960, 2960, 3040, 5300], "delta": [66, 2]}]
+            }
+          }
+        },
+        {
+          "id": "JAD_R21_ROSE_CARACO",
+          "rows": [[39, 635, 993], [565, 635, 993]],
+          "transform": [2.36, 1.55037, 1.32, 1106.2873],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 501,
+            "cell": 11,
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "show": [4],
+            "rails": [
+              [34, 813, 1159, 1920, 1.93],
+              [150, 813, 1320, 1920, 2.13],
+              [246, 813, 1499, 1920, 2.04],
+              [332, 813, 1650, 1920, 2.36],
+              [403, 813, 1765, 1920, 2.17],
+              [484, 814, 1885, 1920, 1.59],
+              [570, 814, 1990, 1920, 1.6]
+            ]
+          }
+        },
+        {
+          "id": "JAD_R21_ROSE_MANCHE_L",
+          "rows": [[13, 4, 232], [611, 4, 232]],
+          "transform": [1.79, 2.12231, 1331.45, 1138.7769],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 503,
+            "cell": 13,
+            "donor": "JAD_R21_ARM_L_WHOLE",
+            "show": [4],
+            "rails": [
+              [10, 145, 1160, 1591, 1.72],
+              [80, 143, 1288, 1552, 1.9],
+              [148, 143, 1445, 1548, 1.95],
+              [233, 138, 1620, 1536, 1.94],
+              [315, 129, 1791, 1514, 1.79],
+              [406, 120, 1996, 1480, 1.55],
+              [490, 115, 2186, 1423, 1.48],
+              [536, 106, 2284, 1386, 1.85],
+              [615, 101, 2444, 1350, 1.95]
+            ]
+          }
+        },
+        {
+          "id": "JAD_R21_ROSE_MANCHE_R",
+          "rows": [[13, 1022, 1250], [611, 1022, 1250]],
+          "transform": [1.79, 2.12231, 263.89, 1138.7769],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 503,
+            "cell": 13,
+            "donor": "JAD_R21_ARM_R_WHOLE",
+            "show": [4],
+            "rails": [
+              [10, 1109, 1160, 2249, 1.72],
+              [80, 1111, 1288, 2288, 1.9],
+              [148, 1111, 1445, 2292, 1.95],
+              [233, 1116, 1620, 2304, 1.94],
+              [315, 1125, 1791, 2326, 1.79],
+              [406, 1134, 1996, 2360, 1.55],
+              [490, 1139, 2186, 2417, 1.48],
+              [536, 1148, 2284, 2454, 1.85],
+              [615, 1153, 2444, 2490, 1.95]
+            ]
+          }
+        },
+        {
+          "id": "JAD_R21_ROSE_CACHECOEUR",
+          "rows": [[38, 252, 622], [526, 252, 622]],
+          "transform": [2.16, 1.8008, 976.08, 1092.7726],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 504,
+            "cell": 12,
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "show": [4],
+            "rails": [
+              [34, 437, 1154, 1920, 2.22],
+              [121, 437, 1316, 1920, 2.08],
+              [216, 437, 1495, 1920, 2.12],
+              [323, 437, 1670, 1920, 2.16],
+              [390, 437, 1782, 1920, 2.13],
+              [441, 437, 1878, 1920, 2.05],
+              [531, 437, 2049, 1920, 2.08]
+            ],
+            "sway": {
+              "parameter": "ParamJadeKnitHem",
+              "zones": [{"x": [0, 620, 3220, 3840], "y": [1790, 2040, 2120, 5300], "delta": [10, 1]}]
+            }
+          }
+        },
+        {
+          "id": "JAD_R21_ROSE_CEINTURE",
+          "rows": [[633, 690, 761], [649, 690, 761]],
+          "transform": [8.35, 2.5, -4133.75, 277.5],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 505,
+            "cell": 6,
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "show": [4],
+            "rails": [[629, 725, 1850.0, 1920, 8.35], [653, 725, 1910.0, 1920, 8.35]]
+          }
+        },
+        {
+          "id": "JAD_R21_ROSE_LIEN_L",
+          "rows": [[652, 704, 807], [906, 704, 807]],
+          "transform": [1.13, 1.79, 1185.83, 725.45],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 506,
+            "cell": 8,
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "show": [4],
+            "rails": [[642, 809, 1874.63, 2100, 1.13], [955, 809, 2434.9, 2100, 1.13]],
+            "sway": {
+              "parameter": "ParamJadeTieL",
+              "zones": [{"x": [0, 620, 3220, 3840], "y": [1904, 2308, 2388, 5300], "delta": [67, 3]}]
+            }
+          }
+        },
+        {
+          "id": "JAD_R21_ROSE_LIEN_R",
+          "rows": [[651, 811, 880], [745, 811, 906], [900, 811, 904], [932, 816, 865], [943, 816, 834]],
+          "transform": [1.13, 1.79, 1185.83, 725.45],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 506,
+            "cell": 8,
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "show": [4],
+            "rails": [[642, 809, 1874.63, 2100, 1.13], [955, 809, 2434.9, 2100, 1.13]],
+            "sway": {
+              "parameter": "ParamJadeTieR",
+              "zones": [{"x": [0, 620, 3220, 3840], "y": [1904, 2308, 2388, 5300], "delta": [97, 3]}]
+            }
+          }
+        },
+        {
+          "id": "JAD_R21_ROSE_NOEUD",
+          "rows": [[600, 654, 972], [655, 654, 972], [672, 654, 972], [693, 654, 972], [710, 654, 972]],
+          "transform": [1.11, 1.36, 1202.01, 1002.8],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 507,
+            "cell": 8,
+            "donor": "JAD_R21_RESTORED_TORSO",
+            "show": [4],
+            "rails": [[595, 809, 1812.0, 2100, 1.11], [717, 809, 1977.92, 2100, 1.11]]
+          },
+          "holes": [[[668, 799, 815], [682, 772, 843], [704, 732, 884], [711, 732, 884]]]
+        },
+        {
+          "id": "JAD_R21_ROSE_BARRETTE",
+          "rows": [[651, 999, 1236], [840, 999, 1236]],
+          "transform": [1.19, 1.25, 292.58, -302.5],
+          "rig": {
+            "part": "PartJadeBarrette",
+            "order": 530,
+            "cell": 8,
+            "donor": "JAD_R21_BOB_BOW",
+            "show": [2],
+            "rails": [[644, 1118, 502.5, 1623, 1.19], [849, 1118, 758.75, 1623, 1.19]],
+            "selector": "ParamJadeHairAccessory"
+          }
+        }
+      ],
+      "sha256": "9e366c41d08187767e0d9444eb547e9838ae5dbc81a8b20ba10adf1fa66b5803"
+    }
+  ]
+}

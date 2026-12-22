@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "model": "Jade_r21",
+  "id": "rose",
+  "label": "Rose poudré",
+  "targets": [
+    "cubism",
+    "vts",
+    "web",
+    "android"
+  ],
+  "description": "Premier dessin détente. Caraco et jupe ivoire brodés, cache-cœur rose ajouré, manches resserrées, ruban vieux rose à deux pans, socquettes et ballerines. La marguerite sur nœud rose doit aussi pouvoir se porter sur l’autre coupe.",
+  "pieces": [
+    {
+      "name": "Caraco ivoire",
+      "fit": "fitted",
+      "region": "bust"
+    },
+    {
+      "name": "Cache-cœur et manches",
+      "fit": "fitted",
+      "region": "bust"
+    },
+    {
+      "name": "Jupe brodée",
+      "fit": "free",
+      "region": "skirt"
+    },
+    {
+      "name": "Ceinture, nœud et pans",
+      "fit": "attached",
+      "region": "waist"
+    },
+    {
+      "name": "Socquettes",
+      "fit": "fitted",
+      "region": "legLeft"
+    },
+    {
+      "name": "Ballerines",
+      "fit": "fitted",
+      "region": "legRight"
+    },
+    {
+      "name": "Barrette rose",
+      "fit": "attached",
+      "region": "clip"
+    }
+  ]
+}

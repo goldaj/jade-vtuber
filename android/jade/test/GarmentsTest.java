@@ -51,6 +51,19 @@ public final class GarmentsTest {
         check(Garments.Fitting.read("green/green/green//base/auto", false).jewels.equals(auto));
         check(Garments.Fitting.read("green/green/green//gothic/drops,drops", true) == null);
         check(!Garments.restored("winter", "winter/local/base/").local());
+        Garments rose = Garments.preset("rose");
+        check(rose.fitKey().equals("rose/rose/rose/ribbon,socks,wrap"));
+        check(rose.choose("layers", "cardigan").choose("layers", "belt")
+                .fitKey().equals("rose/rose/rose/belt,cardigan,socks"));
+        check(rose.hairAccessory("auto") == 2 && rose.hairAccessory("none") == 0);
+        check(rose.hairAccessory("daisy") == 1 && mix.hairAccessory("rose") == 2);
+        check(Garments.initialDecoration(null, "floral-long-bob").equals("daisy"));
+        check(Garments.initialDecoration("none", "floral-long-bob").equals("none"));
+        check(Garments.initialDecoration("rose", "classic").equals("rose"));
+        check(requested.decoration == null);
+        check(Garments.Fitting.read(key + "/rose", true).decoration.equals("rose"));
+        check(Garments.Fitting.read(key + "/belt", true) == null);
+        check(Garments.Fitting.read("green/green/rose/wrap,cardigan/rose/auto/daisy", false) == null);
         System.out.println("Jade dressing pieces, migration and layers OK");
     }
 }
