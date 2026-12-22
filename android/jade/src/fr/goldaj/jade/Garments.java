@@ -34,6 +34,46 @@ public final class Garments {
 
     boolean local() { return top.equals("local") || bottom.equals("local"); }
 
+    // The phone and the PC compare the pieces, not the order in which the user put them on.
+    String fitKey() {
+        List<String> sorted = new ArrayList<>(layers);
+        Collections.sort(sorted);
+        return outfit + "/" + top + "/" + bottom + "/" + String.join(",", sorted);
+    }
+
+    String fitKey(String shoes, List<String> jewels) {
+        List<String> sorted = new ArrayList<>(jewels);
+        Collections.sort(sorted);
+        return fitKey() + "/" + shoes + "/" + String.join(",", sorted);
+    }
+
+    /** One complete selection, including temporary panels. Never saved as a command. */
+    static final class Fitting {
+        final Garments fit;
+        final String shoes;
+        final List<String> jewels;
+
+        private Fitting(Garments fit, String shoes, List<String> jewels) {
+            this.fit = fit;
+            this.shoes = shoes;
+            this.jewels = jewels;
+        }
+
+        static Fitting read(String key, boolean localAvailable) {
+            String[] p = key.split("/", -1);
+            if (p.length != 6) return null;
+            for (int i = 0; i < 3; i++)
+                if (R21Outfits.index(p[i]) < 0 && !(localAvailable && p[i].equals("local"))) return null;
+            if (!p[4].equals("auto") && R21Outfits.index(p[4]) < 0) return null;
+            List<String> layers = ids(p[3], EXTRAS);
+            List<String> gems = p[5].equals("auto") ? AUTO : ids(p[5], GEMS);
+            if (layers == null || gems == null) return null;
+            Garments fit = new Garments(p[0], p[1], p[2], layers);
+            if (fit.outfit.equals("local") && !fit.local()) return null;
+            return new Fitting(fit, p[4], gems);
+        }
+    }
+
     private static List<String> ids(String saved, List<String> catalog) {
         List<String> result = saved.isEmpty() ? Collections.emptyList() : Arrays.asList(saved.split(",", -1));
         if (result.size() > catalog.size() || !catalog.containsAll(result)) return null;

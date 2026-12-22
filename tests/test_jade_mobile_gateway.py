@@ -679,6 +679,30 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(actions.body.wardrobe(incoming)["wearing"]["shoes"], "Pieds nus")
         self.assertIsNone(actions.body.wardrobe(incoming)["proposal"])
 
+    async def test_dressing_offer_survives_a_lost_poll_and_stops_on_receipt(self):
+        actions = self.runtime.runtime_actions = RuntimeActions()
+        headers = self.headers("application/json") | {"X-Jade-Session": "phone_thread", "X-Jade-Body": "body_test_first"}
+        view = dict(outfit="winter", top="winter", bottom="winter", layers=["cardigan"], hair="classic",
+                    shoes="auto", jewels=["drops"], local=False, section="", proposal=None)
+        event = dict(version=1, instance="body_test_first", sequence=1, model="r21", phase="idle",
+                     intent="neutral", visible=True, wardrobe=view, canDress=True)
+        async def poll():
+            return json.loads((await self.request("GET", "/api/avatar/presentation", headers=headers))[1])
+        async def post():
+            status, _, _ = await self.request("POST", "/api/body-state", headers=headers, body=json.dumps(event).encode())
+            self.assertEqual(status, 200)
+        await post()
+        incoming = Incoming("mobile", "Alice", "Garde le pull", channel="phone_thread")
+        call = dict(operation="wardrobe_set", target="bottom", value="base", offset=0)
+        self.assertEqual((await actions.for_turn(incoming)(json.dumps(call)))["status"], "demandé")
+        first = (await poll())["fitting"]
+        self.assertEqual(first["after"], "winter/winter/base/cardigan/auto/drops")
+        self.assertEqual(first, (await poll())["fitting"])
+        view["bottom"] = "base"
+        event["sequence"] += 1
+        await post()
+        self.assertNotIn("fitting", await poll())
+
     async def test_requested_motion_delivers_once_to_visible_screen_and_waits_for_receipt(self):
         self.runtime.runtime_actions = actions = RuntimeActions()
         route = "/api/avatar/presentation"

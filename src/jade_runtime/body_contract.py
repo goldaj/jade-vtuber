@@ -314,10 +314,12 @@ class BodyObservations:
     def __init__(self, *, clock=time.monotonic, ttl=90.0):
         self.clock, self.ttl = clock, ttl
         self.entries = OrderedDict()
+        self._fittings = {}
 
     def report(self, value, *, session=""):
         fields = {"version", "instance", "sequence", "model", "phase", "intent", "visible"}
-        if (not isinstance(value, dict) or set(value) - {"capabilities", "wardrobe"} != fields
+        if (not isinstance(value, dict) or set(value) - {"capabilities", "wardrobe", "canDress"} != fields
+                or "canDress" in value and (value["canDress"] is not True or "wardrobe" not in value)
                 or type(value["version"]) is not int or value["version"] != BODY_VERSION
                 or not isinstance(value["instance"], str) or not _INSTANCE.fullmatch(value["instance"])
                 or type(value["sequence"]) is not int or not 1 <= value["sequence"] <= 2**31 - 1
@@ -351,6 +353,7 @@ class BodyObservations:
                 return False
             # A fitting or withdrawal may arrive just after a facial expression.
             if (now - prior_time < .15 and previous.get("wardrobe") == look
+                    and previous.get("canDress") == value.get("canDress")
                     and previous.get("session", "") == (session if look else "")):
                 return False
         stored = dict(value)
@@ -366,9 +369,71 @@ class BodyObservations:
             stored["capabilities"] = tuple(sorted(caps))
         self.entries[key] = (now, stored)
         self.entries.move_to_end(key)
+        self._advance_fitting(key, stored)
         while len(self.entries) > 8:
-            self.entries.popitem(last=False)
+            old, _ = self.entries.popitem(last=False)
+            self._fittings.pop(old, None)
         return True
+
+    def _advance_fitting(self, client, state):
+        """Only an observed frame can confirm a change. A manual selection wins."""
+        queue = self._fittings.get(client)
+        if not queue:
+            return
+        look = state.get("wardrobe")
+        command = queue[0]
+        if (not state.get("canDress") or command["session"] != state.get("session")
+                or self.clock() >= command["until"] or not look.local and any(c["after"].local_part() for c in queue)):
+            self._fittings.pop(client, None)
+            return
+        if command["after"].fit_key() == look.fit_key():
+            queue.pop(0)
+        if not queue or queue[0]["before"] != look.fit_key():
+            self._fittings.pop(client, None)
+
+    def change_clothes(self, incoming, slot, item):
+        state, _ = self.dressing_view(incoming)
+        if state["status"] != "rapporté":
+            return {"status": "indisponible", "reason": state["status"]}
+        thread = incoming.channel if incoming.platform == "mobile" else ""
+        pending = []
+        count = ready = 0
+        for client, (_, screen) in self.entries.items():
+            if (not screen.get("canDress") or not screen.get("session") or not screen["wardrobe"].top
+                    or thread and screen["session"] != thread or self.clock() - screen["look_at"] > self.ttl):
+                continue
+            self._advance_fitting(client, screen)
+            queue = self._fittings.get(client, [])
+            current = queue[-1]["after"] if queue else screen["wardrobe"]
+            try:
+                after = current.compose(slot, item)
+            except LookupError:
+                return {"status": "indisponible", "reason": "Local indisponible sur cet écran"}
+            if current.fit_key() == after.fit_key():
+                if queue:
+                    count += 1
+                else:
+                    ready += 1
+            elif len(queue) < 4:
+                pending.append((client, queue, dict(id=secrets.token_hex(16), session=screen["session"],
+                                until=self.clock()+12, before=current.fit_key(), after=after)))
+                count += 1
+        for client, queue, command in pending:
+            self._fittings[client] = [*queue, command]
+        if not (count or ready):
+            return {"status": "indisponible", "reason": "Ouvrir la scène r21 sur une application à jour"}
+        return {"status": "demandé" if count else "déjà porté", "screens": count or ready,
+                "requested": after.labels()}
+
+    def fitting(self, client, session):
+        if not session or client not in self._fittings:
+            return None
+        self._advance_fitting(client, self.entries[client][1])
+        queue = self._fittings.get(client)
+        if queue and queue[0]["session"] == session:
+            first = queue[0]
+            return {"id": first["id"], "before": first["before"], "after": first["after"].fit_key()}
+        return None
 
     def dressing_view(self, incoming=None):
         """Use the caller's mobile view, or a consensus for the other channels."""
@@ -386,13 +451,16 @@ class BodyObservations:
         appearance = latest.appearance()
         if any(item["wardrobe"].appearance() != appearance for item in views):
             return {"status": "ambigu", "screens": len(views)}, None
-        return {"status": "rapporté" if active else "dernier affichage",
-                "age_seconds": round(max(0, now - last["look_at"]))}, latest
+        state = {"status": "rapporté" if active else "dernier affichage",
+                 "age_seconds": round(max(0, now - last["look_at"]))}
+        if any(self.fitting(view["instance"], view["session"]) for view in views):
+            state["change_pending"] = "Changement demandé. Le rendu suivant reste à confirmer."
+        return state, latest
 
-    def wardrobe(self, incoming=None):
+    def wardrobe(self, incoming=None, *, local_card=None):
         state, look = self.dressing_view(incoming)
         if look is not None:
-            state.update(look.describe())
+            state.update(look.describe(local_card))
         return state
 
     def snapshot(self):

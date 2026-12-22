@@ -260,7 +260,8 @@ class Dialogue:
                                      + ", ".join(name for name, action in (
                                          ("mémoire", memory_action), ("web", web_action),
                                          ("documents", document_action if getattr(document_action, "allowed", False) else None),
-                                         ("rappels", reminder_action), ("capacités/diagnostic/code/identité", runtime_action))
+                                         ("rappels", reminder_action), ("capacités/diagnostic/code/identité", runtime_action),
+                                         ("Dressing r21 (images via body_state, choix via wardrobe_set)", runtime_action))
                                          if action is not None) + ".")
                 identity = await self.identity_snapshot()
                 settings = getattr(self.backend, "settings", None)

@@ -38,6 +38,18 @@ public final class GarmentsTest {
             throw new AssertionError("Local persisté");
         } catch (IllegalStateException expected) {}
         check(!fitting.choose("top", "green").local());
+        check(fitting.fitKey().equals("winter/local/base/belt"));
+        check(fitting.choose("layers", "cardigan").fitKey().equals("winter/local/base/belt,cardigan"));
+        Garments changed = Garments.preset("local").choose("top", "base");
+        check(changed.fitKey().equals("local/base/local/"));
+        check(changed.choose("bottom", "base").fitKey().equals("base/base/base/"));
+        String key = "winter/winter/local/belt,cardigan/gothic/brooch,drops";
+        Garments.Fitting requested = Garments.Fitting.read(key, true);
+        check(requested.fit.fitKey(requested.shoes, requested.jewels).equals(key));
+        check(Garments.Fitting.read(key, false) == null);
+        check(Garments.Fitting.read("green/green/green//auto/", false).jewels.isEmpty());
+        check(Garments.Fitting.read("green/green/green//base/auto", false).jewels.equals(auto));
+        check(Garments.Fitting.read("green/green/green//gothic/drops,drops", true) == null);
         check(!Garments.restored("winter", "winter/local/base/").local());
         System.out.println("Jade dressing pieces, migration and layers OK");
     }

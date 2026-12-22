@@ -40,6 +40,7 @@ final class JadeSession {
     private LocalOutfit local;
     private boolean loadingLocal, wearingLocal;
     private int outfitRequest, outfitEpoch;
+    private String lastFitting = "";
     private final Runnable expireLocal = () -> updateLocal(null, 0);
     private JSONObject info = new JSONObject();
     private JSONArray lines = new JSONArray();
@@ -355,6 +356,7 @@ final class JadeSession {
                         }
                     }
                     if (cut == hairVersion) acceptHair(out.optJSONObject("hairstyle"));
+                    if (epoch == outfitEpoch) acceptFitting(out.optJSONObject("fitting"));
                     weather.position(out.optJSONObject("position"));
                     offer(out.optJSONObject("device"));
                     JSONArray moves = out.optJSONArray("motions");
@@ -370,6 +372,32 @@ final class JadeSession {
 
     boolean supportsOutfits() {
         return model.equals("next") && !scene.ar() && scene.avatar.hasOutfits();
+    }
+
+    private void acceptFitting(JSONObject command) {
+        if (command == null || !supportsOutfits() || !scene.avatar.hasDressing || loadingLocal) return;
+        String id = command.optString("id");
+        if (id.isEmpty() || id.equals(lastFitting)) return;
+        lastFitting = id;
+        String before = command.optString("before");
+        Garments.Fitting next = Garments.Fitting.read(command.optString("after"), localAvailable());
+        if (next == null || !selectionKey().equals(before)) return;
+        if (next.fit.local() && !wearingLocal) {
+            chooseLocal(next.fit, next, before);
+        } else {
+            accessories(next);
+            apply(next.fit);
+        }
+    }
+
+    private String selectionKey() {
+        return current().fitKey(scene.avatar.shoes, scene.avatar.jewels);
+    }
+
+    private void accessories(Garments.Fitting next) {
+        scene.avatar.shoes = next.shoes;
+        scene.avatar.jewels = next.jewels;
+        prefs.edit().putString("shoes", next.shoes).putString("jewels", String.join(",", next.jewels)).apply();
     }
 
     private void updateLocal(JSONObject offer, long requested) {
@@ -407,7 +435,7 @@ final class JadeSession {
     private void apply(Garments next) {
         if (next.local()) {
             if (!wearingLocal) {
-                chooseLocal(next);
+                chooseLocal(next, null, null);
                 return;
             }
             temporary = next;
@@ -420,7 +448,7 @@ final class JadeSession {
         render();
     }
 
-    private void chooseLocal(Garments next) {
+    private void chooseLocal(Garments next, Garments.Fitting fitting, String before) {
         LocalOutfit offer = local;
         if (offer == null || !offer.valid(SystemClock.elapsedRealtime()) || wearingLocal)
             return;
@@ -443,6 +471,13 @@ final class JadeSession {
                         return;
                     }
                     loadingLocal = false;
+                    if (fitting != null) {
+                        if (!selectionKey().equals(before)) {
+                            render();
+                            return;
+                        }
+                        accessories(fitting);
+                    }
                     wearingLocal = true;
                     temporary = next;
                     scene.avatar.localOutfit(offer, bytes, next, () -> localFailed(request));

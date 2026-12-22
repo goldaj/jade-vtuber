@@ -53,11 +53,53 @@ def expected(profile):
     return plan
 
 
+def torso_probe(page, panel):
+    """Measure the moving mesh and the fixed anchors on one frozen r21 pose."""
+    result = page.evaluate("""name => {
+        const c = __qaModel.internalModel.coreModel, d = c.getModel().drawables;
+        const u = c.getCanvasWidth()/3840, api = JadeDressing;
+        const ids = [name, "BARE_ARM_R", "BARE_LEG_L", "RESTORED_SKIRT"]
+          .map(k => d.ids.indexOf("JAD_R21_"+k));
+        const get = () => ids.map(i => c.getDrawableVertices(i).slice());
+        const initial = performance.now() + 2000;
+        api.motion(initial,0,0);
+        const before = get();
+        const sample = (start, direction) => {
+          for (let i=1; i<=9; i++) api.motion(start+i*16,direction*.7,direction);
+          const after = get(), profile = {travel:0, anchor:0, flips:0};
+          for (let n=0; n<after.length; n++) {
+            const a = before[n], b = after[n];
+            for (let k=0; k<a.length; k+=2) {
+              const distance = Math.hypot((a[k]-b[k])/u,(a[k+1]-b[k+1])/u);
+              if (!Number.isFinite(distance)) throw Error("non-finite torso point");
+              const fixed = n>0 || Math.abs(a[k]/u)>=342 || Math.abs(a[k+1]/u-980)>=293;
+              if (fixed) profile.anchor = Math.max(profile.anchor,distance);
+              else profile.travel = Math.max(profile.travel,distance);
+            }
+            const tris = d.indices[ids[n]];
+            for (let j=0; j<tris.length; j+=3) {
+              const p=2*tris[j], q=2*tris[j+1], r=2*tris[j+2];
+              const area = t => (t[q]-t[p])*(t[r+1]-t[p+1]) - (t[r]-t[p])*(t[q+1]-t[p+1]);
+              if (Math.abs(area(a))>u*u && area(a)*area(b)<0) profile.flips++;
+            }
+          }
+          return profile;
+        };
+        const reports = [sample(initial,1),sample(initial+144,-1)];
+        api.motion(initial+1000,0,0);
+        return reports;
+    }""", panel)
+    for probe in result:
+        assert 1 < probe["travel"] < 18 and not probe["anchor"] and not probe["flips"], (panel, probe)
+    return [round(probe["travel"], 2) for probe in result]
+
+
 def run(page, url, profile, output):
     ids = profile["rig"]["selector"]["states"]
     plan = expected(profile)
     options = page.locator("#avatar-outfit-selector")
     results = []
+    travel = {}
     deviations = []
     loads = []
 
@@ -83,6 +125,9 @@ def run(page, url, profile, output):
                  if key not in opacity or not abs(opacity[key] - int(i in states)) < 1e-5}
         assert not wrong, (i, hair, wrong)
         deviations.append(max(abs(opacity[key] - int(i in states)) for key, states in plan.items()))
+        if ids[i] not in travel:
+            panels = {"green": "RESTORED_TORSO", "base": "BASE_BRA", "winter": "HIVER_GAUFRE", "gothic": "NOIR_BODICE"}
+            travel[ids[i]] = torso_probe(page, panels[ids[i]])
         results.append([i, hair])
 
     load()
@@ -121,7 +166,7 @@ def run(page, url, profile, output):
     check(ids.index("base"), 1)
     page.screenshot(path=str(output/"chambre-parure.png"))
     return {"checked": results, "burst": len(ids)*8, "readyMs": loads,
-            "exclusiveMeshes": len(plan), "maxOpacityError": max(deviations)}
+            "exclusiveMeshes": len(plan), "maxOpacityError": max(deviations), "torsoPx": travel}
 
 
 def check_dressing(page, output):
@@ -288,7 +333,10 @@ def check_local(page, url, profile_dir, output):
             return route.abort()
         if path == "/api/avatar/presentation" and route.request.method == "GET":
             state["offers"] += 1
-            return route.fulfill(json={"localOutfit": slot.current()} if state["available"] else {})
+            reply = {"localOutfit": slot.current()} if state["available"] else {}
+            if state.get("fitting"):
+                reply["fitting"] = state["fitting"]
+            return route.fulfill(json=reply)
         if path == ROUTE:
             assert route.request.headers["authorization"] == "Bearer offline"
             state["loads"] += 1
@@ -337,7 +385,7 @@ def check_local(page, url, profile_dir, output):
 
     menu(True)
     labels = options.locator("option").all_text_contents()
-    toggle = page.get_by_role("checkbox", name="Activer la tenue locale")
+    toggle = page.get_by_role("checkbox", name="Local", exact=True)
     assert toggle.is_checked()
     assert labels[-2:] == ["Sous-vêtements", "Local"]
     assert state["loads"] == 0
@@ -356,6 +404,7 @@ def check_local(page, url, profile_dir, output):
 
     # The private image is checked in memory. Never save a screenshot of it.
     panels("local", "local")
+    local_travel = torso_probe(page, "BASE_BRA")
     page.locator('[data-view-target="home"]').click()
     room = page.locator("#room-selector")
     room.select_option("dressing")
@@ -369,6 +418,19 @@ def check_local(page, url, profile_dir, output):
     panels("local", "base")
     pick("bottom", "local")
     pick("top", "base")
+    panels("base", "local")
+    assert state["loads"] == 1
+
+    def change(ticket, result):
+        before = page.evaluate("JadeDressing.fitKey(JadeDressing.wardrobe())")
+        state["fitting"] = {"id": ticket, "before": before, "after": result}
+        page.wait_for_function("key => JadeDressing.fitKey(JadeDressing.wardrobe()) === key",
+                               arg=result, timeout=16000)
+        del state["fitting"]
+
+    change("mix", "winter/winter/local/cardigan/gothic/brooch,drops")
+    panels("winter", "local")
+    change("bra", "local/base/local//auto/auto")
     panels("base", "local")
     assert state["loads"] == 1
 
@@ -450,7 +512,12 @@ def check_local(page, url, profile_dir, output):
     toggle.check()
     menu(True)
     assert options.input_value() == "gothic"
-    return {"labels": labels, "downloads": state["loads"], "firstLoadPublic": True, "visibilityToggle": True,
+    change("layered", "winter/winter/base/cardigan/gothic/brooch,drops")
+    change("local-panel", "winter/winter/local/cardigan/gothic/brooch,drops")
+    panels("winter", "local")
+    change("public", "gothic/gothic/gothic/belt,tights/auto/auto")
+    assert page.evaluate("JadeAvatar.outfit === 'gothic' && __qaModel.textures.length === 5")
+    return {"labels": labels, "downloads": state["loads"], "firstLoadPublic": True, "visibilityToggle": True, "fittings": 5, "torsoPx": local_travel,
             "sameModel": True, "absence": True, "offline": True, "lateResponse": True,
             "wrongDigest": True, "restoredPublicPreference": True}
 

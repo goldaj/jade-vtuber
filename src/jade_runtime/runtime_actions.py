@@ -37,15 +37,15 @@ RUNTIME_TOOL = {
     "type": "function",
     "function": {
         "name": "jade_runtime_action",
-        "description": "Vérifier les capacités et le répertoire d’expressions de Jade, le diagnostic, lire le code, choisir la pièce et la coiffure r21 mobiles, consulter la météo et le décor affiché, consulter les règles supervisées ET les enregistrer, annuler ou effacer sur demande du propriétaire vérifié. Réglages globaux uniquement sur demande du propriétaire avec confirmation.",
+        "description": "Voir les images de tes vêtements (body_state), t’habiller sur demande (wardrobe_set), choisir la pièce et la coiffure r21 mobiles, consulter météo, décor, capacités, expressions, diagnostic, code et règles supervisées. Enregistrer, annuler ou effacer les règles sur demande du propriétaire vérifié. Réglages globaux uniquement sur demande du propriétaire avec confirmation.",
         "strict": True,
         "parameters": {
             "type": "object",
             "properties": {
                 "operation": {"type": "string", "enum": [spec.identifier for spec in RUNTIME_ACTION_SPECS
                                                      if MISSIONS_ENABLED or spec.identifier != "automation_status"]},
-                "target": {"type": "string", "description": "Identifiant de réglage, chemin/filtre, cible de correction (concision.technique ou libre:identifiant.global) ou ville pour weather_status. Chaîne vide sinon."},
-                "value": {"type": "string", "description": "Valeur numérique JSON pour propose_setting ; préférence comportementale libre pour feedback_set libre:..., ou valeur typée si contrôle existant ; classic ou floral-long-bob pour hairstyle_set, bedroom, kitchen, living ou dressing pour room_set. Chaîne vide sinon."},
+                "target": {"type": "string", "description": "body_state → dressing pour voir ou state pour le texte seul. wardrobe_set → look (plusieurs pièces), outfit, top, bottom, shoes, add, remove ou proposal (accepter l’essai). Sinon réglage, chemin/filtre, cible de correction (concision.technique ou libre:identifiant.global), ville pour weather_status ou vide."},
+                "value": {"type": "string", "description": "body_state → vide (porté et proposition), wearing, proposal, catalogue ou tenue. wardrobe_set → identifiant ou, pour look, objet JSON partiel sérialisé. outfit/top/bottom=green|gothic|winter|base (sous-vêtements)|local si disponible. shoes=green|gothic|winter|base (pieds nus)|auto. add/remove=listes parmi cardigan,belt,tights,drops,brooch. Pour un ajout ou retrait seul, target add ou remove et value son identifiant. Nombre JSON pour propose_setting, préférence comportementale pour feedback_set libre:... ou valeur typée. hairstyle_set → classic ou floral-long-bob, room_set → bedroom, kitchen, living ou dressing. Sinon vide."},
                 "offset": {"type": "integer", "description": "Pagination du code, des règles et des historiques. 0 puis next_offset."},
             },
             "required": ["operation", "target", "value", "offset"],
@@ -58,10 +58,20 @@ _BODY = (
     "tes capacités, ton code, ton diagnostic ou tes réglages. Les lectures non sensibles sont ouvertes à tous. "
     "capabilities inventorie les composants et les intentions configurées avec leurs noms français. "
     "Pour connaître l’expression actuellement signalée par le mobile ou le dernier changement de coiffure signalé, consulte body_state. "
+    "Tu as accès aux images de tes tenues par body_state. Regarde-les avant de décrire le dessin ou d’en donner ton avis. "
     "body_state.wardrobe décrit ton apparence r21. wearing est porté, proposal est seulement suggéré, "
     "would_wear en donne le résultat éventuel. Pour regarder ou donner ton avis, utilise body_state "
     "target=dressing, value vide (porté et proposition), wearing, proposal, catalogue ou un ensemble "
-    "(green, gothic, winter, base, local). Seules les images jointes montrent les rendus du r21 en pose neutre. "
+    "(green, gothic, winter, base, local). Les images jointes montrent le vrai r21 en pose neutre, sans caméra. "
+    "La fiche visible_local décrit les seules zones locales portées, selon le dessin actif. Tiens compte des superpositions. "
+    "Sur demande de changement, utilise wardrobe_set, target top (haut), bottom (bas) ou outfit (ensemble). "
+    "value base pour la brassière, la culotte ou la parure sauge. Pour enlever une pièce, vérifie ce que montre "
+    "la variante local disponible pour cette zone. Autres ensembles green, gothic, winter. Ne confonds pas un avis "
+    "ou une proposition et un ordre. Pour accepter une proposition, target proposal. Pour plusieurs pièces, "
+    'target look avec value JSON, p. ex. {"bottom":"base","shoes":"gothic","add":["drops"],"remove":["belt"]}. '
+    "Les pièces non citées restent. add/remove agit sur cardigan (gilet), belt (ceinture), tights (collants), "
+    "drops (boucles), brooch (broche). shoes green/gothic/winter/base/auto désigne salomés/bottines/chaussons/"
+    "pieds nus/avec la tenue. Un changement demandé reste à vérifier avec body_state. "
     "Tu peux choisir un geste pertinent sans attendre de commande ou comprendre une demande indirecte. "
     "Appelle body_motion avec target=gaze et value=left/right/center, gesture et nod/shake_head, "
     "ou posture et rest. Les directions sont celles de l’écran en 2D et du corps en 3D. "
@@ -246,8 +256,11 @@ class CapabilityNote(str):
             "Ne promets aucune mission suspendue. body_state et voice_identity donnent les états signalés. "
             "Tu peux faire body_motion selon le contexte (target/value gaze/left,right,center ou "
             "gesture/nod,shake_head, posture/rest ou look_at/objet de body_state.home.objects en r21). "
-            "Consulte body_state.wardrobe pour ta tenue, tes chaussures, ta coupe, tes bijoux et les avis "
-            "(wearing porté, proposal suggéré). Pour voir les dessins, target=dressing. Une proposition ne te change pas. "
+            "Tu peux voir tes vêtements. Pour un avis ou une description, appelle body_state target=dressing "
+            "avant de répondre. Regarde les images jointes du r21. body_state.wardrobe distingue wearing (porté) "
+            "et proposal (suggéré). Sur demande, wardrobe_set habille le r21. Choisis look pour combiner les pièces, "
+            "base pour les sous-vêtements. Avant de retirer un sous-vêtement, vérifie le dessin local dans body_state. "
+            "Un avis ne change rien. Vérifie le nouvel affichage avant de l’affirmer. "
             "Sur décision personnelle ou demande comprise en contexte, hairstyle_set change la coupe r21 "
             "avec classic (Longs ébouriffés) ou floral-long-bob (Carré fleuri), room_set la pièce (bedroom, living, kitchen, dressing). "
             "Vérifie les changements via body_state avant de les affirmer. "
@@ -369,7 +382,15 @@ class RuntimeActions:
             result.append({"id": name, "status": status, "description": spec.description})
         return result
 
-    def note(self, incoming=None, *, guide=""):
+    async def turn_note(self, incoming):
+        # A local material is replaceable. Validate the matching card outside the audio event loop.
+        _, look = self.body.dressing_view(incoming)
+        card = None
+        if self.wardrobe_views and look and (look.local_part() or look.proposal and look.preview().local_part()):
+            card, _ = await asyncio.to_thread(self.wardrobe_views.read, look, None)
+        return self.note(incoming, local_card=card)
+
+    def note(self, incoming=None, *, guide="", local_card=None):
         rows = self.snapshot()
         note = ("\nCapacités locales déclarées (pas une preuve de livraison ou connexion) : "
                 + ", ".join(f"{r['id']}={r['status']}" for r in rows)[:1200])
@@ -422,7 +443,7 @@ class RuntimeActions:
                 "Distingue le décor affiché de la météo réelle. Le décor d’origine n’indique pas la météo. "
                 "Si l’affichage ou la météo sont inconnus ou ambigus, dis-le."
             )
-        appearance = wardrobe_hint(self.body.wardrobe(incoming))
+        appearance = wardrobe_hint(self.body.wardrobe(incoming, local_card=local_card))
         if appearance:
             note += "\n" + appearance
         occupation = self.home.note()
@@ -642,7 +663,9 @@ class RuntimeActions:
         snapshot = {**self.body.snapshot(), "hairstyle": self.hairstyle.observation(),
                     "wardrobe": state, "room": self.room.observation(),
                     "motion": self.motion.observation(), "home": self.home.state()}
-        illustrated = target == "dressing"
+        # The model also calls the general state read or uses the name of the returned object.
+        # All three must deliver the same real renders. Explicit telemetry reads remain light.
+        illustrated = target in ("", "dressing", "wardrobe", "body_state.wardrobe")
         card, images = None, ()
         if self.wardrobe_views and (illustrated or look and look.local):
             try:
@@ -663,7 +686,8 @@ class RuntimeActions:
                 if state["status"] == "dernier affichage":
                     images = [("Dernière tenue signalée" if title == "Tenue portée" else title, jpeg)
                               for title, jpeg in images]
-                state["views"] = "Rendus de référence uniquement si joints, sans caméra. Voir l’état et l’âge du relevé."
+                state["views"] = ("Examine les rendus r21 en pose neutre si les images sont jointes. Distingue la tenue portée, "
+                                  "l’essai et les ensembles de référence. Ni caméra ni capture du téléphone.")
                 return VisualState(snapshot, images)
         return snapshot
 
@@ -693,7 +717,7 @@ class RuntimeActions:
                 free_write = op == "feedback_set" and is_free_key(target.removesuffix(".global"))
                 structured = op in ("prediction_add", "prediction_resolve", "timeline_mark", "match_update")
                 if not free_write and not structured and (len(arguments) > 1400 or
-                        len(args["value"]) > (320 if op == "device_request" else 40)):
+                        len(args["value"]) > (320 if op in ("device_request", "wardrobe_set") else 40)):
                     return {"status": "refusé"}
                 spec = self.specs.get(op)
                 if spec is None:
@@ -895,8 +919,8 @@ class RuntimeActions:
                 if op == "body_state":
                     result = await self._body_state(incoming, target, args["value"], spec.timeout_seconds)
                     return result if valid() else {"status": "annulé"}
-                if op in ("hairstyle_set", "room_set", "body_motion"):
-                    if (target and op != "body_motion") or args["offset"] != 0:
+                if op in ("hairstyle_set", "room_set", "body_motion", "wardrobe_set"):
+                    if (target and op not in ("body_motion", "wardrobe_set")) or args["offset"] != 0:
                         return {"status": "refusé"}
                     if not valid():
                         return {"status": "annulé"}
@@ -915,6 +939,8 @@ class RuntimeActions:
                             focus={"room": room, "object": name, "x": xy[0], "y": xy[1]})
                     elif op == "body_motion":
                         result = self.motion.request(incoming, BodyCommand(target, args["value"]))
+                    elif op == "wardrobe_set":
+                        result = self.body.change_clothes(incoming, target or "outfit", args["value"])
                     elif op == "room_set":
                         self.room.request(args["value"])
                         result = self.room.observation()

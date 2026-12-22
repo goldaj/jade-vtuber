@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[Dressing · voix, images et inertie du r21](2026-12-22-codex-apparence.md) · 22 décembre 2026.
+
 [Dressing · afficher ou masquer la tenue locale](2026-12-22-codex-option-locale.md) · 22 décembre 2026.
 
 [Dressing · composer une tenue pièce par pièce](2026-12-21-codex-dressing-pieces.md) · 21 décembre 2026.

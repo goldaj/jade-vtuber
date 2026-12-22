@@ -41,6 +41,23 @@ class DressingTests(unittest.IsolatedAsyncioTestCase):
         old = Wardrobe.parse({**legacy, "jewels": "set", "outfit": "gothic"})
         self.assertEqual(key(old), "gothic/gothic/6/gothic/0/3")
 
+    def test_look_changes_are_atomic_and_accepting_a_proposal_is_explicit(self):
+        worn = Wardrobe.parse(MIX)
+        self.assertEqual(worn.compose("proposal", "").fit_key(), worn.preview().fit_key())
+        cmd = {"add": ["belt", "brooch"], "remove": ["cardigan"], "bottom": "local"}
+        after = worn.compose("look", json.dumps(cmd))
+        self.assertEqual(after.fit_key(), "winter/winter/local/belt/gothic/brooch,drops")
+        self.assertEqual(after.compose("remove", "brooch").pieces()["jewels"], ("drops",))
+        self.assertEqual(after.compose("top", "base").bottom, "local")
+        self.assertEqual(after.compose("outfit", "base").layers, ())
+        self.assertEqual(after.compose("shoes", "green").pieces()["shoes"], "green")
+        self.assertEqual(worn.compose("look", '{"layers":[],"jewels":[]}').fit_key(), "winter/winter/base//gothic/")
+        for invalid in ({"shoes":"local"}, {"top":"missing"}, {"add":["belt"], "remove":["belt"]},
+                        {"add":["brooch", "brooch"]}, {"layers":"belt"}, {"unknown":"yes"}, {}):
+            with self.assertRaises(ValueError):
+                worn.compose("look", json.dumps(invalid))
+        self.assertEqual(worn.fit_key(), "winter/winter/base/cardigan/gothic/drops")
+
     def test_two_app_versions_agree_without_inventing_a_shared_selection(self):
         actions = RuntimeActions()
         legacy = dict(outfit="winter", hair="classic", shoes="gothic", jewels="drops",
@@ -110,6 +127,90 @@ class DressingTests(unittest.IsolatedAsyncioTestCase):
                              image_url="data:image/jpeg;base64," + encoded))
             self.assertNotIn(encoded, str(audit.call_args_list))
 
+    async def test_general_and_wardrobe_reads_see_the_actual_selection(self):
+        actions = RuntimeActions()
+        actions.body.report(BODY, session="phone_thread")
+        source = Incoming("mobile", "Alice", "Et là ?", channel="phone_thread")
+        frames = [("Actuelle", b"sample")]
+        actions.wardrobe_views = Mock()
+        actions.wardrobe_views.read.return_value = (None, frames)
+        for target in ("", "wardrobe", "dressing", "body_state.wardrobe"):
+            result = await actions.for_turn(source)(json.dumps(dict(CALL, target=target)))
+            self.assertEqual(result.images, frames)
+            self.assertNotIn("sample", json.dumps(result))
+
+    async def test_card_follows_the_worn_material_and_proposal_separately(self):
+        actions = RuntimeActions()
+        source = Incoming("mobile", "Alice", "Et là ?", channel="phone_thread")
+        actions.wardrobe_views = Mock()
+        card = {"outfit": "Dessin A", "top": "Panneau haut", "bottom": "Panneau bas"}
+        actions.wardrobe_views.read.return_value = (card, ())
+        for seq, (top, bottom, part) in enumerate((
+                ("local", "local", "outfit"), ("local", "winter", "top"),
+                ("winter", "local", "bottom"), ("green", "green", ""), ("base", "green", "")), 1):
+            view = dict(MIX, top=top, bottom=bottom, proposal=None)
+            actions.body.report(dict(BODY, sequence=seq, wardrobe=view), session=source.channel)
+            menu = (await actions.turn_note(source)).catalog()
+            for name, description in card.items():
+                self.assertEqual(description in menu, part == name)
+            self.assertEqual("timide" in menu, bool(part) or top == "base")
+        view = dict(MIX, top="green", bottom="green", proposal=["bottom", "local"])
+        actions.body.report(dict(BODY, sequence=6, wardrobe=view), session=source.channel)
+        state = (await actions.for_turn(source)(json.dumps(CALL)))["wardrobe"]
+        self.assertNotIn("visible_local", state)
+        self.assertNotIn("attitude", state)
+        self.assertEqual(state["proposal"]["would_show_local"], card["bottom"])
+
+    async def test_two_piece_change_follows_the_mobile_frames_and_respects_manual_choices(self):
+        actions = RuntimeActions()
+        src = Incoming("mobile", "Alice", "Remets le haut puis change le bas", channel="phone_thread")
+        body = actions.body
+        screen = dict(BODY, canDress=True)
+        body.report(screen, session=src.channel)
+        body.report(dict(screen, instance="body_test_other"), session="elsewhere")
+        action = actions.for_turn(src)
+        def change(slot, item):
+            return json.dumps(dict(CALL, operation="wardrobe_set", target=slot, value=item))
+        def ticket():
+            return body.fitting(BODY["instance"], src.channel)
+        first = await action(change("top", "base"), call_id="a")
+        self.assertEqual(first["status"], "demandé")
+        self.assertEqual(first["screens"], 1)
+        req = ticket()
+        self.assertIsNone(body.fitting("body_test_other", "elsewhere"))
+        self.assertIsNone(body.fitting(BODY["instance"], "elsewhere"))
+        self.assertEqual(req["before"], "winter/winter/base/cardigan/gothic/drops")
+        self.assertEqual(req["after"], "winter/base/base/cardigan/gothic/drops")
+        self.assertEqual(await action(change("top", "base"), call_id="a"), first)
+        self.assertEqual((await action(change("bottom", "local")))["status"], "demandé")
+        self.assertEqual(req, ticket())
+        self.assertIn("change_pending", body.wardrobe(src))
+        self.assertEqual(body.wardrobe(src)["wearing"]["top"], "Pull crème")
+        body.report(dict(screen, sequence=2, wardrobe=dict(MIX, top="base")), session=src.channel)
+        self.assertEqual(ticket()["before"], "winter/base/base/cardigan/gothic/drops")
+        self.assertEqual(ticket()["after"], "winter/base/local/cardigan/gothic/drops")
+        body.report(dict(screen, sequence=3, wardrobe=dict(MIX, bottom="gothic")), session=src.channel)
+        self.assertIsNone(ticket())
+        self.assertNotIn("change_pending", body.wardrobe(src))
+        self.assertEqual((await action(change("top", "unknown")))["status"], "refusé")
+
+    async def test_legacy_off_expired_and_unconfirmed_changes(self):
+        actions = RuntimeActions()
+        src = Incoming("discord_voice", "Alice", "Reprends la parure", channel="voice")
+        body = actions.body
+        body.clock = lambda: 10
+        cmd = dict(CALL, operation="wardrobe_set", target="outfit", value="local")
+        event = dict(BODY, wardrobe=dict(MIX, local=False))
+        def change(value):
+            return actions.for_turn(src)(json.dumps(dict(cmd, value=value)))
+        body.report(event, session="thread")
+        self.assertEqual((await change("base"))["status"], "indisponible")
+        body.report(dict(event, sequence=2, canDress=True), session="thread")
+        self.assertEqual((await change("local"))["status"], "indisponible")
+        self.assertEqual((await change("base"))["status"], "demandé")
+        body.clock = lambda: 23
+        self.assertIsNone(body.fitting(BODY["instance"], "thread"))
+
     async def test_plain_lookup_and_unavailable_view_remain_text_only(self):
         actions = RuntimeActions()
         actions.body.report(BODY, session="phone_thread")
@@ -117,7 +218,7 @@ class DressingTests(unittest.IsolatedAsyncioTestCase):
         action = actions.for_turn(source)
         actions.wardrobe_views = Mock()
         actions.wardrobe_views.read.return_value = (None, ())
-        simple = await action(json.dumps({**CALL, "target": ""}))
+        simple = await action(json.dumps({**CALL, "target": "state"}))
         self.assertIs(type(simple), dict)
         actions.wardrobe_views.read.assert_called_once_with(Wardrobe.parse(MIX), None)
         absent = await action(json.dumps(CALL))

@@ -362,7 +362,10 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
                 supported.put(s);
         try {
             body.put("capabilities", supported);
-            if (show && camera == null && avatar.hasDressing) body.put("wardrobe", a.wardrobe(avatar));
+            if (show && camera == null && avatar.hasDressing) {
+                JSONObject look = a.wardrobe(avatar);
+                if (look != null) body.put("wardrobe", look).put("canDress", true);
+            }
         } catch (JSONException ignored) {
         }
         host.api.report("/api/body-state", body);

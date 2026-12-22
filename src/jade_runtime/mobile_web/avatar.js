@@ -41,6 +41,7 @@
   let framing = {x:0, y:0, zoom:1};
   let savedFraming = null, fittingSlot = "";
   let shakeImpulse = null;
+  let touchSpeed = null;
   let shakeLayer = null;
   let rendererState = Object.freeze({status:"idle", modelId:null, requestedId:"classic", message:""});
   let headIsolation = null;
@@ -885,6 +886,13 @@
       // Apply after the facial pose and before Cubism's single vertex update.
       if (voluntary.size) applyVoluntary(core, now);
       else if (activity) idleAttention(core, now);
+      if (detachDressing && window.JadeDressing?.motion) {
+        const drag = touchSpeed ? clamp(1 - (now - touchSpeed.time - 44) / 120, 0, 1) : 0;
+        const spring = shakeImpulse ? shakeSpring(now) : 0;
+        window.JadeDressing.motion(now,
+          clamp((touchSpeed?.x ?? 0)*drag + (shakeImpulse?.x ?? 0)*spring, -1, 1),
+          clamp((touchSpeed?.y ?? 0)*drag + (shakeImpulse?.y ?? 0)*spring, -1, 1));
+      }
       core.setParameterValueById("ParamMouthOpenY", opening);
       const prepared = r21Reply?.onPrepared;
       // updateFace runs during the actual model draw. Resolve a Live cue
@@ -909,6 +917,7 @@
     if (outfit) internal.on?.("beforeModelUpdate", outfit.apply);
     manager?.on?.("motionLoaded", onMotionLoaded);
     return () => {
+      touchSpeed = null;
       detachDressing?.();
       details?.destroy();
       internal.off?.("beforeMotionUpdate", resetMotionParameters);
@@ -1517,6 +1526,11 @@
     const shownX = model.position.x + (shakeLayer?.position.x ?? 0);
     const shownY = model.position.y + (shakeLayer?.position.y ?? 0);
     stopShake();
+    const time = performance.now();
+    const dt = clamp(time - (touchSpeed?.time ?? (time-16)), 12, 80);
+    const vx = dx / (layout.cssX * layout.width), vy = dy / (layout.cssY * layout.height);
+    const scale = 1 / Math.max(dt * .0022, Math.hypot(vx, vy));
+    touchSpeed = {time, x:vx*scale, y:vy*scale};
     framing.x = (shownX - standingCamera.x + dx / layout.cssX) / layout.width;
     framing.y = (shownY - standingCamera.y + dy / layout.cssY) / layout.height;
     applyFraming(layout, true);

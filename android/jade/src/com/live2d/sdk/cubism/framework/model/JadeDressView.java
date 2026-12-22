@@ -2,6 +2,7 @@ package com.live2d.sdk.cubism.framework.model;
 
 import com.live2d.sdk.cubism.framework.CubismFramework;
 import fr.goldaj.jade.Garments;
+import fr.goldaj.jade.TorsoInertia;
 import java.util.Arrays;
 import java.util.List;
 
@@ -19,6 +20,10 @@ public final class JadeDressView extends CubismModel {
     private final boolean[] privatePanel;
     private final int[] order;
     private final float[][] trim, points, shifts;
+    public final TorsoInertia torsoMotion = new TorsoInertia();
+    private final float[][] moving;
+    private static final float[] FIXED = new float[0];
+    private float follow;
     private float[] unbelted;
     private int[] tuck;
     private static final float[] HOSIERY = {.31f, .295f, .35f, 1};
@@ -64,6 +69,7 @@ public final class JadeDressView extends CubismModel {
         trim = new float[mask.length][];
         points = new float[mask.length][];
         shifts = new float[mask.length][];
+        moving = new float[mask.length][];
         privatePanel = new boolean[mask.length];
         compatible = present(legs, tights, pants, feet, flats, boots, slippers, drops, upper, puff, cardigan,
                 reserve, waistTie, new int[]{neck, waist, brief, torso, bodice, belt, skirt, black, shirt, brooch})
@@ -186,6 +192,7 @@ public final class JadeDressView extends CubismModel {
         boolean originalHose = stockings && dark && footwear.equals("gothic");
         boolean buckle = current.layers.contains("belt"), stone = current.worn(gems).contains("brooch");
         tunic = current.layers.contains("cardigan");
+        follow = tunic ? .58f : bra ? 1 : top.equals("winter") ? .65f : .78f;
         coverWaist = !shorts && (bra || (top.equals("winter") && !flannel));
         ankle = footwear.equals("winter") && !flannel;
         cuff = flannel && !footwear.equals("winter");
@@ -284,6 +291,31 @@ public final class JadeDressView extends CubismModel {
     }
 
     @Override public float[] getDrawableVertices(int i) {
+        float[] v = fitted(i);
+        if (!compatible || follow == 0 || moving[i] == FIXED || (torsoMotion.x == 0 && torsoMotion.y == 0)) return v;
+        // Discover torso panels once by position, including new clothes on this rig.
+        if (moving[i] == null) {
+            moving[i] = FIXED;
+            String id = getDrawableId(i).getString();
+            if (id.contains("HAIR") || id.contains("ARM") || id.contains("SLEEVE") || id.contains("MANCHE")) return v;
+            for (int k = 0; k < v.length; k += 2) {
+                if (Math.abs(v[k] / units) < 400 && Math.abs(v[k+1] / units - 980) < 390) {
+                    moving[i] = new float[v.length];
+                    break;
+                }
+            }
+            if (moving[i] == FIXED) return v;
+        }
+        float[] out = moving[i];
+        for (int k = 0; k < v.length; k += 2) {
+            float w = units * follow * TorsoInertia.influence(v[k] / units, 2500 - v[k+1] / units);
+            out[k] = v[k] + torsoMotion.x * w;
+            out[k+1] = v[k+1] + torsoMotion.y * w;
+        }
+        return out;
+    }
+
+    private float[] fitted(int i) {
         float[] v = super.getDrawableVertices(i);
         if (i == bodice && (hide & 1) != 0) {
             float[] out = points[i];

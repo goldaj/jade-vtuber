@@ -1,6 +1,6 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
-## Dressing du r21 · 2.6.1
+## Dressing du r21 · 2.7.0
 
 Le réglage `local-outfit-enabled` dans les préférences Android et `localOutfitEnabled` dans celles du navigateur vaut vrai par défaut. Les clients ignorent les offres locales quand il est désactivé et invalident les réponses en cours. Les contrôles Tenue, Ensembles, Hauts et Bas partagent la disponibilité effective. La synchronisation de la pièce et de la coiffure reste indépendante de ce choix.
 
@@ -14,9 +14,27 @@ Les raccords sont calibrés sur le r21 v58. Les revers passent devant les chauss
 
 La page publique 4 reste chargée. Les panneaux choisis dans **Local** utilisent la page temporaire 5. Les coordonnées de la maille et de la flanelle s’adaptent en l’absence du gilet. Pour masquer la trace de broche intégrée au velours, le lecteur replie deux colonnes du maillage sur la couture centrale animée. Aucun fichier du modèle n’est réécrit.
 
+### Choix à la voix et par écrit
+
+Le LLM interprète la conversation et utilise `jade_runtime_action`. `body_state` lit la tenue. `wardrobe_set` demande un changement. Une proposition ou une question ne change rien d’elle-même. La coiffure garde `hairstyle_set` et son accusé de réception.
+
+| `target` | `value` pour `wardrobe_set` |
+|---|---|
+| `outfit`, `top`, `bottom` | `green`, `gothic`, `winter`, `base` ou `local` si l’écran le propose |
+| `shoes` | `green`, `gothic`, `winter`, `base` (pieds nus) ou `auto` |
+| `add`, `remove` | `cardigan`, `belt`, `tights`, `drops` ou `brooch`. Répéter un ajout ne retire rien |
+| `proposal` | Vide. Applique la proposition de vêtement, y compris un retrait |
+| `look` | Objet JSON sérialisé pour un changement groupé. Par exemple `{"top":"winter","bottom":"base","shoes":"gothic","add":["drops"],"remove":["belt"]}`. Les listes `layers` et `jewels` remplacent leur sélection complète |
+
+Les clients récents envoient `canDress: true` avec les pièces visibles. `BodyObservations` sélectionne le fil mobile ou vérifie la concordance des affichages sur les autres canaux. Une demande produit un `fitting` dans la prochaine réponse de `/api/avatar/presentation`. `before` et `after` utilisent `ensemble/haut/bas/détails/chaussures/bijoux` avec listes triées, séparées par une virgule. La demande peut être relue avec le même identifiant jusqu’au relevé suivant. Une autre composition à l’écran, le retrait de Local, un changement de session ou une attente de 12 secondes la rendent caduque. Les clients comparent la sélection de départ avant toute application. Le rendu suivant fait foi. Les clients anciens restent utilisables en lecture.
+
+### Mouvement du buste
+
+`TorsoInertia.java` et `torsoMotion` dans `dressing.js` calculent un ressort amorti à partir des entrées tactiles, des secousses et de la pose Cubism (angles, inclinaison, respiration). Le déplacement commun intervient sur les sommets après les raccords du vêtement. Il s’annule aux emmanchures, à l’encolure et à la taille. Il reste limité à 10 unités horizontales et 14 verticales dans le dessin de 3 840 × 5 000. Le gilet et la maille réduisent l’amplitude. Les nouvelles matières du même rig suivent ce champ. Pour une nouvelle géométrie, vérifier le panneau traversant le torse dans `tools/jade_r21_outfit_qa.py`. Le MOC, l’export VTube Studio et la 3D restent inchangés.
+
 ### Rendus de référence
 
-`body_state` avec `target=dressing` et `value` vide retourne la tenue et la proposition si elles sont connues. `wearing` et `proposal` isolent les vues. `catalogue` montre les ensembles, `green`, `base`, `winter`, `gothic` et `local` en ciblent un. Aucun rapprochement arbitraire entre deux écrans en désaccord. Une simple lecture de l’état ne déclenche aucun rendu.
+`body_state` avec une cible vide, `dressing`, `wardrobe` ou `body_state.wardrobe` et `value` vide retourne la tenue et la proposition si elles sont connues. `wearing` et `proposal` isolent les vues. `catalogue` montre les ensembles, `green`, `base`, `winter`, `gothic` et `local` en ciblent un. Aucun rapprochement arbitraire entre deux écrans en désaccord. `target=state` limite la lecture à du texte. La fiche du dessin local actif est relue hors de la boucle audio et séparée entre le haut, le bas, l’ensemble et l’essai. Le ton dépend des seules pièces portées. Un dessin remplacé ne reprend jamais la description du précédent.
 
 La [procédure hors ligne](../operations/handoffs/2026-12-21-codex-dressing-pieces.md#préparer-les-rendus-sur-le-pc) exporte une fois les calques du r21 avec Chromium, le SDK et les mêmes choix de rendu que le salon Web. Le PC recompose la pose en mémoire lors de la lecture. `responses_chat.py` joint les images à la réponse de l’outil après le calcul du budget. Les images en détail bas disposent d’une réserve locale de 512 unités chacune. Elles restent groupées par comparaison et quittent le contexte avant le texte si nécessaire. Ni base64 dans le journal ni photographie du téléphone. En GPT-Live, le client de dialogue consulte les vues lors de la délégation et renvoie sa réponse à la voix.
 

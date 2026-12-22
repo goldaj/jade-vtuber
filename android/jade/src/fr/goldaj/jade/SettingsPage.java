@@ -77,7 +77,7 @@ final class SettingsPage {
         wardrobe.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.i_dropdown, 0);
         wardrobe.setTag("Tenue");
         choices.put(OUTFIT, wardrobe);
-        toggle(display, "local-outfit-enabled", "Activer la tenue locale");
+        toggle(display, "local-outfit-enabled", "Local");
         toggle(display, "portrait-motion-enabled", "Animations du décor");
         toggle(display, "avatar-shake-enabled", "Réaction aux secousses");
         ui.section(content, "Notifications et diffusion");

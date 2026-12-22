@@ -407,7 +407,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         private int[] textures;
         private CubismPhysics hairSkirt, textile;
         private boolean settle;
-        private int weight = -1;
+        private int weight = -1, breath = -1;
         private int hair, mouthOpen, eyeLX, eyeRX, eyeX, eyeY, tilt, body;
         private int outfitIndex = -1;
         private JadeDressView dress;
@@ -520,6 +520,8 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 arms = index("ParamJadeArmFollow");
                 int candidate = index("ParamJadeWeightShift");
                 if (candidate >= 0 && candidate < model.getParameterCount()) weight = candidate;
+                candidate = index("ParamBreath");
+                if (candidate >= 0 && candidate < model.getParameterCount()) breath = candidate;
             }
             model.saveParameters();
             play("idle");
@@ -696,6 +698,9 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 java.util.List<String> jewelry = jewels;
                 Garments fit = bound == null ? garments : temporary;
                 dress.select(fit, pair, jewelry);
+                dress.torsoMotion.step(dt, inertia.x, inertia.y, model.getParameterValue(body),
+                        model.getParameterValue(roll), model.getParameterValue(lean),
+                        breath < 0 ? .43f : model.getParameterValue(breath));
                 String style = bob ? "floral-long-bob" : "classic";
                 if (hasDressing && (frameLook == null || !frameLook.matches(fit, pair, style, jewelry)))
                     frameLook = new Dressing.Look(fit, pair, style, jewelry);

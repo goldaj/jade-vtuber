@@ -354,6 +354,7 @@ class ResponsesChat:
                     content.append({"type": "input_text", "text": title})
                     content.append({"type": "input_image", "image_url": url, "detail": "low"})
                 params["input"][i] = {**item, "output": content}
+                LOG.info("Dressing r21 · %d image(s) jointe(s) à la requête de dialogue", len(item.images))
         return params
 
     def _request_log(self, operation, *, with_tools, stream):

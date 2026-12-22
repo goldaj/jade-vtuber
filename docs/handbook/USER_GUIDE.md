@@ -153,13 +153,22 @@ Dans **Accueil → Décor → Dressing**, touche le petit cintre près de la pen
 
 **Pour essayer le pull avec les bottines**, choisis **Hauts → Pull crème**, **Bas → Culotte sauge**, puis **Chaussures → Bottines noires** et **Bijoux → Boucles rubis**. Ouvre **Détails** si tu veux ajouter le gilet ou enlever un accessoire. Une combinaison dépareillée apparaît comme **Tenue personnalisée** dans Config.
 
+**Pour la changer à la voix**, garde la scène 2D ouverte et parle normalement, au micro classique ou en Live. Tu peux aussi écrire dans Chat. À partir de Jade 2.7.0, l’application comprend les choix transmis par Jade dans toutes les pièces. Le panneau du Dressing peut rester fermé.
+
+- « Garde ton pull, mets les bottines et ajoute les boucles sans retirer la broche. »
+- « Remets juste la brassière » ou « Passe à la parure sauge » remplacent respectivement un haut ou l’ensemble.
+- « Tu enlèverais le gilet ? » peut être une demande d’avis. « Oui, enlève-le » demande ensuite le changement. Le cœur seul ne l’applique jamais.
+- « Essaie le carré aussi » utilise le sélecteur de coiffure existant.
+
+Une pièce non mentionnée reste en place. Remplacer un ensemble reprend ses détails et ses accessoires automatiques. Jade peut utiliser la seule parure actuellement dessinée, complète ou dépareillée, et la variante **Local** quand elle est disponible. L’interrupteur **Config → Apparence → Local** garde ta préférence. Une demande acceptée par Jade précède le dessin effectif. Si tu choisis autre chose à la main entre-temps, ton choix prime.
+
 **Pour lui demander son avis**, touche **Proposer à Jade** sous le nom, puis une miniature. La coche verte indique toujours ce que Jade porte. Le cœur rose marque ta proposition. Demande-lui par exemple « Tu les mettrais avec ta tenue actuelle ? ». Tu peux replier le panneau et continuer dans Chat. Touche la proposition pour la retirer, ou la miniature pour porter la pièce. Une suggestion ne commande aucun changement. Elle disparaît en quittant la pièce.
 
 Tu peux aussi proposer de **retirer** un bijou ou un détail déjà coché. Le cœur apparaît à côté de la coche. Jade sait alors que tu envisages de l’enlever. La proposition disparaît quand tu touches la miniature pour faire le changement.
 
-**Ce que Jade voit**. Pour donner son avis, elle peut consulter côte à côte sa tenue et la proposition, ou regarder un ensemble du catalogue. Ce sont des rendus de son r21 en pose neutre. L’application signale les choix sans filmer ton écran. Si la scène est masquée, Jade distingue le dernier aperçu de ce qui est actuellement visible. La description de **Local** appartient au dessin enregistré sur le PC. Sans fiche, elle ne déduit pas le dessin d’une autre tenue.
+Pour donner son avis, **Jade peut voir les dessins** et consulter côte à côte sa tenue et la proposition, ou regarder un ensemble du catalogue. Ce sont des rendus de son r21 en pose neutre. L’application signale les choix sans filmer ton écran. Si la scène est masquée, Jade distingue le dernier aperçu de ce qui est actuellement visible. La description de **Local** appartient au dessin enregistré sur le PC. Sans fiche, elle ne déduit pas le dessin d’une autre tenue.
 
-L’analyse visuelle utilise les services de conversation configurés sur le PC. À la demande du modèle, les rendus sélectionnés, y compris Local si concerné, peuvent être envoyés à OpenAI et compter dans le coût du tour. Les consultations ordinaires de l’état du modèle utilisent uniquement du texte.
+L’analyse visuelle utilise les services de conversation configurés sur le PC. À la demande du modèle, les rendus sélectionnés, y compris Local si concerné, peuvent être envoyés à OpenAI et compter dans le coût du tour. La lecture générale du modèle peut aussi joindre les rendus. Les données techniques seules et les messages sans consultation du modèle ne joignent aucune image du Dressing.
 
 **Avec la tenue**, le premier cintre de Chaussures, remet les chaussures de l’ensemble. Les bijoux suivent d’abord l’ensemble. Dès que tu en touches un, ta sélection est conservée, même si tu changes d’ensemble. Le micro reste accessible pendant les essayages. La sélection par pièce est disponible dans le navigateur et dans Jade pour Android à partir de la 2.6.0.
 
@@ -169,9 +178,9 @@ La **Robe verte** est la tenue initiale. **Cozy hiver** associe un gilet sauge e
 
 Depuis la 2.4.5, **Cozy hiver** inclut directement le mouvement du gilet. Ton choix de physique fait dans **Test dynamique** reste valable. [Voir les mouvements](../../android/jade/README.md#essayer-le-gilet-en-mouvement).
 
-Le menu déroulant classe les tenues par nom, puis affiche **Sous-vêtements**. Si **Activer la tenue locale** est coché et que le PC associé dispose d’une [variante compatible](../operations/handoffs/2026-12-20-codex-tenue-locale.md#installation-privée), **Local** apparaît tout en bas. Le téléphone reçoit la texture à la sélection et la conserve en mémoire pendant l’utilisation.
+Le menu déroulant classe les tenues par nom, puis affiche **Sous-vêtements**. Si **Local** est coché et que le PC associé dispose d’une [variante compatible](../operations/handoffs/2026-12-20-codex-tenue-locale.md#installation-privée), **Local** apparaît tout en bas. Le téléphone reçoit la texture à la sélection et la conserve en mémoire pendant l’utilisation.
 
-**Pour masquer Local**, décoche **Activer la tenue locale** juste sous **Tenue** dans Config. Depuis la 2.6.1, ce réglage masque aussi Local dans **Ensembles**, **Hauts** et **Bas** du Dressing. Un essayage Local en cours s’arrête et Jade reprend sa dernière tenue publique. Android et le navigateur conservent chacun leur choix, activé par défaut. Réactiver l’option permet de choisir Local à nouveau sans changer automatiquement de tenue.
+**Pour masquer Local**, décoche **Local** juste sous **Tenue** dans Config. Depuis la 2.6.1, ce réglage masque aussi Local dans **Ensembles**, **Hauts** et **Bas** du Dressing. Un essayage Local en cours s’arrête et Jade reprend sa dernière tenue publique. Android et le navigateur conservent chacun leur choix, activé par défaut. Réactiver l’option permet de choisir Local à nouveau sans changer automatiquement de tenue.
 
 La dernière tenue publique choisie reste sur l’appareil après fermeture. Si le PC ne répond plus ou si un fichier requis disparaît, **Local** est masqué et la tenue précédente reprend la main en quelques secondes. Tu peux sélectionner **Local** de nouveau après reconnexion. Une tenue inconnue revient à la robe verte. La ligne Tenue apparaît une fois le modèle chargé. Elle est masquée pour Jade classique, les anciennes versions sans ce réglage et le mode 3D.
 

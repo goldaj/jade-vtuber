@@ -41,7 +41,28 @@
     const saved = window.JadePreferences?.get("avatarGarments");
     return saved?.outfit === id ? saved : preset(id);
   }
+  function fitKey(look) {
+    const gems = look.jewels === "auto" ? "auto" : [...look.jewels].sort().join(",");
+    return [look.outfit, look.top, look.bottom, [...look.layers].sort(), look.shoes, gems].join("/");
+  }
+  function fitting(key) {
+    if (typeof key !== "string") return null;
+    const fields = key.split("/");
+    if (fields.length !== 6) return null;
+    const [outfit, top, bottom, extras, shoe, gems] = fields;
+    const available = window.JadeAvatar.outfits.map(x => x.id);
+    const valid = (keys, items) => new Set(keys).size === keys.length &&
+      keys.every(id => items.some(entry => entry[0] === id));
+    const fit = {outfit, top, bottom, layers:extras ? extras.split(",") : []};
+    const selected = gems ? gems.split(",") : [];
+    if (![outfit, top, bottom].every(id => available.includes(id)) ||
+        (outfit === "local" && top !== "local" && bottom !== "local") ||
+        !valid(fit.layers, layers) || !valid([shoe], shoes) ||
+        (gems !== "auto" && !valid(selected, jewels))) return null;
+    return {fit, shoes:shoe, jewels:gems === "auto" ? "auto" : selected};
+  }
   function startLocal(section) {
+    if (typeof section === "object" && section) { temporary = section; return; }
     const current = garments(window.JadeAvatar.outfit);
     temporary = section === "top" || section === "bottom" ? {...current, [section]:"local"} : preset("local");
   }
@@ -86,6 +107,57 @@
     return (left ? -1 : 1) * gain * ramp(((left ? 1 - x : x) - .115) / (.43 + y));
   }
 
+  // Match Android TorsoInertia. Work in drawing pixels and always start from
+  // the current Cubism frame. This leaves the rest pose and all atlases intact.
+  function torsoMotion(core, ids, units) {
+    let x = 0, y = 0, vx = 0, vy = 0, last = null, follow = 0;
+    const buffers = new Map();
+    function step(now, dx, dy) {
+      const dt = last === null ? 0 : (now - last) / 1000;
+      last = now;
+      if (!(dt > 0) || dt > .15) { x = y = vx = vy = 0; return; }
+      const body = core.getParameterValueById("ParamBodyAngleX"), roll = core.getParameterValueById("ParamBodyAngleZ");
+      const lean = core.getParameterValueById("ParamJadeIdleLean"), breath = core.getParameterValueById("ParamBreath");
+      const tx = Math.max(-8, Math.min(8, -6*dx - .13*body + .11*roll));
+      const ty = Math.max(-12, Math.min(12, 10*dy - .19*roll + 5*lean + 6*(breath - .43)));
+      const steps = Math.ceil(dt * 120), h = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        vx += ((tx - x) * 484 - 27 * vx) * h;
+        vy += ((ty - y) * 576 - 28 * vy) * h;
+        x = Math.max(-10, Math.min(10, x + vx * h));
+        y = Math.max(-14, Math.min(14, y + vy * h));
+      }
+    }
+    function surface(i, v) {
+      if (!follow || (!x && !y)) return v;
+      if (!buffers.has(i)) {
+        buffers.set(i, null);
+        if (/HAIR|ARM|SLEEVE|MANCHE/.test(ids[i])) return v;
+        for (let k = 0; k < v.length; k += 2) {
+          if (Math.abs(v[k]/units) < 400 && Math.abs(v[k+1]/units - 980) < 390) {
+            buffers.set(i, new Float32Array(v.length));
+            break;
+          }
+        }
+      }
+      const out = buffers.get(i);
+      if (!out) return v;
+      for (let k = 0; k < v.length; k += 2) {
+        const side = Math.abs(v[k]/units), height = (980 - v[k+1]/units)/293;
+        let w = 0;
+        if (side < 342 && Math.abs(height) < 1) {
+          const edge = Math.min(1, (342 - side) / 155), middle = Math.min(1, side / 138);
+          const vertical = 1 - height*height;
+          w = units * follow * vertical*vertical * edge*edge * (3 - 2*edge) * (.78 + .22*middle*middle);
+        }
+        out[k] = v[k] + x*w;
+        out[k+1] = v[k+1] + y*w;
+      }
+      return out;
+    }
+    return {step, surface, material(gain) { follow = gain; }};
+  }
+
   function bind(core, outfit, renderer) {
     const ids = core.getModel?.()?.drawables?.ids;
     const methods = ["getDrawableOpacity", "getDrawableDynamicFlagIsVisible", "getDrawableRenderOrders",
@@ -111,6 +183,7 @@
       ...waistTie, ...reserve].some(i => i < 0)) return null;
 
     const units = core.getCanvasWidth() / 3840;
+    const motion = torsoMotion(core, ids, units);
     const trim = new Map(), points = new Map(), shifts = new Map();
     const gem = bounds(core.getDrawableVertexUvs(drops[0]));
     for (const [i, name] of [[shirt, "shirt"], [band, "waist"], [pants[0], "left"], [pants[1], "right"]]) {
@@ -175,6 +248,7 @@
       const originalHose = stockings && dark && footwear === "gothic";
       const buckle = layers.includes("belt"), stone = gems.includes("brooch");
       tunic = layers.includes("cardigan");
+      motion.material(tunic ? .58 : bra ? 1 : top === "winter" ? .65 : .78);
       fit = !tunic;
       coverWaist = !shorts && (bra || (top === "winter" && !flannel));
       ankle = footwear === "winter" && !flannel;
@@ -256,7 +330,7 @@
     };
     core.getDrawableVertexUvs = i => i === bodice && (hide & 2) ? unbelted :
       ((pin && i === brooch) || (ankle && slippers.includes(i))) ? trim.get(i) : original.getDrawableVertexUvs.call(core, i);
-    core.getDrawableVertices = i => {
+    const fitted = i => {
       const v = original.getDrawableVertices.call(core, i);
       if (i === bodice && (hide & 1)) {
         const out = points.get(i);
@@ -286,7 +360,8 @@
       }
       return out;
     };
-    return {sync, destroy() {
+    core.getDrawableVertices = i => motion.surface(i, fitted(i));
+    return {sync, step:motion.step, destroy() {
       Object.assign(core, original);
       if (color) renderer.getModelColor = color;
     }};
@@ -471,7 +546,8 @@
   window.JadeDressing = {
     get ready() { return Boolean(adapter); },
     selection: () => adapter && window.JadeAvatar?.outfit ? matched(garments(window.JadeAvatar.outfit)) : null,
-    startLocal, dropLocal() { temporary = null; },
+    startLocal, fitting, fitKey, dropLocal() { temporary = null; },
+    motion(now, dx, dy) { adapter?.step(now, dx, dy); },
     connect(core, outfit, renderer) {
       adapter = bind(core, outfit, renderer);
       return () => { adapter?.destroy(); adapter = null; refresh(); };

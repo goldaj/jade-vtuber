@@ -228,7 +228,7 @@ class Runtime:
             # command to the LLM. No engine/schema/worker or planner is created.
             prepared.command_reply = Reply(incoming, "Missions et routines indisponibles pour le moment : activation prévue avec une IA locale.")
         if self.runtime_actions is not None:
-            prepared.runtime_note = self.runtime_actions.note(incoming)
+            prepared.runtime_note = await self.runtime_actions.turn_note(incoming)
             if commands and prepared.command_reply is None:
                 result = self.runtime_actions.command(incoming, valid=valid)
                 if result is not None:

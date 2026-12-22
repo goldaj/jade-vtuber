@@ -741,14 +741,14 @@
     localTimer = window.setTimeout(forgetLocalOutfit, remaining);
     renderOutfitSelector();
   }
-  async function wearLocalOutfit(section = "outfit") {
+  async function wearLocalOutfit(section = "outfit", stillSelected = () => true) {
     const offer = localOffer, renderer = avatar();
     if (!offer || document.hidden || !token || Date.now() >= offer.until) return forgetLocalOutfit();
     if (renderer.outfit === "local") {
       window.JadeDressing?.startLocal(section);
       window.JadeDressing?.sync();
       renderOutfitSelector();
-      return;
+      return true;
     }
     cancelLocalRequest();
     const controller = new AbortController();
@@ -776,7 +776,9 @@
       const image = new Image();
       try { image.src = url; await image.decode(); }
       finally { URL.revokeObjectURL(url); }
-      if (current() && !renderer.useLocalOutfit(image, offer.moc, section)) throw new Error("rig");
+      if (!current() || !stillSelected()) return false;
+      if (!renderer.useLocalOutfit(image, offer.moc, section)) throw new Error("rig");
+      return true;
     } catch (_) {
       if (controller === localRequest) {
         forgetLocalOutfit();
@@ -789,6 +791,29 @@
         renderOutfitSelector();
       }
     }
+  }
+  let lastFitting = "";
+  async function acceptFitting(command) {
+    const dressing = window.JadeDressing;
+    if (!command?.id || command.id === lastFitting || !dressing?.ready || localRequest) return;
+    lastFitting = command.id;
+    const selected = () => {
+      const v = dressing.wardrobe();
+      if (!v) return false;
+      return command.before === dressing.fitKey(v);
+    };
+    if (!selected()) return;
+    const next = dressing.fitting(command.after);
+    if (!next) return;
+    const {fit, shoes, jewels} = next;
+    if (fit.top === "local" || fit.bottom === "local") {
+      if (!await wearLocalOutfit(fit, selected)) return;
+    } else if (!avatar().setOutfit(fit.outfit, fit)) return;
+    window.JadePreferences.set("avatarShoes", shoes);
+    window.JadePreferences.set("avatarJewelry", jewels);
+    dressing.sync();
+    renderOutfitSelector();
+    queueBodyReport(0);
   }
   function renderOutfitSelector() {
     if (!outfitChoice || !outfitSelector) return;
@@ -925,6 +950,7 @@
         if (epoch === localEpoch) refreshLocalOutfit(selection?.localOutfit, started);
         if (selection) {
           command = selection.hairstyle;
+          if (epoch === localEpoch) void acceptFitting(selection.fitting);
           if (Date.now() - lastLookAt > 45000 && avatar().bodyState?.visible &&
               window.JadeDressing?.wardrobe?.()) queueBodyReport();
           handlePhonePosition(selection.position, session);
@@ -1001,7 +1027,8 @@
           signal:controller?.signal,
           cache:"no-store", headers:{"Authorization":"Bearer " + credential, "Content-Type":"application/json",
             "X-Jade-Session":thread},
-          body:JSON.stringify({...state, wardrobe, instance:bodyInstance, sequence:++bodySequence})});
+          body:JSON.stringify({...state, wardrobe, canDress:wardrobe && window.JadeDressing?.fitting ? true : undefined,
+            instance:bodyInstance, sequence:++bodySequence})});
         if (response.ok && wardrobe) lastLookAt = Date.now();
       } catch (_) { /* Observations cannot delay a conversation or force reauthentication. */ }
       finally {

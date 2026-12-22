@@ -1190,6 +1190,48 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("Bottines noires", str(self.model.requests[-1]))
             self.assertEqual(self.settlements[-1][-1], "completed")
 
+    async def test_voice_dressing_uses_a_single_combination_and_only_confirms_the_next_frame(self):
+        actions = self.runtime.runtime_actions = RuntimeActions(self.store)
+        answer = "J’ai demandé les bottines et les boucles."
+        asked = "Garde ton pull et la broche. Ajoute les pendants et chausse tes bottines."
+        pick = {"shoes": "gothic", "add": ["drops"], "bottom": "base"}
+        ticket = []
+        async def script(action):
+            ticket.append(await action.runtime_action(json.dumps({
+                "operation": "wardrobe_set", "target": "look", "value": json.dumps(pick), "offset": 0,
+            }), call_id="dress"))
+            return "[INTENT:neutral] " + answer
+
+        self.use_model(ToolModel(script))
+        discord = Incoming("discord_voice", "Alice", "Ouverture Live", channel="700",
+            speaker_id=123, account_id="123", voice_session_id="discord-session-0123456789",
+            conversation_id="dc-" + "a" * 32, input_modality="voice")
+        other = dict(self.ctx, owner="discord:123", thread_id=discord.conversation_id,
+                     session_id="discord-native-session", generation=2, source=discord)
+        view = dict(outfit="winter", top="winter", bottom="base", layers=["cardigan"], hair="classic",
+                    shoes="auto", jewels=["brooch"], local=False, section="", proposal=None)
+        event = dict(version=1, instance="body_test_first", model="r21", phase="idle", intent="neutral",
+                     visible=True, canDress=True)
+        thread = self.ctx["thread_id"]
+        for n, context in enumerate((self.ctx, other)):
+            actions.body.report(dict(event, sequence=2*n+1, wardrobe=view), session=thread)
+            seed = await self.bridge.prepare_context(context["owner"], context["thread_id"], source=context.get("source"))
+            self.assertIn("wardrobe_set", seed["instructions"])
+            await self.bridge.open_session(context)
+            await self.transcript("user", asked, context=context)
+            await self.delegation("dress-" + context["session_id"], context=context)
+            self.assertIn(asked, str(self.model.requests[-1]))
+            self.assertEqual(ticket[-1]["status"], "demandé")
+            self.assertEqual(actions.body.wardrobe()["wearing"]["jewels"], "Broche rubis")
+            pending = actions.body.fitting(event["instance"], thread)
+            self.assertEqual(pending["after"], "winter/winter/base/cardigan/gothic/brooch,drops")
+            after = dict(view, shoes="gothic", jewels=["drops", "brooch"])
+            actions.body.report(dict(event, sequence=2*n+2, wardrobe=after), session=thread)
+            self.assertIsNone(actions.body.fitting(event["instance"], thread))
+            self.assertEqual(actions.body.wardrobe()["wearing"]["top"], "Pull crème")
+            self.assertEqual(actions.body.wardrobe()["wearing"]["shoes"], "Bottines noires")
+            self.assertIn("Boucles rubis", actions.body.wardrobe()["wearing"]["jewels"])
+
     async def test_hairstyle_can_be_requested_during_mobile_and_discord_live_delegations(self):
         actions = self.runtime.runtime_actions = RuntimeActions(self.store)
         answer = "J’ai demandé le changement de coiffure sur le mobile."

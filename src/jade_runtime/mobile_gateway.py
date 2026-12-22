@@ -895,6 +895,10 @@ class MobileGateway:
                     cues = actions.motion.pulse(headers.get("x-jade-body"), session)
                     if cues:
                         presentation["motions"] = cues
+                if getattr(actions, "body", None) is not None:
+                    fitting = actions.body.fitting(headers.get("x-jade-body"), session)
+                    if fitting:
+                        presentation["fitting"] = fitting
             await self._json(writer, 200, presentation)
             return
         if headers.get("content-type", "").split(";")[0].strip() != "application/json":

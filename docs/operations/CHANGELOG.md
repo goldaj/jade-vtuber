@@ -1,3 +1,9 @@
+## 2026-12-22 · Regarder et changer ses tenues à la voix
+
+[Jade 2.7.0](handoffs/2026-12-22-codex-apparence.md), Android 24, depuis `develop@f231b85`. DEV-044, ART-017 et REC-071. Les lectures de `body_state` omettaient les images en dehors d’une cible unique. `runtime_actions.py`, `orchestrator.py`, `dialogue.py`, `responses_chat.py`, `wardrobe.py` et `live_bridge.py` exposent les rendus et la fiche des pièces actives. Le libellé de Config devient **Local** dans `SettingsPage.java` et `salon.html`. Les vues de référence sélectionnées peuvent être transmises au fournisseur pour analyse. Une lecture technique explicite reste textuelle.
+
+`action_contracts.py`, `body_contract.py` et `mobile_gateway.py` relient `wardrobe_set` à `JadeSession`, `Garments`, `NativeScene`, `app.js` et `dressing.js`. La commande tient compte des choix manuels, du retrait de Local et des écrans différents. `TorsoInertia`, `Avatar`, `JadeDressView` et `avatar.js` font suivre le buste aux pièces superposées. Les contrôles portent sur les confirmations tardives, les images réellement jointes, le rendu des raccords dans `jade_r21_outfit_qa.py` et le retour au repos. La galerie du PC est à reconstruire après modification de `dressing.js`. La [recette sur téléphone](handoffs/2026-12-22-codex-apparence.md#reste-à-observer) reste ouverte.
+
 ## 2026-12-22 · Masquer la tenue locale
 
 Jade 2.6.1 (code Android 23), DEV-044 et REC-071 depuis `develop@750b1d6`. `SettingsPage.java` et `salon.html` proposent **Activer la tenue locale**. `JadeSession.java`, `app.js` et `preferences.js` mémorisent le choix par client. Désactiver Local retire aussi les pièces du Dressing et empêche qu’une réponse retardée du PC les réactive.

@@ -1,3 +1,7 @@
+## Jade pour Android 2.7.0 et salon Web · 22 décembre 2026
+
+Le [Dressing à la voix](USER_GUIDE.md#choisir-une-tenue) accepte des choix groupés, à l’écrit, en vocal classique et par délégation Live. La lecture générale du corps peut joindre les dessins r21. Jade distingue les pièces portées, la fiche du dessin disponible sur le PC et les propositions. L’interrupteur s’appelle désormais **Local**. Le buste et les panneaux des vêtements suivent la pose et les gestes. Voir la [passation 2.7.0](../operations/handoffs/2026-12-22-codex-apparence.md). REC-071 reste à valider sur téléphone.
+
 ## Jade pour Android 2.6.1 et salon Web · 22 décembre 2026
 
 [Activer la tenue locale](../operations/handoffs/2026-12-22-codex-option-locale.md) contrôle la visibilité de Local dans Config et les trois listes de vêtements du Dressing. Chaque client conserve le réglage, actif par défaut. La désactivation rétablit le dernier choix public si Jade porte une pièce locale.
