@@ -1,8 +1,8 @@
-# Jade pour Android 2.8.0
+# Jade pour Android 2.8.1
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.8.0** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.8.1** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 

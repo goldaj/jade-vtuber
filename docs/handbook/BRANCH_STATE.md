@@ -17,7 +17,7 @@ Lire le tableau ci-dessous pour connaître les fonctions présentes. Pour prépa
 | Identités | Le micro PC, Android jumelé et le salon Web privé partagent le profil propriétaire. Discord inscrit les comptes vérifiés en serveur, en vocal et en MP. Twitch conserve l’activation manuelle. Une liaison confirmée par code de 5 min rapproche les profils pour l’écriture. Les suppressions restent ciblées et vérifient les droits de l’identité. |
 | Discord MP | Mise en cache bornée des canaux privés entrants. Une réponse livrée peut entrer en mémoire selon le profil. Le propriétaire a validé l’écrit Discord dans REC-002. |
 | Mobile | [Android natif](../../android/jade/README.md) et [salon Web](ACCES_MOBILE.md) rejoignent le PC via Tailscale Serve. Texte, voix classique, GPT-Live, r21, rappels et suivi des dépenses. Les notifications et les mises à jour diffèrent selon le lecteur. |
-| Apparence | Le [Dressing](../operations/handoffs/2026-12-21-codex-dressing-pieces.md) compose les pièces, les bijoux et les [barrettes](../operations/handoffs/2026-12-22-codex-rose.md) sur le r21 v59. [Jade distingue port et proposition](../operations/handoffs/2026-12-22-codex-apparence.md). Coiffure, déplacements, respiration et sous-titres dépendent du rendu affiché. |
+| Apparence | Le [Dressing](../operations/handoffs/2026-12-21-codex-dressing-pieces.md) compose les pièces, les bijoux et les [barrettes](../operations/handoffs/2026-12-22-codex-rose.md) sur le [r21 v60](../operations/handoffs/2026-12-22-codex-socquettes.md). [Jade distingue port et proposition](../operations/handoffs/2026-12-22-codex-apparence.md). Coiffure, déplacements, respiration et sous-titres dépendent du rendu affiché. |
 | Internet | [Lecture Web](../architecture/LECTURE_WEB.md) dans les conversations, y compris Live. Les pages dynamiques dépendent du navigateur disponible sur le PC. Une vérification humaine peut demander une intervention. |
 | Suivi du bot | [Lecture seule](../operations/handoffs/2026-12-04-codex-suivi-hyperliquid.md) en texte et en voix. Statut, stratégies, actifs, positions, PnL du compte, âge du relevé et des cotations. |
 | Audio | OpenAI STT/TTS. Le mode classique utilise par défaut `shimmer` à 1,25×, pitch optionnel via FFmpeg Rubber Band et pool Realtime WAV/PCM. Le propriétaire utilise Friponne rapide pour GPT-Live. |
@@ -46,6 +46,10 @@ Les PR, audits et CI antérieurs sont conservés dans [`docs/history/gpt6-jade/`
 ## Historique des évolutions
 
 Les sections suivantes décrivent les livraisons à leur date. Certaines mentionnent un ancien lecteur, une version de rig remplacée ou une recette désormais terminée. Pour un arbitrage, vérifier la carte et les sources de la branche.
+
+## Assemblages du dressing · 22 décembre 2026
+
+[Android 2.8.1 et salon Web](../operations/handoffs/2026-12-22-codex-socquettes.md) · Le revers des socquettes entoure la cheville. Les chaussures couvrent le pied et restent sous le pantalon. Les Salomés laissent voir le tricot. Le pantalon reste entier avec la ceinture ou le nœud rose. Contrôle du téléphone en attente.
 
 ## Rose poudré et barrettes · 22 décembre 2026
 

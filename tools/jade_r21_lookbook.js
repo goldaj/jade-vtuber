@@ -57,9 +57,68 @@ async ({local, clothing, width, height}) => {
     }
   }
   const groups = new Map();
+  // A direct render and the catalogue can agree on the same occlusion bug.
+  // Check visible panels and actual depth independently on every combination.
+  const index = new Map(ids.map((id,i)=>[id.slice("JAD_R21_".length),i]));
+  const footwear = {green:"GREEN_SHOE",rose:"ROSE_BALLERINE",winter:"HIVER_CHAUSSON",gothic:"NOIR_BOOT"};
+  const ranks = new Uint8Array(ids.length);
+  function verifyLook(look,order) {
+    const [top,bottom,extras,pair,,gems] = look;
+    const pants = bottom==="winter", sock = !!(extras & 32), hose = !!(extras & 4);
+    const dark = bottom==="gothic" && pair==="gothic" && hose && !sock;
+    const open = pair==="green" && (sock || hose);
+    const foot = !sock && (pair==="base" || pair==="rose" || (pair==="winter" && !pants) || open);
+    const fail = name => { throw Error("Dressing "+look.join("/")+" at "+name); };
+    const panel = (name,on) => {
+      const i = index.get(name);
+      if (i===undefined || visible(i)!==on || Math.abs(c.getDrawableOpacity(i)-Number(on))>.001) fail(name);
+    };
+    ranks.fill(0);
+    for (const z of order) {
+      if (z<0 || z>=ids.length || ranks[z]) fail("order");
+      ranks[z]=1;
+    }
+    panel("HIVER_RUBAN",pants);
+    panel("HIVER_NOEUD",pants && !(extras & 18));
+    panel("HIVER_MAILLE",!!(extras & 1));
+    panel("ROSE_CACHECOEUR",!!(extras & 8));
+    panel("NOIR_BELT",!!(extras & 2));
+    panel("ROSE_CEINTURE",!!(extras & 16));
+    panel("NOIR_BROOCH",!!(gems & 2));
+    panel("BASE_WAIST",bottom==="base" || bottom==="local" || top==="base" || top==="local"
+      || (top==="winter" && !pants));
+    for (const [style,shirt,skirt] of [
+      ["green","RESTORED_TORSO","RESTORED_SKIRT"],["rose","ROSE_CARACO","ROSE_JUPE"],
+      ["gothic","NOIR_BODICE","NOIR_SKIRT"],["base","BASE_BRA","BASE_BRIEF"]
+    ]) {
+      panel(shirt,top===style || (style==="base" && top==="local"));
+      panel(skirt,bottom===style || (style==="base" && bottom==="local"));
+    }
+    panel("HIVER_GAUFRE",top==="winter");
+    for (const side of ["_L","_R"]) {
+      const at = name => order[index.get(name+side)];
+      const stack = [];
+      const layer = (name,on) => {
+        panel(name+side,on);
+        if (on) stack.push(at(name));
+      };
+      panel("NOIR_DROP"+side,!!(gems & 1));
+      layer("ROSE_SOCQUETTE_DOS",sock);
+      layer("BARE_LEG",!pants && !dark);
+      layer("NOIR_TIGHTS",dark);
+      layer("BARE_FOOT",foot);
+      layer("ROSE_SOCQUETTE",sock);
+      for (const [style,name] of Object.entries(footwear)) layer(name,style===pair);
+      layer("HIVER_FLANELLE",pants);
+      if (stack.some((z,i)=>i && z<=stack[i-1])) fail("ankle"+side);
+      if (pair==="green" && (c.getDrawableTextureIndices(index.get("GREEN_SHOE"+side))===
+          c.getDrawableTextureIndices(index.get("ROSE_SOCQUETTE"+side)))!==open) fail("strap"+side);
+    }
+  }
   function record(look) {
     fit(look);
     const order = c.getDrawableRenderOrders();
+    verifyLook(look,order);
     const sorted = ids.map((_,i)=>i).filter(i=>visible(i) && c.getDrawableOpacity(i)>.001)
       .sort((a,b)=>order[a]-order[b]);
     const passes = [];

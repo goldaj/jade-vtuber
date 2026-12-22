@@ -1,6 +1,7 @@
 package com.live2d.sdk.cubism.framework.model;
 
 import com.live2d.sdk.cubism.framework.CubismFramework;
+import fr.goldaj.jade.DressOrder;
 import fr.goldaj.jade.Garments;
 import fr.goldaj.jade.TorsoInertia;
 import java.util.Arrays;
@@ -16,8 +17,9 @@ public final class JadeDressView extends CubismModel {
     private final int[] upper, puff, sleeves, cardigan, reserve, waistTie;
     private final int brooch, neck, waist, brief, torso, bodice, belt, skirt, black, shirt, band;
     private final int privateAtlas, camisole, embroidered;
-    private final int[] wrap, ribbon, socks, ballerinas;
-    private boolean sock, roseFeet;
+    private final int[] wrap, ribbon, socks, sockBacks, ballerinas;
+    private int[] shoePair;
+    private boolean sock, openFlats;
     private final float units;
     private final byte[] mask;
     private final boolean[] privatePanel;
@@ -48,6 +50,7 @@ public final class JadeDressView extends CubismModel {
         wrap = new int[]{index("ROSE_CACHECOEUR"), index("ROSE_MANCHE_L"), index("ROSE_MANCHE_R")};
         ribbon = new int[]{index("ROSE_CEINTURE"), index("ROSE_NOEUD"), index("ROSE_LIEN_L"), index("ROSE_LIEN_R")};
         socks = pair("ROSE_SOCQUETTE");
+        sockBacks = pair("ROSE_SOCQUETTE_DOS");
         ballerinas = pair("ROSE_BALLERINE");
         units = getCanvasWidth() / 3840;
         legs = pair("BARE_LEG");
@@ -74,7 +77,7 @@ public final class JadeDressView extends CubismModel {
         sleeves = pair("HIVER_MANCHE");
         cardigan = new int[]{index("HIVER_MAILLE"), sleeves[0], sleeves[1], index("HIVER_REVERS_L"), index("HIVER_REVERS_R")};
         reserve = pair("HIVER_RESERVE");
-        waistTie = new int[]{band, index("HIVER_NOEUD"), index("HIVER_LIEN_L"), index("HIVER_LIEN_R")};
+        waistTie = new int[]{index("HIVER_NOEUD"), index("HIVER_LIEN_L"), index("HIVER_LIEN_R")};
         mask = new byte[getDrawableCount()];
         Arrays.fill(mask, (byte) -1);
         order = new int[mask.length];
@@ -84,7 +87,7 @@ public final class JadeDressView extends CubismModel {
         moving = new float[mask.length][];
         privatePanel = new boolean[mask.length];
         compatible = present(legs, tights, pants, feet, flats, boots, slippers, drops, upper, puff, cardigan,
-                reserve, waistTie, socks, ballerinas, wrap, ribbon, new int[]{camisole, embroidered, neck, waist, brief, torso, bodice, belt, skirt, black, shirt, brooch})
+                reserve, waistTie, socks, sockBacks, ballerinas, wrap, ribbon, new int[]{camisole, embroidered, band, neck, waist, brief, torso, bodice, belt, skirt, black, shirt, brooch})
                 && units > 0;
         if (!compatible) return;
         // The original torso follows the body even when another top is visible.
@@ -214,9 +217,11 @@ public final class JadeDressView extends CubismModel {
         String top = current.top, bottom = current.bottom;
         boolean retro = top.equals("gothic"), flannel = bottom.equals("winter"), dark = bottom.equals("gothic");
         boolean bra = top.equals("base") || top.equals("local"), shorts = bottom.equals("base") || bottom.equals("local");
-        boolean stockings = current.layers.contains("tights") && !flannel;
-        sock = current.layers.contains("socks") && !flannel;
-        roseFeet = footwear.equals("rose");
+        boolean stockings = current.layers.contains("tights");
+        sock = current.layers.contains("socks");
+        shoePair = footwear.equals("winter") ? slippers : footwear.equals("green") ? flats
+                : footwear.equals("gothic") ? boots : footwear.equals("rose") ? ballerinas : null;
+        openFlats = shoePair == flats && (sock || stockings);
         boolean wrapped = current.layers.contains("wrap");
         boolean bow = current.layers.contains("ribbon");
         boolean originalHose = stockings && !sock && dark && footwear.equals("gothic");
@@ -225,7 +230,7 @@ public final class JadeDressView extends CubismModel {
         follow = (tunic || wrapped) ? .84f : bra ? 1 : top.equals("winter") ? .89f : .94f;
         coverWaist = !shorts && (bra || (top.equals("winter") && !flannel));
         ankle = footwear.equals("winter") && !flannel;
-        cuff = flannel && !footwear.equals("winter");
+        cuff = flannel;
         pin = !retro && stone;
         low = pin && bra;
         tint = stockings && !originalHose;
@@ -242,7 +247,8 @@ public final class JadeDressView extends CubismModel {
         show(wrap, wrapped);
         show(ribbon, bow);
         show(socks, sock);
-        show(ballerinas, roseFeet);
+        show(sockBacks, sock);
+        show(ballerinas, shoePair == ballerinas);
         mask[shirt] = flag(top.equals("winter"));
         show(cardigan, tunic);
         mask[brief] = flag(shorts);
@@ -250,11 +256,13 @@ public final class JadeDressView extends CubismModel {
         mask[black] = flag(dark);
         mask[belt] = flag(buckle);
         show(pants, flannel);
+        // The yoke belongs to the pants even when a different belt is worn.
+        mask[band] = flag(flannel);
         show(waistTie, flannel && !bow && !buckle);
         show(reserve, flannel && tunic);
         show(legs, !flannel && !originalHose);
         show(tights, originalHose);
-        show(feet, !sock && (footwear.equals("base") || ankle || roseFeet));
+        show(feet, !sock && (shoePair == null || ankle || shoePair == ballerinas || openFlats));
         show(slippers, footwear.equals("winter"));
         show(flats, footwear.equals("green"));
         show(boots, footwear.equals("gothic"));
@@ -276,6 +284,8 @@ public final class JadeDressView extends CubismModel {
     }
 
     @Override public int getDrawableTextureIndex(int i) {
+        // Same shoe UVs with painted skin cut away on the sock page.
+        if (openFlats && (i == flats[0] || i == flats[1])) return super.getDrawableTextureIndex(socks[0]);
         return privatePanel != null && privatePanel[i] ? privateAtlas : super.getDrawableTextureIndex(i);
     }
 
@@ -291,28 +301,11 @@ public final class JadeDressView extends CubismModel {
         return mask[i] < 0 ? super.getDrawableOpacity(i) : mask[i];
     }
 
-    private void bringForward(int front, int under) {
-        if (order[front] < order[under]) {
-            int saved = order[under];
-            order[under] = order[front];
-            order[front] = saved;
-        }
-    }
-
     @Override public int[] getRenderOrders() {
         int[] source = super.getRenderOrders();
-        if ((!ankle && !cuff && !coverWaist && !tunic && !sock) || source.length != order.length) return source;
+        if (!compatible || source.length != order.length) return source;
         System.arraycopy(source, 0, order, 0, source.length);
-        // Ruffles sit under the shoe, the toe of the sock replaces the bare foot.
-        if (sock && !roseFeet && !footwear.equals("base")) {
-            int[] pair = ankle ? slippers : footwear.equals("green") ? flats : boots;
-            for (int shoe : pair) for (int under : socks) bringForward(shoe, under);
-        }
-        if (ankle || cuff) {
-            int[] back = ankle || footwear.equals("base") ? feet : footwear.equals("green") ? flats : roseFeet ? ballerinas : boots;
-            for (int front : ankle ? slippers : pants)
-                for (int under : back) bringForward(front, under);
-        }
+        DressOrder.footwear(order, sock ? socks : feet, shoePair, cuff ? pants : null);
         if (coverWaist) {
             int first = Math.min(order[embroidered], Math.min(order[skirt], order[black]));
             if (order[waist] > first) {
@@ -321,7 +314,7 @@ public final class JadeDressView extends CubismModel {
                 order[waist] = first;
             }
         }
-        if (tunic) for (int sleeve : sleeves) bringForward(sleeve, torso);
+        if (tunic) DressOrder.above(order, sleeves, order[torso]);
         return order;
     }
 
@@ -378,9 +371,10 @@ public final class JadeDressView extends CubismModel {
             for (int k = 0; k < v.length; k++) out[k] = v[k] + delta[k];
             return out;
         }
-        if (!(low && i == brooch) && !(ankle && (i == feet[0] || i == feet[1] || i == slippers[0] || i == slippers[1]))) return v;
-        float[] out = points[i];
         boolean foot = i == feet[0] || i == feet[1];
+        if (!(low && i == brooch) && !(ankle && (i == slippers[0] || i == slippers[1]))
+                && !((ankle || openFlats) && foot)) return v;
+        float[] out = points[i];
         float center = i == slippers[0] ? 1725 : 2085;
         for (int k = 0; k < v.length; k += 2) {
             out[k] = v[k];

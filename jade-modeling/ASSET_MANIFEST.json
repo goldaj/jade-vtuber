@@ -2003,9 +2003,9 @@
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
     "source_group": "jade-r21-mobile-current",
     "bytes": 3271,
-    "sha256": "c12c811f7e351e75c0d5957d6cdd1a01799c5d9ade8a9561a553a86b3e3480f1",
+    "sha256": "99bf2bfb9efdc7c29dc20ef29b63bed33b0a879b50d9128bd2e00ec422669dde",
     "storage": "git",
-    "selection_reason": "Active r21 v59, five public outfits, independent hair accessories and 21 motions"
+    "selection_reason": "Active r21 v60, separate front and back sock cuffs, 21 motions"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/expressions/Angry.exp3.json",
@@ -3754,10 +3754,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/rose.json",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 13853,
-    "sha256": "8dec1f4975474eb844ff736e082c0c19c301d581ba5dfeb9a3c28670accf13c5",
+    "bytes": 16599,
+    "sha256": "8f9faca655baef19391705b0581edf3ab8422beaf3b6215d66e823c59a2c8583",
     "storage": "git",
-    "selection_reason": "Rose registration, garment rails, new atlas and separate hair accessory selector"
+    "selection_reason": "Rose registration, garment rails, open shoe fronts, two-part ankle cuffs and independent hair accessories"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/Jade_Rose_source.png",
@@ -3770,10 +3770,10 @@
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_Rose.psd",
     "source_group": "jade-r21-wardrobe",
-    "bytes": 5446657,
-    "sha256": "370f4b11aab4a6803845232070ba7c96d026990fabc09566449fe8fcfd2093df",
+    "bytes": 5458509,
+    "sha256": "e6430ddaf34800ecbd347d3a4052f18d6236e2b6c6e2e43f6e518bd936598e6e",
     "storage": "lfs",
-    "selection_reason": "Editable Rose artwork with fourteen registered panels"
+    "selection_reason": "Editable Rose artwork with sixteen registered panels"
   },
   {
     "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v59_rose.cmo3",
@@ -3814,5 +3814,53 @@
     "sha256": "3b6f818cced8a9f12c63c2c0ac5a3af6bfb4d568dd008d1ccc1bacea5fe9f9b9",
     "storage": "git",
     "selection_reason": "Rose art direction, targets and independently wearable pieces"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.v59.json",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 3271,
+    "sha256": "c12c811f7e351e75c0d5957d6cdd1a01799c5d9ade8a9561a553a86b3e3480f1",
+    "storage": "git",
+    "selection_reason": "v59 comparison before splitting the ankle ruffles"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/Jade_r21_v60_rose.cmo3",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 80521330,
+    "sha256": "16a58d47966c696f5f76d1c8b8a1005e090b10c477058576917bcead65b6122d",
+    "storage": "lfs",
+    "selection_reason": "Editable r21 v60, 62 parameters, 157 meshes and layered sock openings"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v60-3d742d1119/Jade_r21_mobile.cdi3.json",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 6158,
+    "sha256": "e8c8b07dfdbcf4d7f1aaffd85147eb8fe0fdaa2d790e95586b6f4392813bf91f",
+    "storage": "git",
+    "selection_reason": "r21 v60 shared runtime with two-part ankle cuffs and open shoe fronts"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v60-3d742d1119/Jade_r21_mobile.moc3",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 8387008,
+    "sha256": "3d742d11194496d9d6658b4df1c131baa724650a571c5bc1ead67714844f6cf2",
+    "storage": "lfs",
+    "selection_reason": "r21 v60 shared runtime with two-part ankle cuffs and open shoe fronts"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/tenues-v60-3d742d1119/texture_05.png",
+    "source_group": "jade-r21-mobile-current",
+    "bytes": 2069391,
+    "sha256": "10169965387c97e32ec20797992479df0754a128b1b015ec1a2c3e2399395a7a",
+    "storage": "lfs",
+    "selection_reason": "r21 v60 shared runtime with two-part ankle cuffs and open shoe fronts"
+  },
+  {
+    "path": "jade-modeling/assets/live2d/r21_professional_art/working_v005/tenues/texture_05_vts.png",
+    "source_group": "jade-r21-wardrobe",
+    "bytes": 2321442,
+    "sha256": "f9f8711c35fb45577de557a8b41b089600dc83ec967e6884aca9d547012ac733",
+    "storage": "lfs",
+    "selection_reason": "Original Cubism page for VTube Studio and future exports before mobile-only footwear cutouts"
   }
 ]

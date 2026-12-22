@@ -22,7 +22,9 @@ Depuis la [2.8.0](../operations/handoffs/2026-12-22-codex-rose.md), le r21 v59 a
 
 Les raccords des tenues antérieures gardent leur calibrage v58. Les revers passent devant les chaussures. Sans pantalon, les chaussons réutilisent les chevilles et éliminent la bande de flanelle. Une tenue claire reçoit le rubis au lieu de la dentelle du corsage noir. Le changement de texture locale conserve sa durée de disponibilité et son retour à la tenue publique. Lors d’une évolution du modèle, contrôler la page commune des accessoires, les coordonnées du patron, les deux coiffures et le changement de tenue en mouvement avec [le parcours WebGL](../../tools/jade_r21_outfit_qa.py).
 
-La page publique 4 reste chargée. La page 5 contient Rose poudré. Les panneaux choisis dans **Local** utilisent la première page temporaire après les pages publiques, soit 6 sur la v59. Les coordonnées de la maille et de la flanelle s’adaptent en l’absence du gilet. Pour masquer la trace de broche intégrée au velours, le lecteur replie deux colonnes du maillage sur la couture centrale animée. Aucun fichier du modèle n’est réécrit.
+La page publique 4 reste chargée. La page 5 contient Rose poudré et les façades de Salomés ajourées aux mêmes coordonnées que sur la page 4. Les panneaux choisis dans **Local** utilisent la première page temporaire après les pages publiques, soit 6 sur la v60. Les coordonnées de la maille et de la flanelle s’adaptent en l’absence du gilet. Pour masquer la trace de broche intégrée au velours, le lecteur replie deux colonnes du maillage sur la couture centrale animée. Aucun fichier du modèle n’est réécrit.
+
+Depuis la [2.8.1](../operations/handoffs/2026-12-22-codex-socquettes.md), `DressOrder.java` et `dressing.js` insèrent la paire de chaussures au-dessus des pieds ou des socquettes et le bas du pantalon au-dessus du tout. `HIVER_RUBAN` reste visible avec le pantalon. Seuls le nœud et ses liens laissent place à une autre ceinture. La génération du catalogue contrôle l’ordre et la visibilité sur chaque composition.
 
 ### Choix à la voix et par écrit
 

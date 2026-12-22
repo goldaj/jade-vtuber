@@ -218,10 +218,11 @@
     const wrap = [index("ROSE_CACHECOEUR"), ...pair("ROSE_MANCHE")];
     const ribbon = [index("ROSE_CEINTURE"), index("ROSE_NOEUD"), ...pair("ROSE_LIEN")];
     const socks = pair("ROSE_SOCQUETTE"), ballerinas = pair("ROSE_BALLERINE");
-    const waistTie = [band, index("HIVER_NOEUD"), ...pair("HIVER_LIEN")];
+    const sockBacks = pair("ROSE_SOCQUETTE_DOS");
+    const waistTie = [index("HIVER_NOEUD"), ...pair("HIVER_LIEN")];
     if ([...legs, ...tights, ...pants, ...feet, ...flats, ...boots, ...slippers, ...drops, brooch,
       ...upper, waist, neck, brief, torso, bodice, belt, ...puff, skirt, black, shirt, ...cardigan,
-      ...waistTie, ...reserve, camisole, embroidered, ...wrap, ...ribbon, ...socks, ...ballerinas].some(i => i < 0)) return null;
+      band, ...waistTie, ...reserve, camisole, embroidered, ...wrap, ...ribbon, ...socks, ...sockBacks, ...ballerinas].some(i => i < 0)) return null;
 
     const units = core.getCanvasWidth() / 3840;
     const motion = torsoMotion(core, ids, units, torso, original.getDrawableVertices.bind(core));
@@ -273,7 +274,7 @@
     }
     const mask = new Int8Array(ids.length), privatePanel = new Uint8Array(ids.length);
     const order = new Int32Array(ids.length);
-    let sock, roseFeet, ankle, cuff, pin, low, fit, tunic, hide, footwear, tint, shading, previous, coverWaist;
+    let sock, shoePair, openFlats, ankle, cuff, pin, low, fit, tunic, hide, footwear, tint, shading, previous, coverWaist;
     const show = (indices, on) => { for (const i of indices) mask[i] = +on; };
     function sync() {
       const current = garments(outfit.id), {top, bottom, layers} = current;
@@ -285,9 +286,11 @@
       footwear = shoe === "auto" ? current.outfit === "local" ? "base" : current.outfit : shoe;
       const retro = top === "gothic", flannel = bottom === "winter", dark = bottom === "gothic";
       const bra = top === "base" || top === "local", shorts = bottom === "base" || bottom === "local";
-      const stockings = layers.includes("tights") && !flannel;
-      sock = layers.includes("socks") && !flannel;
-      roseFeet = footwear === "rose";
+      const stockings = layers.includes("tights");
+      sock = layers.includes("socks");
+      shoePair = footwear === "winter" ? slippers : footwear === "green" ? flats :
+        footwear === "gothic" ? boots : footwear === "rose" ? ballerinas : null;
+      openFlats = shoePair === flats && (sock || stockings);
       const wrapped = layers.includes("wrap"), bow = layers.includes("ribbon");
       const originalHose = stockings && !sock && dark && footwear === "gothic";
       const buckle = layers.includes("belt"), stone = gems.includes("brooch");
@@ -296,7 +299,7 @@
       fit = !tunic;
       coverWaist = !shorts && (bra || (top === "winter" && !flannel));
       ankle = footwear === "winter" && !flannel;
-      cuff = flannel && footwear !== "winter";
+      cuff = flannel;
       pin = !retro && stone;
       low = pin && bra;
       tint = stockings && !originalHose;
@@ -313,7 +316,8 @@
       show(wrap, wrapped);
       show(ribbon, bow);
       show(socks, sock);
-      show(ballerinas, roseFeet);
+      show(sockBacks, sock);
+      show(ballerinas, shoePair === ballerinas);
       mask[shirt] = +(top === "winter");
       show(cardigan, tunic);
       mask[brief] = +shorts;
@@ -321,11 +325,13 @@
       mask[black] = +dark;
       mask[belt] = +buckle;
       show(pants, flannel);
+      // The plaid yoke fills the gap from the waistband to the two pant legs.
+      mask[band] = +flannel;
       show(waistTie, flannel && !bow && !buckle);
       show(reserve, flannel && tunic);
       show(legs, !flannel && !originalHose);
       show(tights, originalHose);
-      show(feet, !sock && (footwear === "base" || ankle || roseFeet));
+      show(feet, !sock && (!shoePair || ankle || shoePair === ballerinas || openFlats));
       show(slippers, footwear === "winter");
       show(flats, footwear === "green");
       show(boots, footwear === "gothic");
@@ -347,6 +353,9 @@
     const color = renderer?.getModelColor;
     core.getDrawableTextureIndices = i => {
       shading = tint && (legs.includes(i) || feet.includes(i));
+      // The flat's original panel includes painted skin. Use its open version
+      // at the same UVs on the sock page when layering hosiery underneath.
+      if (openFlats && flats.includes(i)) return original.getDrawableTextureIndices.call(core, socks[0]);
       return privatePanel[i] ? privateAtlas : original.getDrawableTextureIndices.call(core, i);
     };
     if (color) renderer.getModelColor = () => {
@@ -354,23 +363,25 @@
       if (shading) { c.R *= .31; c.G *= .295; c.B *= .35; }
       return c;
     };
-    function bringForward(front, under) {
-      if (order[front] < order[under]) {
-        const saved = order[under]; order[under] = order[front]; order[front] = saved;
+    // Insert after the whole pair. Exchanging ranks would move a shoe behind
+    // the foot it covers. Winter and base use opposite left/right conventions.
+    function above(pair, last) {
+      for (const front of pair) {
+        const from = order[front];
+        if (from >= last) continue;
+        for (let i = 0; i < order.length; i++)
+          if (order[i] > from && order[i] <= last) order[i]--;
+        order[front] = last;
       }
     }
+    const lastOf = pair => Math.max(order[pair[0]], order[pair[1]]);
     core.getDrawableRenderOrders = () => {
       const source = original.getDrawableRenderOrders.call(core);
-      if ((!ankle && !cuff && !coverWaist && !tunic && !sock) || source.length !== order.length) return source;
+      if (source.length !== order.length) return source;
       order.set(source);
-      if (sock && !roseFeet && footwear !== "base") {
-        const pair = ankle ? slippers : footwear === "green" ? flats : boots;
-        for (const shoe of pair) for (const under of socks) bringForward(shoe, under);
-      }
-      if (ankle || cuff) {
-        const back = ankle || footwear === "base" ? feet : footwear === "green" ? flats : roseFeet ? ballerinas : boots;
-        for (const front of ankle ? slippers : pants) for (const under of back) bringForward(front, under);
-      }
+      const under = sock ? socks : feet;
+      if (shoePair) above(shoePair, lastOf(under));
+      if (cuff) above(pants, lastOf(shoePair || under));
       if (coverWaist) {
         // Put the waist behind the skirt without moving the skirt in front of the hands.
         const first = Math.min(order[embroidered], order[skirt], order[black]);
@@ -379,7 +390,7 @@
           order[waist] = first;
         }
       }
-      if (tunic) for (const sleeve of sleeves) bringForward(sleeve, torso);
+      if (tunic) above(sleeves, order[torso]);
       return order;
     };
     core.getDrawableVertexUvs = i => i === bodice && (hide & 2) ? unbelted :
@@ -400,7 +411,7 @@
         for (let k = 0; k < v.length; k++) out[k] = v[k] + delta[k];
         return out;
       }
-      if (!(low && i === brooch) && !(ankle && (slippers.includes(i) || feet.includes(i)))) return v;
+      if (!(low && i === brooch) && !(ankle && slippers.includes(i)) && !((ankle || openFlats) && feet.includes(i))) return v;
       const out = points.get(i), foot = feet.includes(i), center = i === slippers[0] ? 1725 : 2085;
       for (let k = 0; k < v.length; k += 2) {
         out[k] = v[k];

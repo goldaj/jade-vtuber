@@ -110,6 +110,9 @@ def build(profile, sdk, chromium):
             # Compare a complete WebGL frame to the same selection assembled
             # from our independent passes before replacing the previous book.
             samples = [
+                ["winter","winter",1,"rose",0,0], ["winter","winter",33,"rose",1,2],
+                ["green","winter",3,"rose",0,0], ["rose","winter",24,"base",0,1],
+                ["winter","winter",5,"green",1,0], ["rose","rose",56,"green",0,0],
                 ["rose","rose",56,"rose",1,0,2], ["rose","green",0,"rose",0,0,1],
                 ["winter","rose",24,"base",0,2,2], ["rose","gothic",36,"green",1,3,1],
                 ["rose","winter",8,"rose",1,0], ["gothic","rose",48,"gothic",0,1],

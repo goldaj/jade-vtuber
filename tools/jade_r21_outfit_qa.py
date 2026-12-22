@@ -260,6 +260,19 @@ def check_dressing(page, output):
             if (i < 0 || core.getDrawableDynamicFlagIsVisible(i) !== on ||
                 Math.abs(core.getDrawableOpacity(i) - Number(on)) > .001) throw Error(name);
         }
+        function ankle(side, on, shoe, flannel) {
+            panel('ROSE_SOCQUETTE_DOS'+side, on);
+            panel('ROSE_SOCQUETTE'+side, on);
+            const order = core.getDrawableRenderOrders();
+            const at = part => order[ids.indexOf('JAD_R21_' + part + side)];
+            const shoePanel = {rose:'ROSE_BALLERINE', green:'GREEN_SHOE',
+                winter:'HIVER_CHAUSSON', gothic:'NOIR_BOOT'}[shoe];
+            const under = at(on ? 'ROSE_SOCQUETTE' : 'BARE_FOOT'), leg = at('BARE_LEG');
+            if ((on && !(at('ROSE_SOCQUETTE_DOS') < leg && leg < under)) ||
+                (shoePanel && under >= at(shoePanel)) ||
+                (flannel && (shoePanel ? at(shoePanel) : under) >= at('HIVER_FLANELLE')))
+                throw Error('ankle layers ' + side + ' ' + shoe);
+        }
         let count = 0;
         const items = ['green', 'base', 'winter', 'gothic', 'rose'];
         const rigOk = () => {
@@ -297,9 +310,9 @@ def check_dressing(page, output):
                             panel('HIVER_CHAUSSON'+side, shoe === 'winter');
                             panel('HIVER_FLANELLE'+side, dress === 'winter');
                             panel('ROSE_BALLERINE'+side, shoe === 'rose');
-                            panel('ROSE_SOCQUETTE'+side, dress === 'rose');
+                            ankle(side, dress === 'rose', shoe, dress === 'winter');
                             panel('BARE_FOOT'+side, dress !== 'rose' && (shoe === 'base' || shoe === 'rose'
-                                || (shoe === 'winter' && dress !== 'winter')));
+                                || (shoe === 'winter' && dress !== 'winter') || (shoe === 'green' && dress === 'gothic')));
                             panel('NOIR_TIGHTS'+side, dress === 'gothic' && shoe === 'gothic');
                         }
                         if (JadeAvatar.hairstyle !== style || JadeAvatar.outfit !== dress) throw Error('preset');
@@ -324,7 +337,10 @@ def check_dressing(page, output):
                     panel('ROSE_JUPE', bottom === 'rose');
                     panel('ROSE_CACHECOEUR', now.layers.includes('wrap'));
                     panel('ROSE_NOEUD', now.layers.includes('ribbon'));
-                    panel('ROSE_SOCQUETTE_L', bottom !== 'winter' && now.layers.includes('socks'));
+                    panel('HIVER_RUBAN', bottom === 'winter');
+                    panel('HIVER_NOEUD', bottom === 'winter' && !now.layers.includes('ribbon') && !now.layers.includes('belt'));
+                    for (const side of ['_R', '_L'])
+                        ankle(side, now.layers.includes('socks'), 'gothic', bottom === 'winter');
                     panel('RESTORED_TORSO', top === 'green');
                     panel('RESTORED_SKIRT', bottom === 'green');
                     panel('NOIR_BODICE', top === 'gothic');
@@ -403,8 +419,19 @@ def check_dressing(page, output):
         }""", arg=expected, timeout=8000)
 
     select(4, "drops")
+    select(0, "winter", "outfit")
+    select(1, "rose")
+    page.evaluate("""() => new Promise(resolve => __qaModel.internalModel.once(
+        'beforeModelUpdate', () => requestAnimationFrame(() => resolve())))""")
+    page.screenshot(path=str(output/"cozy-ballerines.png"))
     select(0, "rose", "outfit")
     clip(2)
+    for shoes in ("winter", "rose"):
+        select(1, shoes)
+        page.evaluate("""() => new Promise(resolve => __qaModel.internalModel.once(
+            'beforeModelUpdate', () => requestAnimationFrame(() => resolve())))""")
+        page.screenshot(path=str(output/f"socquettes-{shoes}.png"))
+    select(1, "auto")
     select(3, "none")
     clip(0)
     select(0, "wrap", "layers")

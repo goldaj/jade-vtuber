@@ -120,12 +120,30 @@ class Wardrobe(unittest.TestCase):
         self.assertEqual(clip["selector"]["states"], ["none", "daisy", "rose"])
         self.assertEqual(clip["detach"], {"JAD_R21_BOB_BOW": [1]})
         parts = {p["id"].removeprefix("JAD_R21_ROSE_"): p["rig"] for p in sheet["pieces"]}
-        self.assertEqual(len(parts), 14)
+        self.assertEqual(len(parts), 16)
         decoration = parts.pop("BARRETTE")
         self.assertEqual(decoration["selector"], clip["selector"]["id"])
         self.assertEqual(decoration["show"], [2])
         for name, part in parts.items():
             self.assertEqual(part["show"], [4], name)
+
+    def test_sock_opening_wraps_each_ankle(self):
+        pieces = {p["id"]: p for p in self.rose["sheets"][0]["pieces"]}
+        base = {p["id"]: p["rig"] for s in self.profile["sheets"] for p in s["pieces"]}
+        for side in ("L", "R"):
+            front = pieces["JAD_R21_ROSE_SOCQUETTE_" + side]
+            back = pieces["JAD_R21_ROSE_SOCQUETTE_DOS_" + side]
+            leg = base["JAD_R21_BARE_LEG_" + side]
+            self.assertLess(back["rig"]["order"], leg["order"])
+            self.assertLess(leg["order"], front["rig"]["order"])
+            for key in ("donor", "rails", "show"):
+                self.assertEqual(front["rig"][key], back["rig"][key])
+            self.assertEqual(front["rig"]["donor"], leg["donor"])
+            self.assertTrue(front["upperEdge"])
+            for x, y in front["upperEdge"]:
+                self.assertLess(back["rows"][0][0], y)
+                self.assertLess(y, back["rows"][-1][0])
+                self.assertTrue(all(left < x < right for _, left, right in back["rows"]))
 
     def test_catalogue_covers_sources_and_active_assets(self):
         entries = {item["path"]: item for item in read(ROOT/"jade-modeling/ASSET_MANIFEST.json")}
@@ -137,7 +155,11 @@ class Wardrobe(unittest.TestCase):
         files += [CLOTHES/"rose.json", CLOTHES/self.rose["brief"], CLOTHES/self.rose["sheets"][0]["file"],
                   (CLOTHES/self.rose["model"]).resolve(), CLOTHES.parent/"Jade_Rose.psd",
                   CLOTHES.parent/(self.rose["output"]+".cmo3")]
-        files += [CLOTHES/e["file"] for e in self.profile["delivery"]["textures"].values()]
+        for profile in (self.profile, self.rose):
+            for entry in profile["delivery"]["textures"].values():
+                file = CLOTHES/entry["file"]
+                self.assertEqual(asset(file)[0], entry["sha256"])
+                files.append(file)
         files += [CLOTHES/s["file"] for s in self.profile["sheets"]]
         files += sorted({CLOTHES/p["art"]["file"]
                          for s in self.profile["sheets"] for p in s["pieces"] if "art" in p})

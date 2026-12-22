@@ -1,5 +1,7 @@
 # Rose poudré et barrettes indépendantes · 22 décembre 2026
 
+**Mise à jour du 22 décembre** — Le [correctif v60](2026-12-22-codex-socquettes.md) remplace la base de travail et le patron actuel produit 16 calques. Pour reproduire cette v59 historique, retrouver le patron, le PSD et le manifeste de `6209332`. Pour une autre tenue, partir du CMO3 v60 et du manifeste actif.
+
 **Reprise rapide.** Utiliser les branches `develop` de Jade et de [VTube Physics Lab](https://github.com/goldaj/vtube-physics-lab/tree/ad4316090a8fc4e0be1b66d7d1b98dc8ab3e8d17). Jade fournit le personnage, les dessins, les patrons, les lecteurs et les contrôles métier. Le Lab fournit le [skill live2d-outfit](https://github.com/goldaj/vtube-physics-lab/blob/ad4316090a8fc4e0be1b66d7d1b98dc8ab3e8d17/skills/live2d-outfit/SKILL.md), le montage, la vérification des maillages et l’emballage VTS. Au prochain lot, partir du modèle **v59**. Pour reproduire exactement Rose poudré, conserver sa recette **v58 → v59**.
 
 ## Échanges accessibles

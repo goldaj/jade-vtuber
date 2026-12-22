@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Ouvertures et combinaisons du dressing](../../operations/handoffs/2026-12-22-codex-socquettes.md#échanges-accessibles) · 22 décembre 2026. Signalements sur les socquettes et les ballerines, extension du contrôle à l’ensemble du dressing.
+
 [Jade v59 · Rose poudré et barrettes](../../operations/handoffs/2026-12-22-codex-rose.md#échanges-accessibles) · 22 décembre 2026. Décisions successives et bilan de réalisation, avec les limites des sources accessibles.
 
 [Reprise du dépôt, documentation et synchronisation des branches](../../operations/handoffs/2026-12-22-codex-reprise.md#échanges-accessibles) · 22 décembre 2026. Extraits par rôle et limites de couverture. Consulter séparément les [règles actuelles](../../../AGENTS.md).

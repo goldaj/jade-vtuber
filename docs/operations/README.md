@@ -2,7 +2,7 @@
 
 **Départ obligatoire pour les agents IA :** [`AGENTS.md`](../../AGENTS.md), puis [contrat de collaboration](AGENT_COORDINATION.md).
 
-Pour reprendre le travail, suivre le [guide par domaine](../handbook/AI_HANDOFF.md) et les [priorités](../backlog/README.md#reprise-prioritaire). Pour le r21 v59 et Android 2.8.0, lire [Rose poudré et barrettes](handoffs/2026-12-22-codex-rose.md). La [fiche du 22 décembre](handoffs/2026-12-22-codex-reprise.md) distingue les versions livrées des essais à confirmer.
+Pour reprendre le travail, suivre le [guide par domaine](../handbook/AI_HANDOFF.md) et les [priorités](../backlog/README.md#reprise-prioritaire). Pour le r21 v60 et Android 2.8.1, lire [les assemblages du dressing](handoffs/2026-12-22-codex-socquettes.md) et [Rose poudré et barrettes](handoffs/2026-12-22-codex-rose.md). La [fiche du 22 décembre](handoffs/2026-12-22-codex-reprise.md) distingue les versions livrées des essais à confirmer.
 
 | Besoin | Source de référence |
 | --- | --- |

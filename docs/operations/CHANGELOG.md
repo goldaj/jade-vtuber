@@ -1,3 +1,7 @@
+## 2026-12-22 · Ouvertures des socquettes et assemblages du dressing
+
+[Android 2.8.1, code 28 et r21 v60](handoffs/2026-12-22-codex-socquettes.md) depuis `develop@6209332`. ART-017 et REC-071. Le revers entoure chaque cheville. Les chaussures passent devant les pieds et sous le pantalon. Les Salomés laissent apparaître les collants ou les socquettes et la flanelle reste entière quand on change de ceinture.
+
 ## 2026-12-22 · Rose poudré et barrettes interchangeables
 
 [Android 2.8.0, code 27 et r21 v59](handoffs/2026-12-22-codex-rose.md) depuis `develop@5241fa1`. ART-017 et REC-071. Le caraco, le cache-cœur, le nœud, la jupe, les socquettes et les ballerines rejoignent le Dressing. Les barrettes sauge et rose suivent les deux coiffures. Le modèle garde ses animations et ses canaux de physique. Sélection manuelle et commandes de tenue partagent les mêmes choix. Validation physique sur le téléphone à confirmer.

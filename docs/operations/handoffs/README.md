@@ -4,6 +4,8 @@
 
 ## Livraisons récentes
 
+[Ouvertures des socquettes et assemblages du dressing · r21 v60](2026-12-22-codex-socquettes.md) · 22 décembre 2026.
+
 [Dynamique du buste r21 · gestes, poses et respiration](2026-12-22-codex-dynamique-r21.md) · 22 décembre 2026.
 
 [Sous-titres · dernières lignes et position dans le Dressing](2026-12-22-codex-sous-titres.md) · 22 décembre 2026.

@@ -34,15 +34,25 @@
   "delivery": {
     "manifest": "../../livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json",
     "vtsTemplate": "../../livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_v45.vtube.json",
+    "openFronts": {
+      "sourcePage": 4,
+      "sha256": "e86a4ac79f2fc2f449e0859fdcd5cc82c0a3f5e4ae289e09ff0102146156c5ac",
+      "rects": [[1397, 587, 1563, 913], [1614, 587, 1776, 913]],
+      "opening": {"endY": 763, "channel": 0, "relativeTo": 1, "threshold": [-8, 1]}
+    },
     "textures": {
       "3": {
         "file": "texture_03_vts.png",
         "sha256": "da025e638299f29cc3a3722b890d03ce2cb8ef58e0219befa1c4d4fc65d27029"
+      },
+      "5": {
+        "file": "texture_05_vts.png",
+        "sha256": "f9f8711c35fb45577de557a8b41b089600dc83ec967e6884aca9d547012ac733"
       }
     }
   },
   "source": "../Jade_r21_v58_tenues.cmo3",
-  "output": "Jade_r21_v59_rose",
+  "output": "Jade_r21_v60_rose",
   "rig": {
     "selector": {
       "id": "ParamJadeOutfit",
@@ -78,6 +88,8 @@
       ["JAD_R21_ROSE_CEINTURE","JAD_R21_ROSE_NOEUD",4],
       ["JAD_R21_ROSE_NOEUD","JAD_R21_ROSE_LIEN_R",4],
       ["JAD_R21_ROSE_NOEUD","JAD_R21_ROSE_LIEN_L",4],
+      ["JAD_R21_ROSE_SOCQUETTE_DOS_L","JAD_R21_ROSE_SOCQUETTE_L",4],
+      ["JAD_R21_ROSE_SOCQUETTE_DOS_R","JAD_R21_ROSE_SOCQUETTE_R",4],
       ["JAD_R21_ROSE_BALLERINE_L","JAD_R21_ROSE_SOCQUETTE_L",4],
       ["JAD_R21_ROSE_BALLERINE_R","JAD_R21_ROSE_SOCQUETTE_R",4]
     ],
@@ -103,8 +115,34 @@
       "alpha": [50, 216],
       "pieces": [
         {
+          "id": "JAD_R21_ROSE_SOCQUETTE_DOS_R",
+          "rows": [[920, 1010, 1102], [962, 1010, 1102]],
+          "transform": [2.14, 1.94921, -540.98, 2386.4762],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 482,
+            "cell": 8,
+            "donor": "JAD_R21_LEG_FOOT_R_CONTINUOUS",
+            "show": [4],
+            "rails": [
+              [915, 1057, 4170, 1721, 2],
+              [977, 1057, 4288, 1724, 2.02],
+              [1006, 1057, 4349, 1725, 2.13],
+              [1050, 1057, 4445, 1730, 2.14],
+              [1130, 1057, 4600, 1740, 1.91],
+              [1230, 1057, 4784, 1742, 1.83]
+            ]
+          }
+        },
+        {
           "id": "JAD_R21_ROSE_SOCQUETTE_R",
           "rows": [[920, 995, 1120], [1220, 995, 1120]],
+          "upperEdge": [
+            [1015,944], [1020,945], [1023,948], [1028,947], [1032,947.3], [1036,950.6],
+            [1041,948.8], [1045,948.5], [1049,949.5], [1053,951.6], [1058,949.7], [1064,948.9],
+            [1068,949.2], [1071,950.8], [1076,948.5], [1079,948], [1083,948.9], [1086,946.8],
+            [1091,946.6], [1094,944.5], [1097,944]
+          ],
           "transform": [2.14, 1.94921, -540.98, 2386.4762],
           "rig": {
             "part": "PartJadeRose",
@@ -154,8 +192,35 @@
           ]
         },
         {
+          "id": "JAD_R21_ROSE_SOCQUETTE_DOS_L",
+          "rows": [[920, 1137, 1231], [962, 1137, 1231]],
+          "transform": [2.14, 1.94921, -444.76, 2386.4762],
+          "rig": {
+            "part": "PartJadeRose",
+            "order": 482,
+            "cell": 8,
+            "donor": "JAD_R21_LEG_FOOT_L_CONTINUOUS",
+            "show": [4],
+            "rails": [
+              [915, 1184, 4170, 2089, 2],
+              [977, 1184, 4288, 2086, 2.02],
+              [1006, 1184, 4349, 2085, 2.13],
+              [1050, 1184, 4445, 2080, 2.14],
+              [1130, 1184, 4600, 2070, 1.91],
+              [1230, 1184, 4784, 2068, 1.83]
+            ]
+          }
+        },
+        {
           "id": "JAD_R21_ROSE_SOCQUETTE_L",
           "rows": [[920, 1122, 1247], [1220, 1122, 1247]],
+          "upperEdge": [
+            [1142,943], [1146,944], [1148,947.4], [1152,946.7], [1156,947], [1159,949.5],
+            [1161,950.4], [1164,948.8], [1168,948.4], [1172,949.3], [1176,951.6], [1180,949.7],
+            [1184,949.5], [1188,951.4], [1191,950], [1195,949.5], [1199,951.1], [1204,948.8],
+            [1207,948.6], [1211,949.7], [1215,947.2], [1218,946.7], [1221,947.1], [1224,945],
+            [1226,944]
+          ],
           "transform": [2.14, 1.94921, -444.76, 2386.4762],
           "rig": {
             "part": "PartJadeRose",
