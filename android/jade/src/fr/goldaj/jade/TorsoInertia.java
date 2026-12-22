@@ -1,41 +1,65 @@
 package fr.goldaj.jade;
 
-/** Secondary motion in r21 drawing pixels. The pose and the material drive one shared surface. */
+/** Draw-only secondary motion, in r21 drawing pixels. Keep in sync with dressing.js. */
 public final class TorsoInertia {
     public float x, y;
-    private float vx, vy;
+    private float springX, springY, vx, vy, slowX, slowY;
+    private boolean started;
 
     public void reset() {
-        x = y = vx = vy = 0;
+        started = false;
+        x = y = springX = springY = vx = vy = 0;
     }
 
-    public void step(float dt, float dx, float dy, float body, float roll, float lean, float breath) {
-        if (!(dt > 0) || dt > .15f) {
+    /** Pose inputs exclude the head angles injected by the gesture itself. */
+    public void step(float dt, float dx, float dy, float body, float roll, float weight,
+            float lean, float yaw, float pitch, float breath) {
+        if (dt > .25f) {
             reset();
             return;
         }
-        // The finger and screen travel down in +Y, Cubism goes up. Keep small
-        // movements from the motion tracks even with phone gestures turned off.
-        float tx = Math.max(-8, Math.min(8, -6 * dx - .13f * body + .11f * roll));
-        float ty = Math.max(-12, Math.min(12, 10 * dy - .19f * roll + 5 * lean + 6 * (breath - .43f)));
+        if (!(dt > 0)) return;
+
+        // Follow changes of support and voluntary gestures. A pose held for
+        // several seconds must not keep pulling fabric to one side.
+        float sway = 32 * weight + 1.6f * (body + roll) + 1.55f * yaw;
+        float rise = 1.95f * pitch - 30 * lean;
+        if (!started) {
+            slowX = sway;
+            slowY = rise;
+            started = true;
+        }
+        float blend = 1 - (float) Math.exp(-5 * dt);
+        slowX += (sway - slowX) * blend;
+        slowY += (rise - slowY) * blend;
+
+        // ParamBreath runs from .08 to .65 on the 36 s idle. Other clips
+        // can omit it (zero). A short drag counts even below full speed.
+        float lift = breath > 0 ? 46 * (Math.max(.08f, Math.min(.65f, breath)) - .35f) : 0;
+        float tx = slowX - sway - 34 * dx * (2 - Math.abs(dx));
+        float ty = slowY - rise + lift + 45 * dy * (2 - Math.abs(dy));
         int steps = (int) Math.ceil(dt * 120);
         float h = dt / steps;
         for (int i = 0; i < steps; i++) {
-            vx += ((tx - x) * 484 - 27 * vx) * h;
-            vy += ((ty - y) * 576 - 28 * vy) * h;
-            x = Math.max(-10, Math.min(10, x + vx * h));
-            y = Math.max(-14, Math.min(14, y + vy * h));
+            vx += ((tx - springX) * 400 - 14 * vx) * h;
+            vy += ((ty - springY) * 441 - 15 * vy) * h;
+            springX += vx * h;
+            springY += vy * h;
         }
+        // Limit the visible excursion smoothly, without clipping the spring's return.
+        x = 34 * (float) Math.tanh(springX / 34);
+        y = 44 * (float) Math.tanh(springY / 44);
     }
 
-    // Same continuous field on skin, seams, fasteners and fabric. Zero at
-    // the collar, armholes and waist. x is relative to the canvas midline.
+    // One field shared by skin, seams and fabric in torso-relative coordinates.
+    // Keep the collar, armholes and waist attached to the Cubism pose.
     public static float influence(float x, float y) {
-        float side = Math.abs(x), height = (y - 1520) / 293;
-        if (side >= 342 || Math.abs(height) >= 1) return 0;
-        float edge = Math.min(1, (342 - side) / 155);
+        float side = Math.abs(x), height = Math.abs(y - 1520);
+        if (side >= 322 || height >= 260) return 0;
+        float edge = Math.min(1, (322 - side) / 180);
+        float vertical = Math.min(1, (260 - height) / 207);
         float middle = Math.min(1, side / 138);
-        float vertical = 1 - height * height;
-        return vertical * vertical * edge * edge * (3 - 2 * edge) * (.78f + .22f * middle * middle);
+        return vertical * vertical * (3 - 2 * vertical) * edge * edge * (3 - 2 * edge)
+                * (.91f + .09f * middle * middle);
     }
 }

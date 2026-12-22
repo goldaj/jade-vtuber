@@ -889,9 +889,10 @@
       if (detachDressing && window.JadeDressing?.motion) {
         const drag = touchSpeed ? clamp(1 - (now - touchSpeed.time - 44) / 120, 0, 1) : 0;
         const spring = shakeImpulse ? shakeSpring(now) : 0;
+        const sx = (shakeImpulse?.x ?? 0)*spring, sy = (shakeImpulse?.y ?? 0)*spring;
         window.JadeDressing.motion(now,
-          clamp((touchSpeed?.x ?? 0)*drag + (shakeImpulse?.x ?? 0)*spring, -1, 1),
-          clamp((touchSpeed?.y ?? 0)*drag + (shakeImpulse?.y ?? 0)*spring, -1, 1));
+          clamp((touchSpeed?.x ?? 0)*drag + sx, -1, 1),
+          clamp((touchSpeed?.y ?? 0)*drag + sy, -1, 1), sx, sy);
       }
       core.setParameterValueById("ParamMouthOpenY", opening);
       const prepared = r21Reply?.onPrepared;

@@ -1,5 +1,7 @@
 # Passations actives entre agents
 
+[Dynamique du buste r21 · gestes, poses et respiration](2026-12-22-codex-dynamique-r21.md) · 22 décembre 2026.
+
 [Sous-titres · dernières lignes et position dans le Dressing](2026-12-22-codex-sous-titres.md) · 22 décembre 2026.
 
 [Dressing · voix, images et inertie du r21](2026-12-22-codex-apparence.md) · 22 décembre 2026.

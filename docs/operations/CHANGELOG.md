@@ -1,5 +1,7 @@
 ## 2026-12-22 · Lire la fin des sous-titres dans toutes les pièces
 
+[Jade 2.7.2](handoffs/2026-12-22-codex-dynamique-r21.md), code Android 26, ART-017 et REC-071 depuis `develop@841cc55`. Le mouvement de la poitrine était trop faible et décentré en appui latéral. `TorsoInertia`, `Avatar`, `JadeDressView` et le salon Web suivent désormais le torse, la respiration, les gestes de tête et les changements d’appui. Les tests contrôlent le déplacement projeté des deux côtés et le retour au repos. Aucune retouche du modèle ni des images.
+
 [Jade 2.7.1](handoffs/2026-12-22-codex-sous-titres.md), code Android 25, REC-066 depuis `develop@fbfbff7`. `JadeActivity.java` suit la dernière ligne et place le texte derrière le Dressing. `JadeSession.java`, `ClassicVoice.java` et `NativeLive.java` évitent un effacement anticipé pendant la lecture. `jade-theme.css` conserve l’ancrage de la chambre même pendant les essayages. La comparaison de la position et de la dernière ligne figure dans `jade_r21_outfit_qa.py`. Contrôle sur émulateur Android 13 et dans Chromium, ressenti sur téléphone à confirmer.
 
 ## 2026-12-22 · Regarder et changer ses tenues à la voix

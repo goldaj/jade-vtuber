@@ -24,6 +24,8 @@ public final class JadeDressView extends CubismModel {
     private final float[][] moving;
     private static final float[] FIXED = new float[0];
     private float follow;
+    private int pivot;
+    private float restX, restY;
     private float[] unbelted;
     private int[] tuck;
     private static final float[] HOSIERY = {.31f, .295f, .35f, 1};
@@ -75,6 +77,20 @@ public final class JadeDressView extends CubismModel {
                 reserve, waistTie, new int[]{neck, waist, brief, torso, bodice, belt, skirt, black, shirt, brooch})
                 && units > 0;
         if (!compatible) return;
+        // The original torso follows the body even when another top is visible.
+        // Bind to its central vertex before the first motion, never the screen.
+        float[] rest = super.getDrawableVertices(torso);
+        float best = Float.POSITIVE_INFINITY;
+        for (int k = 0; k < rest.length; k += 2) {
+            float x = rest[k], y = rest[k+1] - 980 * units;
+            float distance = x*x + y*y;
+            if (distance < best) {
+                best = distance;
+                pivot = k;
+            }
+        }
+        restX = rest[pivot];
+        restY = rest[pivot+1];
         for (int i : new int[]{shirt, band, pants[0], pants[1]}) tailor(i);
         closeSeam();
         // A ruby from the earring panel avoids bringing dark lace onto light tops.
@@ -192,7 +208,7 @@ public final class JadeDressView extends CubismModel {
         boolean originalHose = stockings && dark && footwear.equals("gothic");
         boolean buckle = current.layers.contains("belt"), stone = current.worn(gems).contains("brooch");
         tunic = current.layers.contains("cardigan");
-        follow = tunic ? .58f : bra ? 1 : top.equals("winter") ? .65f : .78f;
+        follow = tunic ? .84f : bra ? 1 : top.equals("winter") ? .89f : .94f;
         coverWaist = !shorts && (bra || (top.equals("winter") && !flannel));
         ankle = footwear.equals("winter") && !flannel;
         cuff = flannel && !footwear.equals("winter");
@@ -293,13 +309,18 @@ public final class JadeDressView extends CubismModel {
     @Override public float[] getDrawableVertices(int i) {
         float[] v = fitted(i);
         if (!compatible || follow == 0 || moving[i] == FIXED || (torsoMotion.x == 0 && torsoMotion.y == 0)) return v;
-        // Discover torso panels once by position, including new clothes on this rig.
+        float[] posed = super.getDrawableVertices(torso);
+        float originX = posed[pivot] - restX, originY = posed[pivot+1] - restY;
+        // Discover panels relative to the moving torso, including future tops.
         if (moving[i] == null) {
             moving[i] = FIXED;
             String id = getDrawableId(i).getString();
-            if (id.contains("HAIR") || id.contains("ARM") || id.contains("SLEEVE") || id.contains("MANCHE")) return v;
+            if (id.contains("HAIR") || id.contains("BOB") || id.contains("ARM") || id.contains("SLEEVE")
+                    || id.contains("MANCHE") || id.contains("PUFF") || id.contains("SKIRT")
+                    || id.endsWith("_NECK") || id.endsWith("_NECK_SKIN")) return v;
             for (int k = 0; k < v.length; k += 2) {
-                if (Math.abs(v[k] / units) < 400 && Math.abs(v[k+1] / units - 980) < 390) {
+                if (Math.abs((v[k] - originX) / units) < 400
+                        && Math.abs((v[k+1] - originY) / units - 980) < 390) {
                     moving[i] = new float[v.length];
                     break;
                 }
@@ -308,7 +329,8 @@ public final class JadeDressView extends CubismModel {
         }
         float[] out = moving[i];
         for (int k = 0; k < v.length; k += 2) {
-            float w = units * follow * TorsoInertia.influence(v[k] / units, 2500 - v[k+1] / units);
+            float w = units * follow * TorsoInertia.influence(
+                    (v[k] - originX) / units, 2500 - (v[k+1] - originY) / units);
             out[k] = v[k] + torsoMotion.x * w;
             out[k+1] = v[k+1] + torsoMotion.y * w;
         }

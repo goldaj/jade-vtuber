@@ -1,8 +1,8 @@
-# Jade pour Android 2.7.1
+# Jade pour Android 2.7.2
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.7.1** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.7.2** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
@@ -53,7 +53,7 @@ Sur l’accueil ou en plein écran 2D, maintiens Jade du doigt, déplace-la puis
 - **Rappels** · Crée, modifie, reporte, annule ou confirme une échéance. Active **Config → Rappels sur ce téléphone** pour les notifications Android. Toucher une notification ouvre le rappel. Confirmer sa lecture reste une action séparée. Le téléphone programme les alertes et demande périodiquement une synchronisation au PC. Android peut les retarder selon le réseau et la batterie.
 - **Coiffure et tenue** · Dans **Config → Apparence**, choisis **Longs ébouriffés** ou **Carré fleuri**. La tenue **Cozy hiver** habille Jade du gilet sauge et du pantalon en flanelle. La robe verte reste sa première tenue. Les vêtements et les cheveux se changent indépendamment. Ces réglages 2D disparaissent en AR.
 - **À la voix ou dans Chat** · Dis par exemple « Garde ton pull, mets les bottines et ajoute la broche ». Jade peut choisir une pièce, plusieurs bijoux ou un ensemble depuis la scène 2D, en classique et en Live. Le cœur reste une proposition. [Choisir une tenue](../../docs/handbook/USER_GUIDE.md#choisir-une-tenue).
-- **Mouvement du r21** · La respiration, les mouvements du torse, les glissements au doigt et les secousses actives entraînent les panneaux superposés. Le gilet atténue ce mouvement.
+- **Mouvement du r21** · Depuis la 2.7.2, le buste et le haut suivent la respiration et réagissent aux gestes de Jade, même déhanchée. Déplace-la puis relâche pour voir le retour amorti. Les secousses utilisent le réglage existant. Le gilet atténue légèrement le mouvement.
 - **Local** · L’interrupteur **Config → Apparence → Local** est activé par défaut. Désactive-le pour masquer Local dans le menu Tenue et dans les ensembles, hauts et bas du Dressing. Jade reprend alors la dernière tenue publique. Le téléphone mémorise ce choix. Réactive-le pour retrouver l’option quand le PC associé propose une variante compatible. Elle se charge à la sélection. Le fichier manque, Jade quitte le premier plan ou le PC ne répond plus pendant quelques secondes ? La tenue précédente revient. Sélectionne à nouveau **Local** après reconnexion pour la porter. [Préparer une variante sur le PC](../../docs/operations/handoffs/2026-12-20-codex-tenue-locale.md#installation-privée).
 - **Config** · Coiffure, tenue, animation, météo par position ou ville, streaming, suivi Discord, dépenses OpenAI, contexte, bilans si disponibles, association de comptes, gestion des branches et journal du PC. La chambre d’origine reste disponible sans position ni météo. Les changements de pièce conservent le micro et le fil.
 - **Comptes associés** · Dans Config, ouvre ce panneau pour vérifier si Jade te reconnaît aussi sur Discord. Le téléphone et le navigateur utilisent le même profil sur le PC. Si Discord indique **Associé**, tu n’as aucune commande à envoyer. **Associer un autre compte** reste disponible pour un deuxième compte ou pour Twitch.

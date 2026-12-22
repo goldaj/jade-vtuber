@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Dynamique du buste r21 · gestes, poses et respiration](../../operations/handoffs/2026-12-22-codex-dynamique-r21.md#échanges-accessibles) · 22 décembre 2026.
+
 [Sous-titres · dernières lignes et position dans le Dressing](../../operations/handoffs/2026-12-22-codex-sous-titres.md#échanges-accessibles) · 22 décembre 2026.
 
 [Dressing · voix, images et inertie du r21](../../operations/handoffs/2026-12-22-codex-apparence.md#échanges-accessibles) · 22 décembre 2026.

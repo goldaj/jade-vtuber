@@ -379,6 +379,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
         long now = SystemClock.uptimeMillis();
         try {
             float dt = last == 0 ? 1f / 30 : Math.min(.08f, (now - last) * .001f);
+            if ((last == 0 || now - last > 1000) && rig.dress != null) rig.dress.torsoMotion.reset();
             last = now;
             glViewport(0, 0, width, height);
             glClearColor(0, 0, 0, 0);
@@ -699,8 +700,10 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 Garments fit = bound == null ? garments : temporary;
                 dress.select(fit, pair, jewelry);
                 dress.torsoMotion.step(dt, inertia.x, inertia.y, model.getParameterValue(body),
-                        model.getParameterValue(roll), model.getParameterValue(lean),
-                        breath < 0 ? .43f : model.getParameterValue(breath));
+                        model.getParameterValue(roll), weight < 0 ? 0 : model.getParameterValue(weight),
+                        model.getParameterValue(lean), model.getParameterValue(yaw) - 30 * inertia.x,
+                        model.getParameterValue(pitch) - 26 * inertia.y,
+                        breath < 0 ? 0 : model.getParameterValue(breath));
                 String style = bob ? "floral-long-bob" : "classic";
                 if (hasDressing && (frameLook == null || !frameLook.matches(fit, pair, style, jewelry)))
                     frameLook = new Dressing.Look(fit, pair, style, jewelry);

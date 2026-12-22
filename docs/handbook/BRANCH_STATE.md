@@ -1,5 +1,7 @@
 ## Sous-titres du téléphone · 22 décembre 2026
 
+[Android 2.7.2 et salon Web](../operations/handoffs/2026-12-22-codex-dynamique-r21.md) · Le buste suit le torse du r21 dans ses différentes poses. Le déplacement au doigt, la secousse et les gestes volontaires produisent un mouvement amorti sur tous les hauts. La respiration reste plus discrète. Le ressenti sur téléphone reste à confirmer dans REC-071.
+
 [Android 2.7.1 et salon Web](../operations/handoffs/2026-12-22-codex-sous-titres.md) · Les dernières lignes de la bulle restent visibles au même endroit dans toutes les pièces. Les menus du Dressing passent devant. Android garde le texte pendant une lecture longue. Le suivi sur téléphone reste dans REC-066.
 
 ## Jade pour Android 2.7.0 et salon Web · 22 décembre 2026

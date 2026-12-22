@@ -54,44 +54,78 @@ def expected(profile):
 
 
 def torso_probe(page, panel):
-    """Measure the moving mesh and the fixed anchors on one frozen r21 pose."""
+    """Measure both sides of each visible top at 360 dp, including off-centre poses."""
     result = page.evaluate("""name => {
-        const c = __qaModel.internalModel.coreModel, d = c.getModel().drawables;
+        const c = __qaModel.internalModel.coreModel, raw = c.getModel(), d = raw.drawables;
         const u = c.getCanvasWidth()/3840, api = JadeDressing;
-        const ids = [name, "BARE_ARM_R", "BARE_LEG_L", "RESTORED_SKIRT"]
-          .map(k => d.ids.indexOf("JAD_R21_"+k));
+        const fixed = ["RESTORED_NECK", "BARE_ARM_R", "BARE_LEG_L", "RESTORED_SKIRT"];
+        const tops = name === "HIVER_GAUFRE" ? [name, "HIVER_MAILLE"] : [name];
+        const ids = [...tops, ...fixed].map(k => d.ids.indexOf("JAD_R21_"+k));
         const get = () => ids.map(i => c.getDrawableVertices(i).slice());
-        const initial = performance.now() + 2000;
-        api.motion(initial,0,0);
-        const before = get();
-        const sample = (start, direction) => {
-          for (let i=1; i<=9; i++) api.motion(start+i*16,direction*.7,direction);
-          const after = get(), profile = {travel:0, anchor:0, flips:0};
-          for (let n=0; n<after.length; n++) {
-            const a = before[n], b = after[n];
-            for (let k=0; k<a.length; k+=2) {
-              const distance = Math.hypot((a[k]-b[k])/u,(a[k+1]-b[k+1])/u);
-              if (!Number.isFinite(distance)) throw Error("non-finite torso point");
-              const fixed = n>0 || Math.abs(a[k]/u)>=342 || Math.abs(a[k+1]/u-980)>=293;
-              if (fixed) profile.anchor = Math.max(profile.anchor,distance);
-              else profile.travel = Math.max(profile.travel,distance);
-            }
-            const tris = d.indices[ids[n]];
-            for (let j=0; j<tris.length; j+=3) {
-              const p=2*tris[j], q=2*tris[j+1], r=2*tris[j+2];
-              const area = t => (t[q]-t[p])*(t[r+1]-t[p+1]) - (t[r]-t[p])*(t[q+1]-t[p+1]);
-              if (Math.abs(area(a))>u*u && area(a)*area(b)<0) profile.flips++;
+        const saved = raw.parameters.values.slice();
+        const torso = d.ids.indexOf("JAD_R21_RESTORED_TORSO");
+        let time = performance.now() + 2000;
+        function pose(side) {
+          api.motion(time += 2000,0,0);
+          c.setParameterValueById("ParamJadeWeightShift",side);
+          c.setParameterValueById("ParamBodyAngleX",10*side);
+          c.setParameterValueById("ParamBodyAngleZ",5*side);
+          c.setParameterValueById("ParamBreath",.35);
+          c.update();
+          return c.getDrawableVertices(torso).slice();
+        }
+        try {
+          const rest = pose(0);
+          let pivot = 0, nearest = Infinity;
+          for (let k=0; k<rest.length; k+=2) {
+            const distance = Math.hypot(rest[k]/u,rest[k+1]/u-980);
+            if (distance < nearest) { pivot = k; nearest = distance; }
+          }
+          const reports = [];
+          for (const side of [-1,0,1]) {
+            const posed = pose(side), before = get();
+            const ox = (posed[pivot]-rest[pivot])/u, oy = (posed[pivot+1]-rest[pivot+1])/u;
+            if (side && side*ox < 100) throw Error("No lateral r21 pose");
+            for (const direction of [1,-1]) {
+              for (let i=0; i<10; i++) api.motion(time+=16,direction*.35,direction*.75);
+              const after = get();
+              for (let n=0; n<after.length; n++) {
+                const a = before[n], b = after[n], travel = [0,0];
+                for (let k=0; k<a.length; k+=2) {
+                  const dx = (b[k]-a[k])/u, dy = (b[k+1]-a[k+1])/u;
+                  const x = a[k]/u-ox, y = a[k+1]/u-oy-980;
+                  if (!Number.isFinite(dx+dy)) throw Error("Non-finite torso point");
+                  if (n>=tops.length || Math.abs(x)>=342 || Math.abs(y)>=293) {
+                    if (dx || dy) throw Error("Displaced anchor "+d.ids[ids[n]]);
+                  } else {
+                    const half = Number(x>0);
+                    if (Math.abs(x)>75) travel[half] = Math.max(travel[half],direction*dy);
+                  }
+                }
+                if (n>=tops.length) continue;
+                const tris = d.indices[ids[n]];
+                for (let j=0; j<tris.length; j+=3) {
+                  const p=2*tris[j], q=2*tris[j+1], r=2*tris[j+2];
+                  const area = t => (t[q]-t[p])*(t[r+1]-t[p+1]) - (t[r]-t[p])*(t[q+1]-t[p+1]);
+                  if (Math.abs(area(a))>u*u && area(a)*area(b)<=0) throw Error("Fold in "+tops[n]);
+                }
+                reports.push(travel);
+              }
             }
           }
-          return profile;
-        };
-        const reports = [sample(initial,1),sample(initial+144,-1)];
-        api.motion(initial+1000,0,0);
-        return reports;
+          return reports;
+        } finally {
+          raw.parameters.values.set(saved);
+          c.update();
+          api.motion(time+2000,0,0);
+        }
     }""", panel)
-    for probe in result:
-        assert 1 < probe["travel"] < 18 and not probe["anchor"] and not probe["flips"], (panel, probe)
-    return [round(probe["travel"], 2) for probe in result]
+    # Same portrait framing as Android Avatar.paint. A nonzero vertex delta
+    # alone used to pass for movements of less than one screen point.
+    dp = [v * 360 * 1.235 * 365 / 289 / 3840 for pair in result for v in pair]
+    assert 3.5 < min(dp) <= max(dp) < 6.5, (panel, min(dp), max(dp))
+    assert all(abs(left - right) < 3 for left, right in result), (panel, result)
+    return [round(min(dp), 2), round(max(dp), 2)]
 
 
 def run(page, url, profile, output):
@@ -166,7 +200,7 @@ def run(page, url, profile, output):
     check(ids.index("base"), 1)
     page.screenshot(path=str(output/"chambre-parure.png"))
     return {"checked": results, "burst": len(ids)*8, "readyMs": loads,
-            "exclusiveMeshes": len(plan), "maxOpacityError": max(deviations), "torsoPx": travel}
+            "exclusiveMeshes": len(plan), "maxOpacityError": max(deviations), "torsoDp360": travel}
 
 
 def check_dressing(page, output):
@@ -542,7 +576,7 @@ def check_local(page, url, profile_dir, output):
     panels("winter", "local")
     change("public", "gothic/gothic/gothic/belt,tights/auto/auto")
     assert page.evaluate("JadeAvatar.outfit === 'gothic' && __qaModel.textures.length === 5")
-    return {"labels": labels, "downloads": state["loads"], "firstLoadPublic": True, "visibilityToggle": True, "fittings": 5, "torsoPx": local_travel,
+    return {"labels": labels, "downloads": state["loads"], "firstLoadPublic": True, "visibilityToggle": True, "fittings": 5, "torsoDp360": local_travel,
             "sameModel": True, "absence": True, "offline": True, "lateResponse": True,
             "wrongDigest": True, "restoredPublicPreference": True}
 

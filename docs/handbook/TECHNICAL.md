@@ -36,7 +36,13 @@ Les clients récents envoient `canDress: true` avec les pièces visibles. `BodyO
 
 ### Mouvement du buste
 
-`TorsoInertia.java` et `torsoMotion` dans `dressing.js` calculent un ressort amorti à partir des entrées tactiles, des secousses et de la pose Cubism (angles, inclinaison, respiration). Le déplacement commun intervient sur les sommets après les raccords du vêtement. Il s’annule aux emmanchures, à l’encolure et à la taille. Il reste limité à 10 unités horizontales et 14 verticales dans le dessin de 3 840 × 5 000. Le gilet et la maille réduisent l’amplitude. Les nouvelles matières du même rig suivent ce champ. Pour une nouvelle géométrie, vérifier le panneau traversant le torse dans `tools/jade_r21_outfit_qa.py`. Le MOC, l’export VTube Studio et la 3D restent inchangés.
+### Mouvement du buste en 2D · 2.7.2
+
+`TorsoInertia.java` et `torsoMotion` dans `mobile_web/dressing.js` combinent trois entrées. Le glissement et la secousse alimentent un ressort amorti avec un retour après relâchement. Le changement d’appui, la rotation du corps et les gestes de tête ajoutent un retard qui se dissipe une fois la pose tenue. Les angles produits par le geste tactile sont retirés de la lecture de la tête pour éviter de les compter deux fois. La piste `ParamBreath` du r21 entraîne le mouvement lent. Elle varie entre 0,08 et 0,65 au repos.
+
+`JadeDressView` et le salon Web repèrent au chargement le sommet de `RESTORED_TORSO` le plus proche de la ligne médiane à la hauteur 1 520 du dessin. À chaque rendu, sa position Cubism avant déformation fournit la translation commune, même quand un autre haut est visible. Le mouvement s’applique après les raccords du vêtement. Il s’atténue vers les emmanchures, le col et la taille. Les limites souples sont de 34 unités horizontales et 44 verticales sur le dessin de 3 840 × 5 000. Le gilet garde 84 % du mouvement, le pull 89 %, les deux robes 94 %, la parure et Local 100 %. Les panneaux superposés partagent le même coefficient.
+
+`SceneInertiaTest` couvre les impulsions, la reprise, les gestes autonomes et le cycle respiratoire à quatre cadences. `tools/jade_r21_outfit_qa.py` projette le déplacement des deux côtés sur un écran de 360 dp dans trois poses. Vérifier les coutures et les nouveaux hauts dans ce test. Les dessins, le MOC, l’export VTube Studio et la 3D restent inchangés.
 
 ### Rendus de référence
 

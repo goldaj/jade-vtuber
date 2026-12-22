@@ -155,6 +155,8 @@ Dans **Accueil → Décor → Dressing**, touche le petit cintre près de la pen
 
 **Pour essayer le pull avec les bottines**, choisis **Hauts → Pull crème**, **Bas → Culotte sauge**, puis **Chaussures → Bottines noires** et **Bijoux → Boucles rubis**. Ouvre **Détails** si tu veux ajouter le gilet ou enlever un accessoire. Une combinaison dépareillée apparaît comme **Tenue personnalisée** dans Config.
 
+**Pour voir le mouvement du buste**, laisse Jade respirer quelques secondes dans la scène 2D. Déplace-la au doigt vers le haut puis relâche. Le tissu suit avec un léger retard, puis revient en place. La secousse du téléphone produit aussi cet effet si la réaction aux secousses est activée. Depuis la 2.7.2, le mouvement suit Jade quand elle change d’appui ou hoche la tête et fonctionne avec chaque haut, y compris la parure et Local.
+
 **Pour la changer à la voix**, garde la scène 2D ouverte et parle normalement, au micro classique ou en Live. Tu peux aussi écrire dans Chat. À partir de Jade 2.7.0, l’application comprend les choix transmis par Jade dans toutes les pièces. Le panneau du Dressing peut rester fermé.
 
 - « Garde ton pull, mets les bottines et ajoute les boucles sans retirer la broche. »

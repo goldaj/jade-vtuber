@@ -107,34 +107,62 @@
     return (left ? -1 : 1) * gain * ramp(((left ? 1 - x : x) - .115) / (.43 + y));
   }
 
-  // Match Android TorsoInertia. Work in drawing pixels and always start from
-  // the current Cubism frame. This leaves the rest pose and all atlases intact.
-  function torsoMotion(core, ids, units) {
-    let x = 0, y = 0, vx = 0, vy = 0, last = null, follow = 0;
-    const buffers = new Map();
-    function step(now, dx, dy) {
-      const dt = last === null ? 0 : (now - last) / 1000;
+  // Match Android TorsoInertia in drawing pixels. Bind once to the bare Core
+  // geometry, before hooking getDrawableVertices. The same vertex follows the
+  // body even if the green top is currently hidden by the dressing.
+  function torsoMotion(core, ids, units, torso, vertices) {
+    const rest = vertices(torso);
+    let pivot = 0, best = Infinity;
+    for (let k = 0; k < rest.length; k += 2) {
+      const distance = rest[k]**2 + (rest[k+1] - 980*units)**2;
+      if (distance < best) { best = distance; pivot = k; }
+    }
+    const restX = rest[pivot], restY = rest[pivot+1];
+    let x = 0, y = 0, springX = 0, springY = 0, vx = 0, vy = 0;
+    let slowX, slowY, last = null, follow = 0;
+    const buffers = new Map(), value = id => core.getParameterValueById(id);
+    function step(now, dx, dy, shakeX = 0, shakeY = 0) {
+      const elapsed = last === null ? 0 : (now - last) / 1000;
       last = now;
-      if (!(dt > 0) || dt > .15) { x = y = vx = vy = 0; return; }
-      const body = core.getParameterValueById("ParamBodyAngleX"), roll = core.getParameterValueById("ParamBodyAngleZ");
-      const lean = core.getParameterValueById("ParamJadeIdleLean"), breath = core.getParameterValueById("ParamBreath");
-      const tx = Math.max(-8, Math.min(8, -6*dx - .13*body + .11*roll));
-      const ty = Math.max(-12, Math.min(12, 10*dy - .19*roll + 5*lean + 6*(breath - .43)));
+      if (elapsed < 0 || elapsed > 1) {
+        x = y = springX = springY = vx = vy = 0;
+        slowX = slowY = undefined;
+        return;
+      }
+      if (!(elapsed > 0)) return;
+      const dt = Math.min(.08, elapsed);
+      const body = value("ParamBodyAngleX"), roll = value("ParamBodyAngleZ");
+      const yaw = value("ParamAngleX") - 30*shakeX, pitch = value("ParamAngleY") - 26*shakeY;
+      const sway = 32*value("ParamJadeWeightShift") + 1.6*(body + roll) + 1.55*yaw;
+      const rise = 1.95*pitch - 30*value("ParamJadeIdleLean");
+      slowX ??= sway;
+      slowY ??= rise;
+      const blend = 1 - Math.exp(-5*dt);
+      slowX += (sway - slowX)*blend;
+      slowY += (rise - slowY)*blend;
+      const breath = value("ParamBreath");
+      const lift = breath > 0 ? 46*(Math.max(.08, Math.min(.65, breath)) - .35) : 0;
+      const tx = slowX - sway - 34*dx*(2 - Math.abs(dx));
+      const ty = slowY - rise + lift + 45*dy*(2 - Math.abs(dy));
       const steps = Math.ceil(dt * 120), h = dt / steps;
       for (let i = 0; i < steps; i++) {
-        vx += ((tx - x) * 484 - 27 * vx) * h;
-        vy += ((ty - y) * 576 - 28 * vy) * h;
-        x = Math.max(-10, Math.min(10, x + vx * h));
-        y = Math.max(-14, Math.min(14, y + vy * h));
+        vx += ((tx - springX)*400 - 14*vx)*h;
+        vy += ((ty - springY)*441 - 15*vy)*h;
+        springX += vx*h;
+        springY += vy*h;
       }
+      x = 34*Math.tanh(springX/34);
+      y = 44*Math.tanh(springY/44);
     }
     function surface(i, v) {
-      if (!follow || (!x && !y)) return v;
+      if (!follow || (!x && !y) || buffers.get(i) === null) return v;
+      const posed = vertices(torso);
+      const ox = posed[pivot] - restX, oy = posed[pivot+1] - restY;
       if (!buffers.has(i)) {
         buffers.set(i, null);
-        if (/HAIR|ARM|SLEEVE|MANCHE/.test(ids[i])) return v;
+        if (/HAIR|BOB|ARM|SLEEVE|MANCHE|PUFF|SKIRT|_NECK(_SKIN)?$/.test(ids[i])) return v;
         for (let k = 0; k < v.length; k += 2) {
-          if (Math.abs(v[k]/units) < 400 && Math.abs(v[k+1]/units - 980) < 390) {
+          if (Math.abs((v[k]-ox)/units) < 400 && Math.abs((v[k+1]-oy)/units - 980) < 390) {
             buffers.set(i, new Float32Array(v.length));
             break;
           }
@@ -143,12 +171,13 @@
       const out = buffers.get(i);
       if (!out) return v;
       for (let k = 0; k < v.length; k += 2) {
-        const side = Math.abs(v[k]/units), height = (980 - v[k+1]/units)/293;
+        const side = Math.abs((v[k]-ox)/units), height = Math.abs(980 - (v[k+1]-oy)/units);
         let w = 0;
-        if (side < 342 && Math.abs(height) < 1) {
-          const edge = Math.min(1, (342 - side) / 155), middle = Math.min(1, side / 138);
-          const vertical = 1 - height*height;
-          w = units * follow * vertical*vertical * edge*edge * (3 - 2*edge) * (.78 + .22*middle*middle);
+        if (side < 322 && height < 260) {
+          const edge = Math.min(1, (322-side)/180), vertical = Math.min(1, (260-height)/207);
+          const middle = Math.min(1, side/138);
+          w = units * follow * vertical*vertical*(3 - 2*vertical) * edge*edge*(3 - 2*edge)
+            * (.91 + .09*middle*middle);
         }
         out[k] = v[k] + x*w;
         out[k+1] = v[k+1] + y*w;
@@ -183,7 +212,7 @@
       ...waistTie, ...reserve].some(i => i < 0)) return null;
 
     const units = core.getCanvasWidth() / 3840;
-    const motion = torsoMotion(core, ids, units);
+    const motion = torsoMotion(core, ids, units, torso, original.getDrawableVertices.bind(core));
     const trim = new Map(), points = new Map(), shifts = new Map();
     const gem = bounds(core.getDrawableVertexUvs(drops[0]));
     for (const [i, name] of [[shirt, "shirt"], [band, "waist"], [pants[0], "left"], [pants[1], "right"]]) {
@@ -248,7 +277,7 @@
       const originalHose = stockings && dark && footwear === "gothic";
       const buckle = layers.includes("belt"), stone = gems.includes("brooch");
       tunic = layers.includes("cardigan");
-      motion.material(tunic ? .58 : bra ? 1 : top === "winter" ? .65 : .78);
+      motion.material(tunic ? .84 : bra ? 1 : top === "winter" ? .89 : .94);
       fit = !tunic;
       coverWaist = !shorts && (bra || (top === "winter" && !flannel));
       ankle = footwear === "winter" && !flannel;
@@ -547,7 +576,7 @@
     get ready() { return Boolean(adapter); },
     selection: () => adapter && window.JadeAvatar?.outfit ? matched(garments(window.JadeAvatar.outfit)) : null,
     startLocal, fitting, fitKey, dropLocal() { temporary = null; },
-    motion(now, dx, dy) { adapter?.step(now, dx, dy); },
+    motion(now, dx, dy, sx, sy) { adapter?.step(now, dx, dy, sx, sy); },
     connect(core, outfit, renderer) {
       adapter = bind(core, outfit, renderer);
       return () => { adapter?.destroy(); adapter = null; refresh(); };
