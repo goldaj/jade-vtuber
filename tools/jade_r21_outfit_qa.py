@@ -174,8 +174,33 @@ def check_dressing(page, output):
     room = page.locator("#room-selector")
     hanger = page.locator(".dressing-hanger")
     assert hanger.is_hidden()
+
+    # Stress wrapping even when a reader receives a whole paragraph at once.
+    caption = page.locator("#jade-captions")
+    caption.evaluate("box => { box.hidden = false; box.textContent = 'Encore une phrase. '.repeat(30) + 'Fin.'; }")
+
+    def caption_position():
+        return caption.evaluate("""box => {
+            const b = box.getBoundingClientRect(), r = box.closest('.room').getBoundingClientRect();
+            const end = document.createRange();
+            end.setStart(box.firstChild, box.textContent.length - 1);
+            end.setEnd(box.firstChild, box.textContent.length);
+            const last = end.getBoundingClientRect();
+            const menu = document.getElementById('dressing-controls');
+            if (Math.abs(b.left + b.right - r.left - r.right) > 1 || b.top < r.top ||
+                last.bottom > b.bottom || last.top < b.top ||
+                +getComputedStyle(menu).zIndex <= +getComputedStyle(box).zIndex) {
+                throw Error("Subtitle left the scene, lost its last line or covered the menu");
+            }
+            return [b.width, b.height, r.bottom - b.bottom];
+        }""")
+
+    position = caption_position()
     room.select_option("dressing")
     hanger.tap()
+    page.locator(".dressing-rail").wait_for(state="visible")
+    assert caption_position() == position
+    caption.evaluate("box => { box.hidden = true; box.textContent = ''; }")
     grid = page.evaluate("""async () => {
         const rig = __qaModel, core = rig.internalModel.coreModel;
         const ids = core.getModel().drawables.ids;

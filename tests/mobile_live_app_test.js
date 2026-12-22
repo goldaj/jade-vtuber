@@ -807,5 +807,17 @@ function testCaptions() {
   c.playback("s1",true); assert.equal(box.textContent,"La suite.");
   live("s1","assistant","La suite.",5,"interrupted"); assert(box.hidden);
   c.reset(); c.playback("s1",true); assert(box.hidden);
+
+  // The closing words must still be reached after a long, expanding reply.
+  const text = (a + " ").repeat(24) + b;
+  c.begin(text); c.schedule(0, 30); c.complete(); c.tick(29.95);
+  assert.equal(box.textContent, b);
+  c.endClassic();
+  now = 0;
+  live("s1","assistant", a, 1); c.playback("s1", true);
+  live("s1","assistant", text, 2, "received", 30000);
+  now = 29950; c.playback("s1", true);
+  assert.equal(box.textContent, b);
+  c.endLive(); assert(box.hidden);
 }
 testCaptions();

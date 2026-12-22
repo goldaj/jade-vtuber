@@ -1,3 +1,7 @@
+## Sous-titres du téléphone · 22 décembre 2026
+
+[Android 2.7.1 et salon Web](../operations/handoffs/2026-12-22-codex-sous-titres.md) · Les dernières lignes de la bulle restent visibles au même endroit dans toutes les pièces. Les menus du Dressing passent devant. Android garde le texte pendant une lecture longue. Le suivi sur téléphone reste dans REC-066.
+
 ## Jade pour Android 2.7.0 et salon Web · 22 décembre 2026
 
 Le [Dressing à la voix](USER_GUIDE.md#choisir-une-tenue) accepte des choix groupés, à l’écrit, en vocal classique et par délégation Live. La lecture générale du corps peut joindre les dessins r21. Jade distingue les pièces portées, la fiche du dessin disponible sur le PC et les propositions. L’interrupteur s’appelle désormais **Local**. Le buste et les panneaux des vêtements suivent la pose et les gestes. Voir la [passation 2.7.0](../operations/handoffs/2026-12-22-codex-apparence.md). REC-071 reste à valider sur téléphone.

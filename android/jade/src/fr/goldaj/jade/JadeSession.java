@@ -60,11 +60,11 @@ final class JadeSession {
     private String roomRevision = "", hairRevision = "", expectedRoom = "";
     private long offeredUntil;
     private final Runnable tick = this::poll;
-    private final Runnable clear;
+    private final Runnable clear = this::expireCaption;
+    private long captionUntil;
 
     JadeSession(JadeActivity activity) {
         a = activity;
-        clear = () -> a.subtitle("");
         prefs = DeviceAccess.prefs(a);
         api = new JadeApi(a);
         hair = prefs.getString("hair", "classic");
@@ -833,6 +833,18 @@ final class JadeSession {
         lines.put(data("who", who, "body", text, "actions", actions));
         a.chat.renderMessages(lines);
         if (who.equals("jade") && !text.isEmpty()) caption(text);
+    }
+
+    // A reply may be received in one piece well before playback finishes. Only
+    // extend an existing timer on expiry, never enqueue a timer per PCM frame.
+    void keepCaption() {
+        captionUntil = SystemClock.uptimeMillis() + 1500;
+    }
+
+    private void expireCaption() {
+        long left = captionUntil - SystemClock.uptimeMillis();
+        if (left > 0) ui.postDelayed(clear, left);
+        else a.subtitle("");
     }
 
     private void caption(String text) {

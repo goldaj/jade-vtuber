@@ -442,6 +442,7 @@ final class NativeLive {
     void playback(NativeMedia current, float volume) {
         if (media != current) return;
         boolean audible = now() - current.lastSound < 210;
+        if (audible) host.keepCaption();
         if (playing != audible) {
             playing = audible;
             if (audible && !session.isEmpty() && !tail && !ending && socket != null)

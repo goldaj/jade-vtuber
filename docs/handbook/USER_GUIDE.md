@@ -97,6 +97,8 @@ Le bouton apparaît sur le salon connecté à un PC Windows équipé du lecteur.
 
 Coche **Config → Sous-titres de Jade** sur ton téléphone. Pendant la lecture, les phrases de Jade apparaissent dans la scène. La case est décochée au départ et le choix reste sur l’appareil.
 
+La bulle reste au même endroit dans chaque pièce. Quand la réplique s’allonge, les dernières lignes restent visibles, dans la limite de cinq lignes. Dans le Dressing, les commandes passent devant la bulle. Replie le panneau avec le chevron pour la lire en entier, ou retrouve toute la réponse dans **Chat**.
+
 Le rythme est approximatif. En Live, le texte doit être disponible pendant la lecture. Si une phrase arrive trop tard, consulte **Chat**. Les paroles du micro restent dans la conversation. L’arrêt du son ou du Live retire les sous-titres.
 
 ### Placer Jade dans ta pièce

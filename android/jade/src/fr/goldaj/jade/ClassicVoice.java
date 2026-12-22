@@ -283,7 +283,10 @@ final class ClassicVoice {
                 float amp = energy(pcm, p, written);
                 host.ui.post(
                         () -> {
-                            if (audible()) host.scene.mouth(amp / 3800);
+                            if (audible()) {
+                                host.keepCaption();
+                                host.scene.mouth(amp / 3800);
+                            }
                         });
                 p += written;
             }

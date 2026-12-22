@@ -1,8 +1,8 @@
-# Jade pour Android 2.7.0
+# Jade pour Android 2.7.1
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.7.0** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.7.1** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
@@ -12,6 +12,10 @@ Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application �
 4. Lance **Jade** avec l’icône à la fleur. La version personnelle connaît l’adresse du PC. Sur le téléphone associé, la pièce s’ouvre sans code de connexion. **Config** indique la version installée et permet de chercher les mises à jour.
 
 Il suffit de garder cette application. Le raccourci web est facultatif. Les conversations utilisent les services du PC, y compris les éventuels appels payants. Le téléphone charge localement les modèles, les pièces, les paysages et les animations. Android 8 ou plus récent, processeur ARM64 ou x86-64. La vérification de référence porte sur Android 13 x86-64.
+
+## Lire les sous-titres
+
+Active **Sous-titres** dans Config. Les dernières lignes de la réponse restent visibles à la même hauteur dans toutes les pièces. Dans le Dressing, le chevron permet de replier les commandes si elles masquent le texte. Le message entier reste lisible dans Chat.
 
 ## Faire un essayage
 

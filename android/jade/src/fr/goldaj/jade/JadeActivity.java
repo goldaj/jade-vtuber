@@ -188,14 +188,14 @@ public final class JadeActivity extends Activity {
         session = new JadeSession(this);
         stage.addView(session.scene, MATCH, MATCH);
         dressing = new Dressing(this);
-        stage.addView(dressing, MATCH, MATCH);
         live = ui.label("", 12, WHITE);
         live.setGravity(Gravity.CENTER);
         live.setTypeface(Typeface.DEFAULT_BOLD);
         live.setElevation(ui.dp(4));
         stage.addView(live);
         caption = ui.label("", 16, WHITE);
-        caption.setGravity(Gravity.CENTER);
+        // Follow the last wrapped line as the transcript grows, including after a rotation.
+        caption.setGravity(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         caption.setMaxLines(5);
         caption.setBackground(ui.shape(0xbf102719, 16));
         ui.pad(caption, 14, 9);
@@ -204,6 +204,8 @@ public final class JadeActivity extends Activity {
                         WRAP, WRAP, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         cp.setMargins(ui.dp(12), 0, ui.dp(12), ui.dp(98));
         stage.addView(caption, cp);
+        // Fitting controls cover the caption without moving it with the avatar.
+        stage.addView(dressing, MATCH, MATCH);
         visible(caption, false);
         loading = ui.label("", 14, FG);
         loading.setGravity(Gravity.CENTER);
@@ -571,9 +573,8 @@ public final class JadeActivity extends Activity {
         mp.rightMargin = sideMic ? ui.dp(16) : 0;
         mic.setLayoutParams(mp);
         FrameLayout.LayoutParams cp = (FrameLayout.LayoutParams) caption.getLayoutParams();
-        cp.bottomMargin = ui.dp(landscape ? 14 : dressing.expanded() ? 140 : 98);
-        cp.rightMargin = ui.dp(sideMic ? 94 : 12);
-        cp.leftMargin = ui.dp(landscape ? (dressing.expanded() ? 325 : 94) : 12);
+        cp.bottomMargin = ui.dp(landscape ? 14 : 98);
+        cp.leftMargin = cp.rightMargin = ui.dp(landscape ? 94 : 12);
         caption.setLayoutParams(cp);
         boolean hidePreview = !large && landscape;
         visible(stage, !hidePreview);

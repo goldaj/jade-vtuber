@@ -618,17 +618,21 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
 @keyframes jade-tea{0%,100%{transform:translateY(2px);opacity:.2}60%{transform:translateY(-1px);opacity:.95}}
 @keyframes jade-twinkle{0%,100%{opacity:.25}45%{opacity:1}}
 
+/* Keep the last five lines in the scene, under the dressing controls. */
 .jade-captions{position:absolute;z-index:5;pointer-events:none;user-select:none;
-  left:50%;transform:translateX(-50%);bottom:10px;width:max-content;max-width:min(92%,38rem);
+  display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;
+  --caption-bottom:10px;
+  max-height:min(calc(5 * 1.32em + .84em + 2px),calc(100% - var(--caption-bottom) - 4px));
+  left:50%;transform:translateX(-50%);bottom:var(--caption-bottom);width:max-content;max-width:min(92%,38rem);
   box-sizing:border-box;padding:.42em .84em;text-align:center;text-wrap:balance;overflow-wrap:anywhere;
   color:#fffef4;background:#102e24e8;border:1px solid #fff9db57;border-radius:14px;
   font-size:clamp(.91rem,3.8vw,1.15rem);font-weight:600;line-height:1.32;
   text-shadow:0 1px 3px #142820;box-shadow:0 2px 10px #0f272331}
 .jade-captions[hidden]{display:none}
 .shell:is([data-view="home"],.is-room-only) .jade-captions{
-  bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+  --caption-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 @media(max-height:500px) and (orientation:landscape){
- .shell:is([data-view="home"],.is-room-only) .jade-captions{bottom:calc(92px + env(safe-area-inset-bottom,0px));font-size:.88rem}
+ .shell:is([data-view="home"],.is-room-only) .jade-captions{--caption-bottom:calc(92px + env(safe-area-inset-bottom,0px));font-size:.88rem}
 }
 
 /* Compact foreground suggestion. Never take focus from text or audio. */
@@ -767,7 +771,6 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
   color:#fff;width:16px;height:16px;border-radius:50%;font:700 12px/16px system-ui;
 }
 .shell .room[data-fitting] .room-bottom{justify-content:flex-end;padding-right:calc(16px + env(safe-area-inset-right,0px))}
-.shell .room[data-fitting] .jade-captions{bottom:calc(141px + env(safe-area-inset-bottom,0px));right:98px;left:8px;transform:none;width:auto}
 .shell .room[data-room=dressing][data-fitting] .avatar-frame,
 .shell .room[data-room=dressing][data-fitting] #avatar-container{
   inset:0!important;transform:none!important;width:100%!important;height:100%!important;
@@ -791,7 +794,6 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
   .dressing-tray{top:calc(50% - 18px);bottom:auto}
   .dressing-tray strong{font-size:17px}
   #dressing-controls .dressing-hanger{top:50%;transform:translateY(-50%)}
-  .shell .room[data-fitting] .jade-captions{bottom:10px;left:calc(36cqw + 18px);right:88px}
 }
 @container (min-aspect-ratio:1/1) and (max-height:208px){
   .dressing-rail{top:calc(50% - 79px);padding:3px}
@@ -835,7 +837,6 @@ summary:focus-visible{outline:3px solid #e9b943;outline-offset:3px}
   #dressing-controls:has(.dressing-sections:not([hidden])) .dressing-tray{
     left:121px;top:50%;transform:translateY(-50%);width:clamp(221px,34cqw,285px);
   }
-  .shell .room[data-fitting] .jade-captions{left:calc(34cqw + 130px)}
 }
 @container (min-aspect-ratio:2/1) and (max-height:135px) and (min-width:480px){
   .dressing-tray{padding-bottom:3px}

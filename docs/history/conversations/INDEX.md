@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Sous-titres · dernières lignes et position dans le Dressing](../../operations/handoffs/2026-12-22-codex-sous-titres.md#échanges-accessibles) · 22 décembre 2026.
+
 [Dressing · voix, images et inertie du r21](../../operations/handoffs/2026-12-22-codex-apparence.md#échanges-accessibles) · 22 décembre 2026.
 
 [Dressing · afficher ou masquer la tenue locale](../../operations/handoffs/2026-12-22-codex-option-locale.md#échanges-accessibles) · 22 décembre 2026.

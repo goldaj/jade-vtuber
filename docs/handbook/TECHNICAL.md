@@ -1,5 +1,11 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
+## Sous-titres du téléphone · 2.7.1
+
+Sur Android, `JadeActivity` ancre le texte en bas de sa zone de cinq lignes. La scène définit les marges selon l’orientation et dessine le Dressing après le texte. `JadeSession` conserve son minuteur de lecture. En mode classique, les fragments envoyés au lecteur et, en Live, l’activité de sortie repoussent l’effacement au moins 1,5 seconde après la dernière activité. Un seul rappel est programmé à la fois.
+
+Dans le salon Web, `captions.js` continue à cadencer les fragments. `jade-theme.css` cale le dernier retour à la ligne sur le bas de la bulle et limite celle-ci à l’espace disponible. Les règles d’essayage ne changent plus ses coordonnées. Voir la [recette des sous-titres](../operations/handoffs/2026-12-22-codex-sous-titres.md).
+
 ## Dressing du r21 · 2.7.0
 
 Le réglage `local-outfit-enabled` dans les préférences Android et `localOutfitEnabled` dans celles du navigateur vaut vrai par défaut. Les clients ignorent les offres locales quand il est désactivé et invalident les réponses en cours. Les contrôles Tenue, Ensembles, Hauts et Bas partagent la disponibilité effective. La synchronisation de la pièce et de la coiffure reste indépendante de ce choix.
