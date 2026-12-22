@@ -4,9 +4,16 @@ Le [plan directeur approuvé](MODEL2D_MASTER_PLAN.md) gouverne la reprise r21 vi
 
 ## Sources actuelles
 
-Pour l’édition de Jade avec les trois tenues, ouvrir [le CMO3 v52](assets/live2d/r21_professional_art/working_v005/Jade_r21_v52_tenues.cmo3). Le [patron](assets/live2d/r21_professional_art/working_v005/tenues/patron.json) reconstruit ce fichier à partir de la v50.1. Garder la silhouette modeste de Jade, cohérente avec la robe verte, selon [la fiche approuvée](assets/live2d/r21_professional_art/working_v005/tenues/parure.json).
+| Besoin | Point de départ |
+| --- | --- |
+| Modifier le dessin ou le rig | Lire les [règles de l’atelier](../AGENTS.md#avant-toute-modification-du-modèle-2d-de-jade), puis ouvrir le [CMO3 v58](assets/live2d/r21_professional_art/working_v005/Jade_r21_v58_tenues.cmo3). Préserver le volume de référence de la robe verte et la [fiche de proportions](assets/live2d/r21_professional_art/working_v005/tenues/parure.json). |
+| Comprendre la construction | Le [patron](assets/live2d/r21_professional_art/working_v005/tenues/patron.json) décrit le travail initial. Reprendre ensuite la [construction v58](../docs/operations/handoffs/2026-12-21-codex-tenues-dynamiques.md#modèle-commun) et les [paramètres d’inertie](assets/live2d/r21_professional_art/working_v005/tenues/inertie.json). |
+| Identifier ce qui se charge | Lire les chemins du [manifeste actif](assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json). Les dossiers ont gardé leurs noms historiques. Le r21 v58 réunit deux coiffures, dix intentions à deux variantes, le repos et quatre états vestimentaires. |
+| Corriger un mouvement mobile | Distinguer les [tenues dynamiques](../docs/operations/handoffs/2026-12-21-codex-tenues-dynamiques.md), la [secousse](../docs/operations/handoffs/2026-12-21-codex-inertie-secousse.md) et le [suivi du buste en 2.7.2](../docs/operations/handoffs/2026-12-22-codex-dynamique-r21.md). Ce dernier intervient au rendu Android et Web après composition des pièces. |
 
-Le [manifeste actif](assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json) sert le modèle r21 v52 avec vingt gestes, le repos, les trois tenues et les deux coiffures. Le [guide de reproduction](../docs/operations/handoffs/2026-12-20-codex-parure-v52.md) couvre le profil VTube Studio v52 et la livraison Android. Le [paquet historique VTube Studio v45.1](assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/LISEZMOI.md) reste disponible.
+Le Dressing compose les pièces issues de la robe verte, de la tenue sombre, de Cozy hiver et de la base ajustée. Local réutilise la géométrie ajustée avec la seule texture privée `jade_local.png` si elle est disponible et activée. Aucune substitution. Après une modification du rendu, vérifier la [galerie privée](../docs/operations/handoffs/2026-12-21-codex-dressing-pieces.md#préparer-les-rendus-sur-le-pc).
+
+VTube Studio utilise le profil installé séparément. Vérifier la révision sur le poste avant de conclure à une parité avec le mobile. [Profil v52](../docs/operations/handoffs/2026-12-20-codex-parure-v52.md) · [Paquet historique v45.1](assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/LISEZMOI.md)
 
 ## Jalons antérieurs
 

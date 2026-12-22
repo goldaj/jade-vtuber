@@ -1,4 +1,8 @@
-# Jade r21 — reprise au 25 novembre 2026
+# Jade r21 — où reprendre
+
+Commencer par les [sources actuelles](MODEL_GUIDE.md#sources-actuelles) et la [passation de décembre](../docs/operations/handoffs/2026-12-22-codex-reprise.md). La source de travail au 22 décembre est la v58. Les expressions ont été acceptées le 5 décembre. Les consignes, fichiers de départ et validations en attente ci-dessous retracent les étapes antérieures.
+
+## Historique du 25 novembre au 2 décembre 2026
 
 **Tenue de parole mobile, 2 décembre.** Les vingt gestes conduisent à des poses de parole A/B propres à leur intention. Les oreilles, les paupières, les sourcils et les commissures restent expressifs pendant la réplique et relâchent ensemble à la sortie. Le contrôle WebGL à 12 s couvre une pause, une reprise et le retour au repos. [Planche des vingt tenues à 9 s](reports/expressions_mobile/Jade_expressions_20_tenue_mobile.png) · [Conduite](CONDUITE_20_VARIANTES.md)
 
@@ -8,7 +12,9 @@
 
 Le propriétaire a donné le feu vert à la production le 25 novembre et a confié la recette visuelle à Codex. [Plan directeur](MODEL2D_MASTER_PLAN.md) · [État de reprise](MODEL2D_CODEX_STATE.md)
 
-## Base à ouvrir
+<a id="base-à-ouvrir"></a>
+
+## Base utilisée en novembre
 
 - **Livraison v45.1 en service.** Ouvrir le [guide de la livraison téléchargeable](assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/LISEZMOI.md). Le sous-dossier `Jade_r21_v45` est installable. `Sources` réunit le KRA, le PSD et le manifeste des plaques. `Edition` conserve le CMO3 et l’atelier des gestes. `CALIBRATION.md` donne les réglages et la recette sur le profil opérateur.
 

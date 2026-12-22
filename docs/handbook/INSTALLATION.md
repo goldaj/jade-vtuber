@@ -4,9 +4,12 @@
 
 **Démo immédiate pour un visiteur Windows :** Git suffit à cloner (ou télécharger l'archive source), puis double-clic sur `Installer-Demo-Express.cmd`. Aucun Python, Poetry, OpenAI, Discord, Twitch, Live2D ou compte requis ; réponses simulées. Voir [DEMO.md](DEMO.md).
 
-**Exécuter Jade.** Installer Python 3.11, Poetry 2.2.1, Git LFS et FFmpeg/ffplay. Préparer les secrets des connecteurs utilisés et le paquet graphique. Le r21 anime la PWA et la fenêtre autonome Windows lancée par `--avatar` ou `--all-channels`. Le préflight vérifie les prérequis du parcours sélectionné.
+**Exécuter Jade.** Installer Python 3.11, Poetry 2.2.1, Git LFS et FFmpeg/ffplay. Préparer les secrets des connecteurs utilisés et le paquet graphique. Le r21 anime Android natif, le salon Web et la fenêtre autonome Windows lancée par `--avatar` ou `--all-channels`. Le préflight vérifie les prérequis du parcours sélectionné.
 
-**Installer la PWA Android :** Tailscale sur le **PC Windows Jade** et Android, Tailscale Serve privé sur le PC vers `127.0.0.1:8766`, configuration de Goldaj et SDK Web Live2D acquis selon sa licence. Aucune route publique ni dépendance au VPS trading.
+**Sur téléphone.** Installer Tailscale sur le PC Windows et sur le téléphone. Tailscale Serve privé sur le PC pointe vers `127.0.0.1:8766`. Suivre ensuite le parcours choisi.
+
+- [Android natif](../../android/jade/README.md#installer-ou-mettre-à-jour) utilise une application signée, le jumelage sur le PC et le SDK Java intégré. Conserver le certificat et les données pour les mises à jour.
+- [Salon Web ou PWA](ACCES_MOBILE.md) utilise le navigateur et le SDK Web Live2D du PC. Ce SDK sert aussi à préparer les rendus privés d’essayage.
 
 ## 1. Poste Windows neuf
 
@@ -152,9 +155,9 @@ tailscale serve --bg 8766
 tailscale serve status
 ~~~
 
-Lire **l'adresse réelle** HTTPS du PC retournée par Serve, la copier dans `JADE_MOBILE_PUBLIC_ORIGIN` sans slash final. Le serveur Python mobile écoute `127.0.0.1:8766` et exige l'identité `Tailscale-User-Login` plus le token Bearer. **Ne jamais activer Tailscale Funnel, ouvrir de port public, ou déplacer Jade sur le VPS Hyperliquid.** Une URL fictive ne fonctionnera pas.
+Lire **l'adresse réelle** HTTPS du PC retournée par Serve, la copier dans `JADE_MOBILE_PUBLIC_ORIGIN` sans slash final. Le service écoute en local. Vérifier l’identité Tailscale et l’accès propre au lecteur dans le [guide mobile](ACCES_MOBILE.md). Le déploiement sur PC utilise Serve privé, sans Funnel, port public ni changement sur le VPS.
 
-Les modèles sont distribués par Git LFS. Le r21 s’affiche par défaut sur la PWA, avec ses ressources mobiles v50.1. Installer les quatre fichiers du SDK Web dans un répertoire privé sur D:. Utiliser PixiJS 6.5.10 (`pixi.min.js`), le bundle navigateur `@pixi/unsafe-eval` 6.5.10 (renommé `pixi-unsafe-eval.min.js`), le Core du ZIP Cubism SDK Web 5-r.5 (`live2dcubismcore.min.js`) et pixi-live2d-display 0.4.0 (`cubism4.min.js`). Le bundle Pixi évite la compilation JavaScript dynamique. Le script `scripts/setup-jade-mobile-sdk.ps1` reçoit le bundle Pixi supplémentaire avec `-PixiCspJs`. Sur une installation existante, ajouter ce fichier au dossier SDK configuré.
+Les modèles sont distribués par Git LFS. Le [r21 v58](../../jade-modeling/MODEL_GUIDE.md#sources-actuelles) s’affiche par défaut. Pour le salon Web, installer les quatre fichiers du SDK Web dans un répertoire privé sur D:. Utiliser PixiJS 6.5.10 (`pixi.min.js`), le bundle navigateur `@pixi/unsafe-eval` 6.5.10 (renommé `pixi-unsafe-eval.min.js`), le Core du ZIP Cubism SDK Web 5-r.5 (`live2dcubismcore.min.js`) et pixi-live2d-display 0.4.0 (`cubism4.min.js`). Le bundle Pixi évite la compilation JavaScript dynamique. Le script `scripts/setup-jade-mobile-sdk.ps1` reçoit le bundle Pixi supplémentaire avec `-PixiCspJs`. Sur une installation existante, ajouter ce fichier au dossier SDK configuré.
 
 ## 5. Vérifications avant démarrage réel
 
@@ -192,7 +195,7 @@ Pour une **intervention sur le PC réel avec Codex**, suivre impérativement [la
 
 Les réglages usuels sont `JADE_LLM_MODEL=gpt-6-luna`, `JADE_LLM_REASONING_EFFORT=low`, `JADE_MAX_COMPLETION_TOKENS=4096` et `JADE_HISTORY_LIMIT=48`. Le dernier borne l’historique volatil. La mémoire SQLite et la curation s’activent par défaut en mode réel. Discord inscrit automatiquement les comptes vérifiés en serveur, en vocal et en message privé, à la première interaction traitée. Twitch conserve son activation par commande. [Utilisation de la mémoire](USER_GUIDE.md#10-mémoire-persistante-et-core-memories)
 
-Sauvegarder la base privée avant une mise à niveau. Le schéma SQLite courant est v8. Les échanges bruts expirent après 7 jours, les souvenirs ordinaires après 365 jours. Les Core Memories sont conservées jusqu’à une suppression. Jade reprend les 24 dernières heures d’une conversation vérifiée et sélectionne les éléments utiles au modèle. La recherche de souvenirs couvre tous ses comptes et canaux. [Contrat mémoire](TECHNICAL.md#4-mémoire-persistante-identité-et-autobiographie)
+Sauvegarder la base privée avant une mise à niveau. Le schéma SQLite courant est v9. Les échanges bruts expirent après 7 jours, les souvenirs ordinaires après 365 jours. Les Core Memories sont conservées jusqu’à une suppression. Jade reprend les 24 dernières heures d’une conversation vérifiée et sélectionne les éléments utiles au modèle. La recherche de souvenirs couvre tous ses comptes et canaux. [Contrat mémoire](TECHNICAL.md#4-mémoire-persistante-identité-et-autobiographie)
 
 ## Contrôle DevOps avant utilisation réelle (15/11/2026)
 
@@ -207,7 +210,9 @@ Configuration et limites : [guide des dépenses OpenAI](../operations/reference/
 
 ## DEV-036 · Rappels persistants et push Android (22/11/2026)
 
-**Architecture :** les rappels sont stockés côté PC dans le fichier privé jade-reminders.sqlite3 (voisin du chemin JADE_MEMORY_DB_PATH). Un ordonnanceur léger fonctionne tant que Jade est lancée avec le connecteur mobile/Discord ; aucun token OpenAI n'est utilisé pour déclencher une échéance. L'application Android ne reste pas active : le Service Worker est réveillé ponctuellement par les notifications push.
+**Architecture :** les rappels sont stockés côté PC dans le fichier privé jade-reminders.sqlite3 (voisin du chemin JADE_MEMORY_DB_PATH). Un ordonnanceur léger fonctionne tant que Jade est lancée avec le connecteur mobile/Discord ; aucun token OpenAI n'est utilisé pour déclencher une échéance. Dans le salon Web, les notifications push réveillent le Service Worker.
+
+**Application native.** Activer **Config → Rappels sur ce téléphone**. [Alerts.java](../../android/jade/src/fr/goldaj/jade/Alerts.java) programme les notifications locales et [ReminderSync.java](../../android/jade/src/fr/goldaj/jade/ReminderSync.java) synchronise les échéances. Les réglages VAPID ci-dessous concernent le Web.
 
 **Préparation unique sur le PC :** dans le même environnement Poetry que Jade, installer la bibliothèque de transport Web Push maintenue (module Python pywebpush, avec py-vapid). Elle n'est pas intégrée au verrou Poetry actuel : un environnement neuf exige donc cette installation facultative explicite avant que push soit déclaré prêt.
 

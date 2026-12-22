@@ -1,4 +1,27 @@
-# Contrat et passation permanente pour les agents IA : develop
+# Reprendre Jade sur develop
+
+1. Lire les [consignes](../../AGENTS.md), la [coordination](../operations/AGENT_COORDINATION.md) et le [journal des échanges](../history/conversations/INDEX.md). Relever la demande et les validations du propriétaire.
+2. Vérifier `git status -sb`, `git worktree list`, `git fetch origin --prune` puis `git log --oneline --left-right HEAD...origin/develop`. Distinguer le dépôt applicatif de l’atelier artistique. Préserver les travaux locaux et les autres services.
+3. Lire la [dernière synthèse du 22 décembre](../operations/handoffs/2026-12-22-codex-reprise.md), puis les [livraisons ultérieures](../operations/CHANGELOG.md) et la [carte concernée](../backlog/README.md#reprise-prioritaire). Comparer `git diff --stat 7e3a6a7..origin/develop` à cette photo de départ. Le [tableau fonctionnel](BRANCH_STATE.md#fonctions-présentes) indique les limites du produit.
+4. Si le défaut concerne l’installation, relever séparément la révision du moteur chargé, la version proposée par le PC et la version installée sur le téléphone. Vérifier le symptôme sur le bon lecteur avant de modifier le code.
+
+## Où intervenir
+
+Les chemins courts partent de [jade_runtime](../../src/jade_runtime/), les contrôles de [tests](../../tests/). Partir du test qui reproduit le défaut, puis vérifier les autres canaux qui partagent le même contrat.
+
+| Sujet | Premiers fichiers à lire | Ce qui doit rester vrai et comment le vérifier |
+| --- | --- | --- |
+| Dialogue, concurrence et sorties | [main.py](../../main.py), `orchestrator.py`, `turn_arbitration.py` | Une seule réponse en cours par fil. Contrôler le [routage](../architecture/INTERACTION_ROUTING.md) et l’[arbitrage](../architecture/ORCHESTRATION_CONCURRENT.md) avant de toucher aux files. |
+| Fin de phrase et voix classique | `voice_turns.py`, `early_speech.py`, `discord_voice.py` | Distinguer silence détecté, audio disponible et lecture effective. `test_jade_voice_turns.py`, `test_jade_early_speech.py` et `test_jade_discord_voice_output.py`. |
+| GPT-Live | `live_bridge.py`, `live_sessions.py`, `discord_live.py`, `discord_live_policy.py`, `discord_dave.py` | Examiner l’état de session et la sortie audio séparément. Éviter la double voix. [Mobile](../architecture/LIVE_MOBILE.md), [Discord](../architecture/DISCORD_LIVE.md), `test_live_bridge.py`. |
+| Contexte et mémoire | `context_budget.py`, `context_selection.py`, `memory_store.py`, `memory_relevance.py`, `memory_associations.py`, `conversation_thread.py` | Préserver le budget de réponse et l’attribution des décisions. [Contrat](../architecture/GESTION_CONTEXTE.md), `test_jade_context.py`, `test_jade_memory_associations.py`, `test_conversation_thread.py`. |
+| Internet et dépôts | [web_reader](../../src/jade_runtime/web_reader/) avec `service.py`, `google.py`, `browser.py` et `github.py` | Distinguer échec de recherche, lecture du contenu dynamique et sélection des extraits. [Lecture Web](../architecture/LECTURE_WEB.md) et `test_web_reader.py`. |
+| Bot de trading | `trading_status.py`, `trading_details.py`, `trading_quotes.py` | Lecture seule sur les canaux de Jade. Vérifier l’âge des données et la différence entre PnL du compte et PnL des seules positions. Ne pas intervenir sur le bot. |
+| Android, Web, rappels | [Java natif](../../android/jade/src/fr/goldaj/jade/), [lecteur Web](../../src/jade_runtime/mobile_web/), `mobile_gateway.py`, `mobile_android.py`, `reminders.py` | Distinguer rendu local, état servi par le PC et notification. [Livraison Android](../../android/jade/README.md), `test_jade_android_delivery.py` et `test_jade_mobile_ui_contract.py`. |
+| Tenues, voix et rendu | `wardrobe.py`, `wardrobe_views.py`, `mobile_local_outfit.py`, `avatar_r21.py`, `live_expression.py` | Tester la proposition, l’application et le rendu réel séparément. [Source r21](../../jade-modeling/MODEL_GUIDE.md#sources-actuelles), `test_r21_outfits.py`, `test_jade_wardrobe.py`, `test_jade_local_outfit.py`. |
+| Pièces, météo, lumière et 3D | `mobile_web/room-world.js`, `bedroom-exterior.js`, `ar-lite.js` et le lecteur Android | Tester les combinaisons saison, heure et météo, puis le repli sans données. `mobile_room_world_test.js`, `test_jade_android_light.py` et [AR Lite](../architecture/JADE_3D_AR_LITE.md). |
+
+## Avant de changer un flux
 
 **Cartographie obligatoire avant modification des flux de dialogue, arbitrage, mémoire ou diffusion :** [atlas fonctionnel à cinq vues](../architecture/atlas-fonctionnel-2026-11-16/README.md) et [contrat détaillé](../architecture/atlas-fonctionnel-2026-11-16/CONTRAT_FLUX_COMPLET.md). Réviser les diagrammes lors de tout changement fonctionnel ; les vues de novembre 2026 sont datées, seule l'implémentation de la branche courante est source de vérité.
 
@@ -17,7 +40,7 @@ Les versions de documentation sont **spécifiques à chaque branche** et reflèt
 1. **Une seule Jade, tous les supports simultanément.** Le launcher n'a pas de menu de mode. Utiliser `--all-channels`, pas choisir Discord au détriment de mobile/micro/Twitch. Les flags individuels existent pour le diagnostic et tests uniquement. Aucune priorité fixe par canal.
 2. **Jade décide du prochain tour en attente.** `TurnArbiter` permet un choix LLM sensible au contexte, limité par délais et équité, sans préemption d'une réponse en cours. Garder l'ordre d'un fil, le fallback FIFO, la file bornée et `task_done`.
 3. **Routes privées** : un message mobile/micro/HTTP local ne doit pas être diffusé publiquement via Discord, OBS ou Twitch par simple présence de ces canaux ; respecter l'identité authentifiée du propriétaire.
-4. **Android.** PWA via Tailscale Serve et le PC Jade en loopback sur `8766`, avec identité Tailscale et jeton Bearer. Installer le SDK Web Live2D compatible séparément sur D:. Le r21 est le modèle des recettes mobiles. Utiliser les instructions d’installation du manuel.
+4. **Android.** L’application native utilise son jumelage PC et une mise à jour privée signée. Le salon Web reste un lecteur distinct avec son propre accès et le SDK Web Live2D. Tous deux rejoignent le PC via Tailscale Serve et le service local sur `8766`. [Jumelage](../../android/jade/README.md#jumelage-sur-le-pc) · [Accès](ACCES_MOBILE.md)
 5. **Mémoire persistante optionnelle et respect du consentement** : SQLite hors repo, identités transport vérifiées, Core Memories non purgées automatiquement mais effaçables sur demande, curation facultative avec coûts et risques.
 6. **Voix/intention** : préfixe strict `[INTENT:...]` supprimé avant sorties et mémoire, pitch DSP nécessitant FFmpeg/rubberband ; aucune affirmation de prosodie garantie sans écoute.
 7. **Démo Express.** Le programme Windows simule le dialogue localement. Le moteur complet lance son renderer Live2D séparément selon le profil.
@@ -54,7 +77,7 @@ Examiner la pointe exacte de chaque référence, les PR et le travail local. Com
 
 ## Contrats à préserver
 
-- **Rendu.** La fenêtre Windows et la PWA chargent le r21 v50.1 autonome, dix intentions et vingt mouvements. Recette ciblée dans REC-067. [État courant](BRANCH_STATE.md)
+- **Rendu.** Android natif, Web et fenêtre Windows partagent les ressources du [r21](../../jade-modeling/MODEL_GUIDE.md#sources-actuelles). Vérifier les effets par lecteur. REC-067 couvre le rendu Windows et le chargement mobile, REC-071 les pièces et les essayages. [État courant](BRANCH_STATE.md)
 - **Dialogue et mémoire.** La personnalité approuvée se trouve dans `prompt_chat.txt`. Le moteur d’intention conserve sa métadonnée hors du texte livré et de la mémoire. Le schéma SQLite v9 permet la lecture globale L1/L2/L3 avec provenance. Les écritures et effacements restent soumis aux droits d’identité. [Contrat mémoire](../operations/handoffs/2026-11-22-jade-global-memory.md)
 - **Vérification.** Exécuter les contrôles adaptés aux changements sur Ubuntu et Windows. Pour les essais matériels, consigner les canaux, la version observée et les preuves de fonctionnement. L’historique DevOps est conservé parmi les audits datés. [Audit d’origine](../history/gpt6-jade/AUDIT-DEVOPS-DEVELOP-20261115.md)
 

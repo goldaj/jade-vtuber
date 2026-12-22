@@ -1,12 +1,32 @@
-# Fil des conversations · 20 décembre 2026
+# Backlog opérationnel de Jade
 
-[DEV-121](01-DEVELOPPEMENT.md) porte sur la reprise d’un sujet et la distinction entre décision, proposition et question ouverte. [Exemples et limites de la reprise](../handbook/USER_GUIDE.md#reprendre-un-sujet-avec-jade) · [Passation](../operations/handoffs/2026-12-20-codex-fil-conversations.md). Les mesures plus larges de DEV-071 restent indépendantes.
+## Reprise prioritaire
 
-# Priorité du 20 décembre 2026 · Navigation et lecture sur le PC
+Le tableau de [toutes les cartes](#vue-globale-ordonnée) conserve le rang et les cartes terminées. Pour choisir le prochain travail, vérifier le statut et les dépendances dans [DEV](01-DEVELOPPEMENT.md), [REC](02-RECETTE.md), [OPS](03-INSTALLATION-OPS.md) ou [ART](04-PRODUCTION-2D.md). Les lignes suivantes donnent un chemin de reprise au 22 décembre 2026. La demande courante du propriétaire passe en premier.
+
+| Si la demande porte sur… | Premier travail utile | Point de contrôle |
+| --- | --- | --- |
+| Les dernières livraisons Android | REC-066 pour les sous-titres, REC-071 pour les pièces, le Dressing et la physique. Lire la [fiche de reprise](../operations/handoffs/2026-12-22-codex-reprise.md) avant de retoucher le modèle. | Distinguer version proposée et installée. Les essais physiques manquants ne justifient pas de réécrire les fonctions déjà intégrées. |
+| Le prochain développement P0 | DEV-096. Examiner la fin de tour sur une pause suivie d’une reprise. Distinguer détection audio, transcription provisoire et délai de lecture. | Relier la preuve à REC-060. Préserver la fin des réponses de groupe. |
+| La mémoire P0 | DEV-070 puis DEV-071. Qualifier les associations selon la personne, le projet et la nature du propos, puis vérifier les allusions ambiguës. | Réutiliser le classement de REC-057 et le fil de DEV-121. Contrôler les dépendances de DEV-071, dont DEV-066. |
+| Une recette P0 en conditions réelles | REC-058 et REC-059 pour les règles et souvenirs à chaud. REC-060 pour les délais et annulations, REC-070 pour le volume. | Séparer classique et Live, téléphone et Discord. Ne pas rouvrir les validations acquises. |
+| Le travail artistique P0 | ART-015 et ART-016. Relire le périmètre restant sur le corps et les dépendances de l’atelier. | [Source r21 active](../../jade-modeling/MODEL_GUIDE.md#sources-actuelles). Conserver les expressions acceptées. |
+
+**Focus.** Limiter le travail parallèle à quelques cartes compatibles, trois à titre indicatif. Une carte commencée dans une session antérieure n’est pas automatiquement la tâche du jour. Avant toute clôture, appliquer la [Definition of Done](DEFINITION_OF_DONE.md).
+
+**Validation propriétaire du 05/12/2026.** Expressions r21 validées sur téléphone et recette vocale terminée. **DEV-057 et REC-047 passent Done**. La phase corps d'ART-016 reste ouverte. [Développement](01-DEVELOPPEMENT.md#dev-057--intention-surprise-avec-parité-complète-p0) · [Recette vocale](02-RECETTE.md#rec-047--valider-la-continuité-de-jade-la-mémoire-et-les-outils-en-live-ancienne-dev-049) · [Production 2D](04-PRODUCTION-2D.md#art-016--expressions-et-animations-surprise-p0).
+
+**Modèle de référence.** Le r21 est le seul modèle maintenu et recetté. Le r20 reste archivé. Depuis le 16/12, le lecteur Windows et le salon utilisent le r21 autonome. REC-067 poursuit la recette visuelle de DEV-001.
+
+## Fil des conversations · 20 décembre 2026
+
+[DEV-121](01-DEVELOPPEMENT.md) couvre la reprise d’un sujet et la distinction entre décision, proposition et question ouverte. [Exemples et limites de la reprise](../handbook/USER_GUIDE.md#reprendre-un-sujet-avec-jade) · [Passation](../operations/handoffs/2026-12-20-codex-fil-conversations.md). Les mesures plus larges de DEV-071 restent indépendantes.
+
+## Lecture Web livrée le 20 décembre 2026
 
 **Correctif Web également accepté sur develop à la version `675425b`.** Les [travaux complémentaires de DEV-112, DEV-113 et DEV-118](../operations/handoffs/2026-12-20-codex-contexte-web-dynamique.md) couvrent les refus de contexte, les pages dynamiques et les résultats Google dans les dialogues écrits et vocaux.
 
-La [vue DEV](01-DEVELOPPEMENT.md#lecture-du-web) détaille les critères. [Journal et vérifications](../operations/handoffs/2026-12-20-codex-lecture-web.md). La recherche d’extraits REC-038 reste acquise. Le propriétaire a validé le fonctionnement du lecteur Web le 20 décembre 2026. [REC-072](02-RECETTE.md) est clôturée. La contribution Git par Jade reste à développer en DEV-120.
+Les cartes DEV-111 à DEV-119 sont livrées. DEV-120 reste une évolution future pour les contributions Git. La [vue DEV](01-DEVELOPPEMENT.md#lecture-du-web) détaille les critères. [Journal et vérifications](../operations/handoffs/2026-12-20-codex-lecture-web.md). La recherche d’extraits REC-038 reste acquise. Le propriétaire a validé le fonctionnement du lecteur Web le 20 décembre 2026. [REC-072](02-RECETTE.md) est clôturée. La contribution Git par Jade reste à développer en DEV-120.
 
 | Ordre | Résultat | Cartes d’origine |
 | --- | --- | --- |
@@ -15,9 +35,9 @@ La [vue DEV](01-DEVELOPPEMENT.md#lecture-du-web) détaille les critères. [Journ
 | P2 | Interpréter des images, proposer une recherche locale, partager le lecteur par MCP et CLI, suivre les changements | DEV-117 à 119 |
 | Futur | Proposer des modifications en branche et ouvrir des PR, y compris pour Jade | DEV-120 |
 
-# Priorités du 16 décembre 2026
+## Priorités du 16 décembre 2026
 
-Le propriétaire a validé ces dix-neuf axes. Les cartes des [vues DEV](01-DEVELOPPEMENT.md), [ART](04-PRODUCTION-2D.md), [OPS](03-INSTALLATION-OPS.md) et [REC](02-RECETTE.md) portent seules le statut. Les références du tableau identifient le travail d’origine, y compris après un passage en REC. Le [journal de livraison](../operations/handoffs/2026-12-16-codex-evolution-jade.md) situe la version en service.
+Le propriétaire a validé ces dix-neuf axes. Les cartes des [vues DEV](01-DEVELOPPEMENT.md), [ART](04-PRODUCTION-2D.md), [OPS](03-INSTALLATION-OPS.md) et [REC](02-RECETTE.md) portent seules le statut. Les références du tableau identifient le travail d’origine, y compris après un passage en REC. Le [journal de livraison](../operations/handoffs/2026-12-16-codex-evolution-jade.md) décrit le lot du 16 décembre.
 
 | Ordre | Résultat pour Jade | Cartes d’origine |
 | --- | --- | --- |
@@ -42,118 +62,6 @@ Le propriétaire a validé ces dix-neuf axes. Les cartes des [vues DEV](01-DEVEL
 | P3 · 19 | Percevoir des scènes et mener des missions longues | DEV-033 à 035, 072, 073, 109, 110 |
 
 **Exécution.** Commencer par les changements utiles que l’on peut vérifier avec l’existant. Pour chaque lot stable, sauvegarder le travail sur `develop`, vérifier les contrôles puis relancer une fois depuis PyCharm. Actualiser `main` uniquement sur demande explicite du propriétaire. Aucun nouveau coût, achat ou abonnement. La réouverture des sujets utiles lève les suspensions historiques dans cette limite. L’hébergement Jade reste conditionné à la capacité et à l’isolation sur le VPS existant. Les essais physiques sans matériel disponible restent à valider.
-
-**Lecture des décisions datées.** Les sections historiques qui suivent retracent les priorités antérieures. Le tableau ci-dessus et la [vue globale](#vue-globale-ordonnée) donnent l’ordre actuel.
-
-# Pointage de recette du chantier (30/11/2026)
-
-[Checklist de recette du chantier](02-RECETTE.md#recette-du-chantier-architectural-sur-develop) : 6/31 validés, 25 restants sur develop. DEV-056 et DEV-067 Done. Les confirmations partielles DEV-038/069/071 et REC-047 ne valent pas clôture des cartes composites ; REC-022/032/053 restent Done, non-régressions reconfirmées. Les suspensions et les autres cartes restent inchangées.
-
-# Backlog opérationnel de Jade — source de vérité
-
-**Validation propriétaire du 05/12/2026.** Expressions r21 validées sur téléphone et recette vocale terminée. **DEV-057 et REC-047 passent Done**. La phase corps d'ART-016 reste ouverte. [Développement](01-DEVELOPPEMENT.md#dev-057--intention-surprise-avec-parité-complète-p0) · [Recette vocale](02-RECETTE.md#rec-047--valider-la-continuité-de-jade-la-mémoire-et-les-outils-en-live-ancienne-dev-049) · [Production 2D](04-PRODUCTION-2D.md#art-016--expressions-et-animations-surprise-p0).
-
-**Modèle de référence.** Le r21 est le seul modèle maintenu et recetté. Le r20 reste archivé. Depuis le 16/12, le lecteur Windows et le salon utilisent le r21 autonome. REC-067 poursuit la recette visuelle de DEV-001.
-
-**Arbitrage du 21/11/2026 :** les cartes exigeant le **microphone physique local du PC**, **Twitch** ou **OBS** sont suspendues en `Bloqué` jusqu'à nouvel ordre. Ce n'est **pas** une suspension générale des travaux sur Windows ni des tests Discord/Android/mémoire. Les sous-tests indépendants restent possibles ; les clôtures nominatives du 29/11 ci-dessous priment pour les seules cartes acceptées. [Passation](../operations/handoffs/2026-11-21-chatgpt-suspension-micro-twitch-obs.md).
-
-**Recettes automatisées du 21/11/2026 :** `REC-021` et `REC-025` ont maintenant **des tests d'acceptation exécutés avec succès sous Linux et Windows**, [CI sur le SHA `955ca2e255`](https://github.com/goldaj/jade-vtuber/actions/runs/44947197393). **Mise à jour du 22/11/2026 :** les deux cartes sont maintenant **`Done` sur validation expresse du propriétaire**, avec réserves documentées ; aucune inspection nouvelle des archives privées n'est affirmée pour REC-025. La vue [REC](02-RECETTE.md#compte-rendu-des-recettes-automatiques-rec-021-et-rec-025-21-novembre-2026) décrit les preuves.
-
-**Clôtures du 22/11/2026 :** `REC-021` (mémoire SQLite), `REC-025` (sauvegarde/restauration ciblée) et `REC-027` (sélection sociale hybride) sont **`Done`** par décision explicite du propriétaire. Réserves et preuves dans la [vue REC](02-RECETTE.md#clôture-propriétaire-du-22-novembre-2026--rec-021-rec-025-rec-027). `REC-020` (variantes d'intention A/B) a également été clôturée en **`Done`** sur validation explicite du propriétaire le 22/11/2026, [détails et réserves dans la vue REC](02-RECETTE.md#clôture-propriétaire-du-22-novembre-2026--rec-020).
-
-**Recherche Internet Tavily (22/11) : REC-038 (P1) est `Done`**, après validation explicite du propriétaire attestant que Jade se connecte et recherche sur Internet. Les tests automatiques dédiés sont réussis ; les scénarios complémentaires non observés restent consignés comme réserves dans [la vue REC](02-RECETTE.md).
-
-**Décision propriétaire du 29/11/2026 : suspendre DEV-033/034/035 (réception, lecture/compréhension et réaction aux images).** Fonction désactivée sur la branche identité, code et tests préservés ; aucune poursuite aujourd'hui, ni réactivation automatique. Reprise exclusivement sur nouvelle demande explicite du propriétaire. Ne pas étendre le lot 9, ni traiter sa suspension comme bloquant la validation des autres lots. Les travaux avatar, voix, mémoire, génération de documents et autres canaux ne sont pas suspendus. [Passation](../operations/handoffs/2026-11-29-chatgpt-suspension-perception.md).
-
-**Décision propriétaire du 29/11/2026 : préparer le moteur DEV-072/073 pour une future IA locale, mais suspendre toute utilisation des missions/routines jusqu'à IA locale disponible et autorisation explicite.** Verrou source `MISSIONS_ENABLED=False`, aucun worker, lecture du registre, planification, admission ou démarrage automatique en production ; aucun outil modèle de missions actif. Conserver moteur, données éventuelles, contrats et tests synthétiques ; les rappels DEV-036 et conversations restent indépendants. Les préparatifs hors ligne sont autorisés, pas de déploiement, API, capture ou réactivation. [Passation](../operations/handoffs/2026-11-29-chatgpt-missions-locales-en-pause.md).
-
-**Décision propriétaire du 29/11/2026 : reporter DEV-090 (compatibilité du mode Stream avec GPT-Live Discord).** Limitations du contrat fournisseur déjà étudiées : aucun tour texte Twitch attribué à sa vraie source avec sortie vocale native Discord unique et fin observable suffisamment prouvé. DEV-090 passe Bloqué et sort du périmètre de réalisation et de validation de la PR #60 ; ni annulation ni Done. Reprise uniquement après capacité démontrée et nouvel arbitrage explicite du propriétaire. Conserver DEV-089 Stream classique, y compris les gardes de transition (fermeture Live avant association, pas de double émission ni fallback implicite), les tests existants et la politique Discord 50/40 EUR ; GPT-Live mobile et Discord hors Stream restent inchangés. Aucun développement de contournement ni nouvelle recherche fournisseur dans ce lot. [Passation](../operations/handoffs/2026-11-29-chatgpt-stream-multicanal.md#arbitrage-propriétaire--report-dev-090).
-
-**Décision propriétaire du 29/11/2026 (reprise suivante) : terminer d'abord la mémoire résiduelle NRM-07/08/11/13, puis les contrats techniques DEV-082/ARC-14/15/16/17 applicables.** Ne pas engager DEV-078/079 (incarnation portable) avant nouvel accord explicite. Perception, missions/routines et DEV-090 restent suspendues selon décisions précédentes. Pas d'appel payant, base personnelle, recette physique, fusion ni déploiement. Revue Codex distincte ultérieure.
-
-**État de reprise confirmé le 29/11/2026 : mémoire résiduelle NRM-07/08/11/13 et développement engagé DEV-082/ARC-14/15/16/17 applicables livrés, CI complète Linux/Windows verte sur `7132f03`. Aucun correctif de ce lot à reprendre identifié.** Reste la revue/validation distincte et l'intégration autorisée ultérieure ; ne pas relancer ce développement ni engager DEV-078/079 sans nouvel arbitrage. Les extensions architecturales non engagées (nouveaux fournisseurs, hot-swap universel, nouveaux modules, recettes physiques) restent prospectives ; aucune suspension levée. [Passation](../operations/handoffs/2026-11-29-chatgpt-memoire-contrats-residuels.md).
-
-## Validations et intention Surprise P0 — 29 novembre 2026
-
-**Dix-neuf cartes sont clôturées sur décision explicite du propriétaire.** Les validations concernent REC-008/022/023/030/037/040/042/044/045/048/049/050/051/052, DEV-036 et OPS-006/015. **REC-010 et REC-046 sont annulées et passent Done à sa demande expresse** ; aucune campagne de coût, latence ou batterie n’est présentée comme exécutée. [Décision par carte et périmètre](../operations/handoffs/2026-11-29-chatgpt-validations-recettes-surprise.md).
-
-**Surprise est ajoutée en P0 / À faire** : [DEV-057](01-DEVELOPPEMENT.md#dev-057--intention-surprise-avec-parité-complète-p0) pour le contrat, la voix et l’intégration ; [ART-016](04-PRODUCTION-2D.md#art-016--expressions-et-animations-surprise-p0) pour ses deux variantes r21 A/B. Même réalisation que les neuf intentions acceptées ; cible future de dix intentions et vingt motions de réponse. Le produit livré possède encore neuf intentions : cette demande est cadrée, pas implémentée.
-
-**Reste de recette :** REC-024/035/036/047 sont À valider ; REC-001/004/005/012 restent Bloqué. Les validations distinctes DEV-028/031 et la recette intégrée ART-012 après DEV-001 restent ouvertes. Les clôtures ciblées ne lèvent pas les suspensions des autres cartes ; OPS-005/007 restent Bloqué.
-
-## Validation du r21 livré — 29 novembre 2026
-
-Le propriétaire considère **tout le r21 déjà présent sur `develop@bf71bab` comme testé et accepté**. Treize cartes passent en **Done** : **DEV-027, DEV-029, ART-001, ART-002, ART-003, ART-004, ART-006, ART-007, ART-008, ART-014, REC-041, REC-043 et REC-053**. Les anciennes clôtures sont conservées.
-
-Le raccordement r21 autonome Windows **DEV-001** reste à développer ; **ART-012** conserve la recette intégrée de ce raccordement. **ART-015** reste Bloqué : la refonte faciale manga n’est pas livrée. **DEV-045** reste À faire : la coiffure alternative n’est pas produite ni raccordée, même si son image de référence est présente. Les recettes mixtes **REC-049/050/052** ont d’abord accepté leur partie r21 ; leur validation complémentaire Live/voix et leur clôture sont confirmées par le propriétaire le 29/11 dans la décision ci-dessus. [Audit, validation propriétaire et preuves](../operations/handoffs/2026-11-29-chatgpt-audit-statuts-validation-r21.md).
-
-## Horodatage de toutes les mémoires — 29 novembre 2026
-
-**[DEV-056](01-DEVELOPPEMENT.md#dev-056--horodatage-à-la-seconde-de-toutes-les-mémoires-p1), P1 / Done (validation propriétaire du 30/11) :** chaque nouvelle entrée N1/N2/N3 doit être horodatée à la seconde et Jade doit conserver cet accès lors de tout rappel, y compris l’ensemble des échanges N1 en classique et Live. Les pertes d’heure lors de leur restitution ont été traitées et la recette fonctionnelle acceptée. Pour le stock ancien, conserver les dates valides et laisser inconnues celles qui manquent, sans reconstitution ni migration complexe. [Cadrage et inventaire des recettes ouvertes](../operations/handoffs/2026-11-29-chatgpt-memoire-horodatage-recettes.md).
-
-## Personnalisation et vie de Jade — arbitrage du 29 novembre 2026
-
-Huit cartes nouvelles **À qualifier**, sans lancement de développement : DEV-058/059/060 en P1 (monde synchronisé, choix de Jade, évolution individuelle) ; DEV-061 à 065 en P2 (prédictions, incubation orale, occupations, persistance du décor et histoire commune). NEW-37 est transférée à DEV-060. Dix idées P3 et une P4 restent au [catalogue](../ameliorations/12-PERSONNALISATION-HISTOIRE-COMMUNE.md), sans doublon opérationnel. [Décisions, exclusions et périmètre](../operations/handoffs/2026-11-29-chatgpt-brainstorm-personnalisation-jade.md). Pas de PC d’inférence local nécessaire ; aucun appel LLM permanent en veille, ni dépense autorisée par cet arbitrage. Les dépendances d’hébergement et d’assets restent à qualifier.
-
-## Autonomie, identité et incarnation — second arbitrage du 29 novembre 2026
-
-34 évolutions acceptées : **9 P1, 10 P2, 9 P3, 6 P4**. 16 nouvelles cartes DEV-066 à 081 ; 3 cartes existantes enrichies (DEV-038, DEV-060, DEV-063) ; 15 entrées prospectives [AUT/INC](../ameliorations/13-AUTONOMIE-ET-INCARNATION-FUTURES.md). Transfert des anciennes NEW-06/08 vers DEV-069, NEW-18 vers DEV-067 et NEW-21 vers DEV-072. À l'arbitrage initial, tous les nouveaux DEV étaient À qualifier, aucun développement engagé ; la qualification ciblée du chantier identité et continuité cognitive ci-dessous actualise uniquement les cartes concernées. Les priorités précédentes DEV-058 à 065 et ART-015/016 sont conservées. [Arbitrage du 29/11](../operations/handoffs/2026-11-29-chatgpt-arbitrage-autonomie-incarnation.md).
-
-## Chantier identité et continuité cognitive — préparation du 29 novembre 2026
-
-Branche dédiée `feature/identite-continuite-cognitive` depuis `develop@021b405`, sans lancement de code. [Plan de développement et critères](PLAN-IDENTITE-CONTINUITE-COGNITIVE.md) · [Passation](../operations/handoffs/2026-11-29-chatgpt-identite-continuite-cognitive.md). Six DEV P1 existantes qualifiées et ARC-13 transférée en DEV-082 P2, sans duplication. Ordre interne : socle DEV-056 puis DEV-066 ; DEV-067 et DEV-070 ensuite ; DEV-071 et DEV-060 après leurs prérequis ; DEV-082 en incréments indépendants après le socle. Le statut canonique reste dans DEV. Aucun P0 ni arbitrage des autres chantiers n'est modifié. Pas de réalisation, dépense, migration locale effective ou modification des politiques existantes.
-
-## Reprise prioritaire de la refonte — décision propriétaire du 29/11 (mode Stream)
-
-Sur la PR #60, le socle précédent est vert : [économique](https://github.com/goldaj/jade-vtuber/actions/runs/46296599862), [reconstruction Linux/Windows et exports isolés](https://github.com/goldaj/jade-vtuber/actions/runs/46296599881), [secrets](https://github.com/goldaj/jade-vtuber/actions/runs/46296599868) sur `bb2f480`. Aucune recette réelle ni intégration. Le séquencement initial était DEV-086 → DEV-087 → DEV-088 → DEV-089 → DEV-090. **Arbitrage actualisé du propriétaire : DEV-090 et le lot 9 perception sont hors périmètre de réalisation/validation de cette PR ; le lot 8 est limité aux fondations du moteur dormant, sans activation.** Continuer les résidus de DEV-086/087/088/089 classiques, l'incarnation portable, la modularisation, la supervision/sécurité et la mémoire structurée, puis l'audit global du périmètre retenu. Les travaux sous 7/10 et P0 existantes ne changent pas. [Plan détaillé](PLAN-STREAM-MULTICANAL.md). Le statut canonique reste dans DEV ; une seule nouvelle carte en cours pour démarrer. Les recettes physiques suspendues ne sont pas levées par cet accord de développement.
-
-## Priorité du 29/11 : moteur d'orchestration et règle classique sans arriéré
-
-PR #60, même branche : DEV-083/084 (RTE-05/06/07/08 transférés sans doublon), DEV-085 (nouvelle décision : Twitch oral et abandon des entrées reçues pendant un tour classique). DEV-072 reste la mission longue distincte, dépendant des nouveaux contrats. Ordre initial : orchestration d'abord ; refontes suivantes 9/10 puis 8/10 puis 7/10. Le séquencement Stream ci-dessus prime désormais ; pas d'engagement autonome inférieur à 7/10. Pas de nouvelle validation Codex intermédiaire ni fusion. [Passation](../operations/handoffs/2026-11-29-chatgpt-refonte-orchestration.md).
-
-## Extension de la branche cognitive — 29 novembre 2026
-
-Décision du propriétaire : enchaîner les chantiers conscience/contrôle (DEV-038/069/068/081) puis incarnation (DEV-078/079) sur la PR #60, revue Codex seulement après l'ensemble. Les cartes restent ouvertes sur la branche dédiée, aucune fusion develop/main. Les préparatifs DEV-072/073/074/058/059/064/065 ne constituent pas un lancement complet ; les autres cartes conservent leurs statuts. [Passation](../operations/handoffs/2026-11-29-chatgpt-conscience-controle-incarnation.md) · [Contrats futurs](../architecture/FUTURE_CHANTIER_BOUNDARIES.md).
-
-## REPRISE PRIORITAIRE — validations du 22 novembre 2026
-
-**Priorité P0 du 27 novembre 2026 — expressions faciales :** [ART-015](04-PRODUCTION-2D.md#art-015--refonte-des-visages-expressifs-manga-pour-chaque-intention-p0) reste en tête des P0 : un véritable visage manga par intention, des bascules extrêmement visibles façon trigger VTube Studio et une identité graphique continue. Le propriétaire autorise le report si les API ou applications nécessaires sont inaccessibles ; aucun accès natif Cubism, PSD2Live ou Turboism n’est disponible dans l’environnement de réalisation. Cette refonte est donc reportée, sans bloquer Triste/Colère et leur recette r21 dans ART-014 / REC-053. Le statut et les critères restent dans la vue ART. [Décision et livraison](../operations/handoffs/2026-11-27-chatgpt-intentions-r21-implementation.md).
-
-**Reprise du Live mobile le 27/11 :** le lot `3d2f3ea` était publié et sa CI Linux/Windows verte. L’audit retrouve un défaut de format des permissions envoyées à OpenAI et un message de fin de réponse périmé ; correction suivie dans **DEV-055**. [Diagnostic et preuves](../operations/handoffs/2026-11-27-chatgpt-live-resume.md). Après validation du 29/11, REC-047 reste la seule recette ouverte du lot REC-044 à REC-050 ; REC-046 est annulée et Done. La demande suivante du propriétaire engage immédiatement Discord, suivi désormais en REC-051.
-
-**Correction produit du 26/11 :** Live mobile activé par défaut, désactivable dans Profil, **sans budget financier mobile ni plafond quotidien**. Les critères initiaux contraires sont remplacés ci-dessous. Le seul seuil financier demandé est mensuel, global toutes API, et décide du moteur Discord : 50 EUR ou 40 EUR si le suivi est incomplet. [Correctif et preuves](../operations/handoffs/2026-11-26-chatgpt-live-mobile-default-no-budget.md). Le correctif est suivi dans **DEV-054** ; le suivi restant du lot est REC-047 après les décisions du 29/11.
-
-**Priorité du 26 novembre 2026.** Le propriétaire valide le jeu mobile de Sérieuse et Enjouée et lance [ART-013](04-PRODUCTION-2D.md), P0, pour faire des oreilles une composante du jeu de Jade. Ce lot précède la reprise des dix variantes restantes.
-
-**REC-031, REC-032, REC-033 et REC-034 sont `Done`**, après acceptation explicite du propriétaire. REC-032 l'était déjà à la suite de la validation mémoire ; REC-031/033/034 viennent d'être clôturées. Les limites documentées sont **acceptées pour cette version et ne sont pas déclarées corrigées**.
-
-| Ordre | Ticket encore à valider | Vérification prioritaire |
-| ---: | --- | --- |
-| 1 | **REC-036** (P1) | Personnalité durable et cohérence entre sessions. |
-| 2 | **REC-035** (P2) | Interventions en groupe, avec fils parallèles encore partiellement gérés. |
-| En parallèle | **ART-016** (P0), **ART-012** | ART-016 conserve la phase corps après la validation mobile. ART-012 conserve la recette Windows après DEV-001. |
-
-**NEW-20 est maintenant suivi dans DEV-031 (P2, En cours), pour des explications d'indisponibilité sans appel LLM supplémentaire.**
-
-**DEV-032 (UX-19) → REC-039 (P2, Done le 22/11/2026)** : génération de fichiers mobile et Discord, en texte et vocal, intégrée sur `develop`. **Le propriétaire confirme explicitement après recette réelle que l'ensemble de l'US fonctionne**. Les deux parcours mobiles avaient été vérifiés avant le correctif ; les trois parcours Discord ont été acceptés globalement après activation du mode `all` par défaut. [Statut canonique REC-039](02-RECETTE.md). Aucun DEV-032 actif en parallèle. DEV-033/034/035 (PER-01/02/03, images) ont été partiellement développées sur PR #60 puis suspendues par décision du 29/11 ; voir la vue DEV. **NEW-16 (P2) est suivie dans [DEV-036](01-DEVELOPPEMENT.md), désormais Done** : rappels persistants, push Android et ouverture ciblée acceptés par le propriétaire le 29/11 ; l'idée n'est plus active dans le catalogue prospectif et les autres idées supprimées ne sont pas réintroduites.
-
-**Lot vocal mobile — développement du 26/11 :** le code testé hors réseau dans `90ec0c7` est intégré sur `develop`, sur demande explicite du propriétaire pour son test mobile. La mise à jour develop `b4a85e8` et ses cartes DEV-053 / ART-014 sont conservées dans la fusion. **DEV-046/048/051/049/047/050/040 → REC-044/045/046/047/048/049/050**, sans doublon DEV/REC ; après décision du 29/11, REC-047 reste À valider et les autres cartes de ce lot sont Done, REC-046 par annulation. **DEV-041 → [REC-052](02-RECETTE.md#rec-052--voix-friponne-avec-lavatar-de-jade-ancienne-dev-041)** après le choix de Pétillante pour l’essai ; **DEV-052 → REC-051**, P2 : automatisme Discord désormais développé sur instruction du 27/11, sous 50 EUR ou 40 EUR si suivi incomplet, avec un interrupteur unique et sans effet sur le mobile. [Passation et preuves](../operations/handoffs/2026-11-26-chatgpt-live-mobile-implementation.md) · [Architecture du code](../architecture/LIVE_MOBILE.md).
-
-**Transferts du 23/11 : DEV-037 (NEW-29, sous-titres mobiles, P2) et DEV-038 (NEW-38, autonomie fonctionnelle, P1) sont À qualifier, sans développement lancé. Les deux anciennes idées ont été retirées du catalogue actif.**
-
-**Lot mobile du 26/11 :** [REC-041](02-RECETTE.md) (P1, ancienne DEV-042) est Done après validation propriétaire du zoom et du déplacement r21 le 29/11. [DEV-043](01-DEVELOPPEMENT.md#dev-043--service-jade-indépendant-du-pc) et [DEV-044](01-DEVELOPPEMENT.md#dev-044--application-android-installable) (P2) couvrent la continuité sur VPS et le client Android. [REC-043](02-RECETTE.md) (P3, ancienne UX-20) est Done après validation propriétaire de la réaction r21 aux secousses le 29/11. [Décisions et ordre proposé](../operations/handoffs/2026-11-26-codex-backlog-mobile.md)
-
-**Visibilité, journaux et délais classiques.** La suspension du rendu hors champ et l’hystérésis sont présentes dans la PWA. Les traces de livraison précisent ce que chaque canal a confirmé. DEV-027 et DEV-029 sont Done après validation propriétaire du r21 livré le 29/11 ; DEV-028 conserve son suivi distinct des journaux multicanaux. L’harmonisation des délais classiques est suivie dans DEV-030.
-
-**Microphone physique du PC, Twitch et OBS restent suspendus** dans leurs cartes concernées. [Décision et limites](../operations/handoffs/2026-11-22-validation-rec031-rec033-rec034.md).
-
-**Intentions supplémentaires — développement du 27/11 :** **DEV-053 → [REC-053](02-RECETTE.md#rec-053--intentions-triste-et-colère-sur-r21-ancienne-dev-053)**, en **P1**, après implémentation de **Triste et Colère** : contrat commun, prosodie, représentations textuelles et intégration r21. [ART-014](04-PRODUCTION-2D.md#art-014--expressions-et-animations-triste-et-colère-p1) est Done pour les quatre motions originales A/B livrées sur le rig existant ; REC-053 est également Done après validation du propriétaire le 29/11. La campagne porte exclusivement sur **r21, neuf intentions et dix-huit variantes** ; r20 est conservé dans l’application sans maintenance ni tests, dans ce lot comme dans les suivants. Les contrôles techniques du lot ne constituaient pas une observation matérielle ; le propriétaire accepte le r21 livré le 29/11. La refonte faciale ART-015 est reportée faute d’accès natif. Statuts et critères dans les vues canoniques ; [réalisation, preuves et limites](../operations/handoffs/2026-11-27-chatgpt-intentions-r21-implementation.md).
-
-## Focus de travail léger (limite indicative : 3 tâches réellement « En cours »)
-
-**Mise à jour du 22/11 :** les anciennes DEV-021 à DEV-026 sont suivies en REC-031 à REC-036. **REC-031/032/033/034 sont Done** sur validation du propriétaire ; **REC-035/036 restent À valider**. DEV-020 est REC-037, désormais Done sur validation du propriétaire le 29/11. Les réserves acceptées n'ont pas été réparées par ce changement de statut.
-
-**Règle pratique :** viser au plus **trois tâches en cours simultanément**, sans en faire un verrou automatique ; les autres restent « À faire », « À qualifier » ou « Bloqué ». Mettre à jour la colonne **Statut** de la vue canonique, pas ce texte historique. Pas de cadence Scrum obligatoire ni de tableau parallèle.
 
 ---
 
@@ -375,7 +283,7 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 160 | REC-065 | Transverse | Relier les connaissances de plusieurs projets | [REC](02-RECETTE.md) |
 | 161 | REC-066 | A | Sous-titres synchronisés des paroles de Jade dans l'application mobile (NEW-29) | [REC](02-RECETTE.md) |
 | 162 | REC-069 | Transverse | Permettre une connexion mobile indépendante du PC | [REC](02-RECETTE.md) |
-| 163 | REC-071 | B | Étendre les ambiances de la chambre à la cuisine et au salon | [REC](02-RECETTE.md) |
+| 163 | REC-071 | B | Valider les ambiances des pièces, les essayages et les mouvements du r21 | [REC](02-RECETTE.md) |
 | 164 | REC-032 | Transverse | Rappel et exploration globale des souvenirs pertinents | [REC](02-RECETTE.md) |
 | 165 | OPS-015 | B | Étudier les redondances artistiques et outils inutiles | [OPS](03-INSTALLATION-OPS.md) |
 | 166 | OPS-016 | Transverse | Vérifier secrets historiques, LFS, licences et provenance | [OPS](03-INSTALLATION-OPS.md) |
@@ -451,3 +359,112 @@ La DoD ne nécessite **ni une double validation, ni une validation humaine syst�
 - **Catalogue des idées futures** : [docs/ameliorations](../ameliorations/README.md), sans création automatique de tickets de développement ou de recette.
 - **Issue/PR GitHub** : à ouvrir quand une tâche est réellement prise en charge. Ne pas créer artificiellement des dizaines d'issues pour du travail non lancé.
 - **Traçabilité des changements** : [AGENTS.md](../../AGENTS.md), [AGENT_COORDINATION.md](../operations/AGENT_COORDINATION.md), [CHANGELOG technique](../operations/CHANGELOG.md). Les modifications strictement documentaires ne nécessitent pas d'entrée de code inventée dans le changelog.
+
+## Décisions antérieures à décembre
+
+Les sections qui suivent conservent le contexte de novembre. Les files de reprise, branches et statuts cités ci-dessous correspondent aux dates indiquées. Pour agir aujourd’hui, revenir à la [reprise prioritaire](#reprise-prioritaire) et à la vue thématique de la carte.
+
+<details>
+<summary>Afficher les décisions et anciennes files de reprise</summary>
+
+## Pointage de recette du chantier (30/11/2026)
+
+[Checklist de recette du chantier](02-RECETTE.md#recette-du-chantier-architectural-sur-develop) : 6/31 validés, 25 restants sur develop. DEV-056 et DEV-067 Done. Les confirmations partielles DEV-038/069/071 et REC-047 ne valent pas clôture des cartes composites ; REC-022/032/053 restent Done, non-régressions reconfirmées. Les suspensions et les autres cartes restent inchangées.
+
+**Arbitrage du 21/11/2026 :** les cartes exigeant le **microphone physique local du PC**, **Twitch** ou **OBS** sont suspendues en `Bloqué` jusqu'à nouvel ordre. Ce n'est **pas** une suspension générale des travaux sur Windows ni des tests Discord/Android/mémoire. Les sous-tests indépendants restent possibles ; les clôtures nominatives du 29/11 ci-dessous priment pour les seules cartes acceptées. [Passation](../operations/handoffs/2026-11-21-chatgpt-suspension-micro-twitch-obs.md).
+
+**Recettes automatisées du 21/11/2026 :** `REC-021` et `REC-025` ont maintenant **des tests d'acceptation exécutés avec succès sous Linux et Windows**, [CI sur le SHA `955ca2e255`](https://github.com/goldaj/jade-vtuber/actions/runs/44947197393). **Mise à jour du 22/11/2026 :** les deux cartes sont maintenant **`Done` sur validation expresse du propriétaire**, avec réserves documentées ; aucune inspection nouvelle des archives privées n'est affirmée pour REC-025. La vue [REC](02-RECETTE.md#compte-rendu-des-recettes-automatiques-rec-021-et-rec-025-21-novembre-2026) décrit les preuves.
+
+**Clôtures du 22/11/2026 :** `REC-021` (mémoire SQLite), `REC-025` (sauvegarde/restauration ciblée) et `REC-027` (sélection sociale hybride) sont **`Done`** par décision explicite du propriétaire. Réserves et preuves dans la [vue REC](02-RECETTE.md#clôture-propriétaire-du-22-novembre-2026--rec-021-rec-025-rec-027). `REC-020` (variantes d'intention A/B) a également été clôturée en **`Done`** sur validation explicite du propriétaire le 22/11/2026, [détails et réserves dans la vue REC](02-RECETTE.md#clôture-propriétaire-du-22-novembre-2026--rec-020).
+
+**Recherche Internet Tavily (22/11) : REC-038 (P1) est `Done`**, après validation explicite du propriétaire attestant que Jade se connecte et recherche sur Internet. Les tests automatiques dédiés sont réussis ; les scénarios complémentaires non observés restent consignés comme réserves dans [la vue REC](02-RECETTE.md).
+
+**Décision propriétaire du 29/11/2026 : suspendre DEV-033/034/035 (réception, lecture/compréhension et réaction aux images).** Fonction désactivée sur la branche identité, code et tests préservés ; aucune poursuite aujourd'hui, ni réactivation automatique. Reprise exclusivement sur nouvelle demande explicite du propriétaire. Ne pas étendre le lot 9, ni traiter sa suspension comme bloquant la validation des autres lots. Les travaux avatar, voix, mémoire, génération de documents et autres canaux ne sont pas suspendus. [Passation](../operations/handoffs/2026-11-29-chatgpt-suspension-perception.md).
+
+**Décision propriétaire du 29/11/2026 : préparer le moteur DEV-072/073 pour une future IA locale, mais suspendre toute utilisation des missions/routines jusqu'à IA locale disponible et autorisation explicite.** Verrou source `MISSIONS_ENABLED=False`, aucun worker, lecture du registre, planification, admission ou démarrage automatique en production ; aucun outil modèle de missions actif. Conserver moteur, données éventuelles, contrats et tests synthétiques ; les rappels DEV-036 et conversations restent indépendants. Les préparatifs hors ligne sont autorisés, pas de déploiement, API, capture ou réactivation. [Passation](../operations/handoffs/2026-11-29-chatgpt-missions-locales-en-pause.md).
+
+**Décision propriétaire du 29/11/2026 : reporter DEV-090 (compatibilité du mode Stream avec GPT-Live Discord).** Limitations du contrat fournisseur déjà étudiées : aucun tour texte Twitch attribué à sa vraie source avec sortie vocale native Discord unique et fin observable suffisamment prouvé. DEV-090 passe Bloqué et sort du périmètre de réalisation et de validation de la PR #60 ; ni annulation ni Done. Reprise uniquement après capacité démontrée et nouvel arbitrage explicite du propriétaire. Conserver DEV-089 Stream classique, y compris les gardes de transition (fermeture Live avant association, pas de double émission ni fallback implicite), les tests existants et la politique Discord 50/40 EUR ; GPT-Live mobile et Discord hors Stream restent inchangés. Aucun développement de contournement ni nouvelle recherche fournisseur dans ce lot. [Passation](../operations/handoffs/2026-11-29-chatgpt-stream-multicanal.md#arbitrage-propriétaire--report-dev-090).
+
+**Décision propriétaire du 29/11/2026 (reprise suivante) : terminer d'abord la mémoire résiduelle NRM-07/08/11/13, puis les contrats techniques DEV-082/ARC-14/15/16/17 applicables.** Ne pas engager DEV-078/079 (incarnation portable) avant nouvel accord explicite. Perception, missions/routines et DEV-090 restent suspendues selon décisions précédentes. Pas d'appel payant, base personnelle, recette physique, fusion ni déploiement. Revue Codex distincte ultérieure.
+
+**État de reprise confirmé le 29/11/2026 : mémoire résiduelle NRM-07/08/11/13 et développement engagé DEV-082/ARC-14/15/16/17 applicables livrés, CI complète Linux/Windows verte sur `7132f03`. Aucun correctif de ce lot à reprendre identifié.** Reste la revue/validation distincte et l'intégration autorisée ultérieure ; ne pas relancer ce développement ni engager DEV-078/079 sans nouvel arbitrage. Les extensions architecturales non engagées (nouveaux fournisseurs, hot-swap universel, nouveaux modules, recettes physiques) restent prospectives ; aucune suspension levée. [Passation](../operations/handoffs/2026-11-29-chatgpt-memoire-contrats-residuels.md).
+
+## Validations et intention Surprise P0 — 29 novembre 2026
+
+**Dix-neuf cartes sont clôturées sur décision explicite du propriétaire.** Les validations concernent REC-008/022/023/030/037/040/042/044/045/048/049/050/051/052, DEV-036 et OPS-006/015. **REC-010 et REC-046 sont annulées et passent Done à sa demande expresse** ; aucune campagne de coût, latence ou batterie n’est présentée comme exécutée. [Décision par carte et périmètre](../operations/handoffs/2026-11-29-chatgpt-validations-recettes-surprise.md).
+
+**Surprise est ajoutée en P0 / À faire** : [DEV-057](01-DEVELOPPEMENT.md#dev-057--intention-surprise-avec-parité-complète-p0) pour le contrat, la voix et l’intégration ; [ART-016](04-PRODUCTION-2D.md#art-016--expressions-et-animations-surprise-p0) pour ses deux variantes r21 A/B. Même réalisation que les neuf intentions acceptées ; cible future de dix intentions et vingt motions de réponse. Le produit livré possède encore neuf intentions : cette demande est cadrée, pas implémentée.
+
+**Reste de recette :** REC-024/035/036/047 sont À valider ; REC-001/004/005/012 restent Bloqué. Les validations distinctes DEV-028/031 et la recette intégrée ART-012 après DEV-001 restent ouvertes. Les clôtures ciblées ne lèvent pas les suspensions des autres cartes ; OPS-005/007 restent Bloqué.
+
+## Validation du r21 livré — 29 novembre 2026
+
+Le propriétaire considère **tout le r21 déjà présent sur `develop@bf71bab` comme testé et accepté**. Treize cartes passent en **Done** : **DEV-027, DEV-029, ART-001, ART-002, ART-003, ART-004, ART-006, ART-007, ART-008, ART-014, REC-041, REC-043 et REC-053**. Les anciennes clôtures sont conservées.
+
+Le raccordement r21 autonome Windows **DEV-001** reste à développer ; **ART-012** conserve la recette intégrée de ce raccordement. **ART-015** reste Bloqué : la refonte faciale manga n’est pas livrée. **DEV-045** reste À faire : la coiffure alternative n’est pas produite ni raccordée, même si son image de référence est présente. Les recettes mixtes **REC-049/050/052** ont d’abord accepté leur partie r21 ; leur validation complémentaire Live/voix et leur clôture sont confirmées par le propriétaire le 29/11 dans la décision ci-dessus. [Audit, validation propriétaire et preuves](../operations/handoffs/2026-11-29-chatgpt-audit-statuts-validation-r21.md).
+
+## Horodatage de toutes les mémoires — 29 novembre 2026
+
+**[DEV-056](01-DEVELOPPEMENT.md#dev-056--horodatage-à-la-seconde-de-toutes-les-mémoires-p1), P1 / Done (validation propriétaire du 30/11) :** chaque nouvelle entrée N1/N2/N3 doit être horodatée à la seconde et Jade doit conserver cet accès lors de tout rappel, y compris l’ensemble des échanges N1 en classique et Live. Les pertes d’heure lors de leur restitution ont été traitées et la recette fonctionnelle acceptée. Pour le stock ancien, conserver les dates valides et laisser inconnues celles qui manquent, sans reconstitution ni migration complexe. [Cadrage et inventaire des recettes ouvertes](../operations/handoffs/2026-11-29-chatgpt-memoire-horodatage-recettes.md).
+
+## Personnalisation et vie de Jade — arbitrage du 29 novembre 2026
+
+Huit cartes nouvelles **À qualifier**, sans lancement de développement : DEV-058/059/060 en P1 (monde synchronisé, choix de Jade, évolution individuelle) ; DEV-061 à 065 en P2 (prédictions, incubation orale, occupations, persistance du décor et histoire commune). NEW-37 est transférée à DEV-060. Dix idées P3 et une P4 restent au [catalogue](../ameliorations/12-PERSONNALISATION-HISTOIRE-COMMUNE.md), sans doublon opérationnel. [Décisions, exclusions et périmètre](../operations/handoffs/2026-11-29-chatgpt-brainstorm-personnalisation-jade.md). Pas de PC d’inférence local nécessaire ; aucun appel LLM permanent en veille, ni dépense autorisée par cet arbitrage. Les dépendances d’hébergement et d’assets restent à qualifier.
+
+## Autonomie, identité et incarnation — second arbitrage du 29 novembre 2026
+
+34 évolutions acceptées : **9 P1, 10 P2, 9 P3, 6 P4**. 16 nouvelles cartes DEV-066 à 081 ; 3 cartes existantes enrichies (DEV-038, DEV-060, DEV-063) ; 15 entrées prospectives [AUT/INC](../ameliorations/13-AUTONOMIE-ET-INCARNATION-FUTURES.md). Transfert des anciennes NEW-06/08 vers DEV-069, NEW-18 vers DEV-067 et NEW-21 vers DEV-072. À l'arbitrage initial, tous les nouveaux DEV étaient À qualifier, aucun développement engagé ; la qualification ciblée du chantier identité et continuité cognitive ci-dessous actualise uniquement les cartes concernées. Les priorités précédentes DEV-058 à 065 et ART-015/016 sont conservées. [Arbitrage du 29/11](../operations/handoffs/2026-11-29-chatgpt-arbitrage-autonomie-incarnation.md).
+
+## Chantier identité et continuité cognitive — préparation du 29 novembre 2026
+
+Branche dédiée `feature/identite-continuite-cognitive` depuis `develop@021b405`, sans lancement de code. [Plan de développement et critères](PLAN-IDENTITE-CONTINUITE-COGNITIVE.md) · [Passation](../operations/handoffs/2026-11-29-chatgpt-identite-continuite-cognitive.md). Six DEV P1 existantes qualifiées et ARC-13 transférée en DEV-082 P2, sans duplication. Ordre interne : socle DEV-056 puis DEV-066 ; DEV-067 et DEV-070 ensuite ; DEV-071 et DEV-060 après leurs prérequis ; DEV-082 en incréments indépendants après le socle. Le statut canonique reste dans DEV. Aucun P0 ni arbitrage des autres chantiers n'est modifié. Pas de réalisation, dépense, migration locale effective ou modification des politiques existantes.
+
+## Reprise prioritaire de la refonte — décision propriétaire du 29/11 (mode Stream)
+
+Sur la PR #60, le socle précédent est vert : [économique](https://github.com/goldaj/jade-vtuber/actions/runs/46296599862), [reconstruction Linux/Windows et exports isolés](https://github.com/goldaj/jade-vtuber/actions/runs/46296599881), [secrets](https://github.com/goldaj/jade-vtuber/actions/runs/46296599868) sur `bb2f480`. Aucune recette réelle ni intégration. Le séquencement initial était DEV-086 → DEV-087 → DEV-088 → DEV-089 → DEV-090. **Arbitrage actualisé du propriétaire : DEV-090 et le lot 9 perception sont hors périmètre de réalisation/validation de cette PR ; le lot 8 est limité aux fondations du moteur dormant, sans activation.** Continuer les résidus de DEV-086/087/088/089 classiques, l'incarnation portable, la modularisation, la supervision/sécurité et la mémoire structurée, puis l'audit global du périmètre retenu. Les travaux sous 7/10 et P0 existantes ne changent pas. [Plan détaillé](PLAN-STREAM-MULTICANAL.md). Le statut canonique reste dans DEV ; une seule nouvelle carte en cours pour démarrer. Les recettes physiques suspendues ne sont pas levées par cet accord de développement.
+
+## Priorité du 29/11 : moteur d'orchestration et règle classique sans arriéré
+
+PR #60, même branche : DEV-083/084 (RTE-05/06/07/08 transférés sans doublon), DEV-085 (nouvelle décision : Twitch oral et abandon des entrées reçues pendant un tour classique). DEV-072 reste la mission longue distincte, dépendant des nouveaux contrats. Ordre initial : orchestration d'abord ; refontes suivantes 9/10 puis 8/10 puis 7/10. Le séquencement Stream ci-dessus prime désormais ; pas d'engagement autonome inférieur à 7/10. Pas de nouvelle validation Codex intermédiaire ni fusion. [Passation](../operations/handoffs/2026-11-29-chatgpt-refonte-orchestration.md).
+
+## Extension de la branche cognitive — 29 novembre 2026
+
+Décision du propriétaire : enchaîner les chantiers conscience/contrôle (DEV-038/069/068/081) puis incarnation (DEV-078/079) sur la PR #60, revue Codex seulement après l'ensemble. Les cartes restent ouvertes sur la branche dédiée, aucune fusion develop/main. Les préparatifs DEV-072/073/074/058/059/064/065 ne constituent pas un lancement complet ; les autres cartes conservent leurs statuts. [Passation](../operations/handoffs/2026-11-29-chatgpt-conscience-controle-incarnation.md) · [Contrats futurs](../architecture/FUTURE_CHANTIER_BOUNDARIES.md).
+
+## REPRISE PRIORITAIRE — validations du 22 novembre 2026
+
+**Priorité P0 du 27 novembre 2026 — expressions faciales :** [ART-015](04-PRODUCTION-2D.md#art-015--refonte-des-visages-expressifs-manga-pour-chaque-intention-p0) reste en tête des P0 : un véritable visage manga par intention, des bascules extrêmement visibles façon trigger VTube Studio et une identité graphique continue. Le propriétaire autorise le report si les API ou applications nécessaires sont inaccessibles ; aucun accès natif Cubism, PSD2Live ou Turboism n’est disponible dans l’environnement de réalisation. Cette refonte est donc reportée, sans bloquer Triste/Colère et leur recette r21 dans ART-014 / REC-053. Le statut et les critères restent dans la vue ART. [Décision et livraison](../operations/handoffs/2026-11-27-chatgpt-intentions-r21-implementation.md).
+
+**Reprise du Live mobile le 27/11 :** le lot `3d2f3ea` était publié et sa CI Linux/Windows verte. L’audit retrouve un défaut de format des permissions envoyées à OpenAI et un message de fin de réponse périmé ; correction suivie dans **DEV-055**. [Diagnostic et preuves](../operations/handoffs/2026-11-27-chatgpt-live-resume.md). Après validation du 29/11, REC-047 reste la seule recette ouverte du lot REC-044 à REC-050 ; REC-046 est annulée et Done. La demande suivante du propriétaire engage immédiatement Discord, suivi désormais en REC-051.
+
+**Correction produit du 26/11 :** Live mobile activé par défaut, désactivable dans Profil, **sans budget financier mobile ni plafond quotidien**. Les critères initiaux contraires sont remplacés ci-dessous. Le seul seuil financier demandé est mensuel, global toutes API, et décide du moteur Discord : 50 EUR ou 40 EUR si le suivi est incomplet. [Correctif et preuves](../operations/handoffs/2026-11-26-chatgpt-live-mobile-default-no-budget.md). Le correctif est suivi dans **DEV-054** ; le suivi restant du lot est REC-047 après les décisions du 29/11.
+
+**Priorité du 26 novembre 2026.** Le propriétaire valide le jeu mobile de Sérieuse et Enjouée et lance [ART-013](04-PRODUCTION-2D.md), P0, pour faire des oreilles une composante du jeu de Jade. Ce lot précède la reprise des dix variantes restantes.
+
+**REC-031, REC-032, REC-033 et REC-034 sont `Done`**, après acceptation explicite du propriétaire. REC-032 l'était déjà à la suite de la validation mémoire ; REC-031/033/034 viennent d'être clôturées. Les limites documentées sont **acceptées pour cette version et ne sont pas déclarées corrigées**.
+
+| Ordre | Ticket encore à valider | Vérification prioritaire |
+| ---: | --- | --- |
+| 1 | **REC-036** (P1) | Personnalité durable et cohérence entre sessions. |
+| 2 | **REC-035** (P2) | Interventions en groupe, avec fils parallèles encore partiellement gérés. |
+| En parallèle | **ART-016** (P0), **ART-012** | ART-016 conserve la phase corps après la validation mobile. ART-012 conserve la recette Windows après DEV-001. |
+
+**NEW-20 est maintenant suivi dans DEV-031 (P2, En cours), pour des explications d'indisponibilité sans appel LLM supplémentaire.**
+
+**DEV-032 (UX-19) → REC-039 (P2, Done le 22/11/2026)** : génération de fichiers mobile et Discord, en texte et vocal, intégrée sur `develop`. **Le propriétaire confirme explicitement après recette réelle que l'ensemble de l'US fonctionne**. Les deux parcours mobiles avaient été vérifiés avant le correctif ; les trois parcours Discord ont été acceptés globalement après activation du mode `all` par défaut. [Statut canonique REC-039](02-RECETTE.md). Aucun DEV-032 actif en parallèle. DEV-033/034/035 (PER-01/02/03, images) ont été partiellement développées sur PR #60 puis suspendues par décision du 29/11 ; voir la vue DEV. **NEW-16 (P2) est suivie dans [DEV-036](01-DEVELOPPEMENT.md), désormais Done** : rappels persistants, push Android et ouverture ciblée acceptés par le propriétaire le 29/11 ; l'idée n'est plus active dans le catalogue prospectif et les autres idées supprimées ne sont pas réintroduites.
+
+**Lot vocal mobile — développement du 26/11 :** le code testé hors réseau dans `90ec0c7` est intégré sur `develop`, sur demande explicite du propriétaire pour son test mobile. La mise à jour develop `b4a85e8` et ses cartes DEV-053 / ART-014 sont conservées dans la fusion. **DEV-046/048/051/049/047/050/040 → REC-044/045/046/047/048/049/050**, sans doublon DEV/REC ; après décision du 29/11, REC-047 reste À valider et les autres cartes de ce lot sont Done, REC-046 par annulation. **DEV-041 → [REC-052](02-RECETTE.md#rec-052--voix-friponne-avec-lavatar-de-jade-ancienne-dev-041)** après le choix de Pétillante pour l’essai ; **DEV-052 → REC-051**, P2 : automatisme Discord désormais développé sur instruction du 27/11, sous 50 EUR ou 40 EUR si suivi incomplet, avec un interrupteur unique et sans effet sur le mobile. [Passation et preuves](../operations/handoffs/2026-11-26-chatgpt-live-mobile-implementation.md) · [Architecture du code](../architecture/LIVE_MOBILE.md).
+
+**Transferts du 23/11 : DEV-037 (NEW-29, sous-titres mobiles, P2) et DEV-038 (NEW-38, autonomie fonctionnelle, P1) sont À qualifier, sans développement lancé. Les deux anciennes idées ont été retirées du catalogue actif.**
+
+**Lot mobile du 26/11 :** [REC-041](02-RECETTE.md) (P1, ancienne DEV-042) est Done après validation propriétaire du zoom et du déplacement r21 le 29/11. [DEV-043](01-DEVELOPPEMENT.md#dev-043--service-jade-indépendant-du-pc) et [DEV-044](01-DEVELOPPEMENT.md#dev-044--application-android-installable) (P2) couvrent la continuité sur VPS et le client Android. [REC-043](02-RECETTE.md) (P3, ancienne UX-20) est Done après validation propriétaire de la réaction r21 aux secousses le 29/11. [Décisions et ordre proposé](../operations/handoffs/2026-11-26-codex-backlog-mobile.md)
+
+**Visibilité, journaux et délais classiques.** La suspension du rendu hors champ et l’hystérésis sont présentes dans la PWA. Les traces de livraison précisent ce que chaque canal a confirmé. DEV-027 et DEV-029 sont Done après validation propriétaire du r21 livré le 29/11 ; DEV-028 conserve son suivi distinct des journaux multicanaux. L’harmonisation des délais classiques est suivie dans DEV-030.
+
+**Microphone physique du PC, Twitch et OBS restent suspendus** dans leurs cartes concernées. [Décision et limites](../operations/handoffs/2026-11-22-validation-rec031-rec033-rec034.md).
+
+**Intentions supplémentaires — développement du 27/11 :** **DEV-053 → [REC-053](02-RECETTE.md#rec-053--intentions-triste-et-colère-sur-r21-ancienne-dev-053)**, en **P1**, après implémentation de **Triste et Colère** : contrat commun, prosodie, représentations textuelles et intégration r21. [ART-014](04-PRODUCTION-2D.md#art-014--expressions-et-animations-triste-et-colère-p1) est Done pour les quatre motions originales A/B livrées sur le rig existant ; REC-053 est également Done après validation du propriétaire le 29/11. La campagne porte exclusivement sur **r21, neuf intentions et dix-huit variantes** ; r20 est conservé dans l’application sans maintenance ni tests, dans ce lot comme dans les suivants. Les contrôles techniques du lot ne constituaient pas une observation matérielle ; le propriétaire accepte le r21 livré le 29/11. La refonte faciale ART-015 est reportée faute d’accès natif. Statuts et critères dans les vues canoniques ; [réalisation, preuves et limites](../operations/handoffs/2026-11-27-chatgpt-intentions-r21-implementation.md).
+
+**Mise à jour du 22/11 :** les anciennes DEV-021 à DEV-026 sont suivies en REC-031 à REC-036. **REC-031/032/033/034 sont Done** sur validation du propriétaire ; **REC-035/036 restent À valider**. DEV-020 est REC-037, désormais Done sur validation du propriétaire le 29/11. Les réserves acceptées n'ont pas été réparées par ce changement de statut.
+
+</details>

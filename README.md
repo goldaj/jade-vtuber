@@ -1,24 +1,20 @@
 # Jade — un personnage virtuel capable de dialoguer
 
-**Version de référence du 20 décembre 2026.** `main` reprend la version validée de Jade, avec l’application Android native et la lecture du Web en GPT-Live. Les développements et les recettes se poursuivent sur `develop`. [Maintenance des branches](docs/handbook/BRANCH_MAINTENANCE.md)
+**Version de référence du 22 décembre 2026.** Jade réunit l’application Android native 2.7.2, le r21 et son Dressing, la continuité des conversations et la lecture de pages dynamiques. Les évolutions se poursuivent sur `develop`. [Maintenance des branches](docs/handbook/BRANCH_MAINTENANCE.md)
 
-L’[architecture actuelle](docs/handbook/TECHNICAL.md) décrit le moteur, la mémoire et les flux audio. Les [diagrammes d’architecture](docs/architecture/README.md) donnent les repères et leurs dates.
-
-**Pour les agents et la collaboration :** [AGENTS.md](AGENTS.md), [centre opérationnel](docs/operations/README.md), [passations actives](docs/operations/handoffs/README.md) et [historique](docs/history/README.md).
-
-**Documentation du projet** · [installation depuis un poste neuf](docs/handbook/INSTALLATION.md), [Démo Express sans installation Python](docs/handbook/DEMO.md), [guide utilisateur de toutes les fonctions](docs/handbook/USER_GUIDE.md), [architecture et algorithmes](docs/handbook/TECHNICAL.md), [passation agents IA](docs/handbook/AI_HANDOFF.md), [état des fonctionnalités](docs/handbook/BRANCH_STATE.md).
-
-**Travaux opérationnels et recettes en attente :** [backlog priorisé et file de reprise](docs/backlog/README.md) · [Definition of Done officielle](docs/backlog/DEFINITION_OF_DONE.md). Les agents y retrouvent les tâches réalisables et les validations réelles à effectuer.
-
-**Pour découvrir Jade**, ouvre le [guide du salon mobile](docs/handbook/USER_GUIDE.md#7-application-android-privée-jade). Tu peux reprendre un dialogue sur un autre canal, demander à Jade de regarder un objet de la pièce et vérifier ses composants dans **Config → Bilans du PC**. Sur téléphone, [installe Jade pour Android](android/jade/README.md) depuis le salon. Le [carnet de secours chiffré](ops/jade-notes/README.md) reste facultatif. Les [19 axes et leurs priorités](docs/backlog/README.md) distinguent les fonctionnalités intégrées des validations encore attendues.
-
-Le [catalogue des améliorations](docs/ameliorations/README.md) recense les idées à étudier.
-
-**Démo immédiate Windows :** double-cliquer `Installer-Demo-Express.cmd` ou `Lancer-Demo-Express.cmd`. Démo **simulée** : aucune IA, aucune clé, aucun canal ni Live2D requis. **Produit réel :** installer/configurer tous les canaux puis utiliser le launcher unique `--all-channels`, voir les guides. 
+| Pour… | Commencer ici |
+| --- | --- |
+| Essayer Jade en quelques minutes | [Démo Express Windows](docs/handbook/DEMO.md) · Lancer `Installer-Demo-Express.cmd` ou `Lancer-Demo-Express.cmd`. Le dialogue simulé fonctionne sans clé, connexion IA ni Live2D. |
+| Installer le moteur sur PC | [Installation](docs/handbook/INSTALLATION.md) · [Configuration privée](PRIVATE_CONFIGURATION.md) · Le lanceur `--all-channels` réunit les canaux configurés. |
+| Utiliser Jade sur téléphone | [Installer Android natif](android/jade/README.md#installer-ou-mettre-à-jour) · [Accès au salon Web](docs/handbook/ACCES_MOBILE.md) · [Carnet de secours chiffré facultatif](ops/jade-notes/README.md) |
+| Découvrir les fonctionnalités | [Guide utilisateur](docs/handbook/USER_GUIDE.md) · [Fonctions et limites](docs/handbook/BRANCH_STATE.md#fonctions-présentes) · [Documentation](docs/README.md) |
+| Comprendre le code | [Architecture et algorithmes](docs/handbook/TECHNICAL.md) · [Diagrammes](docs/architecture/README.md) · [Historique](docs/history/README.md) |
+| Reprendre le développement | [Consignes](AGENTS.md) · [Guide de reprise](docs/handbook/AI_HANDOFF.md) · [Priorités](docs/backlog/README.md#reprise-prioritaire) · [Critères de fin](docs/backlog/DEFINITION_OF_DONE.md) |
+| Retrouver une décision | [Centre opérationnel](docs/operations/README.md) · [Passations](docs/operations/handoffs/README.md) · [Idées à étudier](docs/ameliorations/README.md) |
 
 ![Jade en pied, avec jambes et chaussures](jade-modeling/assets/live2d/r21_professional_art/Jade_r21_fullbody_restoration_chroma_v2.png)
 
-*Référence artistique en pied. Le [paquet r21](jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/LISEZMOI.md) contient les sources éditables et les ressources Live2D. La PWA et la fenêtre Windows utilisent la révision v50.1 et ses vingt mouvements d’intention.*
+*Le [guide du r21](jade-modeling/MODEL_GUIDE.md#sources-actuelles) relie la source Cubism au modèle v58, à ses tenues et aux vingt mouvements d’intention.*
 
 Jade est un projet expérimental de VTuber IA : un personnage 2D conçu pour
 interagir par texte et par voix. Ce dépôt présente le moteur Python qui reçoit
@@ -41,7 +37,7 @@ L’activation des fonctions sur le PC dépend des paramètres privés, des comp
 - Synchronise la bouche et les gestes avec la parole. Le r21 joue dix intentions avec deux variantes par intention. VTube Studio et OBS disposent de sorties dédiées.
 
 ```text
-Discord / Twitch / HTTP / Android PWA ─────┐
+Discord / Twitch / HTTP / Android / Web ───┐
 Microphone / vocal → STT OpenAI ───────────┤
                                             ↓
                                File → Arbitre Jade
@@ -84,7 +80,7 @@ installées, la démo et les tests n’appellent pas de service IA distant.
 
 ## Affichage du modèle r21
 
-La PWA ouvre Jade r21 par défaut. La fenêtre Windows `--avatar` charge les mêmes ressources. Seul le rendu Web demande le SDK JavaScript. [Inventaire du code](docs/handbook/BRANCH_STATE.md)
+Android natif, le salon Web et la fenêtre Windows `--avatar` utilisent les ressources du r21. Le lecteur Web utilise le SDK JavaScript. [Inventaire du code](docs/handbook/BRANCH_STATE.md)
 
 ## Options et configuration privée
 
@@ -135,7 +131,7 @@ Les documents de suivi du projet et l’index des conversations sont dans `docs/
 
 ## Launcher local pour Windows
 
-Un [launcher Windows personnel](docs/operations/reference/LAUNCHER-WINDOWS-20261115.md) permet de choisir une branche et de lancer **tous les supports simultanément, sans choix de profil** : Discord vocal et écrit, Twitch, microphone local, HTTP local, application mobile privée, voix et avatar. Le moteur Jade arbitre les messages en attente, sans priorité fixe par support. Depuis le clone sur D:, exécuter `Installer-Launcher-Jade.cmd`, puis `D:\Jade\launcher\Lancer-Jade.cmd`. Il faut configurer tous les connecteurs dans la configuration privée ; un préflight incomplet bloque le démarrage plutôt que lancer un sous-ensemble invisible. Le démarrage peut facturer OpenAI. **Pour installer l'application Android avec l'aide de Codex : consulter le [guide opérationnel Windows + Android](docs/history/gpt6-jade/HANDOFF-CODEX-MOBILE-20261115.md)**. Il couvre Tailscale Serve sur le PC, les secrets privés, le SDK Web Live2D, la PWA Chrome, le diagnostic et les tests réels.
+Un [launcher Windows personnel](docs/operations/reference/LAUNCHER-WINDOWS-20261115.md) permet de choisir une branche et de lancer **tous les supports simultanément, sans choix de profil** : Discord vocal et écrit, Twitch, microphone local, HTTP local, application mobile privée, voix et avatar. Le moteur Jade arbitre les messages en attente, sans priorité fixe par support. Depuis le clone sur D:, exécuter `Installer-Launcher-Jade.cmd`, puis `D:\Jade\launcher\Lancer-Jade.cmd`. Il faut configurer tous les connecteurs dans la configuration privée ; un préflight incomplet bloque le démarrage plutôt que lancer un sous-ensemble invisible. Le démarrage peut facturer OpenAI. Voir le [guide d’accès mobile](docs/handbook/ACCES_MOBILE.md) pour le raccordement au PC.
 
 ## Intentions, mémoire et recettes
 

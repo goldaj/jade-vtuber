@@ -1,4 +1,53 @@
-## Sous-titres du téléphone · 22 décembre 2026
+# État de develop — fonctionnalités codées
+
+Lire le tableau ci-dessous pour connaître les fonctions présentes. Pour préparer une modification, ouvrir le [guide de reprise](AI_HANDOFF.md) et la [backlog](../backlog/README.md#reprise-prioritaire). La [synthèse du 22 décembre](../operations/handoffs/2026-12-22-codex-reprise.md) sépare les contrôles réalisés des essais encore ouverts.
+
+## Fonctions présentes
+
+| Domaine | État observé dans le code |
+| --- | --- |
+| Lancement | `main.py --all-channels`, launcher Windows, préflight, tous les connecteurs en une instance, sans choix de plateforme |
+| Orchestration | Dispatcher borné, générations/diffusions séparées, un tour par historique et rejet des nouveaux tours classiques d'un fil réservé |
+| Discord | Texte, MP, vocal Live ou classique PCM/STT/TTS, sessions, anti-écho et reconnexion. Classifieur social hybride facultatif avec budget séparé. L’arrivée au salon vocal conserve la mise à jour de présence et n’envoie plus de salut. |
+| Twitch | IRC entrée/sortie, reconnexion/PING, un seul tour à la fois, solo actif 100 %, groupe 30 % et interpellations directes |
+| Dialogue | `prompt_chat.txt` et modèle configurable. La reprise des échanges et la sélection du contenu envoyé sont distinctes. Le [budget de contexte](../architecture/GESTION_CONTEXTE.md) réserve la place des outils et de la réponse. [DEV-121](../operations/handoffs/2026-12-20-codex-fil-conversations.md) distingue interlocuteurs, sujets, décisions, pistes et questions. |
+| Mémoire volontaire DEV-012 | L'outil facultatif natif `jade_save_memory` est disponible au LLM conversationnel sur profil mémoire actif, y compris en streaming vocal. Jade choisit de ne rien écrire ou de proposer L2 (ordinary, 365 j) / L3 (Core, sans purge automatique) ; SQLite vérifie identité, consentement, preuve et périmètre, et renvoie un statut avant la réponse finale. Aucune requête LLM supplémentaire si aucun appel ; une continuation en cas d'action. Les résultats de la curation asynchrone préexistante restent indépendants et ne sont pas réinjectés au LLM. DEV-012 est close. |
+| Demandes explicites de souvenirs | Le propriétaire authentifié peut imposer une écriture ordinaire L2 en texte ou en voix. Jade décide de ses Core Memories. |
+| Mémoire | SQLite v9 privée. Jade recherche et restitue les souvenirs L1/L2/L3 depuis tous les canaux avec provenance. La reprise automatique reste liée au compte et au salon. L1 brut 7 jours, fenêtre de reprise 24 h, L2 ordinaire 365 jours et Core sans purge temporelle. L’injection au modèle sélectionne le contexte pertinent. |
+| Identités | Le micro PC, Android jumelé et le salon Web privé partagent le profil propriétaire. Discord inscrit les comptes vérifiés en serveur, en vocal et en MP. Twitch conserve l’activation manuelle. Une liaison confirmée par code de 5 min rapproche les profils pour l’écriture. Les suppressions restent ciblées et vérifient les droits de l’identité. |
+| Discord MP | Mise en cache bornée des canaux privés entrants. Une réponse livrée peut entrer en mémoire selon le profil. Le propriétaire a validé l’écrit Discord dans REC-002. |
+| Mobile | [Android natif](../../android/jade/README.md) et [salon Web](ACCES_MOBILE.md) rejoignent le PC via Tailscale Serve. Texte, voix classique, GPT-Live, r21, rappels et suivi des dépenses. Les notifications et les mises à jour diffèrent selon le lecteur. |
+| Apparence | Le [Dressing](../operations/handoffs/2026-12-21-codex-dressing-pieces.md) compose les pièces et les bijoux. [Jade distingue port et proposition](../operations/handoffs/2026-12-22-codex-apparence.md). Coiffure, déplacements, respiration et sous-titres dépendent du rendu affiché. |
+| Internet | [Lecture Web](../architecture/LECTURE_WEB.md) dans les conversations, y compris Live. Les pages dynamiques dépendent du navigateur disponible sur le PC. Une vérification humaine peut demander une intervention. |
+| Suivi du bot | [Lecture seule](../operations/handoffs/2026-12-04-codex-suivi-hyperliquid.md) en texte et en voix. Statut, stratégies, actifs, positions, PnL du compte, âge du relevé et des cotations. |
+| Audio | OpenAI STT/TTS. Le mode classique utilise par défaut `shimmer` à 1,25×, pitch optionnel via FFmpeg Rubber Band et pool Realtime WAV/PCM. Le propriétaire utilise Friponne rapide pour GPT-Live. |
+| Émotions | Dix intentions et vingt gestes r21, deux variantes par intention, prosodie et synchronisation de la bouche. REC-053 et DEV-057 validées. Les évolutions du corps ont leur propre suivi. |
+| Préfiltrage économique | Salutations routinières et doublons écartés avant la curation groupée ; coût exact par composant encore à instrumenter. |
+| Observabilité | Jalons `jade.latency` configurables, et **réservations de dépenses USD estimatives** pour la classification sociale en SQLite. Les campagnes REC-010/046 sont annulées et Done à la demande du propriétaire le 29/11 ; aucun relevé de coût réel, de latence ou de batterie n'est validé par cette clôture. |
+| Démonstrations | Démo Express simulée et console hors ligne du moteur. La fenêtre autonome Windows charge le r21. |
+
+## Limitations fonctionnelles actuelles
+
+1. **Routage :** Discord/HTTP écrits ne déclenchent plus de TTS ni de hotkey VTS. Depuis la décision du 29/11, Twitch écrit répond oralement sur le lecteur local par défaut, sans IRC ni Discord. Le fallback vocal Discord n'utilise plus ffplay local et masque ses sous-titres OBS partagés. MP et sources privées restent exclus des sous-titres OBS. Le routeur central multi-audience et le filtrage du rendu 2D restent à développer ; recette mixage OBS nécessaire.
+2. **Streaming :** Discord vocal utilise le PCM progressif (session autorisée) même si ffplay est disponible pour le micro PC ; le mode phrases reste opt-in, mais le fallback WAV Discord vocal ne joue plus en local. Le hotkey VTS ne retarde plus le début de voix standard.
+3. **Concurrence.** Plusieurs fils peuvent progresser. L’ordre dans chaque fil reste contraint et les sorties vocales classiques PC et Discord partagent une file. [Orchestration](../architecture/ORCHESTRATION_CONCURRENT.md)
+4. **Mémoire.** Distinguer recherche sur les niveaux L1 à L3 et reprise du fil courant. Les écritures et les suppressions vérifient l’identité. Le travail restant sur les associations est décrit dans DEV-070 et DEV-071.
+5. **Mobile.** REC-047 est validée. Un succès WebRTC sur le Web ne suffit pas pour conclure sur l’application Android native. Vérifier la version installée avant de comparer les lecteurs.
+6. **Graphique.** REC-067 suit le raccordement du r21 en conditions réelles. Les anciens profils r20 et VTube Studio ne définissent pas le rendu courant. La perception des mouvements récents sur téléphone reste à qualifier dans REC-071.
+7. **Modèle IA :** Luna demeure la valeur de configuration par défaut du parcours classique ; le moteur conversationnel Live Realtime est intégré séparément. La configuration privée et les accès fournisseur déterminent les modèles effectivement utilisables.
+8. **Installation :** les ports, SDK, comptes et ressources effectifs sont fournis par le PC et sa configuration privée ; le code n'est pas un inventaire des secrets du poste.
+
+## Références sans duplication
+
+[Manuel](README.md) · [architecture](TECHNICAL.md) · [atlas des parcours](../architecture/atlas-fonctionnel-2026-11-16/README.md) · [passation dialogue](../history/gpt6-jade/DIALOGUE-LOW320-HISTORIQUE-PARTICIPATION-20261115.md) · [backlog prospectif](../ameliorations/README.md).
+
+Les PR, audits et CI antérieurs sont conservés dans [`docs/history/gpt6-jade/`](../history/gpt6-jade/) et [`docs/history/conversations/`](../history/conversations/). Ils conservent leur date historique, sans se substituer à ce document ou au code actuel. Les passations actives des agents figurent dans [`docs/operations/handoffs/`](../operations/handoffs/).
+
+## Historique des évolutions
+
+Les sections suivantes décrivent les livraisons à leur date. Certaines mentionnent un ancien lecteur, une version de rig remplacée ou une recette désormais terminée. Pour un arbitrage, vérifier la carte et les sources de la branche.
+
+## Mouvement du r21 et sous-titres du téléphone · 22 décembre 2026
 
 [Android 2.7.2 et salon Web](../operations/handoffs/2026-12-22-codex-dynamique-r21.md) · Le buste suit le torse du r21 dans ses différentes poses. Le déplacement au doigt, la secousse et les gestes volontaires produisent un mouvement amorti sur tous les hauts. La respiration reste plus discrète. Le ressenti sur téléphone reste à confirmer dans REC-071.
 
@@ -345,7 +394,7 @@ Dans **Config → Amplification de la voix**, le curseur local (0–100 %, défa
 
 Le contrôleur privé Windows et le parent PyCharm Run pilotent une seule instance Jade. Le lanceur accepte toute branche Git nommée contenant le correctif ; Config et /control permettent de lister origin, choisir une branche, la mettre à jour/changer puis relancer, ou redémarrer la branche active sans mise à jour. Pas de Debug de l'enfant. Fast-forward uniquement sur la branche cible, checkout propre exigé pour changer, aucun reset/stash/push/fusion interbranche. Même authentification Tailscale et Bearer, logs filtrés, état réel et SHA. La page de secours reste disponible en mémoire du contrôleur ; une branche ancienne doit intégrer le correctif pour disposer de la nouvelle PWA et du nouveau lanceur. REC-037 reste Done pour son périmètre historique du 29/11 ; la nouvelle recette multibranches est à valider. Voir [guide](../operations/reference/REMOTE-PYCHARM-CONTROL-20261123.md).
 
-# État de develop — fonctionnalités codées
+## Jalons antérieurs de develop
 
 **Hyperliquid (04/12/2026).** Jade consulte l'état du bot, le détail des actifs, leurs positions, résultats, poches et stratégies en conversation. La réponse chiffrée suit le texte ou la voix habituelle du canal, en classique et en GPT-Live. Les cotations et le relevé de compte ont des horodatages distincts. [Configuration et recette](../operations/handoffs/2026-12-04-codex-suivi-hyperliquid.md#réponses-détaillées-par-actif).
 
@@ -390,7 +439,7 @@ Lorsque l’ambiance est activée et le salon visible, une observation Open-Mete
 
 ### Surprise — cadrage P0 du 29 novembre 2026
 
-Le modèle debout du checkout mobile utilise le rig v49.2 et **dix intentions, chacune avec deux gestes**. Le lecteur choisit une lettre pour la réplique. Le début, le milieu et la fin décrivent le geste d’entrée, d’environ deux secondes. Les traits désignés comme permanents se prolongent ensuite pendant la phrase et les pauses. La respiration, le clignement et l’articulation continuent. [Direction retenue pour les vingt variantes](../../jade-modeling/CONDUITE_20_VARIANTES.md#direction-retenue-pour-les-vingt-variantes)
+Le modèle debout utilisait ici le rig v49.2. Le [r21 actuel](../../jade-modeling/MODEL_GUIDE.md#sources-actuelles) conserve le principe et **dix intentions, chacune avec deux gestes**. Le lecteur choisit une lettre pour la réplique. Le début, le milieu et la fin décrivent le geste d’entrée, d’environ deux secondes. Les traits désignés comme permanents se prolongent ensuite pendant la phrase et les pauses. La respiration, le clignement et l’articulation continuent. [Direction retenue pour les vingt variantes](../../jade-modeling/CONDUITE_20_VARIANTES.md#direction-retenue-pour-les-vingt-variantes)
 
 La revue du 2 décembre fixe notamment le relais de Curieuse A à la vraie sortie de l’intention. Pendant toute sa réponse, Jade garde l’oreille gauche de l’écran levée et son expression interrogative. Les deux Colères gardent leur silhouette d’oreilles pendant la tenue. Les deux Surprises gardent les iris réduits d’environ 37 %. A conserve les oreilles et leurs pointes hautes et forme un O sur les ouvertures de bouche. B conserve les oreilles abaissées et le frein des lèvres sur les sons faibles. Le verdict visuel des retouches appartient au propriétaire sur téléphone. La synchronisation ultérieure des sources natives et les essais VTube Studio ont leur propre étape. [Mise en œuvre et reprise](../../jade-modeling/CONDUITE_20_VARIANTES.md#mise-en-œuvre-et-reprise)
 
@@ -454,45 +503,6 @@ En GPT-Live mobile, Decisions peut préparer l’intention du visage pendant que
 - Budget : maximum 10 recherches par tour par défaut (réglable de 1 à 10 via `JADE_WEB_MAX_PER_TURN`), recherche `basic` et jusqu'à 5 sources ; coût IA de la continuation de l'outil distinct des crédits Tavily. Pas de compte ni de clé Tavily dans le dépôt. **REC-038 `Done` sur validation explicite du propriétaire le 22/11/2026**, pour la recherche Internet fonctionnelle observée sur son PC ; la CI dédiée web est réussie, les scénarios complémentaires non démontrés restent des réserves documentées dans la vue REC.
 - **Politique de réponse web :** Jade synthétise les résultats sans exposer par défaut les URL ou les listes de sources ; lien unique/minimal sur demande explicite ou nécessité directe, et pas d'URL prononcée à l'oral sans demande. Les URL restent présentes dans le journal persistant.
 
-## Fonctions présentes
-
-| Domaine | État observé dans le code |
-| --- | --- |
-| Lancement | `main.py --all-channels`, launcher Windows, préflight, tous les connecteurs en une instance, sans choix de plateforme |
-| Orchestration | Dispatcher borné, générations/diffusions séparées, un tour par historique et rejet des nouveaux tours classiques d'un fil réservé |
-| Discord | Texte, MP, vocal Live ou classique PCM/STT/TTS, sessions, anti-écho et reconnexion. Classifieur social hybride facultatif avec budget séparé. L’arrivée au salon vocal conserve la mise à jour de présence et n’envoie plus de salut. |
-| Twitch | IRC entrée/sortie, reconnexion/PING, un seul tour à la fois, solo actif 100 %, groupe 30 % et interpellations directes |
-| Dialogue | `prompt_chat.txt`, backend OpenAI configurable ; reprise SQLite intégrale des **24 dernières heures sans plafond de nombre de tours**, mais composition **sélective du prompt** par pertinence locale et budget caractères (réversible par `JADE_SELECTIVE_CONTEXT_ENABLED=0`) |
-| Mémoire volontaire DEV-012 | L'outil facultatif natif `jade_save_memory` est disponible au LLM conversationnel sur profil mémoire actif, y compris en streaming vocal. Jade choisit de ne rien écrire ou de proposer L2 (ordinary, 365 j) / L3 (Core, sans purge automatique) ; SQLite vérifie identité, consentement, preuve et périmètre, et renvoie un statut avant la réponse finale. Aucune requête LLM supplémentaire si aucun appel ; une continuation en cas d'action. Les résultats de la curation asynchrone préexistante restent indépendants et ne sont pas réinjectés au LLM. Recette sur matériel réel et approbation DEV-012 encore ouvertes. |
-| Demandes explicites de souvenirs | Le propriétaire authentifié peut imposer une écriture ordinaire L2 en texte ou en voix. Jade décide de ses Core Memories. |
-| Mémoire | SQLite v9 privée. Jade recherche et restitue les souvenirs L1/L2/L3 depuis tous les canaux avec provenance. La reprise automatique reste liée au compte et au salon. L1 brut 7 jours, fenêtre de reprise 24 h, L2 ordinaire 365 jours et Core sans purge temporelle. L’injection au modèle sélectionne le contexte pertinent. |
-| Identités | Le micro PC et la PWA privée partagent le profil propriétaire. Discord inscrit les comptes vérifiés en serveur, en vocal et en MP. Twitch conserve l’activation manuelle. Une liaison confirmée par code de 5 min rapproche les profils pour l’écriture. Les suppressions restent ciblées et vérifient les droits de l’identité. |
-| Discord MP | Mise en cache bornée des canaux privés entrants. Une réponse livrée peut entrer en mémoire selon le profil. Le propriétaire a validé l’écrit Discord dans REC-002. |
-| Mobile | PWA via Tailscale Serve. Texte, GPT-Live par WebRTC, voix classique par maintien et flux PCM, rendu r21 et suivi des dépenses disponibles. Le mobile ne soumet pas le Live à un plafond financier. |
-| Audio | OpenAI STT/TTS. Le mode classique utilise par défaut `shimmer` à 1,25×, pitch optionnel via FFmpeg Rubber Band et pool Realtime WAV/PCM. Le propriétaire utilise Friponne rapide pour GPT-Live. |
-| Émotions | Neuf intentions ; **dix-huit motions r21 mobile et deux libellés par intention**, prosodie, synchronisation expression/bouche, toggle global ; REC-053 Done par validation propriétaire du 29/11 |
-| Préfiltrage économique | Salutations routinières et doublons écartés avant la curation groupée ; coût exact par composant encore à instrumenter. |
-| Observabilité | Jalons `jade.latency` configurables, et **réservations de dépenses USD estimatives** pour la classification sociale en SQLite. Les campagnes REC-010/046 sont annulées et Done à la demande du propriétaire le 29/11 ; aucun relevé de coût réel, de latence ou de batterie n'est validé par cette clôture. |
-| Démonstrations | Démo Express simulée uniquement comme démonstration distribuée ; console hors ligne comme mode du vrai runtime. Renderer r20 intégré au code applicatif |
-
-## Limitations fonctionnelles actuelles
-
-1. **Routage :** Discord/HTTP écrits ne déclenchent plus de TTS ni de hotkey VTS. Depuis la décision du 29/11, Twitch écrit répond oralement sur le lecteur local par défaut, sans IRC ni Discord. Le fallback vocal Discord n'utilise plus ffplay local et masque ses sous-titres OBS partagés. MP et sources privées restent exclus des sous-titres OBS. Le routeur central multi-audience et le filtrage du rendu 2D restent à développer ; recette mixage OBS nécessaire.
-2. **Streaming :** Discord vocal utilise le PCM progressif (session autorisée) même si ffplay est disponible pour le micro PC ; le mode phrases reste opt-in, mais le fallback WAV Discord vocal ne joue plus en local. Le hotkey VTS ne retarde plus le début de voix standard.
-3. **Concurrence :** l'orchestrateur attend la fin du tour et de sa diffusion pour avancer, même si la curation et les connecteurs peuvent travailler à côté.
-4. **Mémoire :** rappels par identité/salon et autres portées liées **uniquement en privé** ; sélection lexicale locale et curation groupée intégrées, mais pas encore de préchargement de présence L1/L2, index FTS approfondi ni de recherche sémantique profonde. La fenêtre SQLite 24 h reste intacte.
-5. **Mobile :** le parcours classique utilise un WebSocket duplex (PCM entrant par fragments, STT après fin de l'énoncé et sortie TTS progressive). Le parcours Live Realtime par WebRTC est également intégré ; **REC-047 reste À valider** pour sa continuité de persona, mémoire et outils. Il s'agit d'une PWA, sans APK natif. La campagne de mesures REC-046 est annulée ; sa clôture ne prouve pas de latence réelle.
-6. **Graphique :** l'avatar Windows autonome r20 démarre avec `--all-channels`. Le raccordement du catalogue de motions r21 à ce renderer reste dans DEV-001, distinct de la recette mobile r21 de REC-053.
-7. **Modèle IA :** Luna demeure la valeur de configuration par défaut du parcours classique ; le moteur conversationnel Live Realtime est intégré séparément. La configuration privée et les accès fournisseur déterminent les modèles effectivement utilisables.
-8. **Installation :** les ports, SDK, comptes et ressources effectifs sont fournis par le PC et sa configuration privée ; le code n'est pas un inventaire des secrets du poste.
-
-## Références sans duplication
-
-[Manuel](README.md) · [architecture](TECHNICAL.md) · [atlas des parcours](../architecture/atlas-fonctionnel-2026-11-16/README.md) · [passation dialogue](../history/gpt6-jade/DIALOGUE-LOW320-HISTORIQUE-PARTICIPATION-20261115.md) · [backlog prospectif](../ameliorations/README.md).
-
-Les PR, audits et CI antérieurs sont conservés dans [`docs/history/gpt6-jade/`](../history/gpt6-jade/) et [`docs/history/conversations/`](../history/conversations/). Ils conservent leur date historique, sans se substituer à ce document ou au code actuel. Les passations actives des agents figurent dans [`docs/operations/handoffs/`](../operations/handoffs/).
-
-
 ## DEV-032 → REC-039 : documents (22/11/2026, recette propriétaire Done)
 
 Le moteur partagé propose une création de fichier réelle, ouverte **par défaut à tout utilisateur Discord identifié par le transport** (sans liaison SQLite Goldaj obligatoire) et aux utilisateurs authentifiés de la PWA privée. Les modes `owner` et `allowlist` restent facultatifs. La création produit une liste de pièces jointes dans `Reply`. Les transports Mobile HTTP/NDJSON/WebSocket et Discord texte/vocal suivent cette liste. Les artefacts privés sont conservés au plus 24 h sur disque ; le nettoyage Discord effectue la suppression des messages concernés avec réessai. Les paramètres non secrets sont `JADE_DOCUMENT_DIR`, `JADE_DOCUMENT_ACCESS_MODE` et `JADE_DOCUMENT_ALLOWED_DISCORD_IDS`. Réception de pièces jointes entrantes non prévue. Le code et les tests automatisés sont validés sur Linux/Windows par la [CI du SHA dc8f0fb2](https://github.com/goldaj/jade-vtuber/actions/runs/45043574769). Le propriétaire accepte explicitement le plafond de longueur lié aux tokens et le PDF minimal. **Recette propriétaire validée sur l'ensemble des parcours PWA/Discord, incluant la confidentialité selon son acceptation globale le 22/11/2026 : [REC-039 Done](../backlog/02-RECETTE.md).**
@@ -505,7 +515,7 @@ Inventaire à la demande des composants raccordés, sans prétendre qu'ils sont 
 
 ### Incrément incarnation portable sur PR #60
 
-Le r21 mobile reçoit les intentions via un contrat sémantique versionné. Les commandes de regard/posture/geste/déplacement indépendantes sont explicitement indisponibles ; le r20 est conservé sans maintenance ni recette. Le dernier état signalé par le navigateur privé est consultable sur demande et expire sans polling. Un démarrage de motion confirmé par le SDK n'est pas une preuve de rendu physique. L'identité vocale v1 décrit la cible indépendante des moteurs ; les mappings OpenAI classique et Live conservent réglages et directions actuels. Aucune identité acoustique identique ni migration locale n'est revendiquée.
+Dans le périmètre initial de la PR #60, le r21 mobile recevait les intentions via un contrat sémantique versionné. Pour les possibilités actuelles, vérifier [le contrat corporel](../../src/jade_runtime/body_contract.py) et son application par le lecteur. Le dernier état signalé par le navigateur privé est consultable sur demande et expire sans polling. Un démarrage de motion confirmé par le SDK n'est pas une preuve de rendu physique. L'identité vocale v1 décrit la cible indépendante des moteurs ; les mappings OpenAI classique et Live conservent réglages et directions actuels. Aucune identité acoustique identique ni migration locale n'est revendiquée.
 
 
 ### Orchestration concurrente (PR #60, branche cognitive)

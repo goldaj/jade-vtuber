@@ -1,4 +1,8 @@
-# Passations actives entre agents
+# Passations entre agents
+
+**Point de reprise du 22 décembre 2026** · [État livré, preuves et prochaines actions](2026-12-22-codex-reprise.md) · [Guide par domaine](../../handbook/AI_HANDOFF.md) · [Backlog](../../backlog/README.md#reprise-prioritaire).
+
+## Livraisons récentes
 
 [Dynamique du buste r21 · gestes, poses et respiration](2026-12-22-codex-dynamique-r21.md) · 22 décembre 2026.
 
@@ -58,7 +62,7 @@ La procédure est dans [AGENT_COORDINATION.md](../AGENT_COORDINATION.md). **Chaq
 
 **Pour clore une carte du backlog :** utiliser la [Definition of Done officielle](../../backlog/DEFINITION_OF_DONE.md) et le [modèle de passation](TEMPLATE.md). La validation explicite de **Codex (n'importe lequel de ses modèles ou sous-agents) OU du propriétaire** suffit, après vérification distincte, preuves, intégration applicable et mise à jour du statut dans la vue opérationnelle ; pas de double validation imposée.
 
-## Missions actuelles
+## Missions antérieures
 
 - [Évolution de Jade par lots stables](2026-12-16-codex-evolution-jade.md) · Priorités, continuité Live, voix, mémoire, incarnation et hébergement.
 
@@ -220,3 +224,131 @@ Les documents clôturés peuvent être déplacés vers [les archives historiques
 - [Extension conscience, contrôle et incarnation (PR #60)](2026-11-29-chatgpt-conscience-controle-incarnation.md)
 
 - [Refonte du moteur d'orchestration (PR #60)](2026-11-29-chatgpt-refonte-orchestration.md)
+
+## Dossiers complémentaires par date
+
+Les choix expérimentaux et les anciens réglages sont conservés avec leur date. Pour les règles en vigueur, lire [AGENTS.md](../../../AGENTS.md).
+
+### 21 décembre 2026
+
+- [Android · Inertie tactile](2026-12-21-codex-inertie-gestes-android.md)
+
+### 20 décembre 2026
+
+- [ART-017 · Tenues manuelles](2026-12-20-codex-tenues-live2d.md)
+
+### 16 décembre 2026
+
+- [3D · Finition de la robe](2026-12-16-codex-jade-doublure.md)
+- [3D · Volume du r21](2026-12-16-codex-jade-portrait-ar.md)
+- [AR · Ancrage au sol](2026-12-16-codex-jade-presence-ar.md)
+
+### 15 décembre 2026
+
+- [AR · Souffle dans la robe](2026-12-15-codex-jade-respiration-ar.md)
+
+### 13 décembre 2026
+
+- [Budget du contexte](2026-12-13-codex-contexte.md)
+- [Longueur des réponses](2026-12-13-codex-longueur-reponses.md)
+
+### 12 décembre 2026
+
+- [Extérieurs de la chambre](2026-12-12-codex-exterieurs-chambre.md)
+- [Réouverture GPT-Live](2026-12-12-codex-ouverture-live.md)
+
+### 11 décembre 2026
+
+- [AR · Frange](2026-12-11-codex-jade-frange-ar.md)
+- [AR · Joue](2026-12-11-codex-jade-joue-ar.md)
+- [AR · Mandibule](2026-12-11-codex-jade-mandibule-ar.md)
+- [AR · Yeux](2026-12-11-codex-jade-yeux-ar.md)
+
+### 10 décembre 2026
+
+- [Cadrage 3D AR Lite](2026-12-10-chatgpt-jade-3d-ar-lite.md)
+
+### 6 décembre 2026
+
+- [Interrupteur d’ambiance](2026-12-06-chatgpt-interrupteur-ambiance.md)
+
+### 5 décembre 2026
+
+- [Carré fleuri](2026-12-05-codex-coupe-r21.md)
+- [DEV-058 · Météo et cycles](2026-12-05-codex-monde-synchronise.md)
+- [Raccords de coiffure](2026-12-05-codex-raccords-carre-r21.md)
+
+### 4 décembre 2026
+
+- [Suivi Hyperliquid](2026-12-04-codex-suivi-hyperliquid.md)
+
+### 2 décembre 2026
+
+- [Traces de conversation](2026-12-02-chatgpt-traces-conversationnelles.md)
+
+### 30 novembre 2026
+
+- [Intégration locale r21](2026-11-30-codex-integration-travail-local.md)
+
+### 29 novembre 2026
+
+- [Suspension de la lecture des images](2026-11-29-chatgpt-suspension-perception.md)
+
+### 28 novembre 2026
+
+- [Chargement r21](2026-11-28-codex-chargement-r21-mobile.md)
+- [Débit de Friponne](2026-11-28-codex-friponne-debit-rapide.md)
+- [Friponne rapide](2026-11-28-codex-friponne-rapide-live.md)
+- [Tempo Live](2026-11-28-codex-friponne-tempo-live.md)
+
+### 27 novembre 2026
+
+- [DEV-053 · Triste et Colère](2026-11-27-astra-dev053-r21.md)
+
+### 26 novembre 2026
+
+- [Chambre en portrait](2026-11-26-codex-chambre-portrait.md)
+
+### 23 novembre 2026
+
+- [PyCharm depuis le mobile](2026-11-23-chatgpt-pycharm-remote-control.md)
+- [Prototype assis](2026-11-23-jade-seated-mobile-layout.md)
+
+### 22 novembre 2026
+
+- [Audit de la PR 38](2026-11-22-audit-technique-fonctionnel-ci-pr38.md)
+- [Tri du catalogue](2026-11-22-catalogue-dedoublonnage.md)
+- [DEV-036 · Rappels et push](2026-11-22-chatgpt-dev036-reminders-push.md)
+- [Écran de démarrage](2026-11-22-chatgpt-jade-mobile-splash.md)
+- [Fenêtre de connexion masquée](2026-11-22-chatgpt-login-splash-overlay-fix.md)
+- [Connexion au démarrage](2026-11-22-chatgpt-login-splash.md)
+- [Navigation mobile](2026-11-22-chatgpt-mobile-ux-navigation.md)
+- [Identité visuelle Web](2026-11-22-chatgpt-pwa-jade-green-da.md)
+- [REC-006 · Mesures PCM Discord](2026-11-22-chatgpt-rec006-pcm-logs.md)
+- [REC-006 et REC-029 · Décision](2026-11-22-chatgpt-rec006-rec029-acceptance.md)
+- [REC-006 et REC-029 · Analyse de session](2026-11-22-chatgpt-rec006-rec029-test-log-analysis.md)
+- [REC-029 · Réponses longues](2026-11-22-chatgpt-rec029-mobile-long-replies.md)
+- [Arbitrage UX-19](2026-11-22-chatgpt-ux19-perceptions-catalogue.md)
+- [VIS-04 et RTE-12](2026-11-22-chatgpt-vis04-rte12.md)
+- [DEV-010 · Décor printanier](2026-11-22-dev010-living-room-design.md)
+- [DEV-021 à 026 · Dialogue multicanal](2026-11-22-dev021-026-multicanal-memoire-latence.md)
+- [Intégration de la PR 38](2026-11-22-integration-pr38-vers-develop.md)
+- [Rappel des souvenirs Discord](2026-11-22-jade-discord-memory-recall-core.md)
+- [Mémoire globale](2026-11-22-jade-global-memory.md)
+- [Recherche Tavily](2026-11-22-jade-tavily-search.md)
+- [NEW-20 et NEW-25](2026-11-22-new20-incidents-and-new25-retirement.md)
+- [UX-19 · Documents sur mobile](2026-11-22-ux19-documents-mobile.md)
+- [REC-031, 033 et 034](2026-11-22-validation-rec031-rec033-rec034.md)
+- [VIS-07 et LAT-10](2026-11-22-vis07-lat10-quickwins.md)
+- [Journal Web par session](2026-11-22-web-search-session-logs.md)
+
+### 21 novembre 2026
+
+- [DEV-012 · Mémoire volontaire](2026-11-21-chatgpt-dev012-memory-action.md)
+- [DEV-019 · MP Discord silencieux](2026-11-21-chatgpt-diagnostic-dev019-discord-mp.md)
+- [Initiatives et économie](2026-11-21-chatgpt-economie-social-voix.md)
+- [Revue des coûts et de la voix](2026-11-21-chatgpt-revue-experts-economie.md)
+
+### 20 novembre 2026
+
+- [Atlas r21 en pied](2026-11-20-codex-art003-atlas.md)

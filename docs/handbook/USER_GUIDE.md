@@ -188,7 +188,7 @@ Le menu déroulant classe les tenues par nom, puis affiche **Sous-vêtements**. 
 
 La dernière tenue publique choisie reste sur l’appareil après fermeture. Si le PC ne répond plus ou si un fichier requis disparaît, **Local** est masqué et la tenue précédente reprend la main en quelques secondes. Tu peux sélectionner **Local** de nouveau après reconnexion. Une tenue inconnue revient à la robe verte. La ligne Tenue apparaît une fois le modèle chargé. Elle est masquée pour Jade classique, les anciennes versions sans ce réglage et le mode 3D.
 
-Dans **VTube Studio**, ouvre le modèle distinct `Jade_r21_v52`. Les actions **Tenue** et **Coiffure** sont disponibles dans les raccourcis du modèle, à associer aux touches de ton choix. Chaque action active une expression. Si tu désactives la dernière, un choix précédent peut réapparaître. [Détails de la parure et reproduction du lot](../operations/handoffs/2026-12-20-codex-parure-v52.md).
+Dans **VTube Studio**, vérifie d’abord le profil installé. Ces raccourcis concernent le profil distinct `Jade_r21_v52`. La [version mobile](../../jade-modeling/MODEL_GUIDE.md#sources-actuelles) évolue séparément. Les actions **Tenue** et **Coiffure** sont disponibles dans les raccourcis du modèle, à associer aux touches de ton choix. Chaque action active une expression. Si tu désactives la dernière, un choix précédent peut réapparaître. [Détails de la parure et reproduction du lot](../operations/handoffs/2026-12-20-codex-parure-v52.md).
 
 ## 9. Voix et intonations
 
@@ -276,7 +276,7 @@ Le fichier `prompt_chat.txt` fournit la personnalité. Le modèle et ses réglag
 
 ## Sauvegardes et incidents (15/11/2026)
 
-**Audit de référence** : [revue DevOps develop du 15 novembre 2026](../history/gpt6-jade/AUDIT-DEVOPS-DEVELOP-20261115.md). Les versions de schéma mémoire 1 à 8 sont prises en charge par la fonction d'export/import portable, sous réserve des tests du SHA exécuté. L'export ZIP est en clair et peut conserver des données même après leur suppression de Jade : garder les archives hors Git, appliquer une durée de conservation et vérifier les restaurations en environnement isolé. En cas de CI rouge, ne pas considérer la simple présence d'un fichier ou de sa documentation comme une fonctionnalité validée.
+**Audit de référence** : [revue DevOps develop du 15 novembre 2026](../history/gpt6-jade/AUDIT-DEVOPS-DEVELOP-20261115.md). Les versions de schéma mémoire 1 à 9 sont prises en charge par la fonction d'export/import portable, sous réserve des tests du SHA exécuté. L'export ZIP est en clair et peut conserver des données même après leur suppression de Jade : garder les archives hors Git, appliquer une durée de conservation et vérifier les restaurations en environnement isolé. En cas de CI rouge, ne pas considérer la simple présence d'un fichier ou de sa documentation comme une fonctionnalité validée.
 
 Les travaux futurs, sans doublon avec ce guide utilisateur, sont centralisés dans le [catalogue](../ameliorations/README.md).
 
@@ -294,4 +294,4 @@ Par défaut : PDF pour lire, DOCX pour modifier, CSV/XLSX pour les tableaux, HTM
 
 Les fichiers sont enregistrés dans un dossier privé hors Git (`JADE_DOCUMENT_DIR`, par défaut voisin de `JADE_MEMORY_DB_PATH`) et ne sont plus téléchargeables via Jade après **24 h**. Discord supprime automatiquement ses messages porteurs de fichiers au terme de leur conservation, si la connexion et ses permissions le permettent ; les copies déjà téléchargées ne peuvent pas être révoquées. Les pièces jointes mobile sont accessibles uniquement à travers la PWA Tailscale privée et un jeton Bearer. Pas de publication automatique d'informations privées dans les documents des salons publics. Ne pas soumettre des fichiers à exécuter directement depuis Jade.
 
-**État :** implémentation achevée sur `develop`, [CI Linux/Windows verte](https://github.com/goldaj/jade-vtuber/actions/runs/45043574769), **recette réelle Android/Discord à valider**. La taille bornée par le budget de sortie du modèle est voulue ; le PDF minimal sans Unicode complet est accepté pour cette version. [REC-039](../backlog/02-RECETTE.md) et [passation](../operations/handoffs/2026-11-22-chatgpt-dev032-documents.md).
+**État :** implémentation achevée sur `develop`, [CI Linux/Windows verte](https://github.com/goldaj/jade-vtuber/actions/runs/45043574769), **REC-039 validée** pour les documents Web et Discord. Le projet dicté et son export DOCX relèvent séparément de REC-062. La taille bornée par le budget de sortie du modèle est voulue ; le PDF minimal sans Unicode complet est accepté pour cette version. [REC-039](../backlog/02-RECETTE.md) et [passation](../operations/handoffs/2026-11-22-chatgpt-dev032-documents.md).

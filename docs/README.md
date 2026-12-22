@@ -1,5 +1,7 @@
 # Documentation Jade — develop
 
+**Reprendre une tâche** · [Consignes](../AGENTS.md) → [carte du code et des contrôles](handbook/AI_HANDOFF.md) → [priorités](backlog/README.md#reprise-prioritaire) → [passations datées](operations/handoffs/README.md).
+
 - [Manuel actuel](handbook/README.md) : installation, utilisation, architecture et état de la branche.
 - [Opérations et collaboration des agents](operations/README.md) : consignes, passations actives et journal unique des modifications.
 - [Architecture](architecture/README.md) : schémas et contrats des flux.

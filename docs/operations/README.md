@@ -2,6 +2,8 @@
 
 **Départ obligatoire pour les agents IA :** [`AGENTS.md`](../../AGENTS.md), puis [contrat de collaboration](AGENT_COORDINATION.md).
 
+Pour reprendre le travail, suivre le [guide par domaine](../handbook/AI_HANDOFF.md) et les [priorités](../backlog/README.md#reprise-prioritaire). La [fiche du 22 décembre](handoffs/2026-12-22-codex-reprise.md) distingue les versions livrées des essais à confirmer.
+
 | Besoin | Source de référence |
 | --- | --- |
 | Exécution / règles de branche | [`AGENTS.md`](../../AGENTS.md) |

@@ -2,6 +2,12 @@
 
 `develop` reçoit les changements courants. Le propriétaire autorise explicitement chaque mise à jour de `main`.
 
+## Version de référence du 22 décembre 2026
+
+Le propriétaire a demandé de reprendre tout `develop` dans `main`, documentation incluse. Le code de [Jade 2.7.2](https://github.com/goldaj/jade-vtuber/commit/7e3a6a7fb8f8a6819cb4392b5536713967a14604) descend de la référence précédente `ab666b5`. La [passation](../operations/handoffs/2026-12-22-codex-reprise.md) accompagne cette avance rapide. L’autorisation concerne cette livraison uniquement.
+
+Après publication, comparer `git ls-remote --heads origin` et `git branch -vv`. Garder `main` et `develop`. Un répertoire de travail détaché ne constitue pas une branche. Vérifier ses apports propres avant toute intervention.
+
 ## Version de référence du 20 décembre 2026
 
 Après la [validation du lecteur Web en GPT-Live](../operations/handoffs/2026-12-20-codex-lecture-web.md#validation-du-propriétaire), le propriétaire a demandé de reprendre tout `develop` dans `main`. La version testée [`5a9600c`](https://github.com/goldaj/jade-vtuber/commit/5a9600cc9b689385c36bb1e95b2b3ab46baea894) inclut notamment le client Android natif 2.0.1, les évolutions du dialogue et la lecture Web sur le PC. Le dernier commit de préparation consigne la validation sans modifier le code.

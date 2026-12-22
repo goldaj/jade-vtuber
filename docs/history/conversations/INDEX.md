@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Reprise du dépôt, documentation et synchronisation des branches](../../operations/handoffs/2026-12-22-codex-reprise.md#échanges-accessibles) · 22 décembre 2026. Extraits par rôle et limites de couverture. Consulter séparément les [règles actuelles](../../../AGENTS.md).
+
 [Dynamique du buste r21 · gestes, poses et respiration](../../operations/handoffs/2026-12-22-codex-dynamique-r21.md#échanges-accessibles) · 22 décembre 2026.
 
 [Sous-titres · dernières lignes et position dans le Dressing](../../operations/handoffs/2026-12-22-codex-sous-titres.md#échanges-accessibles) · 22 décembre 2026.
@@ -120,7 +122,7 @@ Cet index est créé le 2 novembre 2026, avant les modifications documentaires d
 | [Évolution de la voix de Jade](2026-11-27-evolution-voix-jade.md) | Auditions, choix de Friponne, débit, comparaison mobile et Discord Live, retrait de la lecture accélérée et adoption de Friponne rapide | Extraits du chat courant, heures individuelles non fournies. Les enregistrements vocaux et identifiants de service sont exclus. |
 | Documents supplémentaires de `develop` | Audits du 30 octobre et pistes migrées du 1er novembre : à conserver lors de l’intégration | Ces documents sont encore sur la branche cible ; leur provenance est décrite dans le dossier de migration |
 
-## Relais technique en cours — voix et intentions
+## Relais technique de novembre 2026 — voix et intentions
 
 La [passation d’intégration du 30 novembre](../../operations/handoffs/2026-11-30-codex-integration-travail-local.md#échanges-accessibles) consigne la demande de publier les travaux locaux sur `develop` en conservant l’instance de Jade en service.
 
