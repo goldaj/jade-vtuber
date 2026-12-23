@@ -51,7 +51,7 @@ Le [tour complet en six secondes](review/rotation.webp) montre le modèle au rep
 | [jade.blend](model/jade.blend) | Source Blender avec armature, formes de visage et peinture embarquée. Travailler sur une copie pour conserver les retouches manuelles. |
 | [jade.glb](model/jade.glb) | Modèle autonome avec texture, squelette et 21 clips. Le salon et le lecteur de l'atelier ouvrent ce fichier. |
 | [Atlas principal](art/paint.png), [atlas des mouvements du visage](art/motion-paint.png) et [sections du modèle](art/profiles.json) | Entrées reproductibles du constructeur. Les valeurs de profondeur et les parties cachées sont définies dans [build_model.py](art/build_model.py). Le [rig de détail](art/motion_rig.py) projette les formes et les déplacements natifs sur le volume. |
-| [Inventaire de référence](reference/r21-channels.json) | Les 52 paramètres du MOC mobile v50.1, leurs valeurs natives et leurs emplois dans les fichiers de mouvements, d'expressions et de physique. |
+| [Inventaire de référence](reference/r21-channels.json) | MOC mobile v60, 157 maillages et 62 paramètres. Les 21 animations utilisent 30 paramètres. Voir la [comparaison avec la v50.1](RECHERCHE.md#faire-passer-un-mouvement-du-r21-en-trois-dimensions). |
 | [Transfert des mouvements](motion/README.md) | Correspondances et mesures sur Jade, conventions, génération des clips et différences entre le salon et un lecteur glTF générique. |
 | [Recette](qa/RECETTE.md) | Réimport indépendant du GLB, poses comparées et protocole sur téléphone. |
 | [Dessin de profil et de dos](art/jade-profil-dos.png) | Proposition dessinée avec ImageGen d'après les images de Jade. Guide pour la profondeur du crâne, la nuque, les oreilles, le tissu et les chaussures. |
@@ -76,6 +76,26 @@ node jade-modeling/3d/viewer/check-breath.js (Join-Path $sortie 'jade.glb') --dr
 
 Le fichier de reconstruction utilise Blender portable **4.5.17 LTS** pour Windows x64, testé depuis `D:\Codex\tools\blender\blender-4.5.17-windows-x64\blender.exe`. Sur un autre poste, extraire le ZIP sur D: puis indiquer le chemin à `rebuild.ps1 -Blender`. Le SHA-256 officiel vérifié du ZIP est `282b9bfc14065d6341c0d70d83992f80bde09d99e0099bff260c94bbec93803d`. L'exporteur glTF est inclus. Le lecteur emploie Three.js 0.187.0, installé dans le dossier du lecteur. Les outils de QA sont décrits dans la recette. [Blender portable 4.5.17](https://download.blender.org/release/Blender4.5/blender-4.5.17-windows-x64.zip) · [Empreintes officielles](https://download.blender.org/release/Blender4.5/blender-4.5.17.sha256)
 
+## Vérifier une nouvelle version mobile
+
+Si `check_source.py` signale une modification, partir d’une copie de travail isolée. Avec Git LFS, récupérer le GLB et le MOC indiqué par `FileReferences.Moc` dans le [manifeste mobile](../assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/Jade_r21_mobile.model3.json). Définir `$coreJade` avec le chemin du Core Cubism local sous licence. Garder l’inventaire suivi comme témoin pendant la comparaison.
+
+```powershell
+$atelier = 'jade-modeling/3d'
+$candidat = Join-Path $env:TEMP 'jade-r21-candidat.json'
+python "$atelier/reference/inventory.py" --core $coreJade --output $candidat
+git diff --no-index --ignore-space-at-eol -- "$atelier/reference/r21-channels.json" $candidat
+```
+
+Le code retour 1 de cette comparaison indique des différences. Examiner les bornes, le neutre, les usages des courbes et expressions et les branchements de physique. Vérifier aussi les couches du lecteur Web. Toute variation affectant un mouvement transféré exige de revoir sa calibration avant de valider la référence. [Exemple de contrôle v60](../../docs/operations/handoffs/2026-12-23-codex-inventaire-r21.md)
+
+Une fois les écarts expliqués, reporter le candidat en UTF-8 avec fins de ligne LF et exécuter les deux contrôles sans modifier le modèle publié.
+
+```powershell
+python "$atelier/reference/check_source.py"
+python "$atelier/motion/check_bake.py" "$atelier/model/jade.glb" --complete
+```
+
 ## Reprendre depuis les sources 2D
 
 L'option suivante sert lorsqu'une nouvelle version mobile modifie la peinture ou le rig. L'atelier local historique contient le rasteriseur `render_jade_art_review.py` et ses dépendances Python NumPy et Pillow. Le Core installé avec VTube Studio est utilisé en lecture. Les textures et le MOC doivent être hydratés via Git LFS. Le constructeur Blender utilise ensuite les atlas et les repères enregistrés dans `art/`. La peinture des tours de tête et de vêtement se régénère à partir de la planche de profil et de dos. [Extraction des plaques](art/bake_paint.py) · [Provenance du modèle mobile](../assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/PROVENANCE.json)
@@ -83,7 +103,6 @@ L'option suivante sert lorsqu'une nouvelle version mobile modifie la peinture ou
 ```powershell
 $coreJade = 'D:\SteamLibrary\steamapps\common\VTube Studio\VTube Studio_Data\Plugins\x86_64\Live2DCubismCore.dll'
 git lfs pull --include="jade-modeling/assets/live2d/r21_professional_art/livraison/Jade_r21_v45_1/Jade_r21_v45/mobile/**"
-python jade-modeling/3d/reference/inventory.py --core $coreJade
 python jade-modeling/3d/art/bake_paint.py --tools 'D:\Codex\projects\Jade AI Streamer Project\tools' --core $coreJade
 python jade-modeling/3d/art/bake_face.py --tools 'D:\Codex\projects\Jade AI Streamer Project\tools' --core $coreJade
 python jade-modeling/3d/art/bake_turnaround.py

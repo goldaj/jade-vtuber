@@ -37,6 +37,8 @@ Hauteur Jade : **1,30 m provisoire**, à confirmer après POC. Référence AR Pe
 - La 3D ne remplace pas le 2D hors AR dans le premier lot (hypothèse de conception, non-extension du besoin). Les contrôles existants restent accessibles ; aucun nouveau menu de personnalisation imposé.
 - Placement initial stable, pas de promenade, poursuite, locomotion AR Pet, saut, cheminement, collision ou geste corporel inédit. La seule translation de mise en place / repositionnement est une action d'interface distincte des animations. Taille physique et distance initiale à arbitrer ; pas de taille/distance d'animal reprise automatiquement.
 
+Les sources datées ci-dessous décrivent le cadrage initial du 10 décembre. Pour contrôler le transfert du rig courant, utiliser [l’inventaire v60 et sa procédure de vérification](../../jade-modeling/3d/README.md#vérifier-une-nouvelle-version-mobile).
+
 ## 2. Baseline de parité : sources réelles, pas les anciens résumés
 
 Base Jade : [develop 53b0fac](https://github.com/goldaj/jade-vtuber/commit/53b0facc1a0f3702b8e9cfef46f455cc0d5497d2), r21 mobile ; certains passages historiques de BRANCH_STATE/AGENTS mentionnent encore 9 intentions/18 motions. Le lecteur et le manifeste de cette base en exposent **10 × 2 = 20** plus Idle. Le r20 n'est pas une cible de maintenance.

@@ -1,6 +1,6 @@
 # Jade — un personnage virtuel capable de dialoguer
 
-**Version de référence du 22 décembre 2026.** Jade réunit l’application Android native 2.7.2, le r21 et son Dressing, la continuité des conversations et la lecture de pages dynamiques. Les évolutions se poursuivent sur `develop`. [Maintenance des branches](docs/handbook/BRANCH_MAINTENANCE.md)
+**Référence du dépôt au 23 décembre 2026.** Le code comprend Android natif 2.8.1, le r21 v60 et son Dressing, la continuité des conversations et la lecture de pages dynamiques. Les évolutions se poursuivent sur `develop`. [Maintenance des branches](docs/handbook/BRANCH_MAINTENANCE.md)
 
 | Pour… | Commencer ici |
 | --- | --- |

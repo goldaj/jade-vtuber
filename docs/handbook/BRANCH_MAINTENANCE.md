@@ -2,6 +2,10 @@
 
 `develop` reçoit les changements courants. Le propriétaire autorise explicitement chaque mise à jour de `main`.
 
+## Synchronisation du 23 décembre 2026
+
+Le propriétaire a demandé d’aligner `main` sur `develop` en conservant uniquement ces deux branches, sans redémarrage ni déploiement. La [PR 81](https://github.com/goldaj/jade-vtuber/pull/81) comprend les deux livraisons du Dressing, les consignes GOLD-R&D limitées à la recherche et la [mise en cohérence de l’inventaire 3D](../operations/handoffs/2026-12-23-codex-inventaire-r21.md). `5241fa1` est le point de retour de `main` avant cette opération. Toute promotion ultérieure nécessite une nouvelle demande.
+
 ## Version de référence du 22 décembre 2026
 
 Le propriétaire a demandé de reprendre tout `develop` dans `main`, documentation incluse. Le code de [Jade 2.7.2](https://github.com/goldaj/jade-vtuber/commit/7e3a6a7fb8f8a6819cb4392b5536713967a14604) descend de la référence précédente `ab666b5`. La [passation](../operations/handoffs/2026-12-22-codex-reprise.md) accompagne cette avance rapide. L’autorisation concerne cette livraison uniquement.

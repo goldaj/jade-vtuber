@@ -48,7 +48,11 @@ Pour la finition, distinguer la lumière déjà dans le dessin de celle que reç
 
 ## Faire passer un mouvement du r21 en trois dimensions
 
-Le manifeste mobile de la branche AR désigne le MOC de la livraison v50.1, ses textures, sa physique, l'idle et les 20 accents. Les bornes d'un canal viennent du MOC. Son amplitude visuellement juste sur une articulation 3D se calibre sur les rendus. Les valeurs d'une courbe ne définissent pas à elles seules la pose finale. Chaque édition du MOC ou des fichiers d'animation peut être détectée par les empreintes. [Inventaire des 52 canaux aux bornes natives](reference/r21-channels.json) · [Conduite des vingt variantes](../CONDUITE_20_VARIANTES.md)
+L’[inventaire natif](reference/r21-channels.json) décrit le MOC mobile v60, ses bornes et les usages des paramètres. Les courbes des 21 mouvements déterminent les entrées du [transfert 3D](motion/README.md). L’amplitude sur chaque articulation reste un choix de calibration visuelle. [Conduite des vingt variantes](../CONDUITE_20_VARIANTES.md)
+
+**Vérification du 23 décembre 2026.** Le passage de la v50.1 à la v60 conserve les bornes et le neutre des 52 paramètres antérieurs, les 224 courbes, les trois expressions et les 15 groupes de physique d’origine. La v60 emploie la physique livrée en v58. Les huit groupes ajoutés lisent `ParamJadeWeightShift`, `ParamBodyAngleZ` et `ParamBodyAngleX`. Leurs sorties pilotent les textiles et les bijoux. Les deux autres ajouts sélectionnent la tenue et la barrette dans le lecteur 2D.
+
+Les 30 paramètres utilisés par les motions restent les mêmes. Le GLB en anime 27 et garde trois commandes d’appui au repos dans `Idle`. La reconstruction en mémoire reproduit les 274 pistes publiées. On conserve donc le GLB actuel. Cette comparaison ne mesure ni la ressemblance visuelle sur téléphone ni le rendu des vêtements 2D en 3D. [Mesures et limites](../../docs/operations/handoffs/2026-12-23-codex-inventaire-r21.md#contrôles-sur-le-poste)
 
 | Source de mouvement | Travail à faire en 3D | Contrôle discriminant |
 | --- | --- | --- |

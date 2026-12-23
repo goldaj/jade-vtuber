@@ -1,3 +1,7 @@
+## 2026-12-23 · Vérifier les sources des animations 3D avec le r21 v60
+
+[PR 81](https://github.com/goldaj/jade-vtuber/pull/81) · [Qualification et procédure](handoffs/2026-12-23-codex-inventaire-r21.md). Le contrôle 3D comparait le manifeste v60 à la v50.1. Régénération de `jade-modeling/3d/reference/r21-channels.json` avec Cubism Core sur PC, après comparaison des deux MOC. Les dix paramètres supplémentaires concernent le Dressing. Les 274 pistes des 21 animations recalculées correspondent au GLB publié. Contrôle réussi avec le MOC complet puis avec son pointeur Git LFS. Aucun changement de programme, de modèle, de workflow ou d’APK. Le périmètre des nouvelles consignes GOLD-R&D reste celui de `4197784`.
+
 ## 2026-12-22 · Ouvertures des socquettes et assemblages du dressing
 
 [Android 2.8.1, code 28 et r21 v60](handoffs/2026-12-22-codex-socquettes.md) depuis `develop@6209332`. ART-017 et REC-071. Le revers entoure chaque cheville. Les chaussures passent devant les pieds et sous le pantalon. Les Salomés laissent apparaître les collants ou les socquettes et la flanelle reste entière quand on change de ceinture.

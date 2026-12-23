@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Relais de Sol sur la PR 81](../../operations/handoffs/2026-12-23-codex-inventaire-r21.md#échanges-accessibles) · 23 décembre 2026. Alignement des deux branches et qualification du r21 avec le Core local, sans déploiement.
+
 [Ouvertures et combinaisons du dressing](../../operations/handoffs/2026-12-22-codex-socquettes.md#échanges-accessibles) · 22 décembre 2026. Signalements sur les socquettes et les ballerines, extension du contrôle à l’ensemble du dressing.
 
 [Jade v59 · Rose poudré et barrettes](../../operations/handoffs/2026-12-22-codex-rose.md#échanges-accessibles) · 22 décembre 2026. Décisions successives et bilan de réalisation, avec les limites des sources accessibles.

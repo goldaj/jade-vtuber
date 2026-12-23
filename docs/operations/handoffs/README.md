@@ -4,6 +4,8 @@
 
 ## Livraisons récentes
 
+[Qualification 3D du r21 v60 et synchronisation des branches](2026-12-23-codex-inventaire-r21.md) · 23 décembre 2026, PR 81.
+
 [Ouvertures des socquettes et assemblages du dressing · r21 v60](2026-12-22-codex-socquettes.md) · 22 décembre 2026.
 
 [Dynamique du buste r21 · gestes, poses et respiration](2026-12-22-codex-dynamique-r21.md) · 22 décembre 2026.
