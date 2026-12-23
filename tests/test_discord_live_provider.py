@@ -207,20 +207,27 @@ class DiscordLiveProviderTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_late_start_after_open_timeout_is_closed_without_new_connection(self):
         provider, socket, factory = self.provider(Socket(start=False))
-        async def start_late():
-            await asyncio.sleep(0.06)
-            socket.started()
-        late = asyncio.create_task(start_late())
-        try:
+        bounded = provider_module._bounded
+
+        async def acknowledge_after_timeout(awaitable, timeout, code):
+            try:
+                return await bounded(awaitable, timeout, code)
+            except LiveProviderError as error:
+                # The opening deadline starts after transport setup. Deliver the
+                # late acknowledgement only once the real deadline has expired.
+                if error.code == "discord_live_open_timeout":
+                    asyncio.get_running_loop().call_soon(socket.started)
+                raise
+
+        with patch.object(provider_module, "_bounded", acknowledge_after_timeout):
             with self.assertRaises(LiveProviderError) as raised:
                 await provider.open(build_discord_live_config(LiveConfig()))
-            self.assertEqual(raised.exception.code, "discord_live_open_timeout")
-            self.assertEqual(raised.exception.session_id, "live_discord_test")
-            self.assertFalse(raised.exception.ambiguous)
-            self.assertEqual(len(factory.calls), 1)
-            self.assertTrue(socket.transport_closed)
-        finally:
-            await late
+        self.assertEqual(raised.exception.code, "discord_live_open_timeout")
+        self.assertEqual(raised.exception.session_id, "live_discord_test")
+        self.assertFalse(raised.exception.ambiguous)
+        self.assertEqual(len(factory.calls), 1)
+        self.assertEqual([event["type"] for event in socket.sent], ["session.start", "session.close"])
+        self.assertTrue(socket.transport_closed)
 
     async def test_startup_without_id_remains_ambiguous_and_never_retries(self):
         provider, socket, factory = self.provider(Socket(start=False, terminal=False))

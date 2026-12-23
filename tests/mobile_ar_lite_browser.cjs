@@ -239,7 +239,7 @@ async function main() {
     });
     await page.goto("http://127.0.0.1:" + port);
     await page.locator("#auth-token").fill("x".repeat(40));
-    await page.locator("#auth-form button").click();
+    await page.locator('#auth-form button[type="submit"]').click();
     const button = page.locator("#ar-lite-toggle");
     await page.waitForFunction(() => window.JadeARLite && window.JadeAvatar && !document.querySelector("#ar-lite-toggle").disabled);
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));

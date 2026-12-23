@@ -1,3 +1,7 @@
+## 2026-12-23 · Fiabiliser deux scénarios de la PR 81
+
+[Qualification du salon AR et de Discord Live](handoffs/2026-12-23-codex-inventaire-r21.md#deux-défauts-des-tests-révélés-par-la-ci). Le test du salon utilise le bouton de soumission du formulaire. Le test vocal provoque la réponse tardive après l’expiration effective du délai et vérifie une seule fermeture. Scénarios reproduits sur le PC avec caméra et transport simulés. Le code de Jade et les délais du fournisseur sont inchangés.
+
 ## 2026-12-23 · Vérifier les sources des animations 3D avec le r21 v60
 
 [PR 81](https://github.com/goldaj/jade-vtuber/pull/81) · [Qualification et procédure](handoffs/2026-12-23-codex-inventaire-r21.md). Le contrôle 3D comparait le manifeste v60 à la v50.1. Régénération de `jade-modeling/3d/reference/r21-channels.json` avec Cubism Core sur PC, après comparaison des deux MOC. Les dix paramètres supplémentaires concernent le Dressing. Les 274 pistes des 21 animations recalculées correspondent au GLB publié. Contrôle réussi avec le MOC complet puis avec son pointeur Git LFS. Aucun changement de programme, de modèle, de workflow ou d’APK. Le périmètre des nouvelles consignes GOLD-R&D reste celui de `4197784`.
