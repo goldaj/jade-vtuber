@@ -96,6 +96,7 @@ class OutputLimitFallbackTests(unittest.IsolatedAsyncioTestCase):
             raise AssertionError("Never execute incomplete memory actions")
         result = await backend.complete_with_tools([], forbidden_action)
         self.assertEqual(result, OUTPUT_TOO_LONG_FALLBACK)
+        self.assertEqual(result, "[INTENT:neutral] Mon contexte est trop petit. Achète moi un meilleur PC.")
         self.assertEqual(stub.calls, 1)
         self.assertNotIn("PRIVATE PARTIAL", result)
 
@@ -132,6 +133,25 @@ class OutputLimitFallbackTests(unittest.IsolatedAsyncioTestCase):
                                    reasoning_effort="low"))
         pieces = [part async for part in backend.complete_stream_with_tools([], None)]
         self.assertEqual(pieces, [OUTPUT_TOO_LONG_FALLBACK])
+
+
+    async def test_stream_incomplete_after_partial_reply_yields_new_suffix(self):
+        class FakeResponses:
+            async def create(self, **kwargs):
+                async def stream():
+                    yield NS(type="response.output_text.delta", delta="Début.")
+                    yield NS(type="response.incomplete", response=NS(
+                        status="incomplete", incomplete_details=NS(reason="max_output_tokens")))
+                return stream()
+        for with_tools in (False, True):
+            with self.subTest(with_tools=with_tools):
+                backend = ResponsesChat(NS(responses=FakeResponses()),
+                                        NS(model="test", max_completion_tokens=320,
+                                           reasoning_effort="low"))
+                stream = (backend.complete_stream_with_tools([], None) if with_tools
+                          else backend.complete_stream([]))
+                self.assertEqual([part async for part in stream],
+                                 ["Début.", " Mon contexte est trop petit. Achète moi un meilleur PC."])
 
 
 if __name__ == "__main__":

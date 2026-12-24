@@ -1320,8 +1320,7 @@ class LiveConversationBridge:
                                            "status": claimed})
                 if claimed in ("started", "unknown"):
                     await self._send(state, send, "session.commentary.append", did,
-                        "Cette action a déjà été lancée, mais son résultat n'est pas confirmé. "
-                        "Je ne la relance pas automatiquement.")
+                        "J'ai déjà lancé cette action. J'attends la réponse.")
                 return
             await self._send(state, send, "session.thinking.append", did, "")
             request = await self._request_at(state, event["offset_ms"])
@@ -1329,7 +1328,7 @@ class LiveConversationBridge:
                 return
             if not request:
                 self._count_delegation(state, "missing_context")
-                text = "Peux-tu préciser ta demande ? Je n'ai pas reçu assez de contexte pour agir."
+                text = "Je n'ai pas compris."
                 await self._send(state, send, "session.commentary.append", did, text)
                 status = "refused"
                 await asyncio.to_thread(self.journal.finish, opkey, status, {"status": "missing_context"})
@@ -1349,8 +1348,7 @@ class LiveConversationBridge:
                 request_key = None
                 if requested in ("started", "unknown"):
                     await self._send(state, send, "session.commentary.append", did,
-                        "Cette demande est déjà en cours ou son résultat reste incertain. "
-                        "Je ne relance pas l'action automatiquement.")
+                        "J'ai déjà lancé cette action. J'attends la réponse.")
                 return
             # The manager verifies the live lease, generation and operation
             # limits. Mobile delegations have no financial admission gate.
@@ -1362,8 +1360,7 @@ class LiveConversationBridge:
             if not allowed:
                 self._count_delegation(state, "delegation_declined")
                 await self._send(state, send, "session.commentary.append", did,
-                                 "Cette action ne peut pas démarrer dans cette session Live. "
-                                 "Le service de délégation est indisponible. Ne présume pas du résultat.")
+                                 "Je n'arrive pas à lancer cette action.")
                 status = "refused"
                 await asyncio.to_thread(self.journal.finish, opkey, status, {"status": "delegation_unavailable"})
                 await asyncio.to_thread(self.journal.finish, request_key, status, {"status": "delegation_unavailable"})
@@ -1485,8 +1482,7 @@ class LiveConversationBridge:
                                        "delegation_id": did})
             try:
                 await self._send(state, send, "session.commentary.append", did,
-                    "Je n'ai pas pu confirmer le résultat de cette action. "
-                    "Elle ne sera pas relancée automatiquement.")
+                    "J'ai déjà lancé cette action. J'attends la réponse.")
             except Exception:
                 pass
         finally:

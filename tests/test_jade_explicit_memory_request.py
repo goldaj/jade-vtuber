@@ -120,8 +120,8 @@ class ExplicitMemoryServiceTests(unittest.IsolatedAsyncioTestCase):
         phrase = "Jade, retiens que nous avons finalisé le prototype."
         mobile = self.request(phrase, platform="mobile")
         mic = self.request(phrase, platform="microphone")
-        self.assertIn("enregistré", (await self.svc.command(mobile)).text)
-        self.assertIn("enregistré", (await self.svc.command(mic)).text)
+        self.assertEqual((await self.svc.command(mobile)).text, "C'est enregistré.")
+        self.assertEqual((await self.svc.command(mic)).text, "C'est enregistré.")
         # Both calls merely acknowledge scheduling, not SQLite completion.
         await self.flush_explicit_writes()
         memories = self.store.list_for_account(OWNER)
@@ -219,6 +219,8 @@ class ExplicitMemoryServiceTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(phrase=phrase[:50]):
                 result = await self.svc.command(self.request(phrase))
                 self.assertNotIn("C'est enregistré", result.text)
+                if len(phrase) > 400:
+                    self.assertEqual(result.text, "Mon contexte est trop petit. Achète moi un meilleur PC.")
         self.assertEqual(self.store.list_for_account(OWNER), [])
         with patch.object(self.store, "put_requested_ordinary",
                           side_effect=OSError("simulated path error")):

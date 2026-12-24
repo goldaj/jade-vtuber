@@ -299,7 +299,7 @@ class DialogueTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(CURRENT.get())
         dialogue.prompt = "Jade. " * 24000
         reply = await dialogue.respond(question())
-        self.assertIn("limite", reply.text)
+        self.assertEqual(reply.text, "Mon contexte est trop petit. Achète moi un meilleur PC.")
         self.assertEqual(len(calls), 2)
 
     async def test_real_adapter_measures_every_call_and_preserves_catalog(self):

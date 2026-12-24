@@ -184,7 +184,7 @@ class ContinuityTests(unittest.IsolatedAsyncioTestCase):
         transfer = Incoming(platform="mobile", author="Goldaj", channel="private",
                             text="Jade, envoie ce message sur Discord dans le salon 555 : "
                                  "La recette commence demain.")
-        self.assertIn("remis", (await self.coordinator.command(transfer)).text)
+        self.assertEqual((await self.coordinator.command(transfer)).text, "Message remis sur le canal Discord.")
         self.assertEqual(self.sent, [("555", "La recette commence demain.")])
         # An ambiguous conversational mention must not trigger an action.
         self.assertIsNone(natural_command("Peut-être qu'on pourrait prévenir le Discord."))
@@ -249,7 +249,7 @@ class ContinuityTests(unittest.IsolatedAsyncioTestCase):
     async def test_explicit_allowlisted_cross_channel_send(self):
         cmd = Incoming(platform="mobile", author="Goldaj", channel="private",
                        text="!jade-transfert discord:555 Bonjour à tous")
-        self.assertIn("remis", (await self.coordinator.command(cmd)).text)
+        self.assertEqual((await self.coordinator.command(cmd)).text, "Message remis sur le canal Discord.")
         self.assertEqual(self.sent, [("555", "Bonjour à tous")])
         bad = Incoming(platform="mobile", author="Goldaj", channel="private",
                        text="!jade-transfert discord:666 message interdit")
@@ -259,6 +259,9 @@ class ContinuityTests(unittest.IsolatedAsyncioTestCase):
                           account_id="123", text=cmd.text)
         self.assertIn("privée", (await self.coordinator.command(public)).text)
         self.assertEqual(len(self.sent), 1)
+        self.coordinator.send_discord = AsyncMock(return_value=False)
+        self.assertEqual((await self.coordinator.command(cmd)).text, "Envoi non confirmé.")
+        self.coordinator.send_discord.assert_awaited_once_with("555", "Bonjour à tous")
 
 
 class DeploymentSupervisorTests(unittest.TestCase):

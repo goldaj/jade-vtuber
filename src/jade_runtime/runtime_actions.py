@@ -658,7 +658,7 @@ class RuntimeActions:
                     self.load_errors.add(applied.name)
                 if rollback_failed:
                     return "Échec de l'action et retour arrière non confirmé ; réglage désactivé."
-            return "Action non confirmée ; aucune relance automatique."
+            return "J'ai déjà lancé cette action. J'attends la réponse."
 
     async def _body_state(self, incoming, target, choice, timeout):
         state, look = self.body.dressing_view(incoming)

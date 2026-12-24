@@ -375,8 +375,7 @@ class Dialogue:
                 completed = True
                 return result
         except ContextOverflow:
-            return Reply(incoming, "La demande et les éléments indispensables dépassent ma limite "
-                         "de contexte. Peux-tu préciser la partie à traiter en premier ?")
+            return Reply(incoming, "Mon contexte est trop petit. Achète moi un meilleur PC.")
         finally:
             if scope is not None:
                 CURRENT.reset(scope)

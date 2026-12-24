@@ -231,8 +231,8 @@ class CrossChannelContinuity:
                 # Discord permission/network errors are not necessarily OSError.
                 # They must never be reported as a successful delivery.
                 delivered = False
-            return Reply(incoming, "Message remis sur le canal Discord autorisé."
-                         if delivered else "Envoi non confirmé, aucun succès supposé.")
+            return Reply(incoming, "Message remis sur le canal Discord."
+                         if delivered else "Envoi non confirmé.")
         match = re.fullmatch(
             r"!jade-tache\s+(ajouter|liste|reprendre|terminer)(?:\s+(.+))?",
             text, re.DOTALL)

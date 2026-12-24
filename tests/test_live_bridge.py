@@ -1318,7 +1318,7 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Prépare un document.", str(self.model.requests[-1]))
         await self.delegation("missing", offset=20000)
         self.assertEqual(len(self.model.requests), 1)
-        self.assertIn("préciser", self.sent[-1]["content"])
+        self.assertEqual(self.sent[-1]["content"], "Je n'ai pas compris.")
 
     async def test_long_request_is_not_silently_truncated(self):
         await self.transcript("user", "question " * 600, 0, 1200)
@@ -1337,7 +1337,7 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         await self.delegation()
         self.assertEqual(self.model.requests, [])
         self.assertEqual(self.classic, [])
-        self.assertIn("cette session Live", self.sent[-1]["content"])
+        self.assertEqual(self.sent[-1]["content"], "Je n'arrive pas à lancer cette action.")
         self.assertNotIn("budget", self.sent[-1]["content"])
 
     async def test_explicit_owner_l2_stays_deferred_and_core_stays_voluntary(self):
@@ -1882,7 +1882,7 @@ class LiveBridgeTests(unittest.IsolatedAsyncioTestCase):
         incoming = Incoming("mobile", "Goldaj", "Retiens que mon sac est turquoise.",
                             message_id="ordinary-live", live_since=state.opened_at)
         result = await self.memory.command(incoming)
-        self.assertTrue("enregistré" in result.text or "en cours" in result.text)
+        self.assertIn(result.text, ("C'est enregistré.", "L’enregistrement est en cours."))
         if self.memory._explicit_writes:
             await asyncio.gather(*self.memory._explicit_writes)
         self.store.append_conversation_turn(OWNER, "person", source_platform="microphone",

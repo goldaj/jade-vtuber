@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Répliques statiques de Jade](../../operations/handoffs/2026-12-24-chatgpt-repliques-statiques.md#échanges-accessibles) · 24 décembre 2026. Décision sur 16 formulations, intégration dans develop sans redéploiement.
+
 [Relais de Sol sur la PR 81](../../operations/handoffs/2026-12-23-codex-inventaire-r21.md#échanges-accessibles) · 23 décembre 2026. Alignement des deux branches et qualification du r21 avec le Core local, sans déploiement.
 
 [Ouvertures et combinaisons du dressing](../../operations/handoffs/2026-12-22-codex-socquettes.md#échanges-accessibles) · 22 décembre 2026. Signalements sur les socquettes et les ballerines, extension du contrôle à l’ensemble du dressing.

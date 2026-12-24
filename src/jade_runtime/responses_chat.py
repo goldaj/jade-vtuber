@@ -33,8 +33,7 @@ LOG = logging.getLogger("jade.responses")
 
 # The output-token cap also includes hidden reasoning: do not retry a billed call.
 OUTPUT_TOO_LONG_FALLBACK = (
-    "[INTENT:neutral] Je ne peux pas développer autant en une seule réponse. "
-    "Demande-moi une version courte ou de répondre étape par étape."
+    "[INTENT:neutral] Mon contexte est trop petit. Achète moi un meilleur PC."
 )
 
 
@@ -658,7 +657,7 @@ class ResponsesChat:
                 raise ValueError("Responses stream text differs from final response")
         except OutputTokenLimitError:
             # An early, already-audible fragment cannot be taken back.
-            yield (" Je m'arrête ici ; demande-moi de continuer." if fragments
+            yield (" Mon contexte est trop petit. Achète moi un meilleur PC." if fragments
                    else OUTPUT_TOO_LONG_FALLBACK)
             return
         finally:
@@ -748,7 +747,7 @@ class ResponsesChat:
                         yield value
                     return
             except OutputTokenLimitError:
-                yield (" Je m'arrête ici ; demande-moi de continuer." if fragments
+                yield (" Mon contexte est trop petit. Achète moi un meilleur PC." if fragments
                        else OUTPUT_TOO_LONG_FALLBACK)
                 return
             finally:

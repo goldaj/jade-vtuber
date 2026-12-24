@@ -1,3 +1,7 @@
+## 2026-12-24 · Personnaliser les répliques statiques
+
+[Passation et vérifications](handoffs/2026-12-24-chatgpt-repliques-statiques.md). Sur demande du propriétaire : 16 formulations, 17 occurrences dans `responses_chat.py`, `dialogue.py`, `memory_service.py`, `live_bridge.py`, `cross_channel.py` et `runtime_actions.py`. Les déclencheurs, limites, états, règles d'autorisation et routages sont inchangés. Compilation Python et 151 tests ciblés hors ligne réussis ; comparaison AST : seules les constantes textuelles ont changé. La tournure humoristique sur le PC n'est pas un diagnostic matériel. Intégration dans develop exclusivement, sans livraison, redémarrage ni modification de main.
+
 ## 2026-12-23 · Fiabiliser deux scénarios de la PR 81
 
 [Qualification du salon AR et de Discord Live](handoffs/2026-12-23-codex-inventaire-r21.md#deux-défauts-des-tests-révélés-par-la-ci). Le test du salon utilise le bouton de soumission du formulaire. Le test vocal provoque la réponse tardive après l’expiration effective du délai et vérifie une seule fermeture. Scénarios reproduits sur le PC avec caméra et transport simulés. Le code de Jade et les délais du fournisseur sont inchangés.

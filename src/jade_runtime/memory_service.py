@@ -330,7 +330,7 @@ class MemoryService:
             if not request.summary:
                 return Reply(incoming, "Précise le souvenir à enregistrer.")
             if len(request.summary) > 400:
-                return Reply(incoming, "Ce souvenir est trop long : limite de 400 caractères.")
+                return Reply(incoming, "Mon contexte est trop petit. Achète moi un meilleur PC.")
             if contains_secret(request.summary) or re.search(
                 r"(?i)(api[_ -]?key|mot de passe|password|token|"
                 r"code bancaire|carte bancaire|sk-[a-z0-9]+)",
@@ -343,18 +343,17 @@ class MemoryService:
                 person = await asyncio.to_thread(self.store.account, key)
                 if person and (pending := self._schedule_requested_write(
                         key, person, incoming, request)):
-                    answer = "C'est enregistré dans ma mémoire ordinaire."
+                    answer = "C'est enregistré."
                     if incoming.live_since:
                         result = await live_commit_result(pending)
                         if result["status"] == "en attente":
-                            answer = "L’enregistrement est en cours, je n’ai pas encore la confirmation."
+                            answer = "L’enregistrement est en cours."
                         elif not result["confirmed"]:
                             answer = "Je n’ai pas pu enregistrer ce souvenir."
                 elif not person:
-                    answer = ("La mémoire n'est pas active pour ce compte. "
-                              "Vérifie la configuration ou l'activation de ton profil.")
+                    answer = "La mémoire n'est pas active pour ce compte."
                 else:
-                    answer = "Je n'ai pas pu lancer l'enregistrement du souvenir."
+                    answer = "Je n’ai pas pu enregistrer ce souvenir."
             except Exception:
                 LOG.exception("Explicit ordinary memory write failed (no contents logged)")
                 answer = "Je n'ai pas pu enregistrer ce souvenir dans SQLite."
