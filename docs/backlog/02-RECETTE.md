@@ -632,6 +632,8 @@ Les essais Stream/Twitch/OBS/micro physique suspendus restent hors de ce compteu
 
 ## REC-055 · Coiffure r21 en conversation
 
+**Complément du 26 décembre 2026, Web et Android 2.9.4 (33)** · [Rendus et protocole](../operations/handoffs/2026-12-26-codex-carre.md). Sur téléphone, choisir Carré long avec puis sans barrette. Faire regarder Jade des deux côtés et en hauteur, puis la déplacer, la relâcher et secouer le téléphone. Vérifier les iris, les raccords aux oreilles, la stabilité des racines et le retour décalé des pointes. Changer de coupe en pleine réponse et revenir au carré. Valider le rendu en Accueil et en plein écran avec le col d’une autre tenue. À confirmer sur appareil.
+
 **US :** En tant que Goldaj, je veux pouvoir changer la coiffure du nouveau modèle de Jade depuis l'application mobile, à tout moment et sans redémarrer ni interrompre la conversation, afin de personnaliser son apparence tout en conservant la même Jade, son expressivité et ses animations.
 
 **Périmètre :** r21 uniquement. Première variante : carré long au niveau des épaules, pointes vertes et blanches, avec petit nœud vert orné d'une marguerite blanche sur la tempe droite de Jade (gauche à l'écran). Reproduire fidèlement le dessin validé le 26/11/2026 ; conserver exactement son visage, ses proportions, ses oreilles animales, son ahoge, sa palette, sa robe et ses chaussures. La coupe actuelle reste l'option par défaut et n'est jamais remplacée ou supprimée. Les autres concepts restent des possibilités futures, pas des variantes à produire dans cette US.

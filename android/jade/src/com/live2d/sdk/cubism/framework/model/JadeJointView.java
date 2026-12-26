@@ -5,6 +5,7 @@ import com.live2d.sdk.cubism.framework.CubismFramework;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.vtubephysicslab.gesture.MotionRig;
+import org.vtubephysicslab.hair.StrandRig;
 
 /**
  * Render view above the selected clothes. Cubism still owns exactly one live model. setupRenderer
@@ -15,12 +16,37 @@ public final class JadeJointView extends CubismModel implements MotionRig.Input 
     private final JadeDressView dress;
     public final MotionRig rig;
     private boolean sizing = true;
+    public StrandRig strands;
+    private StrandRig.Panel[] hair;
 
     public JadeJointView(JadeDressView dress, JSONObject data, int atlas) throws JSONException {
         super(dress.getModel());
         this.dress = dress;
         initialize();
         rig = new MotionRig(this, data, atlas);
+    }
+
+    // Validate the full table before installing any view. All panels use
+    // existing drawables and their original atlas, opacity and render order.
+    public void bindHair(JSONObject data) throws JSONException {
+        StrandRig next = new StrandRig(data);
+        StrandRig.Panel[] byIndex = new StrandRig.Panel[count()];
+        if (!sizing || data.getDouble("ppu") != getModel().getCanvasInfo().getPixelsPerUnit())
+            throw new IllegalArgumentException("Invalid hair scale");
+        for (StrandRig.Panel p : next.panels) {
+            int i = index(p.name);
+            if (i < 0 || i >= count() || byIndex[i] != null || rig.source(i) != i
+                    || p.count != dress.getDrawableVertexCount(i)
+                    || p.uv.length < p.count*2 || p.indices.length < dress.getDrawableVertexIndexCount(i))
+                throw new IllegalArgumentException("Incompatible hair panel");
+            byIndex[i] = p;
+        }
+        hair = byIndex;
+        strands = next;
+    }
+
+    private StrandRig.Panel panel(int i) {
+        return hair != null && (sizing || strands.active()) ? hair[i] : null;
     }
 
     public void allocated() {
@@ -99,26 +125,30 @@ public final class JadeJointView extends CubismModel implements MotionRig.Input 
 
     @Override
     public float[] getDrawableVertices(int i) {
-        return rig.vertices(i, sizing);
+        StrandRig.Panel p = panel(i);
+        float[] v = rig.vertices(i, sizing);
+        return p == null ? v : p.pose(v);
     }
 
     @Override
     public float[] getDrawableVertexUvs(int i) {
-        return rig.uv(i, sizing);
+        StrandRig.Panel p = panel(i);
+        return p == null ? rig.uv(i, sizing) : p.uv;
     }
 
     @Override
     public int getDrawableVertexCount(int i) {
-        return rig.uv(i, sizing).length / 2;
+        return getDrawableVertexUvs(i).length / 2;
     }
 
     @Override
     public short[] getDrawableVertexIndices(int i) {
-        return rig.triangles(i, sizing);
+        StrandRig.Panel p = panel(i);
+        return p == null ? rig.triangles(i, sizing) : p.indices;
     }
 
     @Override
     public int getDrawableVertexIndexCount(int i) {
-        return rig.triangles(i, sizing).length;
+        return getDrawableVertexIndices(i).length;
     }
 }

@@ -120,6 +120,34 @@ def check_gestures(archive: zipfile.ZipFile):
     return len(table["clips"])
 
 
+def check_hair(archive: zipfile.ZipFile):
+    """Keep the bob, fringe and clip bound to the exact export on both clients."""
+    name = "r21-hair.json"
+    key = "assets/" + name
+    source = ROOT / "src/jade_runtime/mobile_web" / name
+    if archive.namelist().count(key) != 1 or archive.read(key) != source.read_bytes():
+        raise ValueError("Missing, duplicate or stale hair asset")
+    table = json.loads(archive.read(key))
+    prefix = "assets/models/next/"
+    model = json.loads(archive.read(prefix + "Jade.model3.json"))
+    with archive.open(prefix + model["FileReferences"]["Moc"]) as moc:
+        if hashlib.file_digest(moc, "sha256").hexdigest() != table["export"]:
+            raise ValueError("Hair table does not match the exported MOC")
+    panels = {p["name"]: p for p in table["panels"]}
+    required = {"BOB_BACK", "BOB_LOCK_L", "BOB_LOCK_R", "BOB_BOW", "RESTORED_HAIR_CAP"}
+    if (table["format"] != "hair-v1" or table["prefix"] != "JAD_R21_"
+            or panels.keys() != required or len(table["panels"]) != len(required)):
+        raise ValueError("Missing or duplicate hair panel")
+    locks = 0
+    for side in ("BOB_LOCK_L", "BOB_LOCK_R"):
+        panel = panels[side]
+        count = sum(p["kind"] == "free" for p in panel["probes"])
+        if not count or not panel["turn"] or not panel["grid"]:
+            raise ValueError("Incomplete lock or head binding")
+        locks += count
+    return locks
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", type=Path, help="Private profile containing the android directory")
@@ -139,9 +167,11 @@ def main():
         count = check_artwork(apk)
         garment_count = check_garments(apk)
         gesture_count = check_gestures(apk)
+        lock_count = check_hair(apk)
     print(json.dumps({"version": package.version, "code": descriptor["code"], "bytes": package.size,
                       "offer": True, "verified_ranges": 2, "verified_r21_files": count,
-                      "verified_garment_files": garment_count, "verified_gestures": gesture_count}))
+                      "verified_garment_files": garment_count, "verified_gestures": gesture_count,
+                      "verified_hair_locks": lock_count}))
 
 
 if __name__ == "__main__":

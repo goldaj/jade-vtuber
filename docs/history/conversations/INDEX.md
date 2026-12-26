@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Carré fleuri, attaches et mèches · 26 décembre 2026](../../operations/handoffs/2026-12-26-codex-carre.md#échanges-accessibles).
+
 [Mouvement des bras et tenues · 26 décembre 2026](../../operations/handoffs/2026-12-26-codex-bras.md#échanges-accessibles).
 
 [Répartie et concision · 26 décembre 2026](../../operations/handoffs/2026-12-26-codex-repartie.md#échanges-accessibles).

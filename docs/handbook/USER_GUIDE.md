@@ -181,6 +181,8 @@ L’analyse visuelle utilise les services de conversation configurés sur le PC.
 
 Sur Android et dans le salon Web, ouvre **Config**. Tu accèdes directement à **Coiffure** et **Tenue** quand le r21 est chargé. Choisis **Longs ébouriffés** ou **Carré long** avec la tenue de ton choix. Tu peux aussi demander à Jade de changer de coiffure pendant la conversation.
 
+Dans le salon Web et sur Android 2.9.4, le **Carré long** garde ses attaches quand Jade tourne la tête. Les mèches près des joues, les pointes blanches et les cheveux à l’arrière ont leur propre souplesse. Pour voir la différence, déplace Jade de gauche à droite puis relâche-la. La coupe fonctionne avec ou sans barrette.
+
 La **Robe verte** est la tenue initiale. **Rose poudré** associe un cache-cœur rose à un caraco et une jupe ivoire. **Cozy hiver** associe un gilet sauge et un pantalon en flanelle. La **Robe rétro gothique** s’accompagne de collants, bottines et bijoux. **Sous-vêtements** correspond à la parure sauge à marguerites, pieds nus.
 
 Depuis la 2.4.5, **Cozy hiver** inclut directement le mouvement du gilet. Ton choix de physique fait dans **Test dynamique** reste valable. [Voir les mouvements](../../android/jade/README.md#essayer-le-gilet-en-mouvement).

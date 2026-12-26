@@ -97,6 +97,30 @@ class AndroidDeliveryTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 verify(**bad)
 
+    @unittest.skipUnless((ROOT / "jade-modeling").exists(), "No modeling assets in preview")
+    def test_mobile_hair_follows_the_correct_export_and_has_two_sides(self):
+        def verify(moc=b"moc", stale=False, empty=False):
+            table = json.loads((ROOT / "src/jade_runtime/mobile_web/r21-hair.json").read_bytes())
+            table["export"] = hashlib.sha256(b"moc").hexdigest()
+            if empty:
+                next(p for p in table["panels"] if p["name"] == "BOB_LOCK_R")["probes"] = []
+            web = self.root / "src/jade_runtime/mobile_web"
+            web.mkdir(exist_ok=True, parents=True)
+            data = json.dumps(table).encode()
+            (web / "r21-hair.json").write_bytes(data)
+            stream = BytesIO()
+            with zipfile.ZipFile(stream, "w") as archive:
+                archive.writestr("assets/r21-hair.json", b"old" if stale else data)
+                archive.writestr("assets/models/next/rig.moc3", moc)
+                archive.writestr("assets/models/next/Jade.model3.json", '{"FileReferences":{"Moc":"rig.moc3"}}')
+            with zipfile.ZipFile(stream) as archive, patch.object(delivery, "ROOT", self.root):
+                return delivery.check_hair(archive)
+
+        self.assertEqual(verify(), 10)
+        for bad in ({"moc": b"old"}, {"empty": True}, {"stale": True}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                verify(**bad)
+
     def test_shared_garments_and_saved_cozy_profiles(self):
         files = {path.rsplit("/", 1)[1].split(".")[0]: json.loads(data)
                  for path, data in garment_physics.payload()}

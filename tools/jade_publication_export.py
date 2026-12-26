@@ -78,6 +78,8 @@ MOBILE_WEB_PUBLIC = frozenset({
     "src/jade_runtime/mobile_web/intent-visuals.json",
     "src/jade_runtime/mobile_web/r21-face-details.js",
     "src/jade_runtime/mobile_web/articulation.js",
+    "src/jade_runtime/mobile_web/strands.js",
+    "src/jade_runtime/mobile_web/r21-hair.json",
     "src/jade_runtime/mobile_web/r21-joints.json",
     "src/jade_runtime/mobile_web/r21-hands.png",
     "src/jade_runtime/mobile_web/r21-expressions/Blink.exp3.json",

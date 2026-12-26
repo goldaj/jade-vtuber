@@ -528,6 +528,15 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                         } catch (Exception failure) {
                             android.util.Log.w("JadeScene", "Articulations indisponibles", failure);
                         }
+                        if (joints != null) {
+                            try {
+                                JSONObject profile =
+                                        new JSONObject(new String(read(assets, "r21-hair.json"), "UTF-8"));
+                                if (mocHash.equals(profile.getString("export"))) joints.bindHair(profile);
+                            } catch (Exception failure) {
+                                android.util.Log.w("JadeScene", "Mèches indisponibles", failure);
+                            }
+                        }
                     }
                 }
                 setupRenderer(CubismRendererAndroid.create(width, height));
@@ -811,6 +820,25 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             }
             boolean bob = floral;
             if (next) model.setParameterValue(hair, bob ? 1 : 0);
+            if (joints != null && joints.strands != null) {
+                // Both drag and shake have already been applied to the head.
+                // Sample its final pose, including any expression and gesture.
+                double turn = model.getParameterValue(yaw);
+                double angle = model.getParameterValue(tilt);
+                double balance = model.getParameterValue(roll);
+                double sway = model.getParameterValue(lean);
+                joints.strands.step(
+                        now,
+                        bob,
+                        .029 * turn + .018 * angle + .024 * model.getParameterValue(body)
+                                + .55 * (weight < 0 ? 0 : model.getParameterValue(weight))
+                                + .36 * sway + .4 * jx,
+                        -.031 * model.getParameterValue(pitch)
+                                - .15 * (breath < 0 ? 0 : model.getParameterValue(breath)) + .47 * jy,
+                        .033 * angle + .021 * balance,
+                        turn / 30,
+                        .00873 * angle + .0031 * balance + .14 * sway);
+            }
             if (textile != null) {
                 if (settle) {
                     // SDK 5-r.5 stabilization() indexes settings by output (A1 has 3 for 1).

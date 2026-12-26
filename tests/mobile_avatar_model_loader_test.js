@@ -15,7 +15,7 @@ function deferred() {
 }
 async function flush() { for (let i = 0; i < 30; i++) await Promise.resolve(); }
 
-function client({manifest, setup = "success", textureGates = {}, brokenCleanup = false, manifestStatuses = []} = {}) {
+function client({manifest, setup = "success", textureGates = {}, brokenCleanup = false, manifestStatuses = [], hair} = {}) {
   const settings = manifest || {Version:3, FileReferences:{Moc:"Jade.moc3",Textures:["a.png","b.png"]}};
   const events = [], textures = new Map(), models = [];
   let calls = 0, fetches = 0, coreReleases = 0, mocReleases = 0;
@@ -81,8 +81,14 @@ function client({manifest, setup = "success", textureGates = {}, brokenCleanup =
     return model;
   }}}};
   const window = {PIXI,location:{href:"https://jade.example/",origin:"https://jade.example"}};
+  if (hair) window.StrandMotion = {};
   const context = {window,URL,AbortController,setTimeout,clearTimeout,
-    fetch:async () => {
+    fetch:async (url, options) => {
+      if (url === "/assets/r21-hair.json") {
+        assert.equal(options.mode, "same-origin");
+        assert.equal(options.credentials, "omit");
+        return {ok:true, json:hair};
+      }
       const status = manifestStatuses[fetches++] ?? 200;
       return {ok:status === 200,status,json:async () => structuredClone(settings)};
     }};
@@ -104,6 +110,20 @@ function client({manifest, setup = "success", textureGates = {}, brokenCleanup =
   assert.equal(valid.coreReleases,1); assert.equal(valid.mocReleases,1);
   assert([...valid.textures.values()].every(texture => texture.destroyed === 1));
   assert(valid.events.indexOf("model-destroy") < valid.events.indexOf("texture-destroy:a.png"));
+
+  const sha = "a".repeat(64);
+  const manifest = {Version:3, FileReferences:{Moc:`public-v1/${sha}/rig.moc3`, Textures:["a.png"]}};
+  for (const [hair, ready] of [
+    [async () => ({export:sha}), true],
+    [async () => ({export:"b".repeat(64)}), false],
+    [async () => { throw Error("offline"); }, false],
+  ]) {
+    const sample = client({manifest,hair});
+    const result = await sample.loader.load(profile);
+    assert.equal(result.hair?.export ?? null, ready ? sha : null);
+    result.dispose();
+    assert.equal(sample.coreReleases,1);
+  }
 
   const transient = client({manifestStatuses:[502,200]});
   (await transient.loader.load(profile)).dispose();

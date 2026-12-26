@@ -135,7 +135,7 @@ def html_page() -> bytes:
                "/vendor/pixi.min.js", "/vendor/pixi-unsafe-eval.min.js",
                "/vendor/live2dcubismcore.min.js", "/vendor/cubism4.min.js",
                "/assets/avatar-model-loader.js", "/assets/r21-face-details.js", "/assets/dressing.js",
-               "/assets/articulation.js")
+               "/assets/articulation.js", "/assets/strands.js")
     tags = "".join(f'<script src="{src}"></script>' for src in scripts)
     return ("<!doctype html><html lang='fr'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width,initial-scale=1'>"

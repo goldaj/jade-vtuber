@@ -143,6 +143,10 @@
       settings.url = manifest.href;
       const supplemental = profile.id==="next" && window.ArticulatedMotion
         ? jointAssets().catch(() => null) : null;
+      const hair = profile.id==="next" && window.StrandMotion
+        ? fetch("/assets/r21-hair.json", {mode:"same-origin", credentials:"omit",
+            signal:window.AbortSignal?.timeout?.(6000)})
+            .then(r=>r.ok ? r.json() : null).catch(()=>null) : null;
       // Own textures before handing the model to the SDK. On r21 the large
       // atlases must not compete for bandwidth or the gateway's connections.
       const loadTexture = path => {
@@ -191,7 +195,9 @@
         textures.add(texture);
         if (texture.valid) joints = {data:assets.data, atlas:candidate.textures.push(texture)-1};
       }
-      return Object.freeze({model:candidate, dispose, mocSha, joints});
+      const strands = await hair;
+      return Object.freeze({model:candidate, dispose, mocSha, joints,
+        hair: mocSha && strands?.export === mocSha ? strands : null});
     } catch (error) {
       dispose();
       if (error?.cleanupFailed) {

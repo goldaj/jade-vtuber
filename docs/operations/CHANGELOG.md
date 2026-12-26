@@ -1,3 +1,7 @@
+## 2026-12-26 · Des mèches plus souples pour le carré long
+
+[REC-055 et reprise](handoffs/2026-12-26-codex-carre.md) · Web et Android 2.9.4 (33). Les racines suivent la tête, les mèches près des joues dégagent les iris en rotation et les extrémités réagissent séparément au geste, au glissement et à la secousse. La barrette reste indépendante. Contrôles sur modèle Web et émulateur Android 13. Essai sur téléphone ouvert.
+
 ## 2026-12-26 · Des bras plus souples sur les six gestes
 
 [DEV-101 et REC-071](handoffs/2026-12-26-codex-bras.md) · Web et Android 2.9.3 (32). L’épaule lance le geste, le coude se replie et le poignet suit. Les manches souples réagissent à la flexion et à la vitesse de leur bras. Les choix du dressing et les expressions restent indépendants. Essais de scène et émulateur effectués. Appréciation sur téléphone à confirmer.

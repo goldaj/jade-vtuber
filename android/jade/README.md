@@ -1,10 +1,12 @@
-# Jade pour Android 2.9.3
+# Jade pour Android 2.9.4
 
-Avec la version 2.9.3, les bras se plient progressivement et les manches suivent le mouvement du coude. Jade peut te saluer de la main, présenter une paume, poser la main sur le cœur, hausser les épaules, reculer ou lever le poing pour une petite victoire. Ces gestes du modèle 2D fonctionnent avec les tenues du dressing. Tu peux demander « Fais-moi coucou de la main gauche » ou laisser Jade décider pendant la conversation. Le choix du geste et l’expression du visage sont indépendants.
+Le **Carré long** bouge désormais par mèches. Quand Jade tourne la tête, les mèches près des yeux accompagnent le regard et les pointes suivent avec un léger retard. Déplace Jade puis relâche-la pour voir le rebond. Le choix de la barrette reste indépendant.
+
+Depuis la version 2.9.3, les bras se plient progressivement et les manches suivent le mouvement du coude. Jade peut te saluer de la main, présenter une paume, poser la main sur le cœur, hausser les épaules, reculer ou lever le poing pour une petite victoire. Ces gestes du modèle 2D fonctionnent avec les tenues du dressing. Tu peux demander « Fais-moi coucou de la main gauche » ou laisser Jade décider pendant la conversation. Le choix du geste et l’expression du visage sont indépendants.
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.9.3** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.9.4** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 

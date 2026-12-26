@@ -166,6 +166,69 @@ def reel(page, args):
     return dict(takes=samples, fps=fps if movie else None)
 
 
+def hair_reel(page, args):
+    """Same Cubism update on both sides. One WebGL draw with each hair layout."""
+    page.wait_for_function("window.__qaModel && JadeAvatar?.state.status==='ready'", timeout=90000)
+    page.evaluate("qaDrive()")
+    page.evaluate((HERE / "jade_r21_hair_reel.js").read_text("utf8"))
+    angles = []
+    cmd = [
+        "ffmpeg",
+        "-v",
+        "error",
+        "-y",
+        "-f",
+        "image2pipe",
+        "-vcodec",
+        "png",
+        "-framerate",
+        "25",
+        "-i",
+        "pipe:0",
+        "-an",
+        "-threads",
+        "2",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-crf",
+        "15",
+        "-movflags",
+        "+faststart",
+        str(args.output / "Carre-fleuri.mp4"),
+    ]
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as encoder:
+        for i in range(314):
+            frame = page.evaluate("photo", i)
+            angles.append(frame["angle"])
+            image = base64.b64decode(frame["image"].split(",")[-1])
+            encoder.stdin.write(image)
+            if i in (0, 49, 88, 161, 210, 273):
+                (args.output / f"Carre-{i:03}.png").write_bytes(image)
+    if encoder.returncode:
+        raise ValueError("Video encoding failed")
+    return {"frames": len(angles), "fps": 25, "angles": [min(angles), max(angles)]}
+
+
+def hair_studio(page, args):
+    """Build the private offline motion editor using the same atlas pages as the app."""
+    sys.path.insert(0, str(args.lab.resolve() / "tools/wardrobe"))
+    from hair_lab import review
+
+    page.wait_for_function("window.__qaModel && JadeAvatar?.state.status==='ready'", timeout=90000)
+    page.evaluate("qaDrive()")
+    context = page.evaluate((HERE / "jade_r21_hair_studio.js").read_text("utf8"))
+    sample = context["sample"]
+    data = json.loads((qa.WEB / "r21-hair.json").read_bytes())
+    spec = json.loads((qa.ROOT / "jade-modeling/hair/long-bob.json").read_bytes())
+    refs = json.loads((qa.BUNDLE / qa.MANIFEST).read_bytes())["FileReferences"]["Textures"]
+    pages = {m["tex"]: qa.BUNDLE / refs[m["tex"]] for m in sample["geo"]}
+    html = review(spec, data, sample, textures=pages, inserts=context["inserts"])
+    (args.output / "Hair.html").write_bytes(html)
+    return {"drivers": len(data["response"]), "layers": len(context["inserts"])}
+
+
 def run(args):
     from playwright.sync_api import sync_playwright
 
@@ -184,12 +247,19 @@ def run(args):
         or f'public-v1/{joints["export"]}/' not in model["FileReferences"]["Moc"]
     ):
         raise ValueError("gesture package does not match the live protocol and model")
+    hair_probe = (
+        """
+    {const bind=StrandMotion.attach; StrandMotion.attach=(c,data)=>{const s=bind(c,data);window.hairProbe={rig:s.rig,data};return s;};}
+    """
+        if args.mode in ("hair", "hair-reel", "hair-studio", "all")
+        else ""
+    )
     scene = (
         qa.html_page()
         .decode()
         .replace(
             "<script src='/assets/avatar.js'>",
-            "<script>" + DRIVER + "</script><script src='/assets/avatar.js'>",
+            "<script>" + DRIVER + hair_probe + "</script><script src='/assets/avatar.js'>",
         )
     )
     errors = []
@@ -236,7 +306,7 @@ def run(args):
                     device_scale_factor=1.5,
                 )
                 ctx.route("**/*", route)
-                modes = ["sweep", "scene"] if args.mode == "all" else [args.mode]
+                modes = ["sweep", "scene", "hair"] if args.mode == "all" else [args.mode]
                 for mode in modes:
                     page = ctx.new_page()
                     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -256,9 +326,24 @@ def run(args):
                             else None
                         ),
                     )
-                    stage = mode in ("scene", "reel", "proof")
+                    stage = mode in ("scene", "reel", "proof", "hair", "hair-reel", "hair-studio")
                     page.goto(base + ("scene" if stage else ""), wait_until="domcontentloaded", timeout=90000)
-                    if mode in ("reel", "proof"):
+                    if mode == "hair-studio":
+                        report = hair_studio(page, args)
+                    elif mode == "hair-reel":
+                        report = hair_reel(page, args)
+                    elif mode == "hair":
+                        page.wait_for_function(
+                            "window.__qaModel && JadeAvatar?.state.status==='ready'", timeout=90000
+                        )
+                        page.evaluate("qaDrive()")
+                        page.add_script_tag(path=str(args.lab / "tools/wardrobe/hair/monitor.js"))
+                        report = page.evaluate((HERE / "jade_r21_hair_qa.js").read_text("utf8"), list(PILOTS))
+                        report["irisCoverage"] = page.evaluate(
+                            (HERE / "jade_r21_hair_eyes.js").read_text("utf8")
+                        )
+                        (args.output / "hair-trace.json").write_text(json.dumps(report.pop("trace")), "utf8")
+                    elif mode in ("reel", "proof"):
                         report = reel(page, args)
                     else:
                         report = live(page, args) if mode == "scene" else sweep(page, args, bool(material))
@@ -278,6 +363,10 @@ if __name__ == "__main__":
     cli.add_argument("--chromium")
     cli.add_argument("--output", required=True, type=Path)
     cli.add_argument("--local-profile", type=Path)
-    cli.add_argument("--mode", choices=("sweep", "scene", "capture", "proof", "reel", "all"), default="all")
+    cli.add_argument(
+        "--mode",
+        choices=("sweep", "scene", "capture", "proof", "reel", "hair", "hair-reel", "hair-studio", "all"),
+        default="all",
+    )
     cli.add_argument("--step", type=int, choices=range(5, 101), default=40)
     run(cli.parse_args())

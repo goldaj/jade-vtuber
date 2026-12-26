@@ -76,6 +76,82 @@ public final class GestureRecette extends Instrumentation {
         }
     }
 
+    // Read the same GL view that the device draws. This code exists only in
+    // the separate, unpaired instrumentation APK.
+    private Object member(Object parent, String name) throws ReflectiveOperationException {
+        java.lang.reflect.Field field = parent.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(parent);
+    }
+
+    private void checkHair(boolean bob) throws Exception {
+        android.os.Handler gl = (android.os.Handler) member(avatar, "gl");
+        java.util.concurrent.FutureTask<Boolean> test =
+                new java.util.concurrent.FutureTask<>(
+                        () -> {
+                            Object joints = member(member(avatar, "rig"), "joints");
+                            org.vtubephysicslab.hair.StrandRig solver =
+                                    (org.vtubephysicslab.hair.StrandRig) member(joints, "strands");
+                            if (solver == null || solver.active() != bob) return false;
+                            for (org.vtubephysicslab.hair.StrandRig.Panel p : solver.panels) {
+                                if (!p.name.contains("BOB_LOCK_")) continue;
+                                int index =
+                                        (int)
+                                                joints.getClass()
+                                                        .getMethod("index", String.class)
+                                                        .invoke(joints, p.name);
+                                int count =
+                                        (int)
+                                                joints.getClass()
+                                                        .getMethod(
+                                                                "getDrawableVertexCount", int.class)
+                                                        .invoke(joints, index);
+                                if (count != (bob ? p.uv.length / 2 : p.count)) return false;
+                            }
+                            return true;
+                        });
+        gl.post(test);
+        if (!test.get(4, TimeUnit.SECONDS)) throw new AssertionError("Wrong strand layout");
+    }
+
+    private void hair() throws Exception {
+        runOnMainSync(
+                () -> {
+                    avatar.hair(true);
+                    avatar.outfit(Garments.preset("green"));
+                    avatar.position(0, .04f, 1.17f);
+                    avatar.intent("neutral");
+                });
+        awaitTexture(4);
+        checkHair(true);
+        capture("bob-rest");
+        for (int side : new int[] {-1, 1}) {
+            for (int i = 0; i < 10; i++) {
+                runOnMainSync(
+                        () -> avatar.dragBy(.068f * side, -.012f, 32, SystemClock.uptimeMillis()));
+                SystemClock.sleep(32);
+            }
+            awaitTexture(1);
+            capture(side < 0 ? "bob-left" : "bob-right");
+        }
+        runOnMainSync(
+                () ->
+                        avatar.impulse =
+                                new PhoneShake.Impulse(-.96f, .43f, 1, SystemClock.uptimeMillis()));
+        awaitTexture(2);
+        capture("bob-shake");
+        SystemClock.sleep(1150);
+        runOnMainSync(
+                () -> {
+                    avatar.hair(false);
+                    avatar.clearDrag();
+                });
+        awaitTexture(3);
+        checkHair(false);
+        capture("classic-after-bob");
+        report.add("bob drag, shake and classic reset");
+    }
+
     private void pose(
             String name, String outfit, String side, String intent, int time, boolean tight)
             throws Exception {
@@ -364,6 +440,7 @@ public final class GestureRecette extends Instrumentation {
             for (int i = 0; i < 200 && !avatar.hasJoints; i++) SystemClock.sleep(150);
             if (!avatar.hasJoints) throw new AssertionError("No articulation");
             SystemClock.sleep(420);
+            hair();
             measure(false, outcome);
             measure(true, outcome);
             pose("wave", "winter", "right", "neutral", 785, false);

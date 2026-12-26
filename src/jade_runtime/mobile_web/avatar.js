@@ -691,6 +691,13 @@
       try { joints = window.ArticulatedMotion.attach(core,assets.data,assets.atlas); }
       catch (error) { console.warn("Articulations indisponibles", error); }
     }
+    // Bind outside the dressing and gesture views so that every root follows
+    // the current Cubism pose. Release the views in reverse order.
+    let strands = null;
+    if (r21Hair && modelLease?.hair && window.StrandMotion) {
+      try { strands = window.StrandMotion.attach(core, modelLease.hair); }
+      catch (error) { console.warn("Mèches indisponibles", error); }
+    }
     const defaultParameters = [], headAxes = [];
     if (typeof core.getParameterDefaultValue === "function") {
       for (const id of R21_MOTION_PARAMETERS) {
@@ -945,13 +952,31 @@
           }
         }
       }
+      const drag = touchSpeed ? clamp(1 - (now - touchSpeed.time - 44) / 120, 0, 1) : 0;
+      const dx = (touchSpeed?.x ?? 0)*drag, dy = (touchSpeed?.y ?? 0)*drag;
+      if (strands) {
+        const bob = r21Hair.id === "floral-long-bob";
+        if (bob) {
+          const yaw = core.getParameterValueById("ParamAngleX");
+          const tilt = core.getParameterValueById("ParamAngleZ");
+          const roll = core.getParameterValueById("ParamBodyAngleZ");
+          const lean = core.getParameterValueById("ParamJadeIdleLean");
+          // Shake already moves the head. Touch translation and gesture
+          // momentum are independent of those parameters on the web.
+          strands.rig.step(now, true,
+            .029*yaw + .018*tilt + .024*core.getParameterValueById("ParamBodyAngleX")
+              + .55*core.getParameterValueById("ParamJadeWeightShift") + .36*lean + .4*jx + .85*dx,
+            -.031*core.getParameterValueById("ParamAngleY") - .15*core.getParameterValueById("ParamBreath")
+              + .47*jy + .8*dy,
+            .033*tilt + .021*roll, yaw/30, .00873*tilt + .0031*roll + .14*lean);
+        } else strands.rig.step(now, false);
+      }
       if (detachDressing && window.JadeDressing?.motion) {
-        const drag = touchSpeed ? clamp(1 - (now - touchSpeed.time - 44) / 120, 0, 1) : 0;
         const spring = shakeImpulse ? shakeSpring(now) : 0;
         const sx = (shakeImpulse?.x ?? 0)*spring, sy = (shakeImpulse?.y ?? 0)*spring;
         window.JadeDressing.motion(now,
-          clamp((touchSpeed?.x ?? 0)*drag + sx + jx, -1, 1),
-          clamp((touchSpeed?.y ?? 0)*drag + sy + jy, -1, 1), sx, sy);
+          clamp(dx + sx + jx, -1, 1),
+          clamp(dy + sy + jy, -1, 1), sx, sy);
       }
       core.setParameterValueById("ParamMouthOpenY", opening);
       const prepared = r21Reply?.onPrepared;
@@ -985,6 +1010,7 @@
     manager?.on?.("motionLoaded", onMotionLoaded);
     return () => {
       touchSpeed = null;
+      strands?.destroy();
       joints?.destroy();
       joints = performanceState = null;
       detachDressing?.();

@@ -112,6 +112,8 @@ WEB_FILES = {
     "/assets/login-guard.js": ("login-guard.js", "text/javascript; charset=utf-8"),
     "/assets/splash-jade.png": ("splash-jade.png", "image/png"),
     "/assets/r21-face-details.js": ("r21-face-details.js", "text/javascript; charset=utf-8"),
+    "/assets/strands.js": ("strands.js", "text/javascript; charset=utf-8"),
+    "/assets/r21-hair.json": ("r21-hair.json", "application/json; charset=utf-8"),
     "/assets/articulation.js": ("articulation.js", "text/javascript; charset=utf-8"),
     "/assets/r21-joints.json": ("r21-joints.json", "application/json; charset=utf-8"),
     "/assets/r21-hands.png": ("r21-hands.png", "image/png"),
