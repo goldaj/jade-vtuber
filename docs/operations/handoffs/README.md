@@ -4,6 +4,8 @@
 
 ## Livraisons récentes
 
+[Répartie et concision · 26 décembre 2026](2026-12-26-codex-repartie.md) · Personnalité commune au dialogue classique et à GPT-Live.
+
 [Contrôles locaux facultatifs · 26 décembre 2026](2026-12-26-codex-toolkit.md) · Comparaison sans changement de version de Jade.
 
 [Programme des 24 gestes et six pilotes · 26 décembre 2026](2026-12-26-codex-gestuelle.md#échanges-accessibles).

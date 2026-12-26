@@ -1,3 +1,7 @@
+## 2026-12-26 · Des répliques plus courtes et plus taquines
+
+[`prompt_chat.txt` et `src/jade_runtime/dialogue.py`](handoffs/2026-12-26-codex-repartie.md) donnent à Jade davantage d’initiative pour chambrer en conversation légère et lui demandent de s’arrêter après la chute. Les explications longues restent possibles. Pour éviter que la personnalité prenne la place des préférences en Live, `tests/test_jade_persona.py` vérifie les deux canaux avec un profil fictif chargé. Le ton reste à apprécier en conversation.
+
 ## 2026-12-26 · Vérifier localement sept contrôles communs
 
 [Passation et vérifications](handoffs/2026-12-26-codex-toolkit.md) depuis `cda0aa5`. [Profil facultatif](../../PROJECT_TOOLKIT.md) dans `tools/check_toolkit.py` et `tools/check_toolkit_ar.cjs`. Une évolution des sources épinglées demande une revue avant nouvelle comparaison. Cinq tests du profil dans `tests/test_jade_toolkit_profile.py`, 26 tests natifs et six suites JavaScript réussis. Aucun changement de comportement de Jade, de livraison mobile ou de dépendance de la CI.
