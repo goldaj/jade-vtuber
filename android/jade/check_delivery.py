@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 
 from android.jade.garment_physics import check_garments
 from src.jade_runtime.avatar_r21 import R21_MANIFEST, R21_MODEL, inventory, read_manifest
+from src.jade_runtime.gestures import PILOTS
 from src.jade_runtime.mobile_android import Companion
 from src.jade_runtime.mobile_gateway import MobileGateway
 
@@ -101,6 +102,24 @@ def check_artwork(archive: zipfile.ZipFile):
     return len(files)
 
 
+def check_gestures(archive: zipfile.ZipFile):
+    """Match the two client assets and the semantic choices to this exact rig."""
+    art = ROOT / "src/jade_runtime/mobile_web"
+    for name in ("r21-hands.png", "r21-joints.json"):
+        key = "assets/" + name
+        if archive.namelist().count(key) != 1 or archive.read(key) != (art / name).read_bytes():
+            raise ValueError(f"Missing, duplicate or stale gesture asset: {name}")
+    table = json.loads(archive.read("assets/r21-joints.json"))
+    if set(table["clips"]) != set(PILOTS):
+        raise ValueError("Gesture catalogue does not match the mobile contract")
+    prefix = "assets/models/next/"
+    model = json.loads(archive.read(prefix + "Jade.model3.json"))
+    with archive.open(prefix + model["FileReferences"]["Moc"]) as source:
+        if hashlib.file_digest(source, "sha256").hexdigest() != table["export"]:
+            raise ValueError("Gesture table does not match the exported MOC")
+    return len(table["clips"])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", type=Path, help="Private profile containing the android directory")
@@ -119,9 +138,10 @@ def main():
     with zipfile.ZipFile(package.path) as apk:
         count = check_artwork(apk)
         garment_count = check_garments(apk)
+        gesture_count = check_gestures(apk)
     print(json.dumps({"version": package.version, "code": descriptor["code"], "bytes": package.size,
                       "offer": True, "verified_ranges": 2, "verified_r21_files": count,
-                      "verified_garment_files": garment_count}))
+                      "verified_garment_files": garment_count, "verified_gestures": gesture_count}))
 
 
 if __name__ == "__main__":

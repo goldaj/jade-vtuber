@@ -291,8 +291,8 @@ function harness(options = {}) {
     await fallback.client.stop("test_complete");
   }
   for (const wsFirst of [true,false]) {
-    const intent = deferred(), cues = [], cancelled = [];
-    const h = harness({strictControl:true,onIntent:(label,cue) => {cues.push([label,cue.turnId,cue.variant]); return intent.promise;},
+    const intent = deferred(), cues = [], cancelled = [], gestures = [];
+    const h = harness({strictControl:true,onIntent:(label,cue) => {cues.push([label,cue.turnId,cue.variant]); if (cue.gesture) gestures.push(cue.gesture); return intent.promise;},
       onIntentCancelled:id => cancelled.push(id)});
     await h.client.refresh(); await h.arm();
     h.worklets[0].emit({type:"speech"}); await tick();
@@ -330,6 +330,15 @@ function harness(options = {}) {
     send("intent",{turn_id:"four",intent:"serious"});
     assert.deepEqual(cues.slice(2),[["surprised","four","B"]],
       "a late valid choice after an unavailable fallback renders once, only on the current turn");
+    const gesture = {value:"wave", side:"right"};
+    send("intent_pending",{turn_id:"face-8"});
+    send("intent",{turn_id:"face-6",intent:"curious",gesture});
+    send("intent",{turn_id:"face-invalid",intent:"playful",gesture});
+    send("intent",{turn_id:"face-8",intent:"serious",gesture});
+    send("intent",{turn_id:"face-8",intent:"serious",gesture});
+    send("intent",{turn_id:"face-7",intent:"curious",gesture});
+    assert.deepEqual(gestures.map(entry => ({...entry})),[gesture],"speech receives the gesture exactly once, without replaying a stale turn");
+    assert.deepEqual(cues.at(-1),["serious","face-8",undefined]);
     assert.equal(player.paused,false); assert.equal(peer.closed,undefined); assert.equal(h.meters[0].destination,undefined);
     const closedWs = () => ws.emit({type:"state", mode:"live",revision:0,lease_id:"lease-1",
       lease_state:"closed",session_state:"absent",reason:"provider_closed"});

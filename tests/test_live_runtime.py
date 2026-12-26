@@ -187,7 +187,9 @@ class LiveRuntimeIntegrationTests(unittest.IsolatedAsyncioTestCase):
             "delegation_id": None, "trigger_id": "trigger-early",
             "source_event_type": "session.input_transcript.delta", "source_event_id": source_id,
             "event": {"type": "decision.completed", "decision": {"answers": [
+                {"type": "choice", "name": "jade_side", "choice": "left"},
                 {"type": "choice", "name": DECISION_QUESTION, "choice": "surprised"},
+                {"type": "choice", "name": "jade_gesture", "choice": "offer_palm"},
             ]}},
         })
 
@@ -199,6 +201,7 @@ class LiveRuntimeIntegrationTests(unittest.IsolatedAsyncioTestCase):
 
         choice = await asyncio.wait_for(next_choice(), 5)
         self.assertEqual(choice["intent"], "surprised")
+        self.assertEqual(choice["gesture"], {"value": "offer_palm", "side": "left"})
         self.assertEqual(choice["session_id"], self.handle)
         self.assertNotIn("variant", choice)
         self.assertEqual(self.model.visual_requests, [])

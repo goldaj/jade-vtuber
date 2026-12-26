@@ -34,7 +34,7 @@ class LiveExpressionProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(args["text"]["format"]["strict"])
         schema = args["text"]["format"]["schema"]
         self.assertEqual(set(schema["properties"]["intent"]["enum"]), INTENTS)
-        self.assertEqual(set(schema["properties"]), {"intent"})
+        self.assertEqual(set(schema["properties"]), {"intent", "gesture", "side"})
         supplied = json.loads(args["input"][0]["content"])
         self.assertLessEqual(len(supplied), 6)
         self.assertLessEqual(len(supplied[-2]["text"]), 480)

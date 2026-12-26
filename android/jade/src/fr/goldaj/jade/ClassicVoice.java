@@ -59,12 +59,14 @@ final class ClassicVoice {
 
     void silence() {
         silenced = generation;
+        host.scene.cancelPerformance();
         host.scene.mouth(0);
     }
 
     void cancel() {
         generation++;
         active = recording = keep = false;
+        host.scene.cancelPerformance();
         host.scene.mouth(0);
         host.finishChat("", "");
     }
@@ -147,7 +149,7 @@ final class ClassicVoice {
                         while (n == generation && !source.exhausted()) {
                             JSONObject item = new JSONObject(source.readUtf8LineStrict(10500000));
                             String type = item.optString("type");
-                            if (type.equals("reply")) {
+                            if (type.equals("reply") && !answered) {
                                 ref = item.optString("turn_ref");
                                 answered = true;
                                 host.ui.post(
@@ -156,6 +158,9 @@ final class ClassicVoice {
                                             if (!item.isNull("transcript"))
                                                 host.line("me", item.optString("transcript"), null);
                                             host.scene.express(item.optString("intent", "neutral"));
+                                            host.scene.perform(
+                                                    item.optJSONObject("gesture"),
+                                                    sound && n != silenced);
                                             host.line(
                                                     "jade",
                                                     item.optString("reply"),
@@ -197,6 +202,7 @@ final class ClassicVoice {
                             () -> {
                                 if (n != generation || host.closed) return;
                                 active = false;
+                                host.scene.avatar.voice(false);
                                 host.scene.mouth(0);
                                 host.finishChat(error, retry);
                             });
@@ -285,6 +291,7 @@ final class ClassicVoice {
                         () -> {
                             if (audible()) {
                                 host.keepCaption();
+                                host.scene.avatar.voice(true);
                                 host.scene.mouth(amp / 3800);
                             }
                         });

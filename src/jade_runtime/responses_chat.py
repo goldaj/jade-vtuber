@@ -21,6 +21,7 @@ from .documents import DOCUMENT_TOOL
 from .reminders import REMINDER_TOOL
 from .runtime_actions import RUNTIME_TOOL
 from .wardrobe_views import VisualState
+from .gestures import CHOICES, GUIDE, SIDES, SIDE_GUIDE, VOCABULARY, select_gesture
 from .intent_engine import INTENTS, parse_reply
 from .cognitive_feedback import RUNTIME_ARGUMENT_LIMIT
 from .disclosure import redact_data, contains_secret_payload
@@ -76,9 +77,11 @@ LIVE_EXPRESSION_FORMAT = {
     "type": "json_schema", "name": "jade_live_expression", "strict": True,
     "schema": {
         "type": "object", "additionalProperties": False,
-        "required": ["intent"],
+        "required": ["intent", "gesture", "side"],
         "properties": {
             "intent": {"type": "string", "enum": sorted(INTENTS)},
+            "gesture": {"type": "string", "enum": list(CHOICES)},
+            "side": {"type": "string", "enum": list(SIDES)},
         },
     },
 }
@@ -418,7 +421,7 @@ class ResponsesChat:
         if not dialogue or dialogue[-1]["role"] != "assistant":
             raise ValueError("missing current Live reply")
         response = await asyncio.wait_for(self.client.responses.create(
-            model=self.settings.model, instructions=LIVE_EXPRESSION_INSTRUCTIONS,
+            model=self.settings.model, instructions=" ".join((LIVE_EXPRESSION_INSTRUCTIONS, GUIDE, VOCABULARY, SIDE_GUIDE)),
             input=[{"role": "user", "content": json.dumps(dialogue, ensure_ascii=False)}],
             text={"format": LIVE_EXPRESSION_FORMAT}, reasoning={"effort": "low"},
             max_output_tokens=192, store=False,
@@ -431,12 +434,16 @@ class ResponsesChat:
         event("live_expression_usage", model=self.settings.model, input_tokens=input_tokens,
               output_tokens=output_tokens)
         decision = json.loads(_text(response))
-        if not isinstance(decision, dict) or set(decision) != {"intent"}:
+        if not isinstance(decision, dict) or set(decision) not in ({"intent"}, {"intent", "gesture", "side"}):
             raise ValueError("invalid Live expression decision")
         intent = decision["intent"]
         if not isinstance(intent, str) or intent not in INTENTS:
             raise ValueError("invalid Live expression values")
-        return {"intent": intent, "variant": None}
+        result = {"intent": intent, "variant": None}
+        gesture = select_gesture(decision.get("gesture"), decision.get("side"))
+        if gesture:
+            result.update(gesture=gesture.value, side=gesture.side)
+        return result
 
     async def _review_web_segment(self, question, previous, passage, start, end):
         # Independent, tool-free request. Keep the parent turn’s tool pairs and

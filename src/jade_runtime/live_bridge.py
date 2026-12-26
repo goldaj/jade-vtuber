@@ -688,7 +688,7 @@ def _trace_mobile_expression(state, outcome, *, origin, **details):
                           turn_id=outcome["turn_id"])
     else:
         _trace_live_intent(state, outcome["intent"], origin=origin, turn_id=outcome["turn_id"],
-                           variant=outcome.get("variant"), **details)
+                           variant=outcome.get("variant"), gesture=outcome.get("gesture"), **details)
 
 
 def _trace_live_chunks(state, chunks, *, phase):
@@ -1441,6 +1441,7 @@ class LiveConversationBridge:
                     async with state.lock:
                         await state.visual.delegated(_segments(state, split_spoken_replies=True),
                                                      intent=reply.intent, input_events=input_events,
+                                                     gesture=getattr(reply, "gesture", None),
                                                      delegation_id=did)
                 await self._publish(state, {"type": "live_delegation", "delegation_id": did,
                     "status": "completed", "intent": reply.intent, "attachments": result["attachments"]})

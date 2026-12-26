@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from typing import Callable
 
+from .gestures import questions as gesture_questions
 from .intent_engine import INTENT_CATALOG_PROMPT, INTENT_DISPLAY_NAMES
 from .live_voice import LIVE_VOICE_STYLE_PROMPTS, LiveVoice
 from .voice_identity import live_voice
@@ -18,7 +19,7 @@ MAX_INSTRUCTION_BYTES = 16_384
 
 
 def mobile_expression_triggers() -> list[dict]:
-    """One independent choice per transcript direction, evaluated by GPT-Live."""
+    """Face and body share the native Live request and transcript evidence."""
     prompts = {
         "session.input_transcript.delta": (
             "Quelle intention Jade exprimerait-elle en répondant aux paroles entendues ? "
@@ -36,7 +37,7 @@ def mobile_expression_triggers() -> list[dict]:
         choices = [{"value": key, "description": name} for key, name in INTENT_DISPLAY_NAMES.items()]
         choices.append({"value": "pending", "description": "Attendre des mots plus précis"})
         question = {"type": "choice", "name": DECISION_QUESTION, "instructions": prompt, "choices": choices}
-        triggers.append({"type": "decisions", "event_type": source, "decisions": {"questions": [question]}})
+        triggers.append({"type": "decisions", "event_type": source, "decisions": {"questions": [question, *gesture_questions()]}})
     return triggers
 
 

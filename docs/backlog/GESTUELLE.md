@@ -2,6 +2,10 @@
 
 [Carte de référence](01-DEVELOPPEMENT.md) · [Atelier générique](https://github.com/goldaj/vtube-physics-lab/blob/develop/docs/TASKS.md) · [Suivi de réalisation](../operations/handoffs/2026-12-26-codex-gestuelle.md)
 
+## État du 26 décembre 2026
+
+**Étapes 1 à 8 réalisées.** [Production et reproduction](../../jade-modeling/gestures/README.md) · [Outils du Lab](https://github.com/goldaj/vtube-physics-lab/tree/f122da6ecf812ee697bd0ebc4f75bd4a033cde6f/tools/wardrobe/gesture) · [Contrôles et limites](../operations/handoffs/2026-12-26-codex-gestuelle.md). Étapes 9 et 10 en P1, étape 11 en P2. Seuls les pilotes 01 à 06 et les deux gestes de tête existants sont aujourd’hui jouables par cette voie.
+
 ## Ordre validé le 26 décembre 2026
 
 1. **P0 acquis** · Direction artistique et répertoire de 24 gestes indépendants des expressions. L’accord porte sur les propositions.
@@ -35,3 +39,13 @@
 - Conserver le modèle v60, l’identité et les deux coiffures. ART-015 et ART-016 conservent leurs validations faciales. Les gestes sont superposables aux vingt variantes et aux trois-quarts. ART-017 conserve le suivi des vêtements et REC-071 ses scénarios propres.
 - Décrire les attaches par pièce. Recalculer les assemblages autorisés, y compris les barrettes, les chaussures sur peau ou chaussettes, Cozy, Rose, Nocturne, robe verte, mélanges et Local compatible. Grouper par chaînes et ordre identiques. Vérifier les extrêmes, les phases intermédiaires et les combinaisons critiques sur le rendu.
 - Distinguer contrôles hors ligne, navigateur, exécutable Android, offre de mise à jour et essai physique. Mesurer l’ordre audio/décision/début/fin, les interruptions et le retour au repos. Conserver les gestes tactiles, secousses, zoom, déplacements et la physique sans double impulsion.
+
+## Essai sur téléphone
+
+Cette liste appartient à REC-071. Le répertoire validé reste distinct de l’acceptation du rendu.
+
+1. En mode classique puis Live sur r21, essayer « Fais-moi coucou de ta main gauche, en restant sérieuse » puis « Montre-moi ce que tu as dans la paume droite ». Contrôler le côté de Jade, l’entrée, les doigts, la manche et le visage. La parole doit partir sans attendre la pose.
+2. Demander une explication longue avec la main sur le cœur, changer de tenue en cours de maintien, puis interrompre la parole. Écouter aussi une fin de phrase sans interruption. Contrôler les lèvres, la dernière syllabe et le retour des bras.
+3. Déclencher les deux paumes, le recul et la victoire, en pied puis en plan serré. Vérifier les appuis, le genou, le poignet et les manches. Inclure Cozy avec les ballerines roses, Rose, Nocturne et un assemblage mixte. Déplacer Jade, secouer et revenir sur l’accueil. Aucun ancien geste ne doit redémarrer.
+4. Essayer aussi une conversation sans consigne, par exemple un retour après une absence, l’annonce d’un succès et une question factuelle. Relever les choix spontanés, les moments de calme, les répétitions et le délai perçu. Le modèle garde le choix du geste.
+5. Pour une anomalie, noter mode, formulation, tenue, côté, cadrage, intention si connue et moment. Rapprocher ces informations du journal du tour sur le poste, sans verser de contenu privé dans Git.

@@ -77,6 +77,9 @@ MOBILE_WEB_PUBLIC = frozenset({
     "src/jade_runtime/mobile_web/jade-seated-body.avif",
     "src/jade_runtime/mobile_web/intent-visuals.json",
     "src/jade_runtime/mobile_web/r21-face-details.js",
+    "src/jade_runtime/mobile_web/articulation.js",
+    "src/jade_runtime/mobile_web/r21-joints.json",
+    "src/jade_runtime/mobile_web/r21-hands.png",
     "src/jade_runtime/mobile_web/r21-expressions/Blink.exp3.json",
     "src/jade_runtime/mobile_web/r21-expressions/WinkL.exp3.json",
     "src/jade_runtime/mobile_web/r21-expressions/WinkR.exp3.json",
@@ -96,6 +99,8 @@ MOBILE_WEB_PUBLIC = frozenset({
 ROOM_BACKGROUND = "src/jade_runtime/mobile_web/room-bedroom-portrait.avif"
 ROOM_BACKGROUND_SHA256 = "9631e7bece4da1f2c7545e630af4b54e4323dffe57a5add5abc027704b33299c"
 SPLASH_SOURCE = "src/jade_runtime/mobile_web/splash-jade.png"
+HANDS_SOURCE = "src/jade_runtime/mobile_web/r21-hands.png"
+HANDS_SHA256 = "b99dc0b0ed314f9b5a76da600bf9e61719a02ec280c28dd058153f71b6ae6d05"
 ICON_SOURCE = "src/jade_runtime/mobile_web/icon-source-96.png"
 ICON_SOURCE_SHA256 = "6898ee1d8853948fb014f3f4e301916484960fc361963cfcf81df93e412a71ef"
 PUBLIC_TOOLS = frozenset({
@@ -187,6 +192,10 @@ def create_preview(root: Path, dest: Path, paths: list[str], *, include_portrait
             if not (700 <= width <= 4096 and 1500 <= height <= 8192
                     and height > width):
                 raise ValueError("Unexpected Jade splash dimensions")
+        elif source == HANDS_SOURCE:
+            image = sourcefile.read_bytes()
+            if not image.startswith(b"\x89PNG\r\n\x1a\n") or hashlib.sha256(image).hexdigest() != HANDS_SHA256:
+                raise ValueError("Unrecognized gesture atlas")
         elif source == ICON_SOURCE:
             image = sourcefile.read_bytes()
             if (not image.startswith(b"\x89PNG\r\n\x1a\n")

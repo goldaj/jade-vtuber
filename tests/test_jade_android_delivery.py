@@ -73,6 +73,30 @@ class AndroidDeliveryTests(unittest.IsolatedAsyncioTestCase):
                     delivery.check_artwork(archive)
 
     @unittest.skipUnless((ROOT / "jade-modeling").exists(), "No modeling assets in preview")
+    def test_gestures_are_bound_to_the_exact_app_assets_and_export(self):
+        def verify(*, atlas=b"test", moc=b"moc", missing=False):
+            web = self.root / "src/jade_runtime/mobile_web"
+            web.mkdir(exist_ok=True, parents=True)
+            data = {"clips": dict(delivery.PILOTS), "export": hashlib.sha256(b"moc").hexdigest()}
+            if missing:
+                data["clips"].pop("victory")
+            table = json.dumps(data).encode()
+            (web / "r21-joints.json").write_bytes(table)
+            (web / "r21-hands.png").write_bytes(b"test")
+            stream = BytesIO()
+            with zipfile.ZipFile(stream, "w") as archive:
+                archive.writestr("assets/r21-hands.png", atlas)
+                archive.writestr("assets/r21-joints.json", table)
+                archive.writestr("assets/models/next/rig.moc3", moc)
+                archive.writestr("assets/models/next/Jade.model3.json", '{"FileReferences":{"Moc":"rig.moc3"}}')
+            with zipfile.ZipFile(stream) as archive, patch.object(delivery, "ROOT", self.root):
+                return delivery.check_gestures(archive)
+
+        self.assertEqual(verify(), len(delivery.PILOTS))
+        for bad in ({"atlas": b"old"}, {"moc": b"old"}, {"missing": True}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                verify(**bad)
+
     def test_shared_garments_and_saved_cozy_profiles(self):
         files = {path.rsplit("/", 1)[1].split(".")[0]: json.loads(data)
                  for path, data in garment_physics.payload()}

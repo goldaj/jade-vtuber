@@ -3,6 +3,7 @@ import asyncio
 from dataclasses import dataclass
 import logging
 
+from .gestures import GESTURE_QUESTION, SIDE_QUESTION, Gesture, select_gesture
 from .intent_engine import INTENTS
 from .interaction_events import LIVE_TRANSCRIPT_ROLES
 from .live_config import DECISION_QUESTION
@@ -68,7 +69,7 @@ class MobileLiveExpression:
         await self.publish(pending)
         return self.turn
 
-    async def delegated(self, segments, *, intent, input_events, delegation_id):
+    async def delegated(self, segments, *, intent, input_events, delegation_id, gesture=None):
         """The dialogue model already chose the spoken result's intent."""
         if not segments or intent not in INTENTS or not self.valid():
             return
@@ -92,6 +93,8 @@ class MobileLiveExpression:
         if reuse:
             return
         decision = {"type": "live_intent", "turn_id": turn.id, "intent": intent}
+        if isinstance(gesture, Gesture):
+            decision.update(gesture.payload())
         if continues:
             decision["continues_turn_id"] = continues
         await self._publish_outcome(decision, origin="delegated_reply", delegation_id=delegation_id)
@@ -111,14 +114,22 @@ class MobileLiveExpression:
             return
         decision = completed.get("decision")
         answers = decision.get("answers") if isinstance(decision, dict) else None
-        if not isinstance(answers, list) or len(answers) != 1 or not isinstance(answers[0], dict):
+        if not isinstance(answers, list) or not 1 <= len(answers) <= 3:
             return
-        answer = answers[0]
-        intent = answer.get("choice")
-        if (answer.get("name") != DECISION_QUESTION or answer.get("type") != "choice"
-                or not isinstance(intent, str) or (intent != "pending" and intent not in INTENTS)):
+
+        def choice(name, missing=None):
+            found = [a for a in answers if isinstance(a, dict) and a.get("name") == name]
+            if not found:
+                return missing
+            if len(found) == 1 and found[0].get("type") == "choice":
+                return found[0].get("choice")
+            return None
+
+        intent = choice(DECISION_QUESTION)
+        if not isinstance(intent, str) or (intent != "pending" and intent not in INTENTS):
             return
-        self._pending_decisions[source_id] = (role, intent)
+        gesture = select_gesture(choice(GESTURE_QUESTION), choice(SIDE_QUESTION, "auto"))
+        self._pending_decisions[source_id] = (role, intent, gesture)
         if len(self._pending_decisions) > _MAX_PENDING_DECISIONS:
             self._pending_decisions.pop(next(iter(self._pending_decisions)))
         await self._apply_decisions(segments)
@@ -136,7 +147,7 @@ class MobileLiveExpression:
                 result = self._pending_decisions.pop(source_id, None)
                 if result is None:
                     continue
-                role, intent = result
+                role, intent, gesture = result
                 if role != segment["role"]:
                     continue
                 if role == "assistant" and segment is last and turn.heard_output:
@@ -145,19 +156,21 @@ class MobileLiveExpression:
                     if previous in ids and position < ids.index(previous):
                         continue
                     turn.latest_output_decision = source_id
-                    candidate = (intent, segment, "live_decisions_output")
+                    candidate = (intent, gesture, segment, "live_decisions_output")
                 elif (role == "user" and segment is user and source_id == user["event_ids"][-1]
                       and user["segment_id"] == turn.user_id and not turn.heard_output):
-                    candidate = (intent, segment, "live_decisions_input")
+                    candidate = (intent, gesture, segment, "live_decisions_input")
         if candidate is None or turn.resolved or turn.delegation_id or not self.valid():
             return
-        intent, segment, origin = candidate
+        intent, gesture, segment, origin = candidate
         if intent == "pending":
             return
         turn.resolved, turn.intent = True, intent
         self.cancel()
-        await self._publish_outcome({"type": "live_intent", "turn_id": turn.id, "intent": intent},
-                                    origin=origin, end_ms=segment["end_ms"])
+        event = {"type": "live_intent", "turn_id": turn.id, "intent": intent}
+        if gesture:
+            event.update(gesture.payload())
+        await self._publish_outcome(event, origin=origin, end_ms=segment["end_ms"])
 
     async def observe(self, segments):
         if not segments or not self.valid():
@@ -213,6 +226,9 @@ class MobileLiveExpression:
             if intent not in INTENTS or variant not in (None, "A", "B"):
                 raise ValueError("invalid performance")
             event = {"type": "live_intent", "turn_id": turn.id, "intent": intent}
+            gesture = select_gesture(result.get("gesture"), result.get("side", "auto"))
+            if gesture:
+                event.update(gesture.payload())
             if variant:
                 event["variant"] = variant
         except asyncio.CancelledError:

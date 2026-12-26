@@ -2,7 +2,7 @@
 
 ## Reprise prioritaire
 
-**26 décembre · DEV-101** — [Ordre des 24 gestes, six pilotes et conditions de recette](GESTUELLE.md).
+**26 décembre · DEV-101** — [Six gestes livrés, dix-huit en P1](GESTUELLE.md). Les essais physiques des pilotes rejoignent [REC-071](02-RECETTE.md).
 
 Le tableau de [toutes les cartes](#vue-globale-ordonnée) conserve le rang et les cartes terminées. Pour choisir le prochain travail, vérifier le statut et les dépendances dans [DEV](01-DEVELOPPEMENT.md), [REC](02-RECETTE.md), [OPS](03-INSTALLATION-OPS.md) ou [ART](04-PRODUCTION-2D.md). Les lignes suivantes donnent un chemin de reprise au 22 décembre 2026. La demande courante du propriétaire passe en premier.
 
@@ -109,7 +109,7 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 
 ## Vue globale ordonnée
 
-### P0 · 38 tâches
+### P0 · 37 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
@@ -150,12 +150,12 @@ Le tri vise d'abord l'utilisabilité, puis le nombre de canaux concernés, l'imp
 | 35 | REC-010 | A | Latence et coût d'une session réelle | [REC](02-RECETTE.md) |
 | 36 | DEV-003 | A | Supprimer la lecture locale du repli WAV Discord vocal | [DEV](01-DEVELOPPEMENT.md) |
 | 37 | REC-034 | Transverse | Mesure de latence de bout en bout et coût par tour | [REC](02-RECETTE.md) |
-| 38 | DEV-101 | B | Piloter volontairement la gestuelle en couches | [DEV](01-DEVELOPPEMENT.md) |
 
-### P1 · 98 tâches
+### P1 · 99 tâches
 
 | Rang | ID | Jalon | Tâche | Vue |
 | ---: | --- | --- | --- | --- |
+| 38 | DEV-101 | B | Piloter volontairement la gestuelle en couches | [DEV](01-DEVELOPPEMENT.md) |
 | 39 | DEV-114 | A | Parcourir réellement toutes les sections et les PDF | [DEV](01-DEVELOPPEMENT.md) |
 | 40 | DEV-115 | A | Approfondir et recouper | [DEV](01-DEVELOPPEMENT.md) |
 | 41 | DEV-116 | A | Examiner des dépôts Git et proposer des changements | [DEV](01-DEVELOPPEMENT.md) |
@@ -421,9 +421,7 @@ Huit cartes nouvelles **À qualifier**, sans lancement de développement : DEV-0
 
 Branche dédiée `feature/identite-continuite-cognitive` depuis `develop@021b405`, sans lancement de code. [Plan de développement et critères](PLAN-IDENTITE-CONTINUITE-COGNITIVE.md) · [Passation](../operations/handoffs/2026-11-29-chatgpt-identite-continuite-cognitive.md). Six DEV P1 existantes qualifiées et ARC-13 transférée en DEV-082 P2, sans duplication. Ordre interne : socle DEV-056 puis DEV-066 ; DEV-067 et DEV-070 ensuite ; DEV-071 et DEV-060 après leurs prérequis ; DEV-082 en incréments indépendants après le socle. Le statut canonique reste dans DEV. Aucun P0 ni arbitrage des autres chantiers n'est modifié. Pas de réalisation, dépense, migration locale effective ou modification des politiques existantes.
 
-## Reprise prioritaire
-
-**26 décembre · DEV-101** — [Ordre des 24 gestes, six pilotes et conditions de recette](GESTUELLE.md). de la refonte — décision propriétaire du 29/11 (mode Stream)
+### Refonte décidée par le propriétaire le 29/11 (mode Stream)
 
 Sur la PR #60, le socle précédent est vert : [économique](https://github.com/goldaj/jade-vtuber/actions/runs/46296599862), [reconstruction Linux/Windows et exports isolés](https://github.com/goldaj/jade-vtuber/actions/runs/46296599881), [secrets](https://github.com/goldaj/jade-vtuber/actions/runs/46296599868) sur `bb2f480`. Aucune recette réelle ni intégration. Le séquencement initial était DEV-086 → DEV-087 → DEV-088 → DEV-089 → DEV-090. **Arbitrage actualisé du propriétaire : DEV-090 et le lot 9 perception sont hors périmètre de réalisation/validation de cette PR ; le lot 8 est limité aux fondations du moteur dormant, sans activation.** Continuer les résidus de DEV-086/087/088/089 classiques, l'incarnation portable, la modularisation, la supervision/sécurité et la mémoire structurée, puis l'audit global du périmètre retenu. Les travaux sous 7/10 et P0 existantes ne changent pas. [Plan détaillé](PLAN-STREAM-MULTICANAL.md). Le statut canonique reste dans DEV ; une seule nouvelle carte en cours pour démarrer. Les recettes physiques suspendues ne sont pas levées par cet accord de développement.
 

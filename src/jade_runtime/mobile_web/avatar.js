@@ -297,7 +297,7 @@
   // wall-clock motion envelopes must keep their original time base.
   function adjustRenderRate() {
     if (!pixi?.ticker) return;
-    const active = speaking || r21Reply || voluntary.size || shakeImpulse;
+    const active = speaking || r21Reply || voluntary.size || joints?.player.run || shakeImpulse;
     const fps = lightGraphics ? (active ? 30 : 20) : (active ? 60 : 30);
     if (pixi.ticker.maxFPS !== fps) pixi.ticker.maxFPS = fps;
   }
@@ -439,6 +439,46 @@
     pose.applied();
   }
 
+  // Face and joints have independent clocks. Only this channel owns limb gestures.
+  const pilots = ["wave","offer_palm","hand_to_heart","shrug","step_back","victory"];
+  const playedReplies = new Set();
+  let joints = null, performanceState = null;
+  function performGesture(command, {phrase=false, ref, onComplete, focus} = {}) {
+    const value = command?.value, side = command?.side ?? "auto";
+    if (!["auto","right","left"].includes(side) || focus) return {status:"unavailable"};
+    if (ref && playedReplies.has(ref)) return {status:"duplicate"};
+    if (!bodyState.visible || bodyState.model !== "r21" || !bodyState.capabilities.includes("gesture"))
+      return {status:"unavailable"};
+    if (ref) {
+      playedReplies.add(ref);
+      if (playedReplies.size>64) playedReplies.delete(playedReplies.values().next().value);
+    }
+    const now = performance.now();
+    if (value === "keep") return {status:joints?.player.start(value,side,now) ? "accepted" : "unavailable"};
+    if (!pilots.includes(value) && !["nod","shake_head"].includes(value)) return {status:"refused"};
+    let accepted = false;
+    const report = status => {
+      if (status==="accepted") accepted = true;
+      performanceState = {value, side, status:status==="unknown" ? "unavailable" : status};
+      if (typeof Event === "function") document.dispatchEvent?.(new Event("jade-gesture-state"));
+      if (!["accepted","started"].includes(status) && accepted) onComplete?.(status);
+    };
+    if (!pilots.includes(value)) {
+      const result = beginVoluntary({kind:"gesture",value},report);
+      report(result.status);
+      return result;
+    }
+    const ok = joints?.player.start(value, side, now, {phrase, mirror:side==="auto" && Math.random()<.5,
+      notify:report});
+    if (ok) {
+      activity = null;
+      window.JadeRooms?.interrupt?.();
+      adjustRenderRate();
+    }
+    report(ok ? "accepted" : "unavailable");
+    return {status:ok ? "accepted" : "unavailable"};
+  }
+
   function publishBody(phase = bodyState.phase, intent = bodyState.intent) {
     const arActive = document.querySelector?.(".room")?.dataset?.arActive === "true";
     const ready = arActive ? Boolean(window.JadeARLite?.active)
@@ -453,6 +493,7 @@
     if (!next.visible || next.model !== bodyState.model) {
       activity = null;
       cancelVoluntary();
+      joints?.player.stop(performance.now(), true);
     }
     bodyState = next;
     if (typeof Event === "function") document.dispatchEvent?.(new Event("jade-body-state"));
@@ -645,6 +686,11 @@
     r21Hair = bindChoice("ParamJadeHairStyle", "avatarHairstyle", R21_HAIRSTYLES);
     r21Outfit = bindChoice("ParamJadeOutfit", "avatarOutfit", R21_OUTFITS);
     const detachDressing = r21Outfit && window.JadeDressing?.connect(core, r21Outfit, internal.renderer, mounted.textures?.length);
+    const assets = modelLease?.joints;
+    if (detachDressing && assets && window.ArticulatedMotion) {
+      try { joints = window.ArticulatedMotion.attach(core,assets.data,assets.atlas); }
+      catch (error) { console.warn("Articulations indisponibles", error); }
+    }
     const defaultParameters = [], headAxes = [];
     if (typeof core.getParameterDefaultValue === "function") {
       for (const id of R21_MOTION_PARAMETERS) {
@@ -887,13 +933,25 @@
       // Apply after the facial pose and before Cubism's single vertex update.
       if (voluntary.size) applyVoluntary(core, now);
       else if (activity) idleAttention(core, now);
+      let jx = 0, jy = 0;
+      if (joints) {
+        const tight = standingCamera && standingCamera.width*mounted.scale.x > target.clientWidth*1.52;
+        joints.step(now, speaking, !!tight);
+        [jx, jy] = joints.player.inertia;
+        if (jx || jy) {
+          for (const id of hairAccents) if (rawIds.includes(id)) {
+            const response = id.endsWith("Ahoge") ? .21*jy : .2*jx+(id.endsWith("L") ? .11 : -.11)*jy;
+            core.addParameterValueById?.(id,response);
+          }
+        }
+      }
       if (detachDressing && window.JadeDressing?.motion) {
         const drag = touchSpeed ? clamp(1 - (now - touchSpeed.time - 44) / 120, 0, 1) : 0;
         const spring = shakeImpulse ? shakeSpring(now) : 0;
         const sx = (shakeImpulse?.x ?? 0)*spring, sy = (shakeImpulse?.y ?? 0)*spring;
         window.JadeDressing.motion(now,
-          clamp((touchSpeed?.x ?? 0)*drag + sx, -1, 1),
-          clamp((touchSpeed?.y ?? 0)*drag + sy, -1, 1), sx, sy);
+          clamp((touchSpeed?.x ?? 0)*drag + sx + jx, -1, 1),
+          clamp((touchSpeed?.y ?? 0)*drag + sy + jy, -1, 1), sx, sy);
       }
       core.setParameterValueById("ParamMouthOpenY", opening);
       const prepared = r21Reply?.onPrepared;
@@ -927,6 +985,8 @@
     manager?.on?.("motionLoaded", onMotionLoaded);
     return () => {
       touchSpeed = null;
+      joints?.destroy();
+      joints = performanceState = null;
       detachDressing?.();
       details?.destroy();
       internal.off?.("beforeMotionUpdate", resetMotionParameters);
@@ -1167,7 +1227,11 @@
       r21Outfit.select(LOCAL_CHOICE);
       return true;
     },
-    get bodyState() { return bodyState; },
+    performGesture,
+    get bodyState() {
+      if (!joints || bodyState.model!=="r21" || !bodyState.capabilities.includes("gesture")) return bodyState;
+      return {...bodyState, jointMotion:true, performance:performanceState || undefined};
+    },
     get arMotionState() {
       const reply = r21Reply?.motionStarted ? r21Reply : null;
       return {
@@ -1302,12 +1366,13 @@
       // Match the portable vocabulary. Unsupported valid commands and
       // malformed commands are different; neither may trigger an animation.
       const values = {reset:["neutral"], gaze:["left","right","center"],
-        gesture:["wave","nod","shake_head"], posture:["sit","stand","rest"],
+        gesture:[...pilots,"nod","shake_head"], posture:["sit","stand","rest"],
         movement:["approach","step_back","stop"]};
       const valid = command.kind === "intent" ? Object.hasOwn(R21_MOTIONS, command.value)
         : Object.hasOwn(values, command.kind) && values[command.kind].includes(command.value);
       if (!valid) return {status:"refused"};
       if (!bodyState.capabilities.includes(command.kind)) return {status:"unavailable"};
+      if (command.kind==="gesture" && pilots.includes(command.value)) return performGesture(command, options);
       if (["gaze", "gesture", "posture"].includes(command.kind))
         return beginVoluntary(command, options.onComplete, options.focus);
       if (command.kind === "reset") {
@@ -1317,7 +1382,8 @@
       }
       return {status:this.setIntent(command.value, options) ? "accepted" : "unavailable"};
     },
-    resetIntent() {
+    resetIntent({keepGesture = false} = {}) {
+      if (!keepGesture) joints?.player.stop(performance.now());
       stopReplyMotion();
       returnToIdle();
     },
@@ -1475,9 +1541,10 @@
     const y = model.position.y + (shakeLayer?.position.y ?? 0);
     // The interaction surface covers the painted character, including the hair's
     // movement margin. The actual contact is checked against visible triangles.
-    const left = Math.max(layout.left, x - .22 * width * scale);
+    const reach = joints?.player.run || joints?.player.previous ? .43 : .22;
+    const left = Math.max(layout.left, x - reach * width * scale);
     const top = Math.max(layout.top, y - .50 * height * scale);
-    const right = Math.min(layout.right, x + .22 * width * scale);
+    const right = Math.min(layout.right, x + reach * width * scale);
     const bottom = Math.min(layout.bottom, y + .46 * height * scale);
     if (right <= left || bottom <= top) return null;
     return {left: canvas.left + left * cssX, top: canvas.top + top * cssY,
@@ -1514,6 +1581,13 @@
     if (canvasinfo?.PixelsPerUnit && drawables?.ids && drawables.indices && drawables.vertexPositions && drawables.opacities) {
       const meshX = x * canvasinfo.CanvasWidth / canvasinfo.PixelsPerUnit;
       const meshY = -y * canvasinfo.CanvasHeight / canvasinfo.PixelsPerUnit;
+      if (joints?.player.run || joints?.player.previous) {
+        const core = model.internalModel.coreModel;
+        for (const i of joints.touch) {
+          if (core.getDrawableDynamicFlagIsVisible(i) && core.getDrawableOpacity(i)>.08 &&
+              pointInMesh(meshX, meshY, core.getDrawableVertices(i), core.getDrawableVertexIndices(i))) return true;
+        }
+      }
       let knownModel = false;
       for (let i = 0; i < drawables.ids.length; i++) {
         if (!R21_GRAB_DRAWABLES.has(drawables.ids[i])) continue;

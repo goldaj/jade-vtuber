@@ -302,8 +302,10 @@ function expectLiveColor(phase) {
 
   const renderer = window.JadeAvatar;
   delete window.JadeAvatar;
-  const oldCue = liveOptions.onIntent("playful", {variant:"A"});
-  const coldCue = liveOptions.onIntent("angry", {variant:"B"});
+  const performed = [];
+  renderer.performGesture = (gesture, options) => { performed.push([gesture.value,gesture.side,options.phrase]); };
+  const oldCue = liveOptions.onIntent("playful", {variant:"A",gesture:{value:"victory"}});
+  const coldCue = liveOptions.onIntent("angry", {variant:"B",gesture:{value:"hand_to_heart",side:"left"}});
   assert.equal(await oldCue, false, "only the latest request survives SDK bootstrap");
   const total = bodyCommands.length;
   renderer.state = {status:"loading",requestedId:"next"};
@@ -314,6 +316,7 @@ function expectLiveColor(phase) {
   documents["jade-body-state"]();
   documents["jade-body-state"]();
   assert.equal(bodyCommands.length, total+1, "readiness delivers one command");
+  assert.deepEqual(performed, [["hand_to_heart","left",true]], "the current gesture starts immediately without waiting for a face receipt");
   assert.equal(bodyCommands.at(-1).command.value,"angry");
   assert(!Object.hasOwn(bodyCommands.at(-1).options, "variant"));
   let visible = false;

@@ -12,6 +12,8 @@ from dataclasses import dataclass
 import re
 from types import MappingProxyType
 
+from .gestures import MOBILE_PROMPT, Gesture, select_gesture
+
 # Changing these labels is a prompt/contract change: keep additions small and
 # verify them by listening before claiming a voice supports them reliably.
 _CATALOG = MappingProxyType({
@@ -137,9 +139,9 @@ def classify_live_intent(text: str) -> str | None:
     return None
 
 
-INTENT_PROMPT = """\
+_DELIVERY_PROMPT = """\
 Voice-intention output contract (required for EVERY reply, text or voice):
-Begin the response with EXACTLY ONE tag [INTENT:label], followed by the
+Begin the response with EXACTLY ONE tag {tag}, followed by the
 spoken/written French answer on the same line. Use an identifier from the repertoire below.
 Select the single dominant delivery intention for the whole response:
 playful for friendly teasing, excited for genuine enthusiasm,
@@ -157,9 +159,12 @@ in speech, visible text, quotes, code or the reply body. Do not invent labels.
 Do not include any other bracketed stage direction such as [playful] or [rires].
 Never add a tender or familial phrase merely to justify an intention.
 For mixed moods choose the predominant intention. Keep the existing persona.
-""" + INTENT_CATALOG_PROMPT
+"""
+INTENT_PROMPT = _DELIVERY_PROMPT.format(tag="[INTENT:label]") + INTENT_CATALOG_PROMPT
+MOBILE_INTENT_PROMPT = (_DELIVERY_PROMPT.format(tag="[INTENT:label|geste|côté]")
+                        + INTENT_CATALOG_PROMPT + MOBILE_PROMPT)
 
-_INTENT_TAG = re.compile(r"\[\s*intent\s*:\s*([a-z]+)\s*\]", re.I | re.ASCII)
+_INTENT_TAG = re.compile(r"\[\s*intent\s*:\s*([a-z]+)\s*(?:\|([^\[\]]{0,70}))?\]", re.I | re.ASCII)
 _ANY_INTENT = re.compile(r"\[\s*intent\b", re.I | re.ASCII)
 _MAX_HEAD = 128
 
@@ -178,6 +183,7 @@ def voice_direction(label: str) -> str:
 class IntentReply:
     text: str
     intent: str = "neutral"
+    gesture: Gesture | None = None
 
 
 class IntentStreamParser:
@@ -190,6 +196,7 @@ class IntentStreamParser:
 
     def __init__(self):
         self.intent = "neutral"
+        self.gesture = None
         self.resolved = False
         self._head = ""
         self._bracket_depth = 0
@@ -281,6 +288,10 @@ class IntentStreamParser:
             tag = _INTENT_TAG.search(group)
             if tag is not None and tag.group(1).lower() in INTENTS:
                 self.intent = tag.group(1).lower()
+                if tag.group(2) and tag.span() == (0, len(group)):
+                    parts = [s.strip().lower() for s in tag.group(2).split("|")]
+                    if len(parts) <= 2:
+                        self.gesture = select_gesture(*parts)
                 break
             cursor = end + 1
             if len(self._head) > _MAX_HEAD:
@@ -307,4 +318,4 @@ def parse_reply(answer: str) -> IntentReply:
         raise TypeError("model reply must be text")
     parser = IntentStreamParser()
     text = parser.feed(answer) + parser.finish()
-    return IntentReply(text.strip(), parser.intent)
+    return IntentReply(text.strip(), parser.intent, parser.gesture)

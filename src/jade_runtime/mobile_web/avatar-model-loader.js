@@ -16,6 +16,22 @@
     return url.href;
   }
 
+  async function jointAssets() {
+    // All assets are local, public and tied to the exact topology of the export.
+    // Decode alongside the original atlases, with no change to voice startup.
+    const options = {mode:"same-origin", credentials:"omit", signal:window.AbortSignal?.timeout?.(6000)};
+    const [json, png] = await Promise.all(["/assets/r21-joints.json", "/assets/r21-hands.png"].map(
+      path => fetch(path, options)));
+    if (!json.ok || !png.ok) return null;
+    const data = await json.json(), image = new Image();
+    const url = URL.createObjectURL(await png.blob());
+    try {
+      image.src = url;
+      await image.decode();
+      return data.atlas[0]===image.naturalWidth && data.atlas[1]===image.naturalHeight ? {data,image} : null;
+    } finally { URL.revokeObjectURL(url); }
+  }
+
   function guardCoreConstruction(PIXI, settings) {
     const runtime = PIXI.live2d.Live2DFactory?.findRuntime?.(settings);
     if (!runtime?.createInternalModel) return () => {};
@@ -125,6 +141,8 @@
         }
       }
       settings.url = manifest.href;
+      const supplemental = profile.id==="next" && window.ArticulatedMotion
+        ? jointAssets().catch(() => null) : null;
       // Own textures before handing the model to the SDK. On r21 the large
       // atlases must not compete for bandwidth or the gateway's connections.
       const loadTexture = path => {
@@ -166,7 +184,14 @@
         throw error;
       } finally { restoreRuntime(); }
       const mocSha = refs.Moc.match(/(?:^|\/)public-v1\/([a-f0-9]{64})\/[^/]+\.moc3$/)?.[1];
-      return Object.freeze({model:candidate, dispose, mocSha});
+      const assets = await supplemental;
+      let joints = null;
+      if (assets && mocSha && assets.data.export === mocSha) {
+        const texture = new PIXI.Texture(new PIXI.BaseTexture(assets.image));
+        textures.add(texture);
+        if (texture.valid) joints = {data:assets.data, atlas:candidate.textures.push(texture)-1};
+      }
+      return Object.freeze({model:candidate, dispose, mocSha, joints});
     } catch (error) {
       dispose();
       if (error?.cleanupFailed) {

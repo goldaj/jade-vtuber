@@ -75,7 +75,8 @@ _BODY = (
     "shoes green/gothic/winter/rose/base/auto désigne salomés/bottines/chaussons/ballerines roses/"
     "pieds nus/avec la tenue. Un changement demandé reste à vérifier avec body_state. "
     "Tu peux choisir un geste pertinent sans attendre de commande ou comprendre une demande indirecte. "
-    "Appelle body_motion avec target=gaze et value=left/right/center, gesture et nod/shake_head, "
+    "Pour une commande indépendante de ta réponse, utilise body_motion avec target=gaze et "
+    "value=left/right/center, gesture et un choix de body_state.motion.available.gesture, "
     "ou posture et rest. Les directions sont celles de l’écran en 2D et du corps en 3D. "
     "Pour regarder un objet du décor r21, utilise body_motion target=look_at avec value choisi "
     "dans body_state.home.objects. Le rendu adapte la direction au cadrage. Aucun suivi d’objet physique. "
@@ -257,7 +258,7 @@ class CapabilityNote(str):
             "Donne âge et précision. Garde les coordonnées en privé. "
             "Ne promets aucune mission suspendue. body_state et voice_identity donnent les états signalés. "
             "Tu peux faire body_motion selon le contexte (target/value gaze/left,right,center ou "
-            "gesture/nod,shake_head, posture/rest ou look_at/objet de body_state.home.objects en r21). "
+            "gesture/valeur de body_state.motion.available.gesture, posture/rest ou look_at/objet du décor r21). "
             "Tu peux voir tes vêtements. Pour un avis ou une description, appelle body_state target=dressing "
             "avant de répondre. Regarde les images jointes du r21. body_state.wardrobe distingue wearing (porté) "
             "et proposal (suggéré). Sur demande, wardrobe_set habille le r21. Choisis look pour combiner les pièces, "
@@ -445,6 +446,16 @@ class RuntimeActions:
                 "Distingue le décor affiché de la météo réelle. Le décor d’origine n’indique pas la météo. "
                 "Si l’affichage ou la météo sont inconnus ou ambigus, dis-le."
             )
+        if incoming and incoming.platform == "mobile":
+            state = self.body.snapshot()
+            if state.get("jointMotion") and state.get("visible"):
+                act = state.get("performance")
+                note += f"\nCorps articulé r21 visible, visage {state['intent']}."
+                recent = state.get("recent_gestures", ())
+                if recent:
+                    note += " Gestes récents, du plus ancien au dernier " + ", ".join(recent) + "."
+                if act:
+                    note += f" Dernier geste signalé {act['value']} ({act['side']}, {act['status']})."
         appearance = wardrobe_hint(self.body.wardrobe(incoming, local_card=local_card))
         if appearance:
             note += "\n" + appearance

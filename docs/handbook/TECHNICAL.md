@@ -1,5 +1,11 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
+## Gestes du modèle r21 · 2.9.0
+
+Le [guide de production](../../jade-modeling/gestures/README.md) décrit le contrat, le compilateur, les deux lecteurs et les tests. `gestures.py` contient les choix sémantiques. Le préfixe du dialogue mobile et les trois réponses nommées des décisions Live transmettent le geste directement avec l’intention. Les deux commandes restent indépendantes. La projection de `body_motion` continue à servir aux commandes explicites de la scène. Les observations `jointMotion` et `performance` indiquent les capacités et ce qui a été réellement joué.
+
+Les lecteurs ajoutent les transformations du corps après la sélection des vêtements. Les articulations et le dessin des mains dépendent du profil r21 v60. Après un changement de MOC, de topologie ou de couche de vêtement, réinspecter les attaches, compiler puis contrôler les gestes sur le Web et dans [l’instrumentation Android](../../android/jade/README.md#contrôler-les-gestes-hors-ligne).
+
 ## Sous-titres du téléphone · 2.7.1
 
 Sur Android, `JadeActivity` ancre le texte en bas de sa zone de cinq lignes. La scène définit les marges selon l’orientation et dessine le Dressing après le texte. `JadeSession` conserve son minuteur de lecture. En mode classique, les fragments envoyés au lecteur et, en Live, l’activité de sortie repoussent l’effacement au moins 1,5 seconde après la dernière activité. Un seul rappel est programmé à la fois.

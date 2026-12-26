@@ -18,6 +18,7 @@ import struct
 import time
 import wave
 
+from .gestures import gesture_fields
 from .messages import Incoming
 from .mobile_access import valid_ticket
 from .mobile_audio_stream import speech_events
@@ -241,7 +242,7 @@ async def _answer(gateway, peer, pcm, session, speak):
                 reply = await gateway._conversation(source)
                 ref = turn_reference(source.message_id)
                 await peer.send({"type": "reply", "transcript": text, "turn_ref": ref,
-                                 "reply": reply.text, "intent": reply.intent,
+                                 "reply": reply.text, "intent": reply.intent, **gesture_fields(reply),
                                  "attachments": [item.public() for item in getattr(reply, "attachments", ())]})
                 gateway.deliveries.sent_text(ref, session, getattr(reply, "diagnostic_sequence", None))
                 audio_sent = False

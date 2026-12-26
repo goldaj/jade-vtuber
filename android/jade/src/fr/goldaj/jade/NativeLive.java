@@ -20,7 +20,8 @@ final class NativeLive {
     boolean failed;
     private final String client = JadeApi.id();
     private WebSocket socket;
-    private String thread = "", lease = "", session = "", turn = "";
+    private String thread = "", lease = "", session = "";
+    private final MotionTurns turns = new MotionTurns();
     private boolean armed, ready, draining, opening, playing, tail, ending;
     private String phase = "absent", displayed = "idle";
     private int generation, transfers;
@@ -250,11 +251,13 @@ final class NativeLive {
         if (type.equals("transcript")
                 || type.equals("live_transcript")
                 || type.equals("attachments")) host.transcript(session, event);
-        if (type.equals("intent")) {
-            String id = event.optString("turn_id");
-            if (!id.isEmpty() && id.equals(turn)) return;
-            turn = id;
-            host.scene.express(event.optString("intent"));
+        if (type.equals("intent")
+                || type.equals("intent_pending")
+                || type.equals("intent_unavailable")) {
+            if (turns.accept(event.optString("turn_id"), type.equals("intent"))) {
+                host.scene.express(event.optString("intent"));
+                host.scene.perform(event.optJSONObject("gesture"), true);
+            }
         }
     }
 
@@ -445,6 +448,7 @@ final class NativeLive {
         if (audible) host.keepCaption();
         if (playing != audible) {
             playing = audible;
+            host.scene.avatar.voice(audible);
             if (audible && !session.isEmpty() && !tail && !ending && socket != null)
                 socket.send(
                         data("type", "playback", "session_id", session, "state", "playing")
@@ -576,6 +580,7 @@ final class NativeLive {
     }
 
     private void closeMedia() {
+        if (media != null || !session.isEmpty()) host.scene.cancelPerformance();
         if (media != null) {
             media.close();
             media = null;
@@ -584,7 +589,8 @@ final class NativeLive {
         }
         opening = playing = tail = false;
         phase = "absent";
-        session = turn = "";
+        turns.clear();
+        session = "";
     }
 
     private void finish() {

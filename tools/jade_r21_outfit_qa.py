@@ -503,11 +503,20 @@ def check_local(page, url, profile_dir, output):
     page.locator('[data-view-target="profile"]').click()
     assert "Local" not in options.locator("option").all_text_contents()
     options.select_option("gothic")
-    page.evaluate("""() => {
-        window.previousTexture = __qaModel.textures[4];
-        window.previousModel = __qaModel;
-        JadeMobileApp.login("offline");
-    }""")
+    def remember_public_pages():
+        # Six MOC pages, then the joint atlas. A private page must never
+        # replace a public one, including across reloads and partial fittings.
+        assert page.evaluate("""() => {
+            window.previousModel = __qaModel;
+            window.publicPages = __qaModel.textures.slice();
+            window.privateIndex = publicPages.length;
+            window.pagesIntact = () => previousModel === __qaModel &&
+                publicPages.every((t, i) => t.valid && t === __qaModel.textures[i]);
+            return privateIndex === 7 && pagesIntact();
+        }""")
+
+    remember_public_pages()
+    page.evaluate('JadeMobileApp.login("offline")')
 
     def menu(visible):
         page.wait_for_function("""on => Boolean(document.querySelector(
@@ -520,14 +529,15 @@ def check_local(page, url, profile_dir, output):
         page.evaluate("()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
         snap = page.evaluate(SNAPSHOT)
         assert snap["value"] == 1 and snap["canvases"] == 1
-        assert page.evaluate("""() => previousModel === __qaModel && previousTexture === __qaModel.textures[4]
-            && __qaModel.textures[6].valid && __qaModel.textures[6] !== previousTexture && JadePreferences.get('avatarOutfit') === 'gothic'""")
+        assert page.evaluate("""() => pagesIntact() && __qaModel.textures.length === privateIndex + 1
+            && __qaModel.textures[privateIndex].valid && !publicPages.includes(__qaModel.textures[privateIndex])
+            && JadePreferences.get('avatarOutfit') === 'gothic'""")
 
     def restored():
         menu(False)
         assert options.input_value() == "gothic"
-        assert page.evaluate("""() => previousModel === __qaModel && previousTexture === __qaModel.textures[4]
-            && __qaModel.textures.length === 6 && previousTexture.valid && JadeAvatar.outfit === 'gothic'""")
+        assert page.evaluate("""() => pagesIntact() && __qaModel.textures.length === privateIndex
+            && JadeAvatar.outfit === 'gothic'""")
 
     menu(True)
     labels = options.locator("option").all_text_contents()
@@ -542,9 +552,10 @@ def check_local(page, url, profile_dir, output):
             const core = __qaModel.internalModel.coreModel;
             const source = id => core.getDrawableTextureIndices(core.getModel().drawables.ids.indexOf("JAD_R21_"+id));
             const look = JadeDressing.wardrobe();
-            return look.top === top && look.bottom === bottom &&
-                source("BASE_BRA") === (top === "local" ? 6 : 4) &&
-                source("BASE_BRIEF") === (bottom === "local" ? 6 : 4) &&
+            return look.top === top && look.bottom === bottom && pagesIntact() &&
+                __qaModel.textures.length === privateIndex + 1 && __qaModel.textures[privateIndex].valid &&
+                source("BASE_BRA") === (top === "local" ? privateIndex : 4) &&
+                source("BASE_BRIEF") === (bottom === "local" ? privateIndex : 4) &&
                 !JSON.stringify(JadePreferences.get("avatarGarments",null)).includes("local");
         }""", [top, bottom])
 
@@ -552,6 +563,10 @@ def check_local(page, url, profile_dir, output):
     panels("local", "local")
     local_travel = torso_probe(page, "BASE_BRA")
     page.locator('[data-view-target="home"]').click()
+    page.wait_for_function("JadeAvatar.bodyState.jointMotion === true")
+    assert page.evaluate("JadeAvatar.performGesture({value:'wave',side:'left'}).status === 'accepted'")
+    page.wait_for_function("JadeAvatar.bodyState.performance?.status === 'confirmed'", timeout=10000)
+    panels("local", "local")
     room = page.locator("#room-selector")
     room.select_option("dressing")
     page.locator(".dressing-hanger").tap()
@@ -646,6 +661,7 @@ def check_local(page, url, profile_dir, output):
     page.reload(wait_until="domcontentloaded", timeout=90000)
     page.wait_for_function("window.JadeAvatar?.state.status === 'ready'", timeout=90000)
     page.locator('[data-view-target="profile"]').click()
+    remember_public_pages()
     assert not toggle.is_checked()
     count = state["offers"]
     page.evaluate('JadeMobileApp.login("offline")')
@@ -663,7 +679,7 @@ def check_local(page, url, profile_dir, output):
     change("local-panel", "winter/winter/local/cardigan/gothic/brooch,drops")
     panels("winter", "local")
     change("public", "gothic/gothic/gothic/belt,tights/auto/auto")
-    assert page.evaluate("JadeAvatar.outfit === 'gothic' && __qaModel.textures.length === 6")
+    assert page.evaluate("JadeAvatar.outfit === 'gothic' && pagesIntact() && __qaModel.textures.length === privateIndex")
     return {"labels": labels, "downloads": state["loads"], "firstLoadPublic": True, "visibilityToggle": True, "fittings": 5, "torsoDp360": local_travel,
             "sameModel": True, "absence": True, "offline": True, "lateResponse": True,
             "wrongDigest": True, "restoredPublicPreference": True}

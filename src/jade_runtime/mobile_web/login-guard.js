@@ -132,6 +132,7 @@
         "/assets/avatar-model-loader.js",
         "/assets/r21-face-details.js",
         "/assets/dressing.js",
+        "/assets/articulation.js",
         "/assets/avatar.js",
         "/assets/avatar-gestures.js",
         "/assets/avatar-shake.js",

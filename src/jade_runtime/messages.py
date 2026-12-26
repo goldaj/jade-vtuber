@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 import math
 import re
 
+from .gestures import Gesture
 from .memory_time import utc_now
 
 
@@ -100,6 +101,7 @@ class Reply:
     # Runtime-assigned diagnostic correlation; never an authorization or client ACK.
     diagnostic_sequence: int | None = field(default=None, repr=False, compare=False)
     recall_receipt: tuple = field(default=(), repr=False, compare=False)
+    gesture: Gesture | None = field(default=None, repr=False)
 
     def __post_init__(self):
         if not isinstance(self.text, str) or not self.text.strip():
@@ -107,5 +109,7 @@ class Reply:
         if self.diagnostic_sequence is not None and (type(self.diagnostic_sequence) is not int or self.diagnostic_sequence < 0):
             raise ValueError("invalid diagnostic sequence")
         from .intent_engine import INTENTS
+        if self.gesture is not None and not isinstance(self.gesture, Gesture):
+            raise ValueError("invalid reply gesture")
         if self.intent not in INTENTS:
             raise ValueError("invalid reply intention")

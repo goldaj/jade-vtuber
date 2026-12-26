@@ -170,7 +170,7 @@
     }
     let peer = null, dataChannel = null, remoteAudio = null, remoteSource = null, analyser = null, voiceBoost = null, playbackFrame = null;
     let openingTimer = null, drainTimer = null, disconnectTimer = null;
-    let remoteTail = null, visualTurn = "", visualDelivered = false;
+    let remoteTail = null, visualTurn = "", visualDelivered = false, lastVisualNumber = 0;
     let retiredSession = false, retiredLease = false;
     const retiredVisualTurns = new Set();
     let opening = false, speechActive = false, playbackActive = false, lastAudible = -Infinity;
@@ -415,7 +415,7 @@
       dataChannel = null;
       heldSession = null;
       if (visualTurn) callbacks("onIntentCancelled", visualTurn);
-      visualTurn = ""; visualDelivered = false; retiredVisualTurns.clear();
+      visualTurn = ""; visualDelivered = false; lastVisualNumber = 0; retiredVisualTurns.clear();
       if (!pendingWake) wakeStarted = null;
       pendingResponse = sentSpeech = false;
       state.session_id = null;
@@ -502,11 +502,18 @@
       if (!["intent_pending","intent","intent_unavailable"].includes(event.type)) return;
       if (event.type === "intent" && !visualIntents.has(event.intent)) return;
       const id = event.turn_id == null ? "" : String(event.turn_id);
-      if (id && retiredVisualTurns.has(id)) return;
+      if ((!id && visualTurn) || retiredVisualTurns.has(id)) return;
       if (id && id !== visualTurn) {
+        // A delayed turn can arrive for the first time *after* its successor.
+        if (id.startsWith("face-")) {
+          const n = /^face-([0-9]+)$/.test(id) ? Number(id.slice(5)) : 0;
+          if (!Number.isSafeInteger(n) || n <= lastVisualNumber) return;
+          lastVisualNumber = n;
+        }
         if (visualTurn) {
           retiredVisualTurns.add(visualTurn);
-          callbacks("onIntentCancelled", visualTurn);
+          if (retiredVisualTurns.size > 64) retiredVisualTurns.delete(retiredVisualTurns.values().next().value);
+          callbacks("onIntentCancelled", visualTurn, {next:true});
         }
         visualTurn = id; visualDelivered = false;
       }
@@ -516,6 +523,7 @@
       visualDelivered = true;
       const cue = {};
       if (id) cue.turnId = id;
+      if (event.gesture?.value) cue.gesture = event.gesture;
       if (event.variant === "A" || event.variant === "B") cue.variant = event.variant;
       // Rendering is best-effort. The native WebRTC speaker never waits for it.
       try { Promise.resolve(options.onIntent?.(event.intent, cue)).catch(() => {}); } catch (_) {}

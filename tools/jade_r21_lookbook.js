@@ -1,6 +1,6 @@
 /* Offline export only. Draw the same model with JadeDressing on transparent
  * WebGL. Shared passes are saved once, even when thousands of outfits use them. */
-async ({local, clothing, width, height}) => {
+async ({local, clothing, width, height, motions=false}) => {
   const app = new PIXI.Application({width, height, autoStart:false, backgroundAlpha:0,
     transparent:true, antialias:true, preserveDrawingBuffer:true});
   const doll = await PIXI.live2d.Live2DModel.from("/models/next/Jade.model3.json",
@@ -14,6 +14,7 @@ async ({local, clothing, width, height}) => {
   // Same Cubism 5 draw-order adapter as mountModel in avatar.js.
   if (!c.getDrawableRenderOrders()) c.getDrawableRenderOrders = () => raw.getRenderOrders();
   const clothes = new Set(clothing), pick = {id:"green"};
+  const handAtlas = motions ? doll.textures.push(await PIXI.Texture.fromURL('/assets/r21-hands.png')) - 1 : -1;
   if (local) {
     const img = new Image();
     img.src = "/material";
@@ -143,12 +144,16 @@ async ({local, clothing, width, height}) => {
     });
   }
   const shoes = ["base","winter","green","gothic","rose"], items = local ? [...shoes,"local"] : shoes;
-  for (const style of [0,1]) for (const top of items) for (const bottom of items)
-    for (let extras=0;extras<64;extras++) {
-      if ((extras & 9) === 9 || (extras & 18) === 18) continue; // two knits or two belts
-      for (const pair of shoes) for (let gems=0;gems<4;gems++)
-        record([top,bottom,extras,pair,style,gems]);
-    }
+  function enumerate(visit) {
+    for (const style of [0,1]) for (const top of items) for (const bottom of items)
+      for (let extras=0;extras<64;extras++) {
+        if ((extras & 9) === 9 || (extras & 18) === 18) continue; // two knits or two belts
+        for (const pair of shoes) for (let gems=0;gems<4;gems++)
+          visit([top,bottom,extras,pair,style,gems]);
+      }
+  }
+  if (motions) return window.motionQA({app,doll,c,raw,ids,fit,index,verifyLook,enumerate,handAtlas});
+  enumerate(record);
   // Factor the last two meshes out instead of tripling the combination table.
   const clips = {};
   for (const [id, name, value] of [["BOB_BOW","daisy",1],["ROSE_BARRETTE","rose",2]]) {

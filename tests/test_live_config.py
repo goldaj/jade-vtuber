@@ -124,7 +124,7 @@ class LiveConfigTests(unittest.TestCase):
         ])
         self.assertEqual(payload["input"], history)
 
-    def test_mobile_expression_triggers_share_one_canonical_question_per_direction(self):
+    def test_mobile_expression_triggers_share_one_request_per_direction(self):
         config = LiveConfig()
         baseline = config.session_config()
         enabled = config.session_config(expression_decisions=True)
@@ -135,7 +135,11 @@ class LiveConfigTests(unittest.TestCase):
                          ["session.input_transcript.delta", "session.output_transcript.delta"])
         for trigger in triggers:
             self.assertEqual(trigger["type"], "decisions")
-            question, = trigger["decisions"]["questions"]
+            question, motion, side = trigger["decisions"]["questions"]
+            self.assertEqual((motion["name"], side["name"]), ("jade_gesture", "jade_side"))
+            self.assertEqual({c["value"] for c in motion["choices"]},
+                             {"wave", "nod", "shake_head", "offer_palm", "shrug", "step_back",
+                              "victory", "hand_to_heart", "keep", "none"})
             self.assertEqual((question["name"], question["type"]), (DECISION_QUESTION, "choice"))
             self.assertCountEqual([c["value"] for c in question["choices"]], [*INTENTS, "pending"])
             self.assertEqual(len(question["choices"]), 11)

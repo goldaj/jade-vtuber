@@ -1,3 +1,9 @@
+## 2026-12-26 · Donner six gestes indépendants du visage à Jade
+
+[DEV-101 et passation](handoffs/2026-12-26-codex-gestuelle.md) · Le geste voyage dans la réponse existante du dialogue ou la décision Live. Les lecteurs Web et Android 2.9.0 appliquent aux membres et aux vêtements le même jeu de courbes compilé depuis [le profil r21](../../jade-modeling/gestures/README.md). Les outils communs vivent dans [VTube Physics Lab](https://github.com/goldaj/vtube-physics-lab/commit/f122da6ecf812ee697bd0ebc4f75bd4a033cde6f).
+
+Les risques contrôlés concernent les doublons, les événements périmés, le son, les contacts, les occlusions et les manches. Les essais couvrent les transports hors ligne, le navigateur, les calculs des lecteurs et l’instrumentation Android sur appareil virtuel. Recette du téléphone dans REC-071. Le rendu d’un MOC ouvert seul dans VTube Studio reste distinct de la lecture dans Jade.
+
 ## 2026-12-24 · Personnaliser les répliques statiques
 
 [Passation et vérifications](handoffs/2026-12-24-chatgpt-repliques-statiques.md). Sur demande du propriétaire : 16 formulations, 17 occurrences dans `responses_chat.py`, `dialogue.py`, `memory_service.py`, `live_bridge.py`, `cross_channel.py` et `runtime_actions.py`. Les déclencheurs, limites, états, règles d'autorisation et routages sont inchangés. Compilation Python et 151 tests ciblés hors ligne réussis ; comparaison AST : seules les constantes textuelles ont changé. La tournure humoristique sur le PC n'est pas un diagnostic matériel. Intégration dans develop exclusivement, sans livraison, redémarrage ni modification de main.

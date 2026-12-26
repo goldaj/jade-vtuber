@@ -57,7 +57,7 @@ class AndroidRuntimeTests(unittest.TestCase):
         # The APK build runs these too. Keep them runnable without the Android
         # SDK, Filament, Live2D, a signing key or device permissions.
         app = ROOT / "android" / "jade"
-        checks = ["LightProbeTest", "UpdatePackageTest"]
+        checks = ["LightProbeTest", "UpdatePackageTest", "MotionTurnsTest"]
         with tempfile.TemporaryDirectory(prefix="jade-android-") as classes:
             subprocess.run(
                 ["javac", "-encoding", "UTF-8", "-sourcepath", app / "src", "-d", classes,

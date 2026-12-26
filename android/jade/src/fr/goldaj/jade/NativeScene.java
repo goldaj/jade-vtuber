@@ -79,8 +79,10 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
         shake = host.flag("avatar-shake-enabled");
         pose();
         avatar.hair(host.hair.equals("floral-long-bob"));
-        avatar.decoration = Garments.initialDecoration(prefs.getString("decoration", null), host.hair);
-        if (!prefs.contains("decoration")) prefs.edit().putString("decoration", avatar.decoration).apply();
+        avatar.decoration =
+                Garments.initialDecoration(prefs.getString("decoration", null), host.hair);
+        if (!prefs.contains("decoration"))
+            prefs.edit().putString("decoration", avatar.decoration).apply();
         avatar.shoes = Dressing.shoes(prefs.getString("shoes", "auto"));
         avatar.jewels = Garments.jewelry(prefs.getString("jewels", "auto"));
         avatar.outfit(host.garments);
@@ -241,13 +243,14 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
         avatar.impulse = null;
         stopDrag();
         avatar.motion.interrupt();
+        cancelPerformance();
         if (camera != null) {
             camera.reset();
             return;
         }
         tx = ty = 0;
         scale = 1;
-        avatar.gesture("stand");
+        avatar.restoreStanding();
         pose();
         save();
     }
@@ -301,6 +304,8 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
             taps.cancel();
             stopDrag();
             avatar.motion.interrupt();
+            retireGesture();
+            avatar.interruptGesture(true);
         }
         playing = on;
         monitor();
@@ -330,6 +335,103 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
         removeCallbacks(idle);
         postDelayed(idle, 3700);
         observe();
+    }
+
+    // The expression and the optional gesture may settle on different frames.
+    // Submission never owns an audio buffer. A new performance supersedes a queued one.
+    private JSONObject lastGesture;
+    private long gestureSerial;
+
+    // A stopped GL queue may never deliver its callback. Close the pending
+    // receipt here before the next gesture takes ownership of this channel.
+    private long retireGesture() {
+        gestureSerial++;
+        if (lastGesture != null && lastGesture.optString("status").matches("accepted|started")) {
+            stage(lastGesture.optString("value"), lastGesture.optString("side"), "interrupted");
+        }
+        return gestureSerial;
+    }
+
+    void cancelPerformance() {
+        retireGesture();
+        avatar.interruptGesture(false);
+    }
+
+    private void stage(String value, String side, String state) {
+        if (host.closed || value.equals("keep")) return;
+        lastGesture =
+                data(
+                        "value",
+                        value,
+                        "side",
+                        side,
+                        "status",
+                        state.equals("unknown") ? "unavailable" : state);
+        observe();
+    }
+
+    private static boolean pilot(String value) {
+        return value.matches("wave|offer_palm|hand_to_heart|shrug|step_back|victory");
+    }
+
+    void perform(JSONObject gesture, boolean phrase) {
+        if (gesture == null || !host.model.equals("next") || camera != null) return;
+        String value = gesture.optString("value"), side = gesture.optString("side", "auto");
+        if (!(pilot(value) || value.matches("nod|shake_head|keep"))
+                || !side.matches("auto|left|right")) return;
+        if (value.equals("keep")) {
+            if (bodyShown()) avatar.perform(value, side, phrase, ignored -> {});
+            return;
+        }
+        long serial = retireGesture();
+        String thread = host.api.thread;
+        long deadline = SystemClock.uptimeMillis() + 1500;
+        Runnable pending =
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        if (host.closed
+                                || serial != gestureSerial
+                                || !thread.equals(host.api.thread)) return;
+                        if (playing && !ready && SystemClock.uptimeMillis() < deadline) {
+                            postDelayed(this, 60);
+                            return;
+                        }
+                        if (!bodyShown()
+                                || camera != null
+                                || SystemClock.uptimeMillis() >= deadline) {
+                            stage(value, side, "unavailable");
+                            return;
+                        }
+                        if (value.equals("nod") || value.equals("shake_head")) {
+                            BodyMotion.Cue cue =
+                                    avatar.motion.begin(
+                                            "gesture", value, SystemClock.uptimeMillis(), 0, 0);
+                            if (cue == null) {
+                                stage(value, side, "unavailable");
+                                return;
+                            }
+                            stage(value, side, "accepted");
+                            postDelayed(
+                                    () -> {
+                                        if (serial == gestureSerial && !host.closed)
+                                            stage(value, side, avatar.motion.result(cue));
+                                    },
+                                    cue.duration);
+                            return;
+                        }
+                        avatar.perform(
+                                value,
+                                side,
+                                phrase,
+                                state -> {
+                                    if (!host.closed
+                                            && thread.equals(host.api.thread)
+                                            && serial == gestureSerial) stage(value, side, state);
+                                });
+                    }
+                };
+        pending.run();
     }
 
     private final Runnable reportLook = this::observe;
@@ -364,6 +466,10 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
                 supported.put(s);
         try {
             body.put("capabilities", supported);
+            if (show && camera == null && avatar.hasJoints) {
+                body.put("jointMotion", true);
+                if (lastGesture != null) body.put("performance", lastGesture);
+            }
             if (show && camera == null && avatar.hasDressing) {
                 JSONObject look = a.wardrobe(avatar);
                 if (look != null) body.put("wardrobe", look).put("canDress", true);
@@ -401,6 +507,25 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
             side = point.x;
             pitch = point.y;
         }
+        if (kind.equals("gesture") && pilot(v)) {
+            if (camera != null || !avatar.hasJoints) {
+                ack(id, "unavailable");
+                return;
+            }
+            String origin = host.api.thread;
+            long serial = retireGesture();
+            avatar.perform(
+                    v,
+                    "auto",
+                    false,
+                    status -> {
+                        if (host.closed || !origin.equals(host.api.thread)) return;
+                        if (serial == gestureSerial) stage(v, "auto", status);
+                        if (!status.equals("accepted") && !status.equals("started"))
+                            ack(id, status);
+                    });
+            return;
+        }
         BodyMotion motion = avatar.motion;
         BodyMotion.Cue cue = motion.begin(kind, v, SystemClock.uptimeMillis(), side, pitch);
         if (cue == null) {
@@ -428,6 +553,8 @@ final class NativeScene extends FrameLayout implements SensorEventListener {
         taps.cancel();
         stopDrag();
         avatar.motion.interrupt();
+        retireGesture();
+        avatar.interruptGesture(true);
         if (camera == null) {
             camera =
                     new ArScene(

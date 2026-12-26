@@ -262,3 +262,5 @@ def package_assets(apk, work, run):
     for path in files:
         apk.write(path, "assets/" + path.relative_to(art).as_posix())
     apk.write(art / "intent-visuals.json", "assets/intent-visuals.json")
+    for name in ("r21-hands.png", "r21-joints.json"):
+        apk.write(art / name, "assets/" + name)

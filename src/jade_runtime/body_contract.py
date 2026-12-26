@@ -14,6 +14,7 @@ import secrets
 import time
 from typing import Protocol
 
+from .gestures import HEAD, PILOTS, SIDES
 from .home_life import LANDMARKS, HomeLife
 from .intent_engine import INTENTS
 from .wardrobe import Wardrobe
@@ -23,7 +24,7 @@ _VALUES = {
     "intent": INTENTS,
     "reset": frozenset({"neutral"}),
     "gaze": frozenset({"left", "right", "center"}),
-    "gesture": frozenset({"wave", "nod", "shake_head"}),
+    "gesture": frozenset((*HEAD, *PILOTS)),
     "posture": frozenset({"sit", "stand", "rest"}),
     "movement": frozenset({"approach", "step_back", "stop"}),
 }
@@ -213,7 +214,7 @@ class RoomSelection:
 
 class MotionStage:
     """Short-lived cues, claimed by a single browser frame sequence, never replayed."""
-    available = {"gaze": ("left", "right", "center"), "gesture": ("nod", "shake_head"),
+    available = {"gaze": ("left", "right", "center"), "gesture": HEAD,
                  "posture": ("rest",)}
 
     def __init__(self, body, *, clock=time.monotonic):
@@ -237,6 +238,12 @@ class MotionStage:
                     if state in ("pending", "accepted"):
                         cue["clients"][recipient] = "unknown"
 
+    @staticmethod
+    def _renderable(state, command):
+        if command.kind == "gesture" and command.value in PILOTS and not state.get("jointMotion"):
+            return False
+        return command.kind in state.get("capabilities", ())
+
     def pulse(self, client, thread):
         if not isinstance(client, str) or not _INSTANCE.fullmatch(client) or not thread:
             return []
@@ -252,7 +259,7 @@ class MotionStage:
                 continue
             entry = self.body.entries.get(client)
             if (not entry or not entry[1]["visible"] or
-                    cue["command"].kind not in entry[1].get("capabilities", ())):
+                    not self._renderable(entry[1], cue["command"])):
                 cue["clients"][target] = "unavailable"
                 continue
             # At-most-once claim. A lost HTTP response leaves an unknown
@@ -265,12 +272,13 @@ class MotionStage:
         return result
 
     def request(self, incoming, command, *, focus=None):
-        if command.value not in self.available.get(command.kind, ()):
+        if (command.value not in self.available.get(command.kind, ())
+                and not (command.kind == "gesture" and command.value in PILOTS)):
             return {"status": "indisponible", "reason": "unsupported_motion"}
         targets = {(client, thread): "pending" for client, thread, state in self._active()
                    if (incoming.platform != "mobile" or thread == incoming.channel)
                    and (not focus or state["model"] == "r21")
-                   and command.kind in state.get("capabilities", ())}
+                   and self._renderable(state, command)}
         if not targets:
             return {"status": "indisponible", "reason": "no_visible_renderer"}
         cue = {"command": command, "id": secrets.token_hex(16),
@@ -296,8 +304,12 @@ class MotionStage:
 
     def observation(self):
         self._expire()
-        supported = {kind for _, _, state in self._active() for kind in state.get("capabilities", ())}
-        return {"available": {k: list(v) for k, v in self.available.items() if k in supported},
+        states = [state for _, _, state in self._active()]
+        supported = {kind for state in states for kind in state.get("capabilities", ())}
+        available = {k: list(v) for k, v in self.available.items() if k in supported}
+        if any(state.get("jointMotion") for state in states):
+            available["gesture"].extend(PILOTS)
+        return {"available": available,
                 "recent": [{**cue["command"].payload(), "results": list(cue["clients"].values()),
                             **({"object": cue["focus"]["object"], "room": cue["focus"]["room"]}
                                if cue.get("focus") else {}),
@@ -318,7 +330,7 @@ class BodyObservations:
 
     def report(self, value, *, session=""):
         fields = {"version", "instance", "sequence", "model", "phase", "intent", "visible"}
-        if (not isinstance(value, dict) or set(value) - {"capabilities", "wardrobe", "canDress"} != fields
+        if (not isinstance(value, dict) or set(value) - {"capabilities", "wardrobe", "canDress", "jointMotion", "performance"} != fields
                 or "canDress" in value and (value["canDress"] is not True or "wardrobe" not in value)
                 or type(value["version"]) is not int or value["version"] != BODY_VERSION
                 or not isinstance(value["instance"], str) or not _INSTANCE.fullmatch(value["instance"])
@@ -340,6 +352,16 @@ class BodyObservations:
                 or len(set(caps)) != len(caps)
                 or (value["model"] == "unavailable" and caps)):
             raise ValueError("invalid reported body capabilities")
+        if "jointMotion" in value and (
+                value["jointMotion"] is not True or value["model"] != "r21" or "gesture" not in (caps or [])):
+            raise ValueError("invalid joint motion capability")
+        if "performance" in value:
+            act = value["performance"]
+            if (not value.get("jointMotion") or not isinstance(act, dict)
+                    or set(act) != {"value", "side", "status"} or type(act["value"]) is not str
+                    or act["value"] not in (*HEAD, *PILOTS) or act["side"] not in SIDES
+                    or act["status"] not in ("accepted", "started", "confirmed", "interrupted", "unavailable")):
+                raise ValueError("invalid gesture observation")
         look = None
         if "wardrobe" in value:
             if value["model"] != "r21" or not value["visible"]:
@@ -354,9 +376,27 @@ class BodyObservations:
             # A fitting or withdrawal may arrive just after a facial expression.
             if (now - prior_time < .15 and previous.get("wardrobe") == look
                     and previous.get("canDress") == value.get("canDress")
+                    and previous.get("jointMotion") == value.get("jointMotion")
+                    and previous.get("performance") == value.get("performance")
+                    and previous["visible"] == value["visible"]
                     and previous.get("session", "") == (session if look else "")):
                 return False
         stored = dict(value)
+        # Keep a bounded, local history of gestures actually rendered. A wardrobe
+        # refresh or another face report must not count as a new movement.
+        if value.get("jointMotion") and value["visible"]:
+            at, prior = self.entries.get(key, (now, {}))
+            if now - at <= self.ttl and prior.get("motion_session") == session:
+                stored["recent_gestures"] = prior.get("recent_gestures", ())
+            stored["motion_session"] = session
+            action = value.get("performance")
+            if action and action["status"] in ("started", "confirmed"):
+                old = prior.get("performance") or {}
+                duplicate = (old.get("value") == action["value"] and old.get("side") == action["side"]
+                             and old.get("status") in ("started", "confirmed"))
+                if not duplicate or not stored.get("recent_gestures"):
+                    history = (*stored.get("recent_gestures", ()), action["value"])
+                    stored["recent_gestures"] = history[-3:]
         if look is not None:
             stored.update(wardrobe=look, session=session, look_at=now)
         elif not value["visible"] and value["model"] != "jade-3d" and key in self.entries:
@@ -485,5 +525,6 @@ class BodyObservations:
                 "status": "rapporté", "age_seconds": round(max(0, now - at)),
                 "fresh_instances": 1,
                 "capabilities": list(last.get("capabilities", ())),
+                **{k: last[k] for k in ("jointMotion", "performance", "recent_gestures") if k in last},
                 "capability_status": "rapporté" if "capabilities" in last else "inconnu",
                 **{k: last[k] for k in ("model", "phase", "intent", "visible")}}

@@ -1,8 +1,10 @@
-# Jade pour Android 2.8.1
+# Jade pour Android 2.9.0
+
+Jade peut maintenant te saluer de la main, présenter une paume, poser la main sur le cœur, hausser les épaules, reculer ou lever le poing pour une petite victoire. Ces gestes du modèle 2D fonctionnent avec les tenues du dressing. Tu peux demander « Fais-moi coucou de la main gauche » ou laisser Jade décider pendant la conversation. Le choix du geste et l’expression du visage sont indépendants.
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.8.1** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.9.0** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
@@ -97,6 +99,22 @@ La première compilation récupère les dépendances manquantes et vérifie leur
 
 Les données graphiques proviennent des mêmes sources que le client web. [relight.py](relight.py) adapte les matériaux et des normales du visage et du cou dans la seule copie Android du GLB. Le paquet embarque les quatre pièces, les 96 paysages, r21, le modèle historique et le GLB. Les contrôles vérifient la destination, le tampon audio, le mouvement, les ressources Android, le manifeste, les permissions, l’alignement et l’absence de WebView, HTML, CSS et JavaScript dans l’APK. Les licences tierces se trouvent dans `assets/licenses`.
 
+## Contrôler les gestes hors ligne
+
+L’[instrumentation](qa/GestureRecette.java) exerce le vrai lecteur GLES, le traitement des événements Live et le changement de tenue en cours de geste. Elle appelle la scène avec des messages et une activité de parole simulés. Elle n’utilise ni compte, ni micro, ni serveur. Le paquet applicatif porte le même nom que Jade et une signature de test distincte. Utiliser uniquement un appareil virtuel vierge et isolé. Ne jamais remplacer une installation associée avec ces APK de test.
+
+Depuis le dépôt, avec JDK 21, les dépendances natives habituelles, le SDK 35, un répertoire temporaire privé neuf hors Git et un émulateur de test identifié par son numéro de série.
+
+```powershell
+python android/jade/qa/instrument_gestures.py --work $travail --sdk $env:ANDROID_SDK_ROOT --java-home $env:JAVA_HOME
+adb -s $serieEmulateur install -r "$travail/offline.apk"
+adb -s $serieEmulateur install -r "$travail/qa.apk"
+adb -s $serieEmulateur shell am instrument -w fr.goldaj.jade.gestures.qa/fr.goldaj.jade.GestureRecette
+adb -s $serieEmulateur pull /sdcard/Android/data/fr.goldaj.jade.recette/files/gesture-test/ $travail
+```
+
+Vérifier `result=gestures passed` et `INSTRUMENTATION_CODE: -1`. Le rapport sépare temps de réception, démarrage du geste, interruption, maintien et intervalles de mise à jour de la texture. Les mesures de ce GPU virtuel ne prédisent pas celles d’un téléphone. `--reuse-app` ne convient que si seule l’instrumentation a changé. Fermer l’émulateur de recette et retirer son répertoire temporaire après récupération des preuves utiles, y compris les clés de test éphémères.
+
 ## Publier une mise à jour privée
 
 Pour chaque nouvelle version, intégrer les changements sur `develop` et mettre à jour `versionCode` et `versionName` dans le manifeste. Vérifier la compilation, les tests et la version de `origin/develop` avant la publication. Proposer ensuite la mise à jour depuis Jade en conservant le même paquet `fr.goldaj.jade.recette`, son certificat et son association. Ne jamais déposer l’APK dans Git. Depuis le compte Windows du propriétaire, renseigner l’origine HTTPS du salon dans la variable PowerShell `$salon`, sans chemin ni jeton.
@@ -105,6 +123,6 @@ Pour chaque nouvelle version, intégrer les changements sur `develop` et mettre 
 .\android\jade\Publish-Recette.ps1 -Sdk $env:ANDROID_SDK_ROOT -JavaHome $env:JAVA_HOME -Python (Get-Command python.exe).Source -Salon $salon
 ```
 
-Vérifier ensuite le profil servi avec `python android/jade/check_delivery.py $dossierPrive`. Indiquer le dossier qui contient le sous-dossier `android`. Le contrôle utilise en mémoire les mêmes fonctions d’annonce et de téléchargement que le salon. Il vérifie la version, le code, la taille et la reprise en deux parties. Il compare le modèle r21 embarqué avec les fichiers de cette révision. Cette vérification complète le contrôle de signature effectué à la construction. Le téléphone associé doit encore joindre le PC pour afficher l’offre.
+Vérifier ensuite le profil servi avec `python android/jade/check_delivery.py $dossierPrive`. Indiquer le dossier qui contient le sous-dossier `android`. Le contrôle utilise en mémoire les mêmes fonctions d’annonce et de téléchargement que le salon. Il vérifie la version, le code, la taille et la reprise en deux parties. Il compare le modèle r21, les vêtements, les mains et les courbes embarquées avec les fichiers de cette révision. Il contrôle aussi que les gestes attendus par le dialogue correspondent au paquet du modèle. Cette vérification complète le contrôle de signature effectué à la construction. Le téléphone associé doit encore joindre le PC pour afficher l’offre.
 
 Conserver le magasin de signature et le mot de passe protégé par Windows dans le dossier privé. Ne jamais réinitialiser cette lignée. Le module refuse un certificat différent ou un numéro déjà utilisé. L’APK et son descripteur restent sous `android` dans le profil privé de Jade. Le [contrôle de signature](https://developer.android.com/tools/apksigner) précède la publication. Le serveur vérifie le SHA-256 du paquet et accepte la reprise HTTP du téléchargement. Avant installation, l’application vérifie également l’empreinte, le nom du paquet, la version proposée, l’augmentation du numéro interne et la signature par le même certificat. Pour revenir au code d’une version précédente sur un téléphone déjà mis à jour, le reconstruire avec un numéro supérieur.

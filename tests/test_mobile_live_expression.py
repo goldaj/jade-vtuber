@@ -37,6 +37,25 @@ class MobileExpressionTests(unittest.IsolatedAsyncioTestCase):
 
         self.director = MobileLiveExpression(choose, publish, lambda: True, gather_seconds=0)
 
+    async def test_direct_decision_and_late_deltas_never_replay_the_same_pilot(self):
+        self.director.decisions = True
+        user = segment("user", "Fais-moi signe.", 80)
+        await self.director.observe([user])
+        item = decision(user, "tender")
+        item["event"]["decision"]["answers"][:0] = [
+            {"type":"choice", "name":"jade_side","choice":"left"},
+            {"type":"choice", "name":"jade_gesture","choice":"wave"},
+        ]
+        await self.director.decision(item,[user])
+        reply = segment("assistant","Coucou !",245)
+        await self.director.observe([user,reply])
+        await self.director.decision(item,[user,reply])
+        await self.director.decision(decision(reply,"curious"),[user,reply])
+        choices = [e for e in self.events if e["type"]=="live_intent"]
+        self.assertEqual(choices, [{"type":"live_intent","intent":"tender","turn_id":"face-1",
+                                    "gesture":{"value":"wave","side":"left"}}])
+        self.assertEqual(self.requests, [])
+
     async def test_normal_conversation_uses_one_model_choice_per_reply_for_every_intent(self):
         transcript = []
         for i, intent in enumerate(sorted(INTENTS)):

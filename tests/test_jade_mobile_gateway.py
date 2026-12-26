@@ -1124,6 +1124,34 @@ class MobileBackendTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.mobile.pending)
         self.assertFalse(self.fake.speeches)
 
+    async def test_same_choice_reaches_classic_mobile_before_voice_with_clean_text(self):
+        async def answer(messages):
+            self.fake.prompts.append(messages)
+            return "[INTENT:serious|wave|left] Un petit salut."
+
+        self.fake.complete = answer
+        for streaming in (False, True):
+            payload = json.dumps({"text":"Fais-moi signe en restant sérieuse.",
+                                  "session":"proof-gestures", "speak":True}).encode()
+            headers = self.headers("application/json")
+            if streaming:
+                headers["X-Jade-Stream"] = "1"
+            status, body, _ = await self.request("POST","/api/chat",body=payload,headers=headers)
+            self.assertEqual(status, 200)
+            if streaming:
+                stream = [json.loads(row) for row in body.splitlines() if row.startswith(b"{")]
+                data, = [e for e in stream if e.get("type") == "reply"]
+                self.assertEqual(stream[0]["type"], "reply")
+                self.assertTrue(any(event["type"] in ("wav","pcm") for event in stream[1:]))
+            else:
+                data = json.loads(body)
+            self.assertEqual(data["gesture"], {"value":"wave", "side":"left"})
+            self.assertEqual((data["intent"],data["reply"]), ("serious","Un petit salut."))
+            self.assertEqual(self.fake.speeches[-1], ("Un petit salut.","serious"))
+            self.assertIn("[INTENT:label|geste|côté]", self.fake.prompts[-1][0]["content"])
+        self.assertEqual(len(self.fake.prompts), 2)
+        self.assertEqual(len(self.fake.speeches), 2)
+
     async def test_chat_optional_audio_and_no_pc_double_play(self):
         payload = json.dumps({"text":"Jade, comment tu vas ?",
                               "session":"m-123456789012", "speak":True}).encode()

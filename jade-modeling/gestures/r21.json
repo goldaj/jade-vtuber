@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "prefix": "JAD_R21_",
+  "canvas": [3840,5000,1920,2500,3840],
+  "unit": 1080,
+  "root": [1920,2290],
+  "yoke": 1300,
+  "envelope": {"shoulder":[160,370],"lift":[1020,1240,1570,1810],"skirt":760,"cuff":230},
+  "atlas": [1254,1254],
+  "hands": {
+    "open":  {"rect":[55,0,582,503],"pivot":[319,487],"scale":[0.672,0.736]},
+    "back":  {"rect":[700,0,1135,525],"pivot":[918,510],"scale":[0.68,0.715]},
+    "fist":  {"rect":[84,662,532,1087],"pivot":[302,1071],"scale":[0.653,0.655]},
+    "offer": {"rect":[671,685,1207,1111],"pivot":[912,1093],"scale":[0.635,0.555]}
+  },
+  "legs": {
+    "R":{"knee":[1750,3340],"ankle":[1720,4300],"toe":[1744,4705]},
+    "L":{"knee":[2060,3340],"ankle":[2084,4300],"toe":[2070,4705]}
+  },
+  "arms": {
+    "R": {
+      "out":-1, "skin":"BARE_ARM_L","palm":"HAND_L",
+      "joints":[[1570,1320],[1508,1900],[1354,2414]],
+      "layers":[
+        {"id":"BARE_ARM_L","role":"skin","lower":"ARM_L_FOREARM","relaxed":"ARM_L_WHOLE","elbowRadius":89,"wristRadius":41,"underCuff":2285,"rank":10},
+        {"id":"NOIR_PUFF_L","role":"cap","rank":0},
+        {"id":"HIVER_REVERS_L","role":"cuff","rank":2},
+        {"id":"HIVER_MANCHE_L","role":"sleeve","lower":"ARM_L_UPPER","elbowRadius":131,"elbowOffset":-55,"rank":35},
+        {"id":"ROSE_MANCHE_L","role":"sleeve","lower":"DRESS_SLEEVE_L","elbowRadius":148,"rank":30}
+      ]
+    },
+    "L": {
+      "out":1, "skin":"BARE_ARM_R","palm":"HAND_R",
+      "joints":[[2280,1320],[2336,1900],[2490,2414]],
+      "layers":[
+        {"id":"BARE_ARM_R","role":"skin","lower":"ARM_R_FOREARM","relaxed":"ARM_R_WHOLE","elbowRadius":89,"wristRadius":41,"underCuff":2285,"rank":10},
+        {"id":"NOIR_PUFF_R","role":"cap","rank":0},
+        {"id":"HIVER_REVERS_R","role":"cuff","rank":2},
+        {"id":"HIVER_MANCHE_R","role":"sleeve","lower":"ARM_R_UPPER","elbowRadius":137,"elbowOffset":55,"rank":35},
+        {"id":"ROSE_MANCHE_R","role":"sleeve","lower":"DRESS_SLEEVE_R","elbowRadius":148,"rank":30}
+      ]
+    }
+  },
+  "wings": [
+    {"id":"RESTORED_TORSO","lap":63,
+     "R":{"seam":[[1542,1200],[1634,1618]]},
+     "L":{"seam":[[2306,1200],[2223,1618]]}}
+  ],
+  "groups": {
+    "legR":["BARE_LEG_R","NOIR_TIGHTS_R","HIVER_FLANELLE_L","HIVER_RESERVE_L"],
+    "legL":["BARE_LEG_L","NOIR_TIGHTS_L","HIVER_FLANELLE_R","HIVER_RESERVE_R"],
+    "footR":["BARE_FOOT_R","GREEN_SHOE_R","NOIR_BOOT_R","HIVER_CHAUSSON_L","ROSE_SOCQUETTE_R","ROSE_SOCQUETTE_DOS_R","ROSE_BALLERINE_R"],
+    "footL":["BARE_FOOT_L","GREEN_SHOE_L","NOIR_BOOT_L","HIVER_CHAUSSON_R","ROSE_SOCQUETTE_L","ROSE_SOCQUETTE_DOS_L","ROSE_BALLERINE_L"],
+    "short":["RESTORED_TORSO"],
+    "skirt":["RESTORED_SKIRT","NOIR_SKIRT","ROSE_JUPE","HIVER_MAILLE","HIVER_LIEN_L","HIVER_LIEN_R","ROSE_LIEN_L","ROSE_LIEN_R"],
+    "yoke":["BASE_NECKLINE","BASE_BRA","BASE_STRAP_R","BASE_STRAP_L","ROSE_CARACO","ROSE_CACHECOEUR","NOIR_BODICE","HIVER_GAUFRE"]
+  }
+}

@@ -486,7 +486,7 @@
         receiveLiveAttachments(session, event.attachments);
       },
       onIntent:prepareLiveCue,
-      onIntentCancelled:turnId => cancelLiveFace(turnId || ""),
+      onIntentCancelled:(turnId, change) => cancelLiveFace(turnId || "", change?.next),
       onPlayback:(level, speaking) => {
         window.JadeCaptions?.playback(liveState?.session_id, speaking);
         const target = avatar(), standing = hasAnimatedBody(target);
@@ -1045,29 +1045,31 @@
   });
   document.addEventListener?.("jade-body-state", () => { dispatchLiveCue(); queueBodyReport(); });
 
-  function settleLiveCue(shown) {
+  document.addEventListener?.("jade-gesture-state", () => queueBodyReport(40));
+
+  function settleLiveCue(shown, keepGesture = false) {
     if (!liveCue) return;
     const cue = liveCue;
     liveCue = null;
     window.clearTimeout(cue.timer);
-    if (!shown && cue.renderer) cue.renderer.resetIntent();
+    if (!shown && cue.renderer) cue.renderer.resetIntent({keepGesture});
     cue.resolve(shown);
   }
 
-  function cancelLiveFace(turnId) {
+  function cancelLiveFace(turnId, keepGesture = false) {
     if (turnId === undefined || displayedLiveTurn === turnId || liveCue?.turnId === turnId) lastLiveVoiceAt = null;
-    if (liveCue && (turnId === undefined || liveCue.turnId === turnId)) settleLiveCue(false);
+    if (liveCue && (turnId === undefined || liveCue.turnId === turnId)) settleLiveCue(false, keepGesture);
     if (displayedLiveTurn !== null && (turnId === undefined || displayedLiveTurn === turnId)) {
       displayedLiveTurn = null;
-      avatar().resetIntent();
+      avatar().resetIntent({keepGesture});
     }
   }
 
-  function prepareLiveCue(intent, {turnId = ""} = {}) {
+  function prepareLiveCue(intent, {turnId = "", gesture} = {}) {
     settleLiveCue(false);
     displayedLiveTurn = null;
     return new Promise(resolve => {
-      liveCue = {intent, turnId, resolve, sent:false, expires:performance.now() + LIVE_CUE_WAIT_MS,
+      liveCue = {intent, turnId, gesture, resolve, sent:false, expires:performance.now() + LIVE_CUE_WAIT_MS,
         timer:window.setTimeout(() => settleLiveCue(false), LIVE_CUE_WAIT_MS)};
       dispatchLiveCue();
     });
@@ -1107,6 +1109,7 @@
       return;
     }
     cue.renderer = target;
+    if (cue.gesture && !ar) target.performGesture?.(cue.gesture, {phrase:true});
     const prepared = applyAvatarIntent(cue.intent, false, () => {
       if (liveCue !== cue) return;
       displayedLiveTurn = cue.turnId;
@@ -1138,7 +1141,8 @@
     } catch (_) { /* Network failure leaves the last known status in place. */ }
   }
 
-  function setReplyIntent(intent, text, ref) {
+  function setReplyIntent(intent, text, ref, gesture) {
+    if (gesture) avatar().performGesture?.(gesture, {phrase:soundEnabled, ref});
     window.JadeCaptions?.begin(text);
     const prepared = applyAvatarIntent(intent, soundEnabled);
     replyPlayback = {
@@ -1420,7 +1424,7 @@
           receivedReply = true;
           if (event.transcript) addBubble(event.transcript, "me");
           addJadeReply(String(event.reply || "…"), event.attachments, event.turn_ref);
-          setReplyIntent(event.intent, event.reply, event.turn_ref);
+          setReplyIntent(event.intent, event.reply, event.turn_ref, event.gesture);
         } else if (event.type === "pcm") {
           if (!receivedReply) throw new Error("Audio reçu avant la réponse.");
           audioTiming.received();
@@ -1501,7 +1505,7 @@
   async function present(result, generation) {
     if (result.transcript) addBubble(result.transcript, "me");
     addJadeReply(String(result.reply || "…"), result.attachments, result.turn_ref);
-    setReplyIntent(result.intent, result.reply, result.turn_ref);
+    setReplyIntent(result.intent, result.reply, result.turn_ref, result.gesture);
     if (result.audio_wav_b64 && soundEnabled) {
       const played = await playWav(result.audio_wav_b64);
       if (generation !== conversationGeneration) return;
@@ -1817,7 +1821,7 @@
             if (event.type === "reply") {
               if (event.transcript) addBubble(event.transcript, "me");
               addJadeReply(String(event.reply || "…"), event.attachments, event.turn_ref);
-              setReplyIntent(event.intent, event.reply, event.turn_ref);
+              setReplyIntent(event.intent, event.reply, event.turn_ref, event.gesture);
             } else if (event.type === "pcm") {
               duplexTiming.received();
               const chunk = await playPcm(event.pcm_b64, event.sample_rate);

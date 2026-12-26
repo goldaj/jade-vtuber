@@ -25,6 +25,7 @@ import time
 
 from .avatar_r21 import (MODEL_FILE, R21_MANIFEST, R21_MODEL, R21_PUBLIC_PREFIX,
                          dependency, inventory, read_manifest)
+from .gestures import gesture_fields
 from .messages import Incoming
 from .conversation_resume import MobileDeliveries, describe_mobile_turn, turn_reference
 from . import perception
@@ -111,6 +112,9 @@ WEB_FILES = {
     "/assets/login-guard.js": ("login-guard.js", "text/javascript; charset=utf-8"),
     "/assets/splash-jade.png": ("splash-jade.png", "image/png"),
     "/assets/r21-face-details.js": ("r21-face-details.js", "text/javascript; charset=utf-8"),
+    "/assets/articulation.js": ("articulation.js", "text/javascript; charset=utf-8"),
+    "/assets/r21-joints.json": ("r21-joints.json", "application/json; charset=utf-8"),
+    "/assets/r21-hands.png": ("r21-hands.png", "image/png"),
     "/assets/dressing.js": ("dressing.js", "text/javascript; charset=utf-8"),
     "/assets/dressing.svg": ("dressing.svg", "image/svg+xml"),
     "/assets/avatar.js": ("avatar.js", "text/javascript; charset=utf-8"),
@@ -1336,7 +1340,7 @@ class MobileGateway:
                                               else request["speak"]),
                         )
                         reply = await self._conversation(source)
-                        payload = {"reply": reply.text, "intent": reply.intent,
+                        payload = {"reply": reply.text, "intent": reply.intent, **gesture_fields(reply),
                                    "turn_ref": turn_reference(source.message_id),
                                    "attachments": [item.public() for item in getattr(reply, "attachments", ())],
                                    "transcript": text if modality == "voice" else None,

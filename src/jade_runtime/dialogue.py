@@ -13,7 +13,7 @@ from .context_dialogue import compose
 from .context_working import WorkingSet
 from .recall_signals import receipt
 from .sentence_stream import SentenceAccumulator
-from .intent_engine import INTENT_PROMPT, IntentStreamParser, parse_reply
+from .intent_engine import INTENT_PROMPT, MOBILE_INTENT_PROMPT, IntentStreamParser, parse_reply
 from .memory_actions import LIVE_MEMORY_PROMPT, MEMORY_PROMPT
 from .runtime_actions import RUNTIME_PROMPT
 from .conversation_mood import ConversationMood
@@ -280,7 +280,8 @@ class Dialogue:
                     + (REMINDER_PROMPT + "\nHeure serveur UTC de ce tour : "
                        + datetime.now(timezone.utc).isoformat(timespec="seconds")
                        if can_use_tools and reminder_action is not None else ""))
-                contract = "\n\n" + INTENT_PROMPT + DISCLOSURE_PROMPT + REPLY_LENGTH_PROMPT
+                delivery = MOBILE_INTENT_PROMPT if incoming.platform == "mobile" else INTENT_PROMPT
+                contract = "\n\n" + delivery + DISCLOSURE_PROMPT + REPLY_LENGTH_PROMPT
                 messages = compose(
                     plan, identity=identity, subject=incoming.text, contract=contract,
                     harness=owner_note + availability_note, base_tools=tool_prompt, note=runtime_note,
@@ -340,7 +341,7 @@ class Dialogue:
                     for sentence in sentence_buffer.finish():
                         await on_sentence(redact_text(sentence))
                     answer = "".join(answer_parts)
-                    selected_intent = intent_parser.intent
+                    selected_intent, gesture = intent_parser.intent, intent_parser.gesture
                 else:
                     response = (await self.backend.complete_with_tools(
                                     messages, tools_action) if can_use_tools
@@ -349,7 +350,7 @@ class Dialogue:
                         raise ValueError("chat backend returned an invalid response")
                     event("llm_raw", streaming=False, raw_output=redact_text(response))
                     decoded = parse_reply(response)
-                    answer, selected_intent = decoded.text, decoded.intent
+                    answer, selected_intent, gesture = decoded.text, decoded.intent, decoded.gesture
                 answer = redact_text(answer)
                 event("llm_parsed", intent=selected_intent, text=answer)
                 if on_timing is not None:
@@ -358,7 +359,7 @@ class Dialogue:
                     raise TimeoutError("message expired")
                 if not isinstance(answer, str) or not answer.strip():
                     raise ValueError("chat backend returned an empty response")
-                result = Reply(incoming, answer.strip(), intent=selected_intent,
+                result = Reply(incoming, answer.strip(), intent=selected_intent, gesture=gesture,
                                recall_receipt=receipt(plan, incoming.text, answer),
                                 attachments=tuple(getattr(document_action, "attachments", ())),
                                 identity_revision=getattr(runtime_action, "identity_revision", None))

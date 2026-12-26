@@ -7,6 +7,7 @@ import re
 import sys
 
 from .session_logging import current_turn_id, event, session_file, summary, redact
+from .gestures import gesture_fields
 from .interaction_events import DeliveryEvidence
 from .output_router import OutputRouter
 
@@ -101,7 +102,7 @@ def record_reply(turn: int, reply, destinations) -> None:
         "output_channel": redact(reply.source.channel),
         "output_modalities": modes,
         "output_destinations": list(targets), "intent": reply.intent,
-        "delivery_status": "planned_not_confirmed",
+        "delivery_status": "planned_not_confirmed", **gesture_fields(reply),
     }
     summary("reply_planned", **data)
     text = redact(reply.text)
