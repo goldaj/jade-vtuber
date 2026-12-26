@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Contrôles communs de Jade · 26 décembre 2026](../../operations/handoffs/2026-12-26-codex-toolkit.md#échanges-accessibles).
+
 [Validation des gestes et retard des sous-titres Live · 26 décembre 2026](../../operations/handoffs/2026-12-26-codex-synchro-sous-titres.md#échanges-accessibles).
 
 [Programme des 24 gestes et six pilotes · 26 décembre 2026](../../operations/handoffs/2026-12-26-codex-gestuelle.md#échanges-accessibles).
