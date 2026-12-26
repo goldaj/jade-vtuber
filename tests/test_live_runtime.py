@@ -1,11 +1,12 @@
 """Offline end-to-end Live wiring with real Runtime, usage records and tools."""
 import asyncio
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from dataclasses import replace
 import json
 from pathlib import Path
 import re
 import tempfile
+import threading
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -157,6 +158,111 @@ class LiveRuntimeIntegrationTests(unittest.IsolatedAsyncioTestCase):
         await self.memory.close()
         await self.documents.close()
         self.temp.cleanup()
+
+    async def test_captions_keep_up_while_live_journal_is_blocked(self):
+        # The audio bypasses Jade over WebRTC. The phone must receive *all*
+        # progressive snapshots while even the first SQLite write is pending.
+        blocked = threading.Event()
+        resume = threading.Event()
+        connect = self.bridge.journal._db
+
+        @contextmanager
+        def slow_disk():
+            blocked.set()
+            if not resume.wait(8):
+                raise TimeoutError("test disk was never released")
+            with connect() as db:
+                yield db
+
+        async def receive():
+            while True:
+                event = await self.control.get()
+                if event["type"] == "transcript":
+                    return event
+
+        chunks = ("[INTENT:happy] Un", " petit", " bonjour", " à toi.")
+        first = {"type": "session.output_transcript.delta", "event_id": "part-0",
+                 "delta": chunks[0], "start_ms": 0, "end_ms": 200}
+        with patch.object(self.bridge.journal, "_db", side_effect=slow_disk):
+            try:
+                await self.channel.events.put(first)
+                self.assertTrue(await asyncio.to_thread(blocked.wait, 3))
+                await self.channel.events.put(first)  # retransmission
+                for index, chunk in enumerate(chunks[1:], 1):
+                    await self.channel.events.put(dict(first, event_id=f"part-{index}",
+                        delta=chunk, start_ms=index * 200, end_ms=index * 200 + 200))
+                for i, expected in enumerate(("Un", "Un petit", "Un petit bonjour", "Un petit bonjour à toi.")):
+                    snapshot = await asyncio.wait_for(receive(), 1)
+                    self.assertEqual(snapshot["session_id"], self.handle)
+                    self.assertEqual(snapshot["segments"][-1]["text"], expected)
+                    self.assertEqual(snapshot["segments"][-1]["end_ms"], (i + 1) * 200)
+                self.assertFalse(resume.is_set())
+            finally:
+                resume.set()
+        await self.manager.stop_owner("Goldaj", "off")
+        await self.bridge.close()
+        with connect() as db:
+            rows = db.execute("SELECT delta FROM live_events ORDER BY seq").fetchall()
+        self.assertEqual([r[0] for r in rows], list(chunks))
+
+    async def test_delegation_waits_for_durable_input_without_holding_subtitles(self):
+        started, release = threading.Event(), threading.Event()
+        write = self.bridge.journal.append_events
+
+        def slow_write(*args, **kwargs):
+            started.set()
+            if not release.wait(8):
+                raise TimeoutError("test disk was never released")
+            return write(*args, **kwargs)
+
+        with patch.object(self.bridge.journal, "append_events", side_effect=slow_write):
+            try:
+                await self.channel.events.put({"type": "session.input_transcript.delta", "event_id": "u",
+                    "delta": "Et toi ?", "start_ms": 0, "end_ms": 400})
+                self.assertTrue(await asyncio.to_thread(started.wait, 3))
+                await self.channel.events.put({"type": "session.delegation.created", "event_id": "d",
+                    "offset_ms": 400, "delegation": {"id": "test1", "target": "client"}})
+                await self.channel.events.put({"type": "session.output_transcript.delta", "event_id": "a",
+                    "delta": "Un instant.", "start_ms": 600, "end_ms": 900})
+                async with asyncio.timeout(2):
+                    while True:
+                        event = await self.control.get()
+                        if event["type"] == "transcript" and event["segments"][-1]["role"] == "assistant":
+                            break
+                self.assertEqual(event["segments"][-1]["text"], "Un instant.")
+                self.assertFalse(self.channel.sent)
+                self.assertFalse(self.model.requests)
+            finally:
+                release.set()
+            await eventually(lambda: self.model.requests, timeout=5)
+        self.assertEqual(len(self.model.requests), 1)
+
+    async def test_slow_usage_sample_does_not_block_phone_transcript(self):
+        entered, release = asyncio.Event(), asyncio.Event()
+        observe = self.manager._observe_usage
+
+        async def hold_progress(method, *args, **kwargs):
+            if method == "update_usage" and not kwargs.get("final"):
+                entered.set()
+                await release.wait()
+            return await observe(method, *args, **kwargs)
+
+        with patch.object(self.manager, "_observe_usage", hold_progress):
+            try:
+                await self.channel.events.put({"type": "session.usage.updated", "event_id": "sample",
+                    "usage": {"seconds": 1}})
+                await asyncio.wait_for(entered.wait(), 2)
+                await self.channel.events.put({"type": "session.output_transcript.delta", "event_id": "a",
+                    "delta": "La suite.", "start_ms": 800, "end_ms": 1200})
+                async with asyncio.timeout(2):
+                    while (event := await self.control.get())["type"] != "transcript":
+                        pass
+                self.assertEqual(event["segments"][-1]["text"], "La suite.")
+            finally:
+                release.set()
+        await self.manager.stop_owner("Goldaj", "off")
+        reservation = self.manager._sessions[self.handle].reservation_id
+        self.assertEqual(self.ledger.reservation(reservation)["state"], "closed")
 
     async def test_native_mobile_publishes_llm_choice_on_the_phone_control_channel(self):
         self.assertTrue((await self.manager.capabilities("Goldaj"))["visual_intent_sync"])

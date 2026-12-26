@@ -46,7 +46,7 @@ async def create_mobile_live(runtime, settings, *, provider=None, provider_autho
             publish=manager.publish, reserve_delegation=manager.reserve_delegation,
             settle_delegation=manager.settle_delegation, config=config,
             select_expression=select_expression if callable(select) else None,
-            legacy_intent_estimation=False)
+            legacy_intent_estimation=False, stream_transcripts=True)
     except (OSError, sqlite3.Error):
         manager._storage_failed = True
         LOG.error("Live journal unavailable; classic mobile remains available")

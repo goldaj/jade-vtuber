@@ -170,6 +170,8 @@ class ProviderSession:
     admitted_delegations: set = field(default_factory=set)
     total_delegations: int = 0
     usage_seconds: float = 0.0
+    usage_task: asyncio.Task | None = None
+    next_usage: tuple | None = None
     last_estimate: float = 0.0
     request_id: str = ""
     sdp_digest: str = ""
@@ -722,6 +724,15 @@ class LiveSessionManager:
         await asyncio.sleep(0)
         await self._request_close(session, session.reason, keep_arm=False)
 
+    async def _report_progress(self, session):
+        # Cumulative usage is passive telemetry. Keep only the newest pending
+        # sample while SQLite is busy, never a backlog ahead of spoken text.
+        while session.next_usage is not None:
+            seconds, active, paused = session.next_usage
+            session.next_usage = None
+            await self._observe_usage("update_usage", session.reservation_id, seconds,
+                                      active_seconds=active, paused_seconds=paused, final=False)
+
     async def _provider_event(self, session, event):
         event_id = event.get("event_id")
         if isinstance(event_id, str):
@@ -759,9 +770,17 @@ class LiveSessionManager:
                 active, paused = usage.get("active_seconds"), usage.get("paused_seconds")
                 if active is None or paused is None:
                     active = paused = None
-                await self._observe_usage("update_usage", session.reservation_id,
-                                         session.usage_seconds, active_seconds=active,
-                                         paused_seconds=paused, final=kind == "session.closed")
+                if kind == "session.closed":
+                    # The ledger ignores late progress once closed. Do not lose
+                    # the terminal observation or let a stale sample replace it.
+                    session.next_usage = None
+                    await self._observe_usage("update_usage", session.reservation_id,
+                                             session.usage_seconds, active_seconds=active,
+                                             paused_seconds=paused, final=True)
+                else:
+                    session.next_usage = (session.usage_seconds, active, paused)
+                    if session.usage_task is None or session.usage_task.done():
+                        session.usage_task = self._spawn(self._report_progress(session), "live-usage-progress")
             elif kind == "session.closed":
                 await self._unknown_cost(session.reservation_id)
         if kind == "session.closed":

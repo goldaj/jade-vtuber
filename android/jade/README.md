@@ -1,10 +1,10 @@
-# Jade pour Android 2.9.1
+# Jade pour Android 2.9.2
 
 Jade peut maintenant te saluer de la main, présenter une paume, poser la main sur le cœur, hausser les épaules, reculer ou lever le poing pour une petite victoire. Ces gestes du modèle 2D fonctionnent avec les tenues du dressing. Tu peux demander « Fais-moi coucou de la main gauche » ou laisser Jade décider pendant la conversation. Le choix du geste et l’expression du visage sont indépendants.
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.9.1** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.9.2** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 

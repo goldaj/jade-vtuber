@@ -324,6 +324,27 @@ def _append_chunks(text, limit=440):
         text = text[len(part):]
 
 
+@dataclass(frozen=True)
+class _JournalEvent:
+    """Snapshot only the validated journal fields, not the provider envelope."""
+    event_id: str
+    fingerprint: str
+    kind: str
+    role: str
+    delta: str = field(repr=False)
+    start_ms: int | None
+    end_ms: int | None
+    observed_at: str
+
+    @classmethod
+    def capture(cls, native, observed_at):
+        raw = native.payload
+        return cls(native.event_id, _digest(_json(raw)), native.kind, native.role,
+                   raw["delta"] if native.role else "",
+                   raw["start_ms"] if native.role else None,
+                   raw["end_ms"] if native.role else None, observed_at)
+
+
 class LiveJournal:
     """Private SQLite transcript/effect journal with seven-day retention.
 
@@ -441,36 +462,38 @@ class LiveJournal:
 
     def event(self, context, event, *, retain, remaining_text=_MAX_TEXT, observed_at=None):
         native = event if isinstance(event, NativeLiveEvent) else NativeLiveEvent(event)
-        event = native.payload
-        key, eid = _key(context), native.event_id
-        fingerprint = _digest(_json(event))
+        row = _JournalEvent.capture(native, observed_at or _now())
+        return bool(self.append_events(context, [row], retain=retain, remaining_text=remaining_text))
+
+    def append_events(self, context, rows, *, retain, remaining_text=_MAX_TEXT):
+        """One ordered transaction, including the consent and replay checks."""
+        key = _key(context)
         with self._db() as db:
             db.execute("BEGIN IMMEDIATE")
-            old = db.execute("SELECT fingerprint FROM live_events WHERE session_key=? AND event_id=?",
-                             (key, eid)).fetchone()
-            if old:
-                if old[0] != fingerprint:
-                    raise LiveJournalConflict("Live event ID reused with different payload")
-                return False
             count = db.execute("SELECT COUNT(*) FROM live_events WHERE session_key=?", (key,)).fetchone()[0]
-            if count >= _MAX_EVENTS:
-                raise ValueError("Live event limit reached")
-            role = native.role
             session = db.execute("SELECT retain FROM live_sessions WHERE session_key=?", (key,)).fetchone()
-            # A worker may have received retain=True before a concurrent
-            # redaction. The durable decision must also be checked under
-            # the same SQLite write transaction.
+            # A queued batch can predate a concurrent redaction.
             retain = bool(retain and session is not None and session["retain"])
-            if role and len(event.get("delta", "")) > remaining_text:
-                raise ValueError("Live transcript budget exceeded")
-            db.execute("""INSERT INTO live_events
-                (session_key,event_id,fingerprint,event_type,role,delta,start_ms,end_ms,created_at)
-                VALUES(?,?,?,?,?,?,?,?,?)""", (
-                key, eid, fingerprint, event["type"], role,
-                event.get("delta", "") if retain and role else "",
-                event.get("start_ms") if role else None,
-                event.get("end_ms") if role else None, observed_at or _now()))
-            return True
+            inserted = 0
+            for row in rows:
+                old = db.execute("SELECT fingerprint FROM live_events WHERE session_key=? AND event_id=?",
+                                 (key, row.event_id)).fetchone()
+                if old:
+                    if old[0] != row.fingerprint:
+                        raise LiveJournalConflict("Live event ID reused with different payload")
+                    continue
+                if count + inserted >= _MAX_EVENTS:
+                    raise ValueError("Live event limit reached")
+                remaining_text -= len(row.delta)
+                if remaining_text < 0:
+                    raise ValueError("Live transcript budget exceeded")
+                db.execute("""INSERT INTO live_events
+                    (session_key,event_id,fingerprint,event_type,role,delta,start_ms,end_ms,created_at)
+                    VALUES(?,?,?,?,?,?,?,?,?)""", (
+                    key, row.event_id, row.fingerprint, row.kind, row.role,
+                    row.delta if retain else "", row.start_ms, row.end_ms, row.observed_at))
+                inserted += 1
+            return inserted
 
     def claim(self, context, operation_key, kind, fingerprint):
         with self._db() as db:
@@ -581,11 +604,26 @@ class LiveJournal:
 
 
 @dataclass
+class _MobileJournal:
+    # While the phone is already playing RTP, SQLite must not pace the
+    # sideband. Exactly one writer per session; a slow commit automatically
+    # groups the following deltas. There is no timer on the first word.
+    seen: dict = field(default_factory=dict)
+    pending: list = field(default_factory=list, repr=False)
+    writer: asyncio.Task | None = None
+
+    async def drain(self):
+        if self.writer is not None:
+            await asyncio.shield(self.writer)
+
+
+@dataclass
 class _Session:
     context: dict
     retain: bool
     person_id: str | None = None
     chunks: list = field(default_factory=list)
+    mobile_journal: _MobileJournal | None = None
     tasks: dict = field(default_factory=dict)
     works: dict = field(default_factory=dict)
     delegations: dict = field(default_factory=dict)
@@ -892,7 +930,7 @@ class LiveConversationBridge:
                  reserve_delegation=None, settle_delegation=None,
                  fragment_wait_seconds=1.25, delegation_timeout=45.0,
                  close_timeout=2.0, config=None, select_expression=None,
-                 legacy_intent_estimation=True):
+                 legacy_intent_estimation=True, stream_transcripts=False):
         if not isinstance(runtime.dialogue, Dialogue):
             raise ValueError("Live requires the shared Jade Dialogue")
         if not 0 <= fragment_wait_seconds <= 5 or not 1 <= delegation_timeout <= 120:
@@ -909,6 +947,7 @@ class LiveConversationBridge:
         self.voice_style = self.config.voice_style
         self.select_expression = select_expression
         self.legacy_intent_estimation = legacy_intent_estimation
+        self.stream_transcripts = stream_transcripts
         self.sessions = {}
         self._session_lock = asyncio.Lock()
         self._recover_lock = asyncio.Lock()
@@ -948,6 +987,8 @@ class LiveConversationBridge:
             await asyncio.to_thread(self.journal.open, context, person_id)
             state = _Session(context, person_id is not None, person_id,
                              style_revision=context.get("style_revision"))
+            if self.stream_transcripts and not context.get("source"):
+                state.mobile_journal = _MobileJournal()
             decisions = context.get("expression_decisions") is True
             if self.select_expression or decisions:
                 state.visual = MobileLiveExpression(
@@ -1108,6 +1149,55 @@ class LiveConversationBridge:
         self._observe_mood(state)
         await self._publish(state, redact_data(projection), closing=closing)
 
+    async def _write_batch(self, state, previous):
+        # At most one transaction in flight and one accumulating batch. A
+        # barrier can await its own batch without waiting for later speech.
+        if previous is not None:
+            await asyncio.shield(previous)
+        queue = state.mobile_journal
+        batch, queue.pending = queue.pending, []
+        retain = await self._check_retention(state)
+        await asyncio.to_thread(self.journal.append_events, state.context, batch, retain=retain)
+
+    @staticmethod
+    def _writer_done(task):
+        # The next event and the closing barrier also propagate errors. Never
+        # leave a failed background task unobserved, even on a quiet session.
+        if not task.cancelled() and task.exception() is not None:
+            LOG.error("Live transcript journal write failed (%s)", type(task.exception()).__name__)
+
+    async def _accept_event(self, state, native, observed_at):
+        """Under state.lock. Only transient mobile text may overtake a commit."""
+        queue = state.mobile_journal
+        remaining = _MAX_TEXT - state.text_length
+        if queue is None:
+            await self._check_retention(state)
+            return await asyncio.to_thread(self.journal.event, state.context, native,
+                retain=state.retain, remaining_text=remaining, observed_at=observed_at)
+
+        row = _JournalEvent.capture(native, observed_at)
+        if queue.writer is not None and queue.writer.done():
+            queue.writer.result()
+        if row.event_id in queue.seen:
+            if queue.seen[row.event_id] != row.fingerprint:
+                raise LiveJournalConflict("Live event ID reused with different payload")
+            return False
+        if len(queue.seen) >= _MAX_EVENTS:
+            raise ValueError("Live event limit reached")
+        if len(row.delta) > remaining:
+            raise ValueError("Live transcript budget exceeded")
+
+        if len(queue.pending) >= 64:
+            await queue.drain()
+            if not state.valid():
+                return False
+        queue.seen[row.event_id] = row.fingerprint
+        queue.pending.append(row)
+        if len(queue.pending) == 1:
+            queue.writer = asyncio.create_task(self._write_batch(state, queue.writer), name="jade-live-journal")
+            queue.writer.add_done_callback(self._writer_done)
+        return True
+
     async def handle_event(self, event, context, send):
         context = _context(context)
         state = self.sessions.get(_key(context))
@@ -1126,11 +1216,8 @@ class LiveConversationBridge:
         async with state.lock:
             if not state.valid():
                 return
-            await self._check_retention(state)
             observed_at = utc_now()
-            if not await asyncio.to_thread(self.journal.event, state.context, native,
-                    retain=state.retain, remaining_text=_MAX_TEXT - state.text_length,
-                    observed_at=observed_at):
+            if not await self._accept_event(state, native, observed_at):
                 return
             if native.role:
                 home = getattr(getattr(self.runtime, "runtime_actions", None), "home", None)
@@ -1310,6 +1397,11 @@ class LiveConversationBridge:
         work = None
         request_key = None
         try:
+            if state.mobile_journal:
+                # The tool waits for its durable input, not the sideband reader.
+                await state.mobile_journal.drain()
+                if not state.valid():
+                    return
             claimed, _previous = await asyncio.to_thread(
                 self.journal.claim, state.context, opkey, "delegation", fingerprint)
             if claimed != "new":
@@ -1334,6 +1426,11 @@ class LiveConversationBridge:
                 await asyncio.to_thread(self.journal.finish, opkey, status, {"status": "missing_context"})
                 return
             question, input_events = request
+            if state.mobile_journal:
+                # The input may include a late fragment accepted after delegation.
+                await state.mobile_journal.drain()
+                if not state.valid():
+                    return
             # A provider may announce the same request using a second
             # delegation ID. New human speech has new input event IDs and
             # therefore remains a distinct, repeatable request.
@@ -1719,7 +1816,8 @@ class LiveConversationBridge:
             # Bounded shutdown: worker/network cancellation cannot hold the
             # session manager hostage while it needs to close the provider.
             await asyncio.wait(tuple(state.tasks.values()), timeout=self.close_timeout)
-        await asyncio.to_thread(self.journal.close, state.context, state.reason)
+        if state.mobile_journal is None:
+            await asyncio.to_thread(self.journal.close, state.context, state.reason)
         state.revision += 1
         # Persistence is offline. A backend ignoring cancellation may still
         # hold Dialogue's lock; it must not delay provider closure indefinitely.
@@ -1735,6 +1833,14 @@ class LiveConversationBridge:
 
     async def _finish_close(self, state):
         async with state.lock:
+            # This task survives a bounded wait by the transport. Never finalise
+            # memory or release the text while its last write is still pending.
+            if state.mobile_journal:
+                try:
+                    await state.mobile_journal.drain()
+                finally:
+                    state.mobile_journal = None
+                    await asyncio.to_thread(self.journal.close, state.context, state.reason)
             # Final timestamp-ordered reconstruction includes the last speaker
             # and any late fragments. Log before memory persistence so a
             # failing memory write cannot suppress the final diagnostic.

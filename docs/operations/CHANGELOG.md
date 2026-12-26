@@ -1,3 +1,7 @@
+## 2026-12-26 · Suivre la parole de Jade en Live
+
+[REC-066 et mesures](handoffs/2026-12-26-codex-synchro-sous-titres.md) · `live_runtime.py`, `live_bridge.py` et `live_sessions.py` envoient le texte sans attendre une transaction SQLite par fragment. `JadeSession` et `LiveCaption` (Android 2.9.2, code 31) suivent la voix et ignorent les renvois identiques. `captions.js` suit la reprise après une pause. Risque résiduel en cas de panne brutale avant la fin du lot en mémoire. Les outils et la clôture attendent son enregistrement. Relecture de 199 fragments fictifs aux intervalles observés, tests Python, 25 suites Web, 14 tests Java et compilation Android. Synchronisation physique encore à confirmer sur le Redmi.
+
 ## 2026-12-26 · Raccorder les mains aux manches du r21
 
 [DEV-101 et contrôles](handoffs/2026-12-26-codex-gestuelle.md) · Web et Android 2.9.1 (30). Paumes tournées vers le ciel avec les pouces vers l’extérieur, salut et poing recalés, poignets de maille et emmanchures superposés dans le bon ordre. La coupe du pantalon de flanelle sans gilet suit désormais le bassin. Les six gestes gardent leur durée et leurs commandes. Le contrôle sur le téléphone du propriétaire reste ouvert dans REC-071.

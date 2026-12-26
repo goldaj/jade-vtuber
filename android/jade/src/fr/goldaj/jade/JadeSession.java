@@ -61,7 +61,7 @@ final class JadeSession {
     private long offeredUntil;
     private final Runnable tick = this::poll;
     private final Runnable clear = this::expireCaption;
-    private long captionUntil;
+    private final LiveCaption liveCaption = new LiveCaption();
 
     JadeSession(JadeActivity activity) {
         a = activity;
@@ -762,13 +762,15 @@ final class JadeSession {
 
     void transcript(String id, JSONObject event) {
         if (closed) return;
+        if (!liveCaption.accept(id, event.optLong("revision", -1))) return;
         JSONArray pieces = event.optJSONArray("segments");
         if (pieces == null) pieces = new JSONArray().put(event);
         if (event.optBoolean("replace"))
             for (int i = lines.length() - 1; i >= 0; i--) {
                 if (id.equals(lines.optJSONObject(i).optString("session"))) lines.remove(i);
             }
-        String caption = "";
+        JSONObject last = null;
+        String lastBody = "";
         for (int p = 0; p < pieces.length(); p++) {
             JSONObject row = pieces.optJSONObject(p);
             if (row == null) continue;
@@ -809,7 +811,8 @@ final class JadeSession {
                 } catch (JSONException ignored) {
                 }
             } else lines.put(item);
-            caption = role.equals("assistant") ? body : "";
+            last = row;
+            lastBody = body;
         }
         JSONArray extra = actions(event.optJSONArray("attachments"));
         if (extra.length() > 0) {
@@ -818,8 +821,23 @@ final class JadeSession {
             lines.put(data("who", "jade", "files", id, "body", "Documents", "actions", extra));
         }
         while (lines.length() > 160) lines.remove(0);
+        if (last != null) {
+            String next =
+                    liveCaption.change(
+                            last.optString("segment_id"),
+                            last.optString("role"),
+                            last.optString("status"),
+                            lastBody);
+            if (next != null && flag("captions-enabled")) {
+                ui.removeCallbacks(clear);
+                a.subtitle(next);
+                if (!next.isEmpty()) {
+                    keepCaption();
+                    ui.postDelayed(clear, LiveCaption.HOLD_MS);
+                }
+            }
+        }
         a.chat.renderMessages(lines);
-        if (!caption.isEmpty()) caption(caption);
     }
 
     private JSONArray actions(JSONArray files) {
@@ -847,11 +865,11 @@ final class JadeSession {
     // A reply may be received in one piece well before playback finishes. Only
     // extend an existing timer on expiry, never enqueue a timer per PCM frame.
     void keepCaption() {
-        captionUntil = SystemClock.uptimeMillis() + 1500;
+        liveCaption.keep(SystemClock.uptimeMillis());
     }
 
     private void expireCaption() {
-        long left = captionUntil - SystemClock.uptimeMillis();
+        long left = liveCaption.remaining(SystemClock.uptimeMillis());
         if (left > 0) ui.postDelayed(clear, left);
         else a.subtitle("");
     }

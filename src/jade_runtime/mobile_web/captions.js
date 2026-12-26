@@ -117,8 +117,16 @@
     if (same && previous.text === last.text && previous.end === last.end_ms) return;
     const now = performance.now();
     const clip = split(tail ? last.text.slice(past.text.length) : last.text);
-    if (same) clip.index = Math.min(previous.index, Math.max(0, clip.parts.length-1));
-    else if (previous) { s.start = null; show(); }
+    if (same) {
+      // A growing segment is already paced by the voice. Once we have shown
+      // its last group, follow the next one immediately instead of spreading
+      // it over the provider's entire interval (which can include silence).
+      // A bulk snapshot still advances by the playback clock.
+      const following = s.start !== null && previous.index === previous.parts.length - 1 &&
+        last.text.startsWith(previous.text) && clip.parts.length === previous.parts.length + 1;
+      clip.index = following ? previous.index + 1 :
+        Math.min(previous.index, Math.max(0, clip.parts.length-1));
+    } else if (previous) { s.start = null; show(); }
     s.clip = {...clip, id:last.segment_id, text:last.text, end:last.end_ms, received:now,
       duration:Number.isFinite(length) && length > 0 ? length / 1000 : 0};
   }

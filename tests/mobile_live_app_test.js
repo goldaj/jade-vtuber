@@ -822,5 +822,20 @@ function testCaptions() {
   now = 29950; c.playback("s1", true);
   assert.equal(box.textContent, b);
   c.endLive(); assert(box.hidden);
+
+  // The provider can append to the same segment after a long silent gap.
+  // Never redistribute words already arriving at speech speed over that gap.
+  now = 0;
+  live("s1","assistant", a, 1); c.playback("s1", true);
+  now = 1500; c.playback("s1", false);
+  now = 12000;
+  live("s1","assistant", a + " " + b, 2, "received", 12000);
+  c.playback("s1", true);
+  assert.equal(box.textContent, b);
+  now = 13600;
+  live("s1","assistant", a + " " + b + " La suite.", 3, "received", 13600);
+  c.playback("s1", true);
+  assert.equal(box.textContent, "La suite.");
+  c.endLive(); assert(box.hidden);
 }
 testCaptions();

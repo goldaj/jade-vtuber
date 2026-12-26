@@ -8,7 +8,9 @@ Le [guide de production](../../jade-modeling/gestures/README.md) décrit le cont
 
 Les lecteurs ajoutent les transformations du corps après la sélection des vêtements. Les articulations et le dessin des mains dépendent du profil r21 v60. Après un changement de MOC, de topologie ou de couche de vêtement, réinspecter les attaches, compiler puis contrôler les gestes sur le Web et dans [l’instrumentation Android](../../android/jade/README.md#contrôler-les-gestes-hors-ligne).
 
-## Sous-titres du téléphone · 2.7.1
+## Sous-titres du téléphone · 2.9.2
+
+En [Live mobile](../architecture/LIVE_MOBILE.md), le serveur transmet le texte dès sa réception et sauvegarde les fragments par lots. Android écarte les versions anciennes d’un segment et laisse expirer la bulle 1,5 s après le dernier fragment nouveau ou signal de lecture. Le salon Web suit les groupes de mots successifs même si le fournisseur réutilise le segment après une pause. Voir le [test de ralentissement du disque](../operations/handoffs/2026-12-26-codex-synchro-sous-titres.md).
 
 Sur Android, `JadeActivity` ancre le texte en bas de sa zone de cinq lignes. La scène définit les marges selon l’orientation et dessine le Dressing après le texte. `JadeSession` conserve son minuteur de lecture. En mode classique, les fragments envoyés au lecteur et, en Live, l’activité de sortie repoussent l’effacement au moins 1,5 seconde après la dernière activité. Un seul rappel est programmé à la fois.
 
