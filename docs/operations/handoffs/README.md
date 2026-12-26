@@ -4,6 +4,8 @@
 
 ## Livraisons récentes
 
+[Programme des 24 gestes et six pilotes · 26 décembre 2026](2026-12-26-codex-gestuelle.md#échanges-accessibles).
+
 [Répliques statiques de Jade](2026-12-24-chatgpt-repliques-statiques.md) · 24 décembre 2026, code intégré sur develop uniquement, sans déploiement.
 
 [Qualification 3D du r21 v60 et synchronisation des branches](2026-12-23-codex-inventaire-r21.md) · 23 décembre 2026, PR 81.
