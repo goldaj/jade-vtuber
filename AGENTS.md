@@ -132,3 +132,5 @@ Préserver les assets Git LFS et leurs droits (`python jade-modeling/verify_asse
 ## Socle commun des agents
 
 Lorsque le référentiel commun privé du propriétaire est accessible via un accès autorisé ou une installation locale, charger ses instructions à une révision approuvée et sélectionner les skills pertinents : context-bootstrap, parallel-coordination, bug-investigation, regression-testing, code-review et agent-handoff. Les arbitrages Jade, la recette, BRANCH_STATE.md et docs/operations/AGENT_COORDINATION.md restent prioritaires. Préserver les validations existantes, les branches et les autorisations de livraison. Signaler les accès manquants et ne pas publier le contenu privé. Cette intégration documentaire ne valide aucune fonctionnalité et n'autorise aucun déploiement.
+
+Pour comparer les outils de Jade avec les contrôles génériques, lire [PROJECT_TOOLKIT.md](PROJECT_TOOLKIT.md). Le profil reste facultatif et local. Conserver les témoins de Jade, y compris les exigences r21 et Android. Aucune récupération interprojets en CI.

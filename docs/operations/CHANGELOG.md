@@ -1,3 +1,7 @@
+## 2026-12-26 · Vérifier localement sept contrôles communs
+
+[Passation et vérifications](handoffs/2026-12-26-codex-toolkit.md) depuis `cda0aa5`. [Profil facultatif](../../PROJECT_TOOLKIT.md) dans `tools/check_toolkit.py` et `tools/check_toolkit_ar.cjs`. Une évolution des sources épinglées demande une revue avant nouvelle comparaison. Cinq tests du profil dans `tests/test_jade_toolkit_profile.py`, 26 tests natifs et six suites JavaScript réussis. Aucun changement de comportement de Jade, de livraison mobile ou de dépendance de la CI.
+
 ## 2026-12-26 · Suivre la parole de Jade en Live
 
 [REC-066 et mesures](handoffs/2026-12-26-codex-synchro-sous-titres.md) · `live_runtime.py`, `live_bridge.py` et `live_sessions.py` envoient le texte sans attendre une transaction SQLite par fragment. `JadeSession` et `LiveCaption` (Android 2.9.2, code 31) suivent la voix et ignorent les renvois identiques. `captions.js` suit la reprise après une pause. Risque résiduel en cas de panne brutale avant la fin du lot en mémoire. Les outils et la clôture attendent son enregistrement. Relecture de 199 fragments fictifs aux intervalles observés, tests Python, 25 suites Web, 14 tests Java et compilation Android. Synchronisation physique encore à confirmer sur le Redmi.

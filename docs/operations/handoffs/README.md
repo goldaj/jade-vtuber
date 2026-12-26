@@ -4,6 +4,8 @@
 
 ## Livraisons récentes
 
+[Contrôles locaux facultatifs · 26 décembre 2026](2026-12-26-codex-toolkit.md) · Comparaison sans changement de version de Jade.
+
 [Programme des 24 gestes et six pilotes · 26 décembre 2026](2026-12-26-codex-gestuelle.md#échanges-accessibles).
 
 [Répliques statiques de Jade](2026-12-24-chatgpt-repliques-statiques.md) · 24 décembre 2026, code intégré sur develop uniquement, sans déploiement.
