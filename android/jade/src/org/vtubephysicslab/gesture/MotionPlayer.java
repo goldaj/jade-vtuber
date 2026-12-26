@@ -131,6 +131,8 @@ public final class MotionPlayer {
     private long start, offset, mixedAt, prior, grace;
     private float crop;
     private float oldX, oldY;
+    private final float[] oldFore = new float[2];
+    final float[] sleeve = new float[2];
     int flip;
     public float inertiaX, inertiaY;
 
@@ -195,6 +197,7 @@ public final class MotionPlayer {
             Arrays.fill(hands, null);
             Arrays.fill(contact, null);
             inertiaX = inertiaY = 0f;
+            Arrays.fill(sleeve, 0f);
             last = blending = false;
         } else if (clip != null) {
             System.arraycopy(pose, 0, previous, 0, COUNT);
@@ -278,9 +281,17 @@ public final class MotionPlayer {
             float decay = (float) Math.exp(-dt / 92.);
             inertiaX = mix(speed(x, oldX, dt), inertiaX, decay);
             inertiaY = mix(speed(y, oldY, dt), inertiaY, decay);
+            for (int s = 0; s < 2; s++) {
+                float rate = (pose[base(s) + FORE] - oldFore[s]) / (.38f * dt);
+                sleeve[s] = dt > 160 ? 0 : mix(Math.min(1, Math.max(-1, rate)), sleeve[s], decay);
+            }
         }
         last = active() || Math.abs(inertiaX) > .001f || Math.abs(inertiaY) > .001f;
-        if (!last) inertiaX = inertiaY = 0;
+        if (!last) {
+            inertiaX = inertiaY = 0;
+            Arrays.fill(sleeve, 0f);
+        }
+        for (int s = 0; s < 2; s++) oldFore[s] = pose[base(s) + FORE];
         prior = now;
         oldX = x;
         oldY = y;

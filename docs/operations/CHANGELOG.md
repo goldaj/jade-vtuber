@@ -1,3 +1,7 @@
+## 2026-12-26 · Des bras plus souples sur les six gestes
+
+[DEV-101 et REC-071](handoffs/2026-12-26-codex-bras.md) · Web et Android 2.9.3 (32). L’épaule lance le geste, le coude se replie et le poignet suit. Les manches souples réagissent à la flexion et à la vitesse de leur bras. Les choix du dressing et les expressions restent indépendants. Essais de scène et émulateur effectués. Appréciation sur téléphone à confirmer.
+
 ## 2026-12-26 · Des répliques plus courtes et plus taquines
 
 [`prompt_chat.txt` et `src/jade_runtime/dialogue.py`](handoffs/2026-12-26-codex-repartie.md) donnent à Jade davantage d’initiative pour chambrer en conversation légère et lui demandent de s’arrêter après la chute. Les explications longues restent possibles. Pour éviter que la personnalité prenne la place des préférences en Live, `tests/test_jade_persona.py` vérifie les deux canaux avec un profil fictif chargé. Le ton reste à apprécier en conversation.

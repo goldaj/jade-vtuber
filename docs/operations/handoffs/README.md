@@ -4,6 +4,8 @@
 
 ## Livraisons récentes
 
+- [26 décembre · Bras articulés, tenues et Android 2.9.3](2026-12-26-codex-bras.md)
+
 [Répartie et concision · 26 décembre 2026](2026-12-26-codex-repartie.md) · Personnalité commune au dialogue classique et à GPT-Live.
 
 [Contrôles locaux facultatifs · 26 décembre 2026](2026-12-26-codex-toolkit.md) · Comparaison sans changement de version de Jade.

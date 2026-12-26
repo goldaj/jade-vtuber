@@ -126,7 +126,8 @@ public final class MotionRig {
         final Arm arm;
         final int offset, leftEnd, rightEnd;
         final float[] roll, crown;
-        final float seat;
+        final float seat, drape;
+        final float[] surface;
 
         Panel(Arm a, int slot) {
             arm = a;
@@ -136,7 +137,8 @@ public final class MotionRig {
             rank = 20;
             offset = leftEnd = rightEnd = 0;
             roll = crown = null;
-            seat = 0;
+            seat = drape = 0;
+            surface = null;
             verts = new float[palmSize];
             uv = new float[palmSize];
             rows = null;
@@ -153,6 +155,7 @@ public final class MotionRig {
                 throw new IllegalArgumentException("Changed vertex count");
             offset = data.optInt("elbowOffset", 0);
             seat = (float) data.optDouble("seat", 0);
+            drape = (float) data.optDouble("drape", 0);
             roll = data.has("roll") ? values(data.getJSONArray("roll")) : null;
             crown = data.has("crown") ? values(data.getJSONArray("crown")) : null;
             if (a == null) {
@@ -185,6 +188,11 @@ public final class MotionRig {
                 }
             }
             rows = data.has("points") ? rows(data.getJSONArray("points")) : null;
+            // Deform the original triangles before interpolating any cut edges.
+            surface =
+                    a != null && a.articulate && seat > 0 && rows != null
+                            ? new float[input.uv(src).length]
+                            : null;
             verts = new float[rows == null ? input.uv(src).length : 2 * rows.length];
             uv = new float[verts.length];
             map(input.uv(src), rows, uv);
@@ -227,12 +235,15 @@ public final class MotionRig {
                 bend,
                 turn;
         float co, si;
+        final boolean articulate;
+        float unitX, unitY, inside, flex, roll, recede, lag;
         boolean replace, covered, capped;
 
         Arm(JSONObject a, JSONObject leg) throws JSONException {
             s = side(a.getString("side"));
             b = base(s);
             out = a.getInt("out");
+            articulate = a.optBoolean("articulate", false);
             skin = index(a.getString("skin"));
             palm = index(a.getString("palm"));
             wristWidth = (float) a.optDouble("wristWidth", 0);
@@ -289,7 +300,18 @@ public final class MotionRig {
             float ay = (float) (Math.sin(fore) * dx + Math.cos(fore) * dy);
             wristX = elbowX + ax * scale;
             wristY = elbowY + ay * scale;
-            bend = -out * p[b + WRIST] * RAD;
+            if (articulate) {
+                float dv = (float) Math.max(.001, Math.hypot(dx, dy));
+                float delta = fore - upper;
+                unitX = dx / dv;
+                unitY = dy / dv;
+                inside = Math.min(1, Math.max(-1, -delta / .75f));
+                flex = ease(Math.abs(delta) / 1.86f);
+                roll = Math.max(-1.14f, Math.min(1.14f, delta));
+                recede = ease((1 - scale) / .62f);
+                lag = -out * player.sleeve[s];
+            }
+            bend = -out * p[b + WRIST] * RAD * (1 - .41f * recede);
             turn = p[b + TURN];
             Hand h = hands.get(player.hands[s]);
             replace = h != null && turn >= .5f;
@@ -341,7 +363,7 @@ public final class MotionRig {
             for (int j = 0; j < h.strips.length; j++) {
                 float[] row = h.strips[j];
                 float w = row[1];
-                float rise = row[0] * mix(1, h.edge[1], edge * w);
+                float rise = row[0] * mix(1, h.edge[1], edge * w) * (1 - .35f * recede);
                 float span = mix(fit, mix(1, h.edge[2], edge), w);
                 float roll = h.edge[0] * edge * w * Math.max(0, rise - hinge * .5f);
                 double theta = angle + bend * w;
@@ -377,10 +399,67 @@ public final class MotionRig {
             }
         }
 
+        // Bend the two overlapping panels in one local frame. Only the rest
+        // of a deep flexion uses the front/back ordering. Apply projection last.
+        void shapeElbow(Panel layer, boolean top, float dx, float dy) {
+            float bx = top ? ex - sx : 0, by = top ? ey - sy : 0, r = layer.seat;
+            float xx = (dx - bx) / r, yy = (dy - by) / r;
+            float along = xx * unitX + yy * unitY, lateral = xx * unitY - yy * unitX;
+            if ((along <= -2.8f && top) || (flex == 0 && scale == 1 && lag == 0)) {
+                point[0] = dx;
+                point[1] = dy;
+                return;
+            }
+            if (along >= 2.8f && !top) {
+                float shift = r * along * (1 - scale);
+                point[0] = dx - unitX * shift;
+                point[1] = dy - unitY * shift;
+                return;
+            }
+            float cloth = layer.drape, h = along, w = lateral;
+            if (Math.abs(along) < 2.8f) {
+                float side = inside * lateral, inner = ease(.5f + .5f * side);
+                float load = flex * ease(1 - Math.abs(along) / 1.65f);
+                w -= load * (.10f * lateral + .05f * inside) * (1 - .58f * cloth);
+                if (cloth != 0) {
+                    float bias = Math.abs(along) - .33f * side - .11f * lag * inside;
+                    float crease = ease(1 - Math.abs(bias - .55f) / .62f);
+                    float ridge = ease(1 - Math.abs(bias - 1.19f) / .65f);
+                    float pull =
+                            flex
+                                    * cloth
+                                    * (.18f + .82f * inner)
+                                    * ease((2.8f - Math.abs(along)) / .72f);
+                    w += inside * pull * (.095f * ridge - .109f * crease);
+                    h += pull * along * (.053f * crease - .027f * ridge);
+                    w += .085f * cloth * lag * ease(1 - Math.abs(along - 1.36f) / 1.30f);
+                }
+            }
+            float span = Math.min(2.8f, 1.73f + .89f * Math.max(0, Math.abs(lateral) - .88f));
+            float turnWeight = ease(.5f + .5f * along / span);
+            float arc = roll * (1 - (.22f + .46f * (1 - scale)) * cloth);
+            float theta = arc * (turnWeight - (top ? 0 : 1));
+            float c = (float) Math.cos(theta), d = (float) Math.sin(theta);
+            float axial = d * w + c * h, width = c * w - d * h;
+            if (!top) {
+                if (axial > 0) axial *= scale;
+            } else if (along > -1.65f && scale < 1) {
+                float ca = (float) Math.cos(arc), sa = (float) Math.sin(arc);
+                float projection =
+                        Math.max(0, ca * axial - sa * width)
+                                * (1 - scale)
+                                * ease((along + 1.65f) / .8f);
+                axial -= ca * projection;
+                width += sa * projection;
+            }
+            point[0] = bx + r * (unitX * axial + unitY * width);
+            point[1] = by + r * (unitY * axial - unitX * width);
+        }
+
         float[] segment(Panel layer) {
-            float[] dst = layer.verts;
-            if (layer.part == PALM) return dst;
-            map(input.vertices(layer.src), layer.rows, dst);
+            if (layer.part == PALM) return layer.verts;
+            float[] dst = layer.surface == null ? layer.verts : layer.surface;
+            map(input.vertices(layer.src), layer.surface == null ? layer.rows : null, dst);
             boolean top = layer.part == UPPER || layer.part == CAP, edge = layer.part == RELAXED;
             float theta = top ? upper : fore + (edge ? bend : 0);
             float c = (float) Math.cos(theta), d = (float) Math.sin(theta);
@@ -398,26 +477,51 @@ public final class MotionRig {
                             conform
                                     * layer.offset
                                     * ease(1 - Math.abs(oy - units * dst[k + 1] - ey) / (wy - ey));
-                if (top && layer.seat != 0) {
+                if (top && layer.seat != 0 && !articulate) {
                     float rx = dx - (ex - sx), ry = dy - (ey - sy);
                     float fold = .365f * conform * ease(.52f + ry / (1.87f * layer.seat));
                     dx -= fold * rx;
                     dy -= fold * ry;
                 }
-                if (edge) {
+                if (articulate && layer.seat > 0) {
+                    shapeElbow(layer, top, dx, dy);
+                    dx = point[0];
+                    dy = point[1];
+                } else if (edge) {
                     float roll = ease(2 * turn) * ease(dy / (u * 9));
                     float center = vx * dy / vy;
                     dx = mix(dx, center * .68f + dx * .65f, roll);
-                    dy *= 1 - .29f * roll;
+                    float depth = 1 - .36f * recede * ease(dy / (u * 9));
+                    dy *= (1 - .29f * roll) * depth;
+                    dx -= center * .68f * roll * (1 - depth);
                 } else if (!top) {
                     float h = Math.max(0, dx * vx + dy * vy) * shrink;
                     dx -= vx * h;
                     dy -= vy * h;
                 }
-                dst[k] = (tx + c * dx - d * dy - ox) / units;
-                dst[k + 1] = (oy - ty - d * dx - c * dy) / units;
+                float ca = c, sa = d;
+                if (articulate && top) {
+                    float span = ey - sy;
+                    if (layer.drape != 0) {
+                        float spread = (float) Math.abs(Math.sin(upper - p[LEAN] * RAD));
+                        float load =
+                                layer.drape * spread * ease(1 - Math.abs(dy / span - .26f) / .26f);
+                        float inner = ease(.55f - 3 * out * dx / span);
+                        dx += out * load * span * (.027f * inner - .011f);
+                        dy += load * span * (.032f * inner - .009f);
+                    }
+                    float weight = ease((dy + .39f * out * dx + .21f * span) / (.52f * span));
+                    if (weight != 1) {
+                        float angle = mix(p[LEAN] * RAD, upper, .22f + .78f * weight);
+                        ca = (float) Math.cos(angle);
+                        sa = (float) Math.sin(angle);
+                    }
+                }
+                dst[k] = (tx + ca * dx - sa * dy - ox) / units;
+                dst[k + 1] = (oy - ty - sa * dx - ca * dy) / units;
             }
-            return dst;
+            if (layer.surface != null) map(dst, layer.rows, layer.verts);
+            return layer.verts;
         }
 
         void leg(boolean foot, float x, float y) {

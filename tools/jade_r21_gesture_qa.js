@@ -18,7 +18,14 @@ window.motionQA = async ({ app, doll, c, raw, ids, fit, index, verifyLook, enume
         open: ["rose", "winter", 0, "rose", 0, 0],
         cozyFlat: ["winter", "winter", 1, "rose", 0, 0],
     };
-    if (doll.textures.length > handAtlas + 1) presets.local = ["local", "local", 0, "rose", 1, 3, 2];
+    // Exercise the same arm under both long knits, with the local skin as the control.
+    // These looks are numerical checks only. They are never part of a public sheet.
+    if (doll.textures.length > handAtlas + 1) {
+        presets.local = ["local", "local", 0, "base", 0, 0];
+        presets.underCozy = ["local", "local", 1, "base", 0, 0];
+        presets.underRose = ["local", "local", 8, "base", 0, 0];
+        presets.localAccessories = ["local", "local", 0, "rose", 1, 3, 2];
+    }
     const accessories = ["", "BOB_BOW", "ROSE_BARRETTE"];
     const reset = () => {
         rig.player.stop(0, true);
@@ -219,7 +226,7 @@ window.motionQA = async ({ app, doll, c, raw, ids, fit, index, verifyLook, enume
         clock = 0,
         previous = 0;
     function capture({ id, ms, side, name, tight, yaw = 0, shake = 0, drag = 0, alpha = false }) {
-        if (name === "local" || !presets[name]) throw Error("No private renders");
+        if (!Object.hasOwn(presets, name) || presets[name].includes("local")) throw Error("No private renders");
         const key = [name, id, side, tight].join("/");
         if (key !== playKey || ms <= previous) {
             begin(id, side);

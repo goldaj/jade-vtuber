@@ -1,6 +1,8 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
-## Gestes du modèle r21 · 2.9.1
+## Gestes du modèle r21 · 2.9.3
+
+Les [trajectoires et le profil des manches](../../jade-modeling/gestures/README.md#bras-et-vêtements-en-mouvement--293) se règlent côté production. Les lecteurs Web et Java suivent la même chaîne et appliquent une inertie par manche. Les contacts et le cadrage restent calculés à l’exécution. [Recette et limites](../operations/handoffs/2026-12-26-codex-bras.md).
 
 Les [poignets et rebords de manche](../../jade-modeling/gestures/README.md#mains-et-manches--291) sont calculés dans les lecteurs distribués depuis le Lab. L’atlas des mains est lié au profil et au contrôle d’export, à réviser ensemble.
 

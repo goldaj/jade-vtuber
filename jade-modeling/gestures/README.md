@@ -1,6 +1,6 @@
 # Gestes du corps de Jade r21
 
-[Répertoire et recette](../../docs/backlog/GESTUELLE.md) · [Passation](../../docs/operations/handoffs/2026-12-26-codex-gestuelle.md) · [Atelier de référence b5c7046](https://github.com/goldaj/vtube-physics-lab/tree/b5c7046cc10eec51d17046dba81c776ae025495b/tools/wardrobe/gesture) · [Skill de reprise](https://github.com/goldaj/vtube-physics-lab/blob/b5c7046cc10eec51d17046dba81c776ae025495b/skills/live2d-gesture/SKILL.md)
+[Répertoire et recette](../../docs/backlog/GESTUELLE.md) · [Passation](../../docs/operations/handoffs/2026-12-26-codex-gestuelle.md) · [Atelier de référence cfa0b4c](https://github.com/goldaj/vtube-physics-lab/tree/cfa0b4cf6e753e72d17584ce3836f43fb82e6b53/tools/wardrobe/gesture) · [Skill de reprise](https://github.com/goldaj/vtube-physics-lab/blob/cfa0b4cf6e753e72d17584ce3836f43fb82e6b53/skills/live2d-gesture/SKILL.md)
 
 ## Choisir une action
 
@@ -34,6 +34,20 @@ Avant une retouche, étudier un tutoriel ciblé et réutiliser Cubism déjà ouv
 2. Pour un haut supplémentaire, décrire ses attaches une seule fois dans le profil. Associer les épaules, les manches courtes, les manches longues et les poignets selon leur construction. Pour un vêtement à cheval sur le buste et les deux bras, isoler les ailes. Éviter d’entraîner le centre avec les coudes. Garder les réserves invisibles hors geste et distinctes des masques du visage.
 3. Décrire le bas selon ses appuis et la matière libre. Vérifier la jonction pantalon, cheville, socquette et chaussure pour les deux jambes. Les cheveux et les pans libres reçoivent une impulsion du geste en plus de la physique de base. L’appui est contrôlé dans le repère du personnage avant sa translation à l’écran.
 4. Si la géométrie ou les textures changent, réinspecter les donneurs et recalibrer le profil. Le contrôle lie les données à l’empreinte du MOC. L’atlas de main du Web est placé avant la texture privée. Sur Android il est placé après l’emplacement réservé à cette texture. Conserver cette séparation.
+
+## Bras et vêtements en mouvement · 2.9.3
+
+Les six courbes utilisent `"interpolation": "flow"`. Leur durée, les accents et les maintiens restent inchangés. Faire partir l’appui et l’épaule, suivre avec le coude et terminer par le poignet, dans les deux sens. La projection `curl` donne de la profondeur en raccourcissant l’avant-bras quand la main vient vers la caméra. Dans le [profil](r21.json), garder `articulate` sur les deux bras et la calibration `edge` pour la paume offerte. Ne pas ajouter de déformateur au visage.
+
+| Zone | Montage | Point à vérifier |
+|---|---|---|
+| Bras découvert, base et Local | Volume du coude et raccord de la clavicule | Pause au raccourci maximal, au changement de main et à la descente |
+| T-shirt vert | Emmanchure intégrée au buste | Couture quand le coude s’écarte, y compris sous une surcouche |
+| Bouffant noir | Calotte, `drape` 0,55 | Peau masquée à la racine, sans écrasement du bord |
+| Gilet Cozy | Manche, `drape` 0,78 | Retour élastique de la maille, revers au poignet |
+| Cache-cœur rose | Manche, `drape` 1 | Pli intérieur et poignets sur les deux bras, y compris sur une autre robe |
+
+[Guide du Lab](https://github.com/goldaj/vtube-physics-lab/blob/cfa0b4cf6e753e72d17584ce3836f43fb82e6b53/tools/wardrobe/gesture/README.md#articuler-le-bras-et-comparer-deux-passages) · [Mesures et protocole de reprise](../../docs/operations/handoffs/2026-12-26-codex-bras.md). Pour comparer les versions, exporter les deux paquets avec `gesture_lab.py trace` au même pas. Examiner ensuite les textures en mouvement dans l’application. La trace ne mesure que les centres des articulations de la pose de référence.
 
 ## Mains et manches · 2.9.1
 

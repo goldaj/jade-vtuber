@@ -4,7 +4,9 @@
 
 ## État du 26 décembre 2026
 
-**Étapes 1 à 8 réalisées.** [Production et reproduction](../../jade-modeling/gestures/README.md) · [Outils du Lab](https://github.com/goldaj/vtube-physics-lab/tree/b5c7046cc10eec51d17046dba81c776ae025495b/tools/wardrobe/gesture) · [Contrôles et limites](../operations/handoffs/2026-12-26-codex-gestuelle.md). Étapes 9 et 10 en P1, étape 11 en P2. Seuls les pilotes 01 à 06 et les deux gestes de tête existants sont aujourd’hui jouables par cette voie.
+**Étapes 1 à 8 réalisées.** [Production et reproduction](../../jade-modeling/gestures/README.md) · [Outils du Lab](https://github.com/goldaj/vtube-physics-lab/tree/cfa0b4cf6e753e72d17584ce3836f43fb82e6b53/tools/wardrobe/gesture) · [Contrôles et limites](../operations/handoffs/2026-12-26-codex-gestuelle.md). Étapes 9 et 10 en P1, étape 11 en P2. Seuls les pilotes 01 à 06 et les deux gestes de tête existants sont aujourd’hui jouables par cette voie.
+
+**Retouche 2.9.3.** Les six gestes gardent leur calendrier et utilisent des trajectoires continues. [Flexion des bras, plis et recette](../operations/handoffs/2026-12-26-codex-bras.md). Le naturel sur téléphone reste à apprécier dans REC-071.
 
 **Retouche 2.9.1.** Les pilotes 01 à 06 utilisent des poignets articulés et quatre dessins de main recalés sur Jade. L’essai des deux gestes paume en l’air doit confirmer le sens des pouces, y compris du côté opposé. REC-071 reste ouverte sur téléphone.
 
@@ -43,6 +45,8 @@
 - Distinguer contrôles hors ligne, navigateur, exécutable Android, offre de mise à jour et essai physique. Mesurer l’ordre audio/décision/début/fin, les interruptions et le retour au repos. Conserver les gestes tactiles, secousses, zoom, déplacements et la physique sans double impulsion.
 
 ## Essai sur téléphone
+
+En 2.9.3, comparer le salut et la paume offerte côté droit et côté gauche au repos, à mi-montée et à la descente. Enchaîner la main sur le cœur et le haussement d’épaules en changeant de haut. Comparer les manches longues au bras découvert, finir avec le petit recul et le poing levé. Vérifier la jonction du poignet à vitesse réelle.
 
 Cette liste appartient à REC-071. Le répertoire validé reste distinct de l’acceptation du rendu.
 

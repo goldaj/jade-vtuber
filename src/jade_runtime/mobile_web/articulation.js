@@ -22,6 +22,7 @@
       this.run = null;
       this.previous = null;
       this.inertia = [0, 0];
+      this.sleeve = [0, 0];
       this.last = null;
       this.crop = 0;
     }
@@ -75,6 +76,7 @@
       if (immediate) {
         this.previous = this.last = null;
         this.inertia.fill(0);
+        this.sleeve.fill(0);
         this.hands = {};
         this.clear();
       }
@@ -155,13 +157,18 @@
         for (let k = 0; k < 2; k++) {
           const speed = dt > 160 ? 0 : Math.max(-1, Math.min(1, (((k ? y : x) - last[k]) * 23) / dt));
           this.inertia[k] = mix(speed, this.inertia[k], decay);
+          const rate = (p[sides[k] + ".fore"] - last[k + 2]) / (0.38 * dt);
+          this.sleeve[k] = dt > 160 ? 0 : mix(Math.min(1, Math.max(-1, rate)), this.sleeve[k], decay);
         }
       }
       this.last =
         this.run || this.previous || this.inertia.some((v) => Math.abs(v) > 0.001)
-          ? { 0: x, 1: y, at: now }
+          ? { 0: x, 1: y, 2: p["R.fore"], 3: p["L.fore"], at: now }
           : null;
-      if (!this.last) this.inertia.fill(0);
+      if (!this.last) {
+        this.inertia.fill(0);
+        this.sleeve.fill(0);
+      }
       return !!(this.run || this.previous);
     }
   }
@@ -295,11 +302,16 @@
           arm,
           offset: spec.elbowOffset || 0,
           seat: spec.seat || 0,
+          drape: spec.drape || 0,
           covered: spec.covered && new Uint16Array(spec.covered),
           part: spec.part,
           src,
           slot,
           rank: spec.rank,
+          // Cut the posed surface, not the fold. A cuff cut can leave
+          // arbitrarily thin triangles across the elbow of the donor.
+          surface: a.articulate && spec.seat && spec.points
+            ? new Float32Array(2 * spec.count) : null,
           rows: spec.points,
           verts: new Float32Array(2 * count),
           uv: spec.points
@@ -398,7 +410,18 @@
       a.ay = Math.sin(a.fore) * dx + Math.cos(a.fore) * dy;
       a.wristX = a.elbowX + a.ax * a.scale;
       a.wristY = a.elbowY + a.ay * a.scale;
-      a.bend = -sign * p[side + "wrist"] * rad;
+      if (a.profile.articulate) {
+        const dv = Math.max(0.001, Math.hypot(dx, dy)),
+          delta = a.fore - a.upper;
+        a.vx = dx / dv;
+        a.vy = dy / dv;
+        a.inside = Math.min(1, Math.max(-1, -delta / 0.75));
+        a.flex = ease(Math.abs(delta) / 1.86);
+        a.roll = Math.max(-1.14, Math.min(1.14, delta));
+        a.recede = ease((1 - a.scale) / 0.62);
+        a.lag = -sign * player.sleeve[a.s === "R" ? 0 : 1];
+      }
+      a.bend = -sign * p[side + "wrist"] * rad * (1 - 0.41 * (a.recede || 0));
       a.angle = Math.atan2(a.ax, -a.ay) + a.bend;
       a.turn = p[side + "turn"];
       a.hand = data.hands[player.hands[a.s]];
@@ -418,7 +441,8 @@
       for (let j = 0; j < strips.length; j++) {
         const row = strips[j],
           w = row[1];
-        const rise = row[0] * mix(1, profile[1], edge * w);
+        // As the wrist points at the viewer it leads the fingertips in depth.
+        const rise = row[0] * mix(1, profile[1], edge * w) * (1 - 0.35 * (a.recede || 0));
         const width = mix(fit, mix(1, profile[2], edge), w);
         const roll = profile[0] * edge * w * Math.max(0, rise - hinge * 0.5);
         const theta = angle + a.bend * w;
@@ -454,12 +478,74 @@
         item.verts[2 * k + 1] = (oy - a.wristY - d * dx - c * dy) / units;
       }
     }
+    // The tips of the two panels share a continuous bend for shallow angles.
+    // Once the arm closes further, their overlap provides the depth ordering.
+    // Project the whole result onto the foreshortened forearm axis only after
+    // bending so the inside of a short, flexed sleeve cannot collapse.
+    function shapeElbow(a, item, upper, dx, dy) {
+      const ex = upper ? a.ex - a.sx : 0,
+        ey = upper ? a.ey - a.sy : 0,
+        r = item.seat,
+        ux = a.vx,
+        uy = a.vy,
+        x = (dx - ex) / r,
+        y = (dy - ey) / r;
+      const along = x * ux + y * uy,
+        lateral = x * uy - y * ux;
+      if ((along <= -2.8 && upper) || (a.flex === 0 && a.scale === 1 && a.lag === 0)) {
+        point[0] = dx;
+        point[1] = dy;
+        return;
+      }
+      if (along >= 2.8 && !upper) {
+        const shift = r * along * (1 - a.scale);
+        point[0] = dx - ux * shift;
+        point[1] = dy - uy * shift;
+        return;
+      }
+      const cloth = item.drape;
+      let h = along, w = lateral;
+      if (Math.abs(along) < 2.8) {
+        const side = a.inside * lateral,
+          inner = ease(0.5 + 0.5 * side),
+          load = a.flex * ease(1 - Math.abs(along) / 1.65);
+        // Taper the crook and preserve the volume on the opposite side.
+        w -= load * (0.10 * lateral + 0.05 * a.inside) * (1 - 0.58 * cloth);
+        if (cloth) {
+          const bias = Math.abs(along) - 0.33 * side - 0.11 * a.lag * a.inside;
+          const crease = ease(1 - Math.abs(bias - 0.55) / 0.62);
+          const ridge = ease(1 - Math.abs(bias - 1.19) / 0.65);
+          const pull = a.flex * cloth * (0.18 + 0.82 * inner) * ease((2.8 - Math.abs(along)) / 0.72);
+          w += a.inside * pull * (0.095 * ridge - 0.109 * crease);
+          h += pull * along * (0.053 * crease - 0.027 * ridge);
+          // Loose material trails the rotation, never the wrist seam.
+          w += 0.085 * cloth * a.lag * ease(1 - Math.abs(along - 1.36) / 1.30);
+        }
+      }
+      const span = Math.min(2.8, 1.73 + 0.89 * Math.max(0, Math.abs(lateral) - 0.88));
+      const turn = ease(0.5 + 0.5 * along / span);
+      const arc = a.roll * (1 - (0.22 + 0.46 * (1 - a.scale)) * cloth);
+      const theta = arc * (turn - (upper ? 0 : 1)),
+        c = Math.cos(theta), d = Math.sin(theta);
+      let axial = d * w + c * h, width = c * w - d * h;
+      if (!upper) {
+        if (axial > 0) axial *= a.scale;
+      } else if (along > -1.65 && a.scale < 1) {
+        const ca = Math.cos(arc), sa = Math.sin(arc);
+        const projection = Math.max(0, ca * axial - sa * width) * (1 - a.scale) *
+          ease((along + 1.65) / 0.8);
+        axial -= ca * projection;
+        width += sa * projection;
+      }
+      point[0] = ex + r * (ux * axial + uy * width);
+      point[1] = ey + r * (uy * axial - ux * width);
+    }
     function segment(item) {
-      const out = item.verts,
+      const out = item.surface || item.verts,
         a = item.arm;
       if (item.part === "palm") return out;
       const source = api.getDrawableVertices(item.src);
-      if (item.rows) mapRows(source, item.rows, out);
+      if (item.rows && !item.surface) mapRows(source, item.rows, out);
       else out.set(source);
       const upper = item.part === "upper" || item.part === "cap",
         edge = item.part === "relaxed";
@@ -484,28 +570,52 @@
           dx -= a.conform * item.offset * ease(1 - Math.abs(toY(out[k + 1]) - a.ey) / (a.wy - a.ey));
         // Tuck the rear cap inside the forward elbow as the arm bends.
         // Leave the forearm's rounded end at full depth when foreshortening.
-        if (upper && item.seat) {
+        if (upper && item.seat && !a.profile.articulate) {
           const rx = dx - (a.ex - a.sx),
             ry = dy - (a.ey - a.sy);
           const fold = 0.365 * a.conform * ease(0.52 + ry / (1.87 * item.seat));
           dx -= fold * rx;
           dy -= fold * ry;
         }
-        if (edge) {
+        if (a.profile.articulate && item.seat) {
+          shapeElbow(a, item, upper, dx, dy);
+          dx = point[0];
+          dy = point[1];
+        } else if (edge) {
           const roll = ease(2 * a.turn) * ease(dy / (u * 9));
           const center = (vx * dy) / vy;
           dx = mix(dx, center * 0.68 + dx * 0.65, roll);
-          dy *= 1 - 0.29 * roll;
+          const depth = 1 - 0.36 * (a.recede || 0) * ease(dy / (u * 9));
+          dy *= (1 - 0.29 * roll) * depth;
+          dx -= center * 0.68 * roll * (1 - depth);
         } else if (!upper) {
           // Foreshorten only along the forearm, retaining wrist and cuff width.
           const h = Math.max(0, dx * vx + dy * vy) * shrink;
           dx -= vx * h;
           dy -= vy * h;
         }
-        out[k] = (ex + c * dx - d * dy - ox) / units;
-        out[k + 1] = (oy - ey - d * dx - c * dy) / units;
+        if (a.profile.articulate && upper) {
+          // Keep the armhole with the clavicle. Let the outside roll up
+          // earlier than the armpit as the elbow opens away from the torso.
+          const span = a.ey - a.sy;
+          if (item.drape) {
+            const flex = Math.abs(Math.sin(a.upper - p.lean * rad));
+            const load = item.drape * flex * ease(1 - Math.abs(dy / span - 0.26) / 0.26);
+            const inner = ease(0.55 - 3 * a.out * dx / span);
+            dx += a.out * load * span * (0.027 * inner - 0.011);
+            dy += load * span * (0.032 * inner - 0.009);
+          }
+          const weight = ease((dy + 0.39 * a.out * dx + 0.21 * span) / (0.52 * span));
+          const angle = mix(p.lean * rad, a.upper, 0.22 + 0.78 * weight);
+          const co = weight === 1 ? c : Math.cos(angle), si = weight === 1 ? d : Math.sin(angle);
+          out[k] = (ex + co * dx - si * dy - ox) / units;
+          out[k + 1] = (oy - ey - si * dx - co * dy) / units;
+        } else {
+          out[k] = (ex + c * dx - d * dy - ox) / units;
+          out[k + 1] = (oy - ey - d * dx - c * dy) / units;
+        }
       }
-      return out;
+      return item.surface ? mapRows(out, item.rows, item.verts) : out;
     }
     function legs(side, isFoot, x, y) {
       const leg = data.legs[side],
