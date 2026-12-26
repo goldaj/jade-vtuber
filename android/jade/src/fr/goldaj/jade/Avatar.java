@@ -469,6 +469,30 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             return model.getParameterIndex(CubismFramework.getIdManager().getId(key));
         }
 
+        // Fade only the small overlap at each wrist once, before GL upload.
+        private void blendWrists(Bitmap image, JSONObject layout) throws JSONException {
+            Canvas mask = new Canvas(image);
+            Paint paint = new Paint();
+            paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_IN));
+            for (Iterator<String> it = layout.keys(); it.hasNext(); ) {
+                JSONObject hand = layout.getJSONObject(it.next());
+                JSONArray edge = hand.optJSONArray("blend");
+                if (edge == null) continue;
+                JSONArray r = hand.getJSONArray("rect");
+                paint.setShader(
+                        new LinearGradient(
+                                (float) edge.getDouble(0),
+                                (float) edge.getDouble(1),
+                                (float) edge.getDouble(2),
+                                (float) edge.getDouble(3),
+                                0x00ffffff,
+                                0xffffffff,
+                                Shader.TileMode.CLAMP));
+                mask.drawRect(r.getInt(0), r.getInt(1), r.getInt(2), r.getInt(3), paint);
+            }
+            mask.setBitmap(null);
+        }
+
         void open(String id) throws IOException, JSONException {
             next = id.equals("next");
             String root = "models/" + id + "/";
@@ -482,6 +506,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
             // setupRenderer retains this lightweight view. Keep the original
             // model as the sole update target and the one freed by delete().
             CubismModel owner = model;
+            JSONObject handLayout = null;
             try {
                 if (next) {
                     dress = new JadeDressView(owner, files.getJSONArray("Textures").length());
@@ -492,6 +517,7 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                                     new JSONObject(
                                             new String(read(assets, "r21-joints.json"), "UTF-8"));
                             if (mocHash.equals(data.getString("export"))) {
+                                handLayout = data.getJSONObject("hands");
                                 joints =
                                         new JadeJointView(
                                                 dress,
@@ -543,8 +569,11 @@ final class Avatar extends TextureView implements TextureView.SurfaceTextureList
                 try (InputStream input = assets.open("r21-hands.png")) {
                     glGenTextures(1, handAtlas, 0);
                     if (handAtlas[0] == 0) throw new IOException("Missing hand atlas slot");
-                    Bitmap image = BitmapFactory.decodeStream(input);
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    opts.inMutable = true;
+                    Bitmap image = BitmapFactory.decodeStream(input, null, opts);
                     if (image == null) throw new IOException("Invalid hand atlas");
+                    blendWrists(image, handLayout);
                     upload(handAtlas[0], image);
                     renderer.bindTexture(joints.rig.atlas, handAtlas[0]);
                     String[] ids = {

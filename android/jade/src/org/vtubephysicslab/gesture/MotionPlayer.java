@@ -211,9 +211,9 @@ public final class MotionPlayer {
         Arrays.fill(contact, null);
         if (clip != null) {
             long t = Math.max(0, now - start);
-            if (speaking) grace=now+280;
+            if (speaking) grace = now + 280;
             if (!exiting && phrase && clip.hold > 0 && t >= clip.hold) {
-                if (speaking || now<grace) offset = t - clip.hold;
+                if (speaking || now < grace) offset = t - clip.hold;
                 else exiting = true;
             }
             t -= offset;
@@ -252,13 +252,15 @@ public final class MotionPlayer {
                 }
             }
         }
-        float target=tight?1f:0f;
-        crop=last?mix(crop,target,clamp((now-prior)/140f)):target;
-        if (crop>0)
+        float target = tight ? 1f : 0f;
+        crop = last ? mix(crop, target, clamp((now - prior) / 140f)) : target;
+        if (crop > 0)
             for (int s = 0; s < 2; s++) {
                 int b = base(s);
                 pose[b + ARM] -= Math.max(0, pose[b + ARM] - 7) * .53f * crop;
-                pose[b + FORE] += clamp((pose[b + FORE] - 50) / 65) * 14 * crop;
+                float inward = clamp((pose[b + FORE] - 50) / 65) * 14 * crop;
+                pose[b + FORE] += inward;
+                pose[b + WRIST] -= inward * .77f;
             }
         if (blending) {
             float w = ease((now - mixedAt) / 360f);

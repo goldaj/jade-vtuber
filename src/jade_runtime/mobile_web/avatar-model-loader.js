@@ -187,7 +187,7 @@
       const assets = await supplemental;
       let joints = null;
       if (assets && mocSha && assets.data.export === mocSha) {
-        const texture = new PIXI.Texture(new PIXI.BaseTexture(assets.image));
+        const texture = new PIXI.Texture(new PIXI.BaseTexture(ArticulatedMotion.skinAtlas(assets.data, assets.image)));
         textures.add(texture);
         if (texture.valid) joints = {data:assets.data, atlas:candidate.textures.push(texture)-1};
       }

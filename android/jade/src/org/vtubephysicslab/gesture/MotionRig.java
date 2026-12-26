@@ -54,7 +54,11 @@ public final class MotionRig {
     private final boolean[] moved;
     private final ArrayList<Panel> lifted = new ArrayList<>();
     private final Map<String, Hand> hands = new HashMap<>();
-    private boolean prepared;
+    private boolean prepared, moving;
+    private static final int COLUMNS = 5;
+    private final int palmSize;
+    private final short[] handIndices;
+    private final ArrayList<Integer> restCuffs = new ArrayList<>();
     private final float[] shoulder, lift;
     private final float skirt, cuff;
     private final float ox, oy, units, u, cx, cy, yoke, width, height;
@@ -100,12 +104,17 @@ public final class MotionRig {
     }
 
     static final class Hand {
-        final float[] rect, scale, pivot;
+        final float[] rect, scale, pivot, edge;
+        final float rootWidth;
+        final float[][] strips;
 
         Hand(JSONObject o) throws JSONException {
             rect = values(o.getJSONArray("rect"));
             pivot = values(o.getJSONArray("pivot"));
             scale = values(o.getJSONArray("scale"));
+            strips = o.has("strips") ? rows(o.getJSONArray("strips")) : null;
+            edge = strips == null ? null : values(o.getJSONArray("edge"));
+            rootWidth = (float) o.optDouble("rootWidth", 0);
         }
     }
 
@@ -116,6 +125,8 @@ public final class MotionRig {
         final float[][] rows;
         final Arm arm;
         final int offset, leftEnd, rightEnd;
+        final float[] roll, crown;
+        final float seat;
 
         Panel(Arm a, int slot) {
             arm = a;
@@ -124,11 +135,13 @@ public final class MotionRig {
             part = PALM;
             rank = 20;
             offset = leftEnd = rightEnd = 0;
-            verts = new float[8];
-            uv = new float[8];
+            roll = crown = null;
+            seat = 0;
+            verts = new float[palmSize];
+            uv = new float[palmSize];
             rows = null;
             covered = null;
-            triangles = new short[] {0, 2, 1, 0, 3, 2};
+            triangles = handIndices;
         }
 
         Panel(Arm a, JSONObject data, int i) throws JSONException {
@@ -139,6 +152,9 @@ public final class MotionRig {
             if (input.uv(src).length != data.getInt("count") * 2)
                 throw new IllegalArgumentException("Changed vertex count");
             offset = data.optInt("elbowOffset", 0);
+            seat = (float) data.optDouble("seat", 0);
+            roll = data.has("roll") ? values(data.getJSONArray("roll")) : null;
+            crown = data.has("crown") ? values(data.getJSONArray("crown")) : null;
             if (a == null) {
                 part = WINGS;
                 leftEnd = data.getJSONArray("ends").getInt(0) * 2;
@@ -191,7 +207,7 @@ public final class MotionRig {
         final int s, b, skin, out, palm;
         final float[][] anchors;
         final ArrayList<Integer> covers = new ArrayList<>(), caps = new ArrayList<>();
-        final float knee, ankle, toeX, toeY;
+        final float knee, ankle, toeX, toeY, wristWidth;
         float sx,
                 sy,
                 ex,
@@ -219,6 +235,10 @@ public final class MotionRig {
             out = a.getInt("out");
             skin = index(a.getString("skin"));
             palm = index(a.getString("palm"));
+            wristWidth = (float) a.optDouble("wristWidth", 0);
+            JSONArray cuffs = a.optJSONArray("seatAtRest");
+            if (cuffs != null)
+                for (int i = 0; i < cuffs.length(); i++) restCuffs.add(index(cuffs.getString(i)));
             anchors = rows(a.getJSONArray("anchors"));
             knee = (float) leg.getJSONArray("knee").getDouble(1);
             ankle = (float) leg.getJSONArray("ankle").getDouble(1) - cuff;
@@ -256,8 +276,8 @@ public final class MotionRig {
             scale = 1 - p[b + CURL];
             if (player.contact[s] != null) {
                 solve(player.contact[s]);
-                p[b + ARM] = (p[LEAN]-upper/RAD)*out;
-                p[b + FORE] = (p[LEAN]-fore/RAD)*out;
+                p[b + ARM] = (p[LEAN] - upper / RAD) * out;
+                p[b + FORE] = (p[LEAN] - fore / RAD) * out;
             }
             conform = ease(Math.abs(upper - fore) / 1.3f);
             co = (float) Math.cos(upper);
@@ -273,7 +293,11 @@ public final class MotionRig {
             turn = p[b + TURN];
             Hand h = hands.get(player.hands[s]);
             replace = h != null && turn >= .5f;
-            if (replace) hand(h, panels[palm], Math.atan2(ax, -ay) + bend);
+            if (replace) {
+                double theta = Math.atan2(ax, -ay);
+                if (h.strips != null) flexHand(h, panels[palm], theta);
+                else hand(h, panels[palm], theta + bend);
+            }
         }
 
         float fit(float from, double to) {
@@ -305,6 +329,35 @@ public final class MotionRig {
             double tx = (dx * along - dy * h) / r, ty = (dy * along + dx * h) / r;
             upper = fit(upper, Math.atan2(ty, tx) - Math.atan2(uy, ux));
             fore = fit(fore, Math.atan2(dy * d / r - ty, dx * d / r - tx) - Math.atan2(vy, vx));
+        }
+
+        // The wrist stays aligned with the garment while the fingers turn.
+        void flexHand(Hand h, Panel panel, double angle) {
+            float edge = 1 - ease(2 * turn - 1);
+            float fit = wristWidth / (h.scale[0] * h.rootWidth);
+            float hinge = .39f * wristWidth;
+            float x0 = wristX + hinge * (float) Math.sin(angle);
+            float y0 = wristY - hinge * (float) Math.cos(angle);
+            for (int j = 0; j < h.strips.length; j++) {
+                float[] row = h.strips[j];
+                float w = row[1];
+                float rise = row[0] * mix(1, h.edge[1], edge * w);
+                float span = mix(fit, mix(1, h.edge[2], edge), w);
+                float roll = h.edge[0] * edge * w * Math.max(0, rise - hinge * .5f);
+                double theta = angle + bend * w;
+                float c = (float) Math.cos(theta), d = (float) Math.sin(theta);
+                float x = x0 + (rise - hinge) * d;
+                float y = y0 - (rise - hinge) * c;
+                for (int t = 0; t < COLUMNS; t++) {
+                    int k = 2 * (j * COLUMNS + t);
+                    float f = t / (float) (COLUMNS - 1);
+                    float lateral = -out * (mix(row[2], row[5], f) * span + roll);
+                    panel.verts[k] = (x + lateral * c - ox) / units;
+                    panel.verts[k + 1] = (oy - y - lateral * d) / units;
+                    panel.uv[k] = mix(row[3], row[6], f);
+                    panel.uv[k + 1] = mix(row[4], row[7], f);
+                }
+            }
         }
 
         void hand(Hand h, Panel panel, double angle) {
@@ -345,9 +398,19 @@ public final class MotionRig {
                             conform
                                     * layer.offset
                                     * ease(1 - Math.abs(oy - units * dst[k + 1] - ey) / (wy - ey));
-                if (edge) dx *= 1 - .43f * ease(2 * turn) * ease(Math.max(0, dy) / (u * 8));
-                else if (!top) {
-                    float h = (dx * vx + dy * vy) * shrink;
+                if (top && layer.seat != 0) {
+                    float rx = dx - (ex - sx), ry = dy - (ey - sy);
+                    float fold = .365f * conform * ease(.52f + ry / (1.87f * layer.seat));
+                    dx -= fold * rx;
+                    dy -= fold * ry;
+                }
+                if (edge) {
+                    float roll = ease(2 * turn) * ease(dy / (u * 9));
+                    float center = vx * dy / vy;
+                    dx = mix(dx, center * .68f + dx * .65f, roll);
+                    dy *= 1 - .29f * roll;
+                } else if (!top) {
+                    float h = Math.max(0, dx * vx + dy * vy) * shrink;
                     dx -= vx * h;
                     dy -= vy * h;
                 }
@@ -410,6 +473,29 @@ public final class MotionRig {
             String key = keys.next();
             hands.put(key, new Hand(pages.getJSONObject(key)));
         }
+        int rowCount = 0;
+        for (Hand h : hands.values()) {
+            int count = h.strips == null ? 2 : h.strips.length;
+            if (rowCount != 0 && rowCount != count)
+                throw new IllegalArgumentException("Incompatible hand topology");
+            rowCount = count;
+        }
+        palmSize = rowCount > 2 ? 2 * COLUMNS * rowCount : 8;
+        if (rowCount <= 2) handIndices = new short[] {0, 2, 1, 0, 3, 2};
+        else {
+            handIndices = new short[(rowCount - 1) * (COLUMNS - 1) * 6];
+            for (int r = 0, pos = 0; r < rowCount - 1; r++) {
+                for (int j = 0; j < COLUMNS - 1; j++) {
+                    int k = r * COLUMNS + j, next = k + COLUMNS;
+                    handIndices[pos++] = (short) k;
+                    handIndices[pos++] = (short) (k + 1);
+                    handIndices[pos++] = (short) next;
+                    handIndices[pos++] = (short) next;
+                    handIndices[pos++] = (short) (k + 1);
+                    handIndices[pos++] = (short) (next + 1);
+                }
+            }
+        }
         String[] classes = {"torso", "short", "yoke", "skirt", "legR", "legL", "footR", "footL"};
         JSONObject map = data.getJSONObject("groups");
         for (int i = 0; i < classes.length; i++) {
@@ -443,13 +529,14 @@ public final class MotionRig {
 
     public void step(long now, boolean speaking, boolean tight) {
         prepared = false;
-        enabled = player.tick(now, speaking, tight);
+        enabled = moving = player.tick(now, speaking, tight);
     }
 
     public int[] ranks() {
         int[] source = input.order();
-        if (!enabled) return source;
         if (!prepared) {
+            enabled = moving || arms[0].any(restCuffs);
+            if (!enabled) return source;
             for (Arm a : arms) a.prepare();
             prepared = true;
         }
@@ -486,9 +573,12 @@ public final class MotionRig {
         Panel layer = panels[i];
         if (layer == null || (!sizing && !enabled)) return input.triangles(i);
         if (sizing && input.triangles(i).length > layer.triangles.length) return input.triangles(i);
-        return !sizing && layer.covered != null && layer.arm.covered
-                ? layer.covered
-                : layer.triangles;
+        if (sizing || layer.covered == null) return layer.triangles;
+        boolean underSleeves =
+                layer.part == WINGS
+                        ? arms[0].covered && arms[1].covered
+                        : (layer.part == UPPER ? layer.arm.capped : layer.arm.covered);
+        return underSleeves ? layer.covered : layer.triangles;
     }
 
     public float[] uv(int i, boolean sizing) {
@@ -519,17 +609,28 @@ public final class MotionRig {
             if (layer != null && k < layer.rightEnd) {
                 Arm a = arms[k < layer.leftEnd ? 0 : 1];
                 float dx = x - a.sx, dy = y - a.sy;
-                point[0] = a.x + a.co * dx - a.si * dy;
-                point[1] = a.y + a.si * dx + a.co * dy;
+                float f = layer.roll == null ? 1 : layer.roll[k / 2];
+                float angle = mix(p[LEAN] * RAD, a.upper, f);
+                float co = (float) Math.cos(angle), si = (float) Math.sin(angle);
+                float spread = (float) Math.sin(a.upper - p[LEAN] * RAD);
+                float crown = layer.crown == null ? 0 : layer.crown[k / 2] * spread * spread;
+                point[0] = a.x + co * dx - si * dy + a.out * crown * .23f;
+                point[1] = a.y + si * dx + co * dy - crown;
+                if (f < 1) {
+                    float w =
+                            ease((Math.abs(x - cx) - shoulder[0]) / (shoulder[1] - shoulder[0]))
+                                    * ease((y - lift[0]) / (lift[1] - lift[0]));
+                    point[1] += (1 - f) * (1 - w) * u * (p[a.b + LIFT] + a.out * p[TWIST] * 15);
+                }
             } else if (group >= LEG) arms[group % 2].leg(group >= FOOT, x, y);
             else {
                 trunk(x, y);
-                if (group == SHORT || group == YOKE) {
+                if (group == SHORT || group == YOKE || group == SKIRT) {
                     Arm a = arms[x < cx ? 0 : 1];
                     float w =
-                            ease((Math.abs(x - cx) - shoulder[0]) / (shoulder[1]-shoulder[0]))
-                                    * ease((y - lift[0]) / (lift[1]-lift[0]))
-                                    * ease((lift[3] - y) / (lift[3]-lift[2]));
+                            ease((Math.abs(x - cx) - shoulder[0]) / (shoulder[1] - shoulder[0]))
+                                    * ease((y - lift[0]) / (lift[1] - lift[0]))
+                                    * ease((lift[3] - y) / (lift[3] - lift[2]));
                     point[1] -= w * u * (p[a.b + LIFT] + a.out * p[TWIST] * 15);
                 }
                 if (group == SKIRT) {

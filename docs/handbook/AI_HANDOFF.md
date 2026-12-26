@@ -11,7 +11,7 @@ Les chemins courts partent de [jade_runtime](../../src/jade_runtime/), les contr
 
 | Sujet | Premiers fichiers à lire | Ce qui doit rester vrai et comment le vérifier |
 | --- | --- | --- |
-| Gestes r21 | [Production et outillage](../../jade-modeling/gestures/README.md), `gestures.py`, `live_expression.py` | Une décision par tour, indépendante du visage et de l’audio. Recompiler les copies des lecteurs depuis le Lab. [Mesures et cas à rejouer](../operations/handoffs/2026-12-26-codex-gestuelle.md). |
+| Gestes r21 | [Production et outillage](../../jade-modeling/gestures/README.md), `gestures.py`, `live_expression.py` | Une décision par tour, indépendante du visage et de l’audio. Recompiler les copies des lecteurs depuis le Lab b5c7046. Contrôler les pouces des deux côtés et la superposition du poignet rose. [Mesures et cas à rejouer](../operations/handoffs/2026-12-26-codex-gestuelle.md). |
 | Dialogue, concurrence et sorties | [main.py](../../main.py), `orchestrator.py`, `turn_arbitration.py` | Une seule réponse en cours par fil. Contrôler le [routage](../architecture/INTERACTION_ROUTING.md) et l’[arbitrage](../architecture/ORCHESTRATION_CONCURRENT.md) avant de toucher aux files. |
 | Fin de phrase et voix classique | `voice_turns.py`, `early_speech.py`, `discord_voice.py` | Distinguer silence détecté, audio disponible et lecture effective. `test_jade_voice_turns.py`, `test_jade_early_speech.py` et `test_jade_discord_voice_output.py`. |
 | GPT-Live | `live_bridge.py`, `live_sessions.py`, `discord_live.py`, `discord_live_policy.py`, `discord_dave.py` | Examiner l’état de session et la sortie audio séparément. Éviter la double voix. [Mobile](../architecture/LIVE_MOBILE.md), [Discord](../architecture/DISCORD_LIVE.md), `test_live_bridge.py`. |

@@ -104,7 +104,7 @@ public final class JadeDressView extends CubismModel {
         }
         restX = rest[pivot];
         restY = rest[pivot+1];
-        for (int i : new int[]{shirt, band, pants[0], pants[1]}) tailor(i);
+        for (int i : new int[]{wrap[0], shirt, camisole, band, pants[0], pants[1]}) tailor(i);
         closeSeam();
         // A ruby from the earring panel avoids bringing dark lace onto light tops.
         float[] gem = bounds(super.getDrawableVertexUvs(drops[0]));
@@ -184,19 +184,28 @@ public final class JadeDressView extends CubismModel {
         for (int k = 0; k < uv.length; k += 2) {
             float x = (uv[k] - box[0]) / (box[1] - box[0]);
             float y = (box[3] - uv[k+1]) / (box[3] - box[2]);
-            if (i == shirt) {
+            if (i == wrap[0]) {
+                // Keep both armholes under the cardigan. Preserve the crossover and waist.
+                float dx = x - .5f;
+                delta[k] = -units * Math.signum(dx) * 36 * ramp((Math.abs(dx) - .24f) / .16f)
+                        * ramp((.6f - y) / .2f);
+            } else if (i == camisole) {
+                delta[k] = -units * 92 * (x - .5f) * ramp((y - .70f) / .23f);
+            } else if (i == shirt) {
                 float dx = x - .515f;
                 float gain = Math.min(1, y * 5.7f) * (114 + 57 * Math.max(0, 1 - Math.abs(y - .52f) * 3.3f));
                 delta[k] = units * Math.signum(dx) * ramp((Math.abs(dx) - .08f) / .23f) * gain;
                 delta[k+1] = -units * Math.max(0, (y - .7f) / .3f) * (63 - 116*(x-.5f)*(x-.5f));
             } else if (i == band) {
                 float dx = x - .51f;
-                float gain = 22 + 179 * ramp((y - .13f) / .69f);
+                // Ease the waistband into the first row of both trouser legs.
+                float gain = 12 + 71 * (1 - (float)Math.cos(Math.PI * ramp(y / .85f)));
                 delta[k] = units * Math.signum(dx) * gain * ramp((Math.abs(dx) - .07f) / (.30f + .10f*y));
                 delta[k+1] = -units * Math.max(0, 32 - y * 150);
             } else {
                 boolean left = i == pants[0];
-                float gain = 193 * (1 - (float)Math.pow(ramp(y/.176f), 2.6));
+                float flare = Math.max(0, y - .095f);
+                float gain = Math.max(0, 149 - 206 * y - flare * (1040 + 6810 * flare));
                 delta[k] = units * (left ? -1 : 1) * gain * ramp(((left ? 1-x : x) - .115f) / (.43f+y));
             }
         }
@@ -244,7 +253,9 @@ public final class JadeDressView extends CubismModel {
         show(puff, retro && !tunic && !wrapped);
         mask[camisole] = flag(top.equals("rose"));
         mask[embroidered] = flag(bottom.equals("rose"));
-        show(wrap, wrapped);
+        // Match the web dressing. The outer knit encloses both wrap sleeves.
+        show(wrap, wrapped && !tunic);
+        mask[wrap[0]] = flag(wrapped);
         show(ribbon, bow);
         show(socks, sock);
         show(sockBacks, sock);
@@ -366,7 +377,7 @@ public final class JadeDressView extends CubismModel {
             }
             return out;
         }
-        if (!tunic && shifts[i] != null) {
+        if (shifts[i] != null && (i == wrap[0] ? tunic : !tunic && (i != camisole || cuff))) {
             float[] out = points[i], delta = shifts[i];
             for (int k = 0; k < v.length; k++) out[k] = v[k] + delta[k];
             return out;

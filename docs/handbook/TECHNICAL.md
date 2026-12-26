@@ -1,6 +1,8 @@
 # Guide technique : architecture, infrastructure et algorithmes de Jade sur develop
 
-## Gestes du modèle r21 · 2.9.0
+## Gestes du modèle r21 · 2.9.1
+
+Les [poignets et rebords de manche](../../jade-modeling/gestures/README.md#mains-et-manches--291) sont calculés dans les lecteurs distribués depuis le Lab. L’atlas des mains est lié au profil et au contrôle d’export, à réviser ensemble.
 
 Le [guide de production](../../jade-modeling/gestures/README.md) décrit le contrat, le compilateur, les deux lecteurs et les tests. `gestures.py` contient les choix sémantiques. Le préfixe du dialogue mobile et les trois réponses nommées des décisions Live transmettent le geste directement avec l’intention. Les deux commandes restent indépendantes. La projection de `body_motion` continue à servir aux commandes explicites de la scène. Les observations `jointMotion` et `performance` indiquent les capacités et ce qui a été réellement joué.
 

@@ -1,6 +1,6 @@
 # Gestes du corps de Jade r21
 
-[Répertoire et recette](../../docs/backlog/GESTUELLE.md) · [Passation](../../docs/operations/handoffs/2026-12-26-codex-gestuelle.md) · [Atelier de référence f122da6](https://github.com/goldaj/vtube-physics-lab/tree/f122da6ecf812ee697bd0ebc4f75bd4a033cde6f/tools/wardrobe/gesture) · [Skill de reprise](https://github.com/goldaj/vtube-physics-lab/blob/f122da6ecf812ee697bd0ebc4f75bd4a033cde6f/skills/live2d-gesture/SKILL.md)
+[Répertoire et recette](../../docs/backlog/GESTUELLE.md) · [Passation](../../docs/operations/handoffs/2026-12-26-codex-gestuelle.md) · [Atelier de référence b5c7046](https://github.com/goldaj/vtube-physics-lab/tree/b5c7046cc10eec51d17046dba81c776ae025495b/tools/wardrobe/gesture) · [Skill de reprise](https://github.com/goldaj/vtube-physics-lab/blob/b5c7046cc10eec51d17046dba81c776ae025495b/skills/live2d-gesture/SKILL.md)
 
 ## Choisir une action
 
@@ -9,9 +9,9 @@ Le r21 v60 reste le modèle de référence. Les six gestes se combinent avec les
 | Action | Accent | Maintien | Fin de la courbe sans maintien prolongé | À observer |
 |---|---:|---|---:|---|
 | [Petit coucou](01-wave.json) · `wave` | 850 | — | 2 120 | Appui décalé, épaule et coude, paume ouverte, inflexion du poignet. |
-| [Paume offerte](02-offer_palm.json) · `offer_palm` | 940 | 1 400 | 2 320 | Épaule qui avance, avant-bras en raccourci et paume tournée vers l’interlocuteur. |
+| [Paume offerte](02-offer_palm.json) · `offer_palm` | 940 | 1 400 | 2 320 | Épaule qui avance, avant-bras en raccourci et paume tournée vers le ciel, pouce vers l’extérieur. |
 | [Main sur le cœur](03-hand_to_heart.json) · `hand_to_heart` | 835 | 1 250 | 2 320 | Le poignet suit la poitrine. Le contact reste en place pendant la respiration et un changement de haut. |
-| [Haussement d’épaules](04-shrug.json) · `shrug` | 728 | — | 1 950 | Les deux paumes apparaissent, avec des décalages entre les épaules et les coudes. |
+| [Haussement d’épaules](04-shrug.json) · `shrug` | 728 | — | 1 950 | Les épaules se lèvent, les coudes se plient, les deux paumes montent en décalé, pouces vers l’extérieur. |
 | [Petit recul](05-step_back.json) · `step_back` | 558 | — | 1 870 | Un pas en profondeur suggéré en 2D, un appui conservé et les deux mains en protection. |
 | [Petite victoire](06-victory.json) · `victory` | 643 | — | 2 220 | Flexion, impulsion sur l’avant du pied, poing levé et amorti du retour. |
 
@@ -35,6 +35,18 @@ Avant une retouche, étudier un tutoriel ciblé et réutiliser Cubism déjà ouv
 3. Décrire le bas selon ses appuis et la matière libre. Vérifier la jonction pantalon, cheville, socquette et chaussure pour les deux jambes. Les cheveux et les pans libres reçoivent une impulsion du geste en plus de la physique de base. L’appui est contrôlé dans le repère du personnage avant sa translation à l’écran.
 4. Si la géométrie ou les textures changent, réinspecter les donneurs et recalibrer le profil. Le contrôle lie les données à l’empreinte du MOC. L’atlas de main du Web est placé avant la texture privée. Sur Android il est placé après l’emplacement réservé à cette texture. Conserver cette séparation.
 
+## Mains et manches · 2.9.1
+
+Le [cours de dessin des mains](https://tips.clip-studio.com/en-us/articles/8196) sert de repère pour le volume du poignet, la courbe des phalanges et les doigts au repos. Les [croquis de haussement](https://forums.tapas.io/t/how-messy-are-your-sketches/32601) servent à lire la ligne épaules, coudes et paumes. Les principes de [rotation](https://docs.live2d.com/en/cubism-editor-tutorials/deformer/) et de [liaison des maillages](https://docs.live2d.com/en/cubism-editor-manual/skinning/) de Cubism guident le raccord. Les dessins extérieurs restent des références d’observation.
+
+- Pour le salut, régler la rotation de l’avant-bras avant l’oscillation locale de la main. Conserver la même épaisseur de poignet pendant le changement de vue. Pour la victoire, lire le pouce devant les doigts repliés. Le recul conserve ses appuis.
+- Pour la présentation et le haussement, la paume s’ouvre vers le ciel. Dans les deux sens, le pouce s’écarte du buste et les doigts se prolongent sur le côté. Ne pas inverser globalement toutes les mains. Au haussement, les épaules précèdent les paumes avec un léger décalage. Vérifier la montée, le maximum et la descente.
+- Dans `r21.json`, relever sur chaque vue de main le rectangle de texture, le pivot, l’axe, la largeur à la racine et le bord de raccord. Le Lab construit les rangées de sommets. Les lecteurs déforment le poignet et adoucissent la zone de recouvrement dès le chargement de la texture. La main de repos et la main dessinée sont exclusives. La rotation passe par une vue de tranche. Un changement de dessin reste possible entre deux images successives.
+- Pour une manche longue, relever le bord visible du poignet sur la texture. Masquer le tissu arrière par la peau et garder le rebord devant le poignet. Les deux réserves `SKIRT_PANEL_01_L_OUTER` et `SKIRT_PANEL_07_R_OUTER` servent au rebord rose sur cet export. Vérifier leur disponibilité avant de changer de MOC. Cozy réutilise ses revers. Séparer la broderie de poche du contour intérieur de manche.
+- Vérifier le volume du coude, l’emmanchure et le haut vert sous chaque manche longue. Rose et Cozy restent deux couches extérieures concurrentes dans le dressing. Le contrôle de superposition forcée protège aussi le lecteur si les deux drapeaux sont reçus ensemble.
+- Sans gilet, le bord de l’empiècement de flanelle rejoint les colonnes externes des jambes. Ajuster ensemble `offset` (Web) et `tailor` (Android) sur un recul en caraco, en vérifiant aussi le haut vert et le haut noir. Quand le pantalon est porté sous Cozy, les panneaux du modèle couvrent déjà cette zone.
+- Après une retouche des mains, revoir les repères UV du pouce dans `tools/jade_r21_gesture_qa.js` et l’empreinte de l’image dans `tools/jade_publication_export.py`. La publication autorise le fichier approuvé explicitement. Les deux lecteurs doivent utiliser la même image.
+
 ## Construire et vérifier
 
 Travailler depuis la racine du dépôt officiel. Utiliser Python 3.11 avec les dépendances des contrôles de rendu, Playwright et Chromium, les composants Cubism autorisés localement et le Lab de la révision indiquée. Désigner un répertoire temporaire privé hors du dépôt. Les commandes suivantes emploient PowerShell.
@@ -56,18 +68,19 @@ python -m unittest tests.test_body_gestures tests.test_mobile_live_expression te
 
 ## Origine des mains
 
-Création originale du 26 décembre 2026 avec l’outil de dessin ImageGen intégré en mode transparent. Le PNG RGBA 1 254 × 1 254 est commun aux deux applications. Les rectangles, échelles et pivots sont dans le profil. L’instruction de production est conservée ci-dessous pour la reprise artistique. La référence reproductible du lecteur est le PNG versionné.
+Création originale du 26 décembre 2026 avec l’outil de dessin ImageGen intégré en mode transparent. Le PNG RGBA 1 254 × 1 254 est commun aux deux applications. Les rectangles, échelles et pivots sont dans le profil. L’instruction de production est conservée ci-dessous pour la reprise artistique. La référence reproductible du lecteur est le [PNG versionné](../../src/jade_runtime/mobile_web/r21-hands.png) de la 2.9.1. Son empreinte SHA-256 est `7ec946edc776bd1ab8fa81f69247ac40c1c9bd31923b85559a77857238bf52f5`.
 
 <details>
 <summary>Instruction envoyée à l’outil de dessin</summary>
 
 ```text
-Production texture atlas for an original Live2D anime character. Generate ONE clean square transparent PNG containing exactly FOUR isolated hand sprites, laid out on an invisible 2x2 grid, centered within their separate quadrants with generous transparent spacing. Just four drawings of the SAME adult woman's slender RIGHT hand and short stub of bare wrist. All wrists point straight DOWN and end with the same width, just a short length of forearm below the palm, cut level at bottom with no outline across wrist cut so it can connect to an articulated arm. Each sprite fully within its own quadrant, no overlap, no grid lines, no captions. Natural graceful, petite hands in a premium VTuber illustration style. Pale luminous warm ivory skin, very light peach (#ffeadc), rosy soft shading (#edb7a5) on fingertips and palm base. Fine muted reddish brown outlines, tiny natural pink nails, tasteful soft painterly gradients and subtle luminosity. Simple confident line work that reads at small screen size. No gloves, no jewelry, no sleeves, no background, no drop shadow.
-TOP LEFT: friendly waving OPEN PALM towards viewer. Fingers pointing UP, four fingers extended slightly spread, thumb on image RIGHT. Exactly five digits.
-TOP RIGHT: back of the hand visible, four elongated fingers pointing UP relaxed and close together slightly bent, thumb on image LEFT. Graceful gesture to place on chest. Soft nail detail.
-BOTTOM LEFT: small cheerful raised relaxed closed FIST from palm side, four fingers naturally curled and thumb closed OVER them. Wrist vertical.
-BOTTOM RIGHT: palm-up OFFERING gesture, foreshortened perspective, view from slightly above of an open cupped hand presenting a gift directly towards viewer. Empty, relaxed fingers bending toward viewer, palm visible. Wrist pointing DOWN.
-All four in identical style, cutout textures on transparent alpha, without a colored matte or check pattern. No other objects.
+Production asset for Jade, the adult anime character in this reference. Draw ONLY 4 separate hand sprites on a fully transparent SQUARE 2×2 rigging texture atlas. Match the reference girl's existing narrow wrist, light, delicate small hand and slender fingers. Japanese 2D game illustration with soft painterly edges just like reference. Skin is extremely light warm ivory (#ffede3, almost white in the middle), gentle diffused peach shading only toward the edges (#e8aca0), very thin soft salmon skin-colored contour that melts into the shading. Simple gently rounded forms, very few interior lines, soft translucent shadows in finger webbing. Tiny natural pale nails only where appropriate. No dark outline, no wrinkles or graphic palm lines, NO photoreal hands, no shiny nail polish, no jewelry, no sleeves.
+Each quadrant contains one complete separate sprite centered with clear gutters. Four matching hands at a similar scale. Exactly 5 digits per hand, anatomically correct. Each hand has a short smooth stem of bare wrist extending past the heel of the palm roughly a quarter of the cell height, wrist ends in a flat horizontal cut with NO outline at the cut. For the first 3 poses the wrist is vertical at bottom center. Soft clean edges, transparent padding all around each sprite.
+TOP LEFT: friendly gentle waving hand of the character on screen left. Open palm facing viewer. Fingers point UP together in a lively gently curved relaxed grouping with only small airy gaps, delicate pinky on image left, thumb on image RIGHT angled slightly out, no stiff fan.
+TOP RIGHT: back of the hand to rest on heart. Slender fingers point UP, close to each other, relaxed, naturally graduated tips, small pale nails, thumb at image LEFT tucked alongside.
+BOTTOM LEFT: small cute closed cheering fist, palm side towards the viewer. Rounded arc of four curled, nestled fingers, thumb from image RIGHT resting diagonally OUTSIDE over the index and middle fingers. Relaxed little victory fist.
+BOTTOM RIGHT: a graceful palm UP presentation gesture drawn IN PROFILE. Wrist enters from LOWER RIGHT of that cell pointing diagonally up-left, turns smoothly into a LONG almost HORIZONTAL hand, fingers extending to the LEFT edge of its own quadrant, slightly raised at their tips. Palm facing the sky as if balancing a tiny feather, thumb softly raised above the palm. Elegant cupped shape. This one must be seen FROM THE SIDE, not foreshortened, fingertips extend FAR LEFT not pointing at camera. No objects in palm.
+Output just these four disjoint skin sprites, no text, body, labels, grid, framing or effects.
 ```
 
 </details>

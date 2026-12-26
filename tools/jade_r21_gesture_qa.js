@@ -33,6 +33,35 @@ window.motionQA = async ({ app, doll, c, raw, ids, fit, index, verifyLook, enume
         reset();
         if (!rig.player.start(id, side, 0)) throw Error("unplayable " + id);
     }
+    // The cuff has to enclose a relaxed hand even before the first
+    // gesture, on its last frame, and with an inner and outer knit together.
+    function restCuffs(look) {
+        evaluate(look);
+        reset();
+        const z = guard.stack();
+        verifyLook(look, z);
+        for (const a of data.arms) {
+            if (!a.seatAtRest?.some(show)) continue;
+            const find = (part, bare) => {
+                const matches = a.panels.filter((p) =>
+                    p.part === part && (p.src === a.skin) === bare && show(p.slot)
+                );
+                if (matches.length !== 1) throw Error("Missing or repeated " + part + " on " + look);
+                return z[index.get(matches[0].slot)];
+            };
+            const front = find("fore", false);
+            const rear = find("cuff", false);
+            const wrist = find("fore", true);
+            const relaxed = find("relaxed", true);
+            if (!(rear < wrist && wrist < relaxed && relaxed < front) || show(a.palm))
+                throw Error("Wrong opening at rest " + look);
+            const torso = index.get("RESTORED_TORSO");
+            if (visible(torso) &&
+                c.getDrawableVertexIndexCount(torso) !== data.wings.RESTORED_TORSO.covered.length)
+                throw Error("Inner short sleeve visible " + look);
+            guard.report.restCuffs = (guard.report.restCuffs || 0) + 1;
+        }
+    }
     const samples = new Map();
     function catalogue() {
         const groups = new Map(),
@@ -61,6 +90,15 @@ window.motionQA = async ({ app, doll, c, raw, ids, fit, index, verifyLook, enume
                     throw Error("Missing hand " + look);
                 if (a.side === "R" && c.getDrawableTextureIndices(hand) !== handAtlas)
                     throw Error("Wrong atlas");
+                const cuffs = a.panels.filter((p) => p.part === "cuff" && visible(index.get(p.slot)));
+                const fronts = a.panels.filter(
+                    (p) => p.part === "fore" && p.src !== a.skin && visible(index.get(p.slot))
+                );
+                const skin = index.get(a.panels.find((p) => p.part === "fore" && p.src === a.skin).slot);
+                if (fronts.length > 1 || fronts.length !== cuffs.length || z[skin] >= z[hand])
+                    throw Error("Inconsistent wrist stack " + look);
+                if (cuffs.length && z[index.get(cuffs[0].slot)] >= z[skin])
+                    throw Error("Back of cuff above arm " + look);
                 for (const p of a.panels) {
                     const i = index.get(p.slot);
                     if (!visible(i)) continue;
@@ -117,6 +155,7 @@ window.motionQA = async ({ app, doll, c, raw, ids, fit, index, verifyLook, enume
                         throw Error(p.src + " non-finite");
                 }
         }
+        for (const look of [...examples, ...Object.values(presets)]) restCuffs(look);
         reset();
         return {
             count,
@@ -126,6 +165,29 @@ window.motionQA = async ({ app, doll, c, raw, ids, fit, index, verifyLook, enume
             layers: [...layers],
             samples: Object.fromEntries(samples),
         };
+    }
+    // The thumb and fingertips belong to the painted hand, independently
+    // of which anatomical arm is leading and whether the view is cropped.
+    function checkPalms(replay) {
+        let hands = 0;
+        for (const a of Object.values(rig.arms)) {
+            if (!visible(a.palm)) continue;
+            const thumb = guard.landmark(a.palm, 880, 825);
+            const fingers = guard.landmark(a.palm, 653, 901);
+            const base = guard.landmark(a.palm, 1018, 943);
+            const out = a.out;
+            if (
+                a.hand !== data.hands.offer ||
+                (thumb[0] - base[0]) * out < 36 ||
+                (fingers[0] - thumb[0]) * out < 60 ||
+                thumb[1] > fingers[1] - 12
+            )
+                throw Error("Inward or inverted palm " + JSON.stringify({ replay, thumb, fingers, base }));
+            hands++;
+        }
+        if (hands !== (replay.id === "shrug" ? 2 : 1))
+            throw Error("Wrong number of upturned palms " + JSON.stringify(replay));
+        guard.report.upturned = (guard.report.upturned || 0) + hands;
     }
     function series(name, inc) {
         const look = presets[name] || samples.get(name);
@@ -138,7 +200,14 @@ window.motionQA = async ({ app, doll, c, raw, ids, fit, index, verifyLook, enume
                     guard.bind();
                     for (let ms = 1; ms < clip.duration; ms += inc) {
                         rig.step(ms, false, tight);
-                        guard.sample({ id, ms, side, name, tight });
+                        const replay = { id, ms, side, name, tight };
+                        guard.sample(replay);
+                        if (
+                            (id === "offer_palm" || id === "shrug") &&
+                            ms >= clip.accent - 30 &&
+                            ms <= clip.accent + 220
+                        )
+                            checkPalms(replay);
                     }
                     rig.step(clip.duration, false, tight);
                     if (rig.player.run || rig.player.previous) throw Error("No return to rest " + id);

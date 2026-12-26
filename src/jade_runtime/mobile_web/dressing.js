@@ -100,6 +100,13 @@
   // outside columns once in UV space, then keep the live Cubism displacements.
   function offset(name, x, y) {
     const ramp = v => Math.max(0, Math.min(1, v));
+    // Tuck just the wrap's armholes inside the open cardigan. The front
+    // opening, belt and centre of the ribbing stay on their original mesh.
+    if (name === "wrap") {
+      const dx = x - .5;
+      return -Math.sign(dx) * 36 * ramp((Math.abs(dx) - .24) / .16) * ramp((.6 - y) / .2);
+    }
+    if (name === "cami") return -92 * (x - .5) * ramp((y - .70) / .23);
     if (name === "shirt") {
       const dx = x - .515;
       const gain = Math.min(1, y * 5.7) * (114 + 57 * Math.max(0, 1 - Math.abs(y - .52) * 3.3));
@@ -107,11 +114,14 @@
     }
     if (name === "waist") {
       const dx = x - .51;
-      const gain = 22 + 179 * ramp((y - .13) / .69);
+      // Ease the waistband into the first row of both trouser legs.
+      const gain = 12 + 71 * (1 - Math.cos(Math.PI * ramp(y / .85)));
       return Math.sign(dx) * gain * ramp((Math.abs(dx) - .07) / (.30 + .10 * y));
     }
     const left = name === "left";
-    const gain = 193 * (1 - Math.pow(ramp(y / .176), 2.6));
+    // Taper off as the painted flannel widens below the yoke.
+    const flare = Math.max(0, y - .095);
+    const gain = Math.max(0, 149 - 206 * y - flare * (1040 + 6810 * flare));
     return (left ? -1 : 1) * gain * ramp(((left ? 1 - x : x) - .115) / (.43 + y));
   }
 
@@ -228,7 +238,7 @@
     const motion = torsoMotion(core, ids, units, torso, original.getDrawableVertices.bind(core));
     const trim = new Map(), points = new Map(), shifts = new Map();
     const gem = bounds(core.getDrawableVertexUvs(drops[0]));
-    for (const [i, name] of [[shirt, "shirt"], [band, "waist"], [pants[0], "left"], [pants[1], "right"]]) {
+    for (const [i, name] of [[wrap[0], "wrap"], [shirt, "shirt"], [camisole, "cami"], [band, "waist"], [pants[0], "left"], [pants[1], "right"]]) {
       const uv = core.getDrawableVertexUvs(i), {l, r, b, t} = bounds(uv);
       const delta = new Float32Array(uv.length);
       for (let k = 0; k < uv.length; k += 2) {
@@ -313,7 +323,9 @@
       show(puff, retro && !tunic && !wrapped);
       mask[camisole] = +(top === "rose");
       mask[embroidered] = +(bottom === "rose");
-      show(wrap, wrapped);
+      // The outer knit encloses both arms. Keep the wrap's crossed front under it.
+      show(wrap, wrapped && !tunic);
+      mask[wrap[0]] = +wrapped;
       show(ribbon, bow);
       show(socks, sock);
       show(sockBacks, sock);
@@ -406,7 +418,7 @@
         }
         return out;
       }
-      if (fit && shifts.has(i)) {
+      if (shifts.has(i) && (i === wrap[0] ? tunic : fit && (i !== camisole || cuff))) {
         const out = points.get(i), delta = shifts.get(i);
         for (let k = 0; k < v.length; k++) out[k] = v[k] + delta[k];
         return out;

@@ -12,6 +12,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -36,6 +37,21 @@ public final class GestureRecette extends Instrumentation {
         if (!expected.equals(actual))
             throw new AssertionError(current + " expected " + expected + ", got " + actual);
         report.add(current + ":" + actual + "+" + (SystemClock.uptimeMillis() - submitted));
+    }
+
+    // A stage is emitted by the player before the GPU presents its output. On a
+    // software renderer the previous pose can stay on the TextureView for several frames.
+    private volatile CountDownLatch presentation;
+
+    private void awaitTexture(int frames) throws Exception {
+        CountDownLatch ready = new CountDownLatch(frames);
+        presentation = ready;
+        try {
+            if (!ready.await(4, TimeUnit.SECONDS))
+                throw new AssertionError("Texture stalled during " + current);
+        } finally {
+            presentation = null;
+        }
     }
 
     private void capture(String label) throws Exception {
@@ -63,14 +79,26 @@ public final class GestureRecette extends Instrumentation {
     private void pose(
             String name, String outfit, String side, String intent, int time, boolean tight)
             throws Exception {
-        current = name;
+        pose(name, name, Garments.preset(outfit), side, intent, time, tight);
+    }
+
+    private void pose(
+            String label,
+            String name,
+            Garments outfit,
+            String side,
+            String intent,
+            int time,
+            boolean tight)
+            throws Exception {
+        current = label;
         boolean held = name.equals("hand_to_heart") || name.equals("offer_palm");
         submitted = SystemClock.uptimeMillis();
         runOnMainSync(
                 () -> {
                     avatar.hair(tight);
                     avatar.position(0, tight ? -.02f : -.035f, tight ? 1f : .76f);
-                    avatar.outfit(Garments.preset(outfit));
+                    avatar.outfit(outfit);
                     avatar.intent(intent);
                     avatar.voice(held);
                     avatar.perform(name, side, held, stages::add);
@@ -78,13 +106,15 @@ public final class GestureRecette extends Instrumentation {
         waitFor("accepted");
         waitFor("started");
         SystemClock.sleep(time);
-        capture(name);
+        awaitTexture(held ? 2 : 1);
+        capture(label);
         if (held) {
             SystemClock.sleep(1050);
             if (!stages.isEmpty()) throw new AssertionError("hold ended early");
             if (name.equals("hand_to_heart")) {
                 runOnMainSync(() -> avatar.outfit(Garments.preset("winter")));
                 SystemClock.sleep(480);
+                awaitTexture(2);
                 capture("held_change");
             }
             runOnMainSync(() -> avatar.voice(false));
@@ -295,6 +325,8 @@ public final class GestureRecette extends Instrumentation {
                     @Override
                     public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture t) {
                         avatar.onSurfaceTextureUpdated(t);
+                        CountDownLatch ready = presentation;
+                        if (ready != null) ready.countDown();
                         long now = SystemClock.uptimeMillis();
                         if (previousFrame != 0) intervals.add(now - previousFrame);
                         previousFrame = now;
@@ -340,6 +372,35 @@ public final class GestureRecette extends Instrumentation {
             pose("shrug", "gothic", "right", "serious", 700, true);
             pose("step_back", "rose", "left", "surprised", 520, false);
             pose("victory", "green", "right", "playful", 605, false);
+            // Exercise the same hands in both sleeves, including a different base top.
+            Garments rose = Garments.preset("rose");
+            pose("rose-wave", "wave", rose, "left", "neutral", 925, true);
+            pose("rose-shrug", "shrug", rose, "left", "curious", 840, true);
+            pose("rose-victory", "victory", rose, "left", "playful", 795, true);
+            pose(
+                    "wrap-green",
+                    "offer_palm",
+                    rose.choose("top", "green"),
+                    "right",
+                    "neutral",
+                    1120,
+                    true);
+            pose(
+                    "cozy-green",
+                    "shrug",
+                    Garments.preset("winter").choose("top", "green"),
+                    "right",
+                    "neutral",
+                    810,
+                    false);
+            pose(
+                    "flannel",
+                    "step_back",
+                    Garments.preset("green").choose("top", "rose").choose("bottom", "winter"),
+                    "left",
+                    "neutral",
+                    560,
+                    false);
             current = "interrupt";
             submitted = SystemClock.uptimeMillis();
             runOnMainSync(() -> avatar.perform("wave", "left", false, stages::add));

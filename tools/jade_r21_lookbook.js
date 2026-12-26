@@ -14,7 +14,14 @@ async ({local, clothing, width, height, motions=false}) => {
   // Same Cubism 5 draw-order adapter as mountModel in avatar.js.
   if (!c.getDrawableRenderOrders()) c.getDrawableRenderOrders = () => raw.getRenderOrders();
   const clothes = new Set(clothing), pick = {id:"green"};
-  const handAtlas = motions ? doll.textures.push(await PIXI.Texture.fromURL('/assets/r21-hands.png')) - 1 : -1;
+  let handAtlas = -1;
+  if (motions) {
+    const img = new Image();
+    img.src = "/assets/r21-hands.png";
+    const data = await (await fetch("/assets/r21-joints.json")).json();
+    await img.decode();
+    handAtlas = doll.textures.push(PIXI.Texture.from(ArticulatedMotion.skinAtlas(data,img))) - 1;
+  }
   if (local) {
     const img = new Image();
     img.src = "/material";
@@ -83,6 +90,11 @@ async ({local, clothing, width, height, motions=false}) => {
     panel("HIVER_NOEUD",pants && !(extras & 18));
     panel("HIVER_MAILLE",!!(extras & 1));
     panel("ROSE_CACHECOEUR",!!(extras & 8));
+    for (const side of ["L", "R"]) {
+      panel("ROSE_MANCHE_"+side,!!(extras & 8) && !(extras & 1));
+      panel("HIVER_MANCHE_"+side,!!(extras & 1));
+      panel("HIVER_REVERS_"+side,!!(extras & 1));
+    }
     panel("NOIR_BELT",!!(extras & 2));
     panel("ROSE_CEINTURE",!!(extras & 16));
     panel("NOIR_BROOCH",!!(gems & 2));

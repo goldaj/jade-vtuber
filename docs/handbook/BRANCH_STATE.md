@@ -6,7 +6,7 @@ Lire le tableau ci-dessous pour connaître les fonctions présentes. Pour prépa
 
 | Domaine | État observé dans le code |
 | --- | --- |
-| [Gestuelle du corps r21](../../jade-modeling/gestures/README.md) | Six gestes en classique et Live, indépendants du visage. Lecteurs Web et Android 2.9.0 sur le modèle v60. [P1 pour les 18 suivants](../backlog/GESTUELLE.md). Essais physiques dans REC-071. |
+| [Gestuelle du corps r21](../../jade-modeling/gestures/README.md) | Six gestes en classique et Live, indépendants du visage. Lecteurs Web et Android 2.9.1 sur le modèle v60. Mains et manches corrigées. [P1 pour les 18 suivants](../backlog/GESTUELLE.md). Essais physiques dans REC-071. |
 | Lancement | `main.py --all-channels`, launcher Windows, préflight, tous les connecteurs en une instance, sans choix de plateforme |
 | Orchestration | Dispatcher borné, générations/diffusions séparées, un tour par historique et rejet des nouveaux tours classiques d'un fil réservé |
 | Discord | Texte, MP, vocal Live ou classique PCM/STT/TTS, sessions, anti-écho et reconnexion. Classifieur social hybride facultatif avec budget séparé. L’arrivée au salon vocal conserve la mise à jour de présence et n’envoie plus de salut. |

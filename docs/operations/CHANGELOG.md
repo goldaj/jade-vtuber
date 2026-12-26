@@ -1,3 +1,7 @@
+## 2026-12-26 · Raccorder les mains aux manches du r21
+
+[DEV-101 et contrôles](handoffs/2026-12-26-codex-gestuelle.md) · Web et Android 2.9.1 (30). Paumes tournées vers le ciel avec les pouces vers l’extérieur, salut et poing recalés, poignets de maille et emmanchures superposés dans le bon ordre. La coupe du pantalon de flanelle sans gilet suit désormais le bassin. Les six gestes gardent leur durée et leurs commandes. Le contrôle sur le téléphone du propriétaire reste ouvert dans REC-071.
+
 ## 2026-12-26 · Donner six gestes indépendants du visage à Jade
 
 [DEV-101 et passation](handoffs/2026-12-26-codex-gestuelle.md) · Le geste voyage dans la réponse existante du dialogue ou la décision Live. Les lecteurs Web et Android 2.9.0 appliquent aux membres et aux vêtements le même jeu de courbes compilé depuis [le profil r21](../../jade-modeling/gestures/README.md). Les outils communs vivent dans [VTube Physics Lab](https://github.com/goldaj/vtube-physics-lab/commit/f122da6ecf812ee697bd0ebc4f75bd4a033cde6f).

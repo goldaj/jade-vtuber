@@ -4,7 +4,9 @@
 
 ## État du 26 décembre 2026
 
-**Étapes 1 à 8 réalisées.** [Production et reproduction](../../jade-modeling/gestures/README.md) · [Outils du Lab](https://github.com/goldaj/vtube-physics-lab/tree/f122da6ecf812ee697bd0ebc4f75bd4a033cde6f/tools/wardrobe/gesture) · [Contrôles et limites](../operations/handoffs/2026-12-26-codex-gestuelle.md). Étapes 9 et 10 en P1, étape 11 en P2. Seuls les pilotes 01 à 06 et les deux gestes de tête existants sont aujourd’hui jouables par cette voie.
+**Étapes 1 à 8 réalisées.** [Production et reproduction](../../jade-modeling/gestures/README.md) · [Outils du Lab](https://github.com/goldaj/vtube-physics-lab/tree/b5c7046cc10eec51d17046dba81c776ae025495b/tools/wardrobe/gesture) · [Contrôles et limites](../operations/handoffs/2026-12-26-codex-gestuelle.md). Étapes 9 et 10 en P1, étape 11 en P2. Seuls les pilotes 01 à 06 et les deux gestes de tête existants sont aujourd’hui jouables par cette voie.
+
+**Retouche 2.9.1.** Les pilotes 01 à 06 utilisent des poignets articulés et quatre dessins de main recalés sur Jade. L’essai des deux gestes paume en l’air doit confirmer le sens des pouces, y compris du côté opposé. REC-071 reste ouverte sur téléphone.
 
 ## Ordre validé le 26 décembre 2026
 
@@ -47,5 +49,7 @@ Cette liste appartient à REC-071. Le répertoire validé reste distinct de l’
 1. En mode classique puis Live sur r21, essayer « Fais-moi coucou de ta main gauche, en restant sérieuse » puis « Montre-moi ce que tu as dans la paume droite ». Contrôler le côté de Jade, l’entrée, les doigts, la manche et le visage. La parole doit partir sans attendre la pose.
 2. Demander une explication longue avec la main sur le cœur, changer de tenue en cours de maintien, puis interrompre la parole. Écouter aussi une fin de phrase sans interruption. Contrôler les lèvres, la dernière syllabe et le retour des bras.
 3. Déclencher les deux paumes, le recul et la victoire, en pied puis en plan serré. Vérifier les appuis, le genou, le poignet et les manches. Inclure Cozy avec les ballerines roses, Rose, Nocturne et un assemblage mixte. Déplacer Jade, secouer et revenir sur l’accueil. Aucun ancien geste ne doit redémarrer.
+   - Au haussement et sur la paume offerte, vérifier que les pouces s’écartent du buste et que les doigts restent détendus. Inverser le côté demandé. Au salut, regarder le raccord du poignet à mi-course.
+   - Essayer le cache-cœur rose puis Cozy avec le haut vert. Le poignet doit sortir de la manche par son ouverture, y compris au retour du poing. La broderie de poche reste sur le gilet.
 4. Essayer aussi une conversation sans consigne, par exemple un retour après une absence, l’annonce d’un succès et une question factuelle. Relever les choix spontanés, les moments de calme, les répétitions et le délai perçu. Le modèle garde le choix du geste.
 5. Pour une anomalie, noter mode, formulation, tenue, côté, cadrage, intention si connue et moment. Rapprocher ces informations du journal du tour sur le poste, sans verser de contenu privé dans Git.

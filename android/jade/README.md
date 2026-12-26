@@ -1,10 +1,10 @@
-# Jade pour Android 2.9.0
+# Jade pour Android 2.9.1
 
 Jade peut maintenant te saluer de la main, présenter une paume, poser la main sur le cœur, hausser les épaules, reculer ou lever le poing pour une petite victoire. Ces gestes du modèle 2D fonctionnent avec les tenues du dressing. Tu peux demander « Fais-moi coucou de la main gauche » ou laisser Jade décider pendant la conversation. Le choix du geste et l’expression du visage sont indépendants.
 
 La barre du bas affiche **Accueil · Chat · Rappels · Config**. Jade utilise directement le r21 en 2D. Dans **Config → Apparence**, choisis la coiffure et la tenue. Les nouveaux noms reprennent tes choix enregistrés.
 
-Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.9.0** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
+Depuis Jade 2.1.0 ou une version plus récente, ouvre **Config → Application → Mises à jour** et choisis **Installer Jade 2.9.1** quand la mise à jour est proposée. Mettre à jour Jade sur place conserve tes données et ton association.
 
 ## Installer ou mettre à jour
 
@@ -100,6 +100,8 @@ La première compilation récupère les dépendances manquantes et vérifie leur
 Les données graphiques proviennent des mêmes sources que le client web. [relight.py](relight.py) adapte les matériaux et des normales du visage et du cou dans la seule copie Android du GLB. Le paquet embarque les quatre pièces, les 96 paysages, r21, le modèle historique et le GLB. Les contrôles vérifient la destination, le tampon audio, le mouvement, les ressources Android, le manifeste, les permissions, l’alignement et l’absence de WebView, HTML, CSS et JavaScript dans l’APK. Les licences tierces se trouvent dans `assets/licenses`.
 
 ## Contrôler les gestes hors ligne
+
+La version 2.9.1 (30) reprend les poignets et les vêtements des [six gestes du r21](../../jade-modeling/gestures/README.md). Contrôler les 15 captures, notamment le salut, le haussement et le poing en rose sur l’autre bras, puis le haut vert sous chaque manche longue. La prise `flannel` isole le raccord du caraco au pantalon sans gilet lors du petit recul. Le test attend la présentation effective sur `TextureView` avant la prise. Les instants exacts dépendent toujours du débit du GPU. Vérifier les pouces vers l’extérieur pour les deux gestes paumes en l’air.
 
 L’[instrumentation](qa/GestureRecette.java) exerce le vrai lecteur GLES, le traitement des événements Live et le changement de tenue en cours de geste. Elle appelle la scène avec des messages et une activité de parole simulés. Elle n’utilise ni compte, ni micro, ni serveur. Le paquet applicatif porte le même nom que Jade et une signature de test distincte. Utiliser uniquement un appareil virtuel vierge et isolé. Ne jamais remplacer une installation associée avec ces APK de test.
 

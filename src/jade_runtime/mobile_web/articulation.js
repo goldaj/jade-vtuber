@@ -133,7 +133,9 @@
       if (this.crop)
         for (const s of sides) {
           p[s + ".arm"] -= Math.max(0, p[s + ".arm"] - 7) * 0.53 * this.crop;
-          p[s + ".fore"] += clamp((p[s + ".fore"] - 50) / 65) * 14 * this.crop;
+          const inward = clamp((p[s + ".fore"] - 50) / 65) * 14 * this.crop;
+          p[s + ".fore"] += inward;
+          if (s + ".wrist" in p) p[s + ".wrist"] -= inward * 0.77;
         }
       if (this.previous) {
         const q = this.previous,
@@ -223,6 +225,7 @@
       cuff,
     } = data.envelope;
     let enabled = false,
+      moving = false,
       prepared = false;
     for (const [label, group] of Object.entries(data.groups))
       for (const name of group) groups[index(name)] = label;
@@ -234,12 +237,29 @@
       wings[i] = {
         rows: spec.points,
         ends: spec.ends,
+        covered: spec.covered && new Uint16Array(spec.covered),
+        roll: spec.roll,
+        crown: spec.crown,
         verts: new Float32Array(len),
         uv: mapRows(api.getDrawableVertexUvs(i), spec.points, new Float32Array(len)),
         indices: new Uint16Array(spec.triangles),
       };
     }
+    const restCuffs = [],
+      rowCount = Object.values(data.hands)[0]?.strips?.length || 2;
+    const columns = 5,
+      handIndices = new Uint16Array((rowCount - 1) * (columns - 1) * 6);
+    for (let r = 0, pos = 0; r < rowCount - 1; r++) {
+      for (let j = 0; j < columns - 1; j++) {
+        const k = r * columns + j,
+          next = k + columns;
+        handIndices.set([k, k + 1, next, next, k + 1, next + 1], pos);
+        pos += 6;
+      }
+    }
+    const palmSize = rowCount > 2 ? columns * rowCount * 2 : 8;
     for (const a of data.arms) {
+      for (const n of a.seatAtRest || []) restCuffs.push(index(n));
       const s = a.side,
         skin = index(a.skin);
       arms[s] = {
@@ -259,9 +279,9 @@
         src: skin,
         slot: arm.palm,
         rank: 20,
-        verts: new Float32Array(8),
-        uv: new Float32Array(8),
-        indices: new Uint16Array([0, 2, 1, 0, 3, 2]),
+        verts: new Float32Array(palmSize),
+        uv: new Float32Array(palmSize),
+        indices: rowCount > 2 ? handIndices : new Uint16Array([0, 2, 1, 0, 3, 2]),
       });
       elevated.push(palm);
       for (const spec of a.panels) {
@@ -274,6 +294,7 @@
         const item = {
           arm,
           offset: spec.elbowOffset || 0,
+          seat: spec.seat || 0,
           covered: spec.covered && new Uint16Array(spec.covered),
           part: spec.part,
           src,
@@ -384,7 +405,40 @@
       a.replace = !!a.hand && a.turn >= 0.5;
       if (a.replace) hand(a, parts[a.palm]);
     }
+    // Each transverse strip carries the wrist pose at its own distance from
+    // the joint. The edge-on view shortens the silhouette without pinching
+    // the wrist. For palm-up art the fingers unfurl from the forearm axis.
+    function flexHand(a, item, angle) {
+      const { strips, scale, rootWidth, edge: profile } = a.hand,
+        edge = 1 - ease(2 * a.turn - 1),
+        fit = a.profile.wristWidth / (scale[0] * rootWidth),
+        hinge = 0.39 * a.profile.wristWidth,
+        x0 = a.wristX + hinge * Math.sin(angle),
+        y0 = a.wristY - hinge * Math.cos(angle);
+      for (let j = 0; j < strips.length; j++) {
+        const row = strips[j],
+          w = row[1];
+        const rise = row[0] * mix(1, profile[1], edge * w);
+        const width = mix(fit, mix(1, profile[2], edge), w);
+        const roll = profile[0] * edge * w * Math.max(0, rise - hinge * 0.5);
+        const theta = angle + a.bend * w;
+        const c = Math.cos(theta),
+          d = Math.sin(theta);
+        const x = x0 + (rise - hinge) * d;
+        const y = y0 - (rise - hinge) * c;
+        for (let t = 0; t < columns; t++) {
+          const k = 2 * (j * columns + t),
+            f = t / (columns - 1);
+          const lateral = -a.out * (mix(row[2], row[5], f) * width + roll);
+          item.verts[k] = (x + lateral * c - ox) / units;
+          item.verts[k + 1] = (oy - y - lateral * d) / units;
+          item.uv[k] = mix(row[3], row[6], f);
+          item.uv[k + 1] = mix(row[4], row[7], f);
+        }
+      }
+    }
     function hand(a, item) {
+      if (a.hand.strips) return flexHand(a, item, a.angle - a.bend);
       const [width, height] = data.atlas;
       const { rect, scale, pivot } = a.hand,
         c = Math.cos(a.angle),
@@ -428,10 +482,23 @@
         }
         if (item.offset)
           dx -= a.conform * item.offset * ease(1 - Math.abs(toY(out[k + 1]) - a.ey) / (a.wy - a.ey));
-        if (edge) dx *= 1 - 0.43 * ease(2 * a.turn) * ease(Math.max(0, dy) / (u * 8));
-        else if (!upper) {
+        // Tuck the rear cap inside the forward elbow as the arm bends.
+        // Leave the forearm's rounded end at full depth when foreshortening.
+        if (upper && item.seat) {
+          const rx = dx - (a.ex - a.sx),
+            ry = dy - (a.ey - a.sy);
+          const fold = 0.365 * a.conform * ease(0.52 + ry / (1.87 * item.seat));
+          dx -= fold * rx;
+          dy -= fold * ry;
+        }
+        if (edge) {
+          const roll = ease(2 * a.turn) * ease(dy / (u * 9));
+          const center = (vx * dy) / vy;
+          dx = mix(dx, center * 0.68 + dx * 0.65, roll);
+          dy *= 1 - 0.29 * roll;
+        } else if (!upper) {
           // Foreshorten only along the forearm, retaining wrist and cuff width.
-          const h = (dx * vx + dy * vy) * shrink;
+          const h = Math.max(0, dx * vx + dy * vy) * shrink;
           dx -= vx * h;
           dy -= vy * h;
         }
@@ -477,14 +544,21 @@
           const a = k < wing.ends[0] * 2 ? arms.R : arms.L;
           const dx = x - a.sx,
             dy = y - a.sy,
-            co = Math.cos(a.upper),
-            si = Math.sin(a.upper);
-          point[0] = a.x + co * dx - si * dy;
-          point[1] = a.y + si * dx + co * dy;
+            f = wing.roll ? wing.roll[k / 2] : 1,
+            angle = mix(p.lean * rad, a.upper, f),
+            co = Math.cos(angle),
+            si = Math.sin(angle);
+          const crown = wing.crown ? wing.crown[k / 2] * Math.sin(a.upper - p.lean * rad) ** 2 : 0;
+          point[0] = a.x + co * dx - si * dy + a.out * crown * 0.23;
+          point[1] = a.y + si * dx + co * dy - crown;
+          if (f < 1) {
+            const w = ease((Math.abs(x - cx) - inner) / (edge - inner)) * ease((y - start) / (top - start));
+            point[1] += (1 - f) * (1 - w) * u * (p[a.s + ".lift"] + a.out * p.twist * 15);
+          }
         } else if (leg || foot) legs(g.slice(-1), foot, x, y);
         else {
           trunk(x, y);
-          if (g === "short" || g === "yoke") {
+          if (g === "short" || g === "yoke" || g === "skirt") {
             const a = x < cx ? arms.R : arms.L;
             const weight =
               ease((Math.abs(x - cx) - inner) / (edge - inner)) *
@@ -515,7 +589,11 @@
       return enabled && parts[i] ? parts[i].src : i;
     }
     core.getDrawableRenderOrders = () => {
-      if (enabled && !prepared) {
+      if (!prepared) {
+        enabled =
+          moving ||
+          restCuffs.some((i) => api.getDrawableDynamicFlagIsVisible(i) && api.getDrawableOpacity(i) > 0.1);
+        if (!enabled) return ranks();
         for (const side of sides) prepareArm(arms[side]);
         prepared = true;
       }
@@ -530,7 +608,15 @@
     };
     const part = (i) => enabled && (parts[i] || wings[i]);
     core.getDrawableVertexUvs = (i) => (part(i) ? part(i).uv : api.getDrawableVertexUvs(i));
-    const triangles = (item) => (item.covered && item.arm.covered ? item.covered : item.indices);
+    function triangles(item) {
+      if (!item.covered) return item.indices;
+      const underSleeves = item.arm
+        ? item.part === "upper"
+          ? item.arm.capped
+          : item.arm.covered
+        : arms.R.covered && arms.L.covered;
+      return underSleeves ? item.covered : item.indices;
+    }
     core.getDrawableVertexIndices = (i) => (part(i) ? triangles(part(i)) : api.getDrawableVertexIndices(i));
     core.getDrawableVertexIndexCount = (i) =>
       part(i) ? triangles(part(i)).length : api.getDrawableVertexIndexCount(i);
@@ -549,8 +635,9 @@
       touch: parts.flatMap((part, i) => (part ? [i] : [])),
       step(now, speaking, tight) {
         prepared = false;
-        enabled = player.tick(now, speaking, tight);
-        return enabled;
+        moving = player.tick(now, speaking, tight);
+        enabled = moving;
+        return moving;
       },
       destroy() {
         player.stop(0, true);
@@ -558,5 +645,32 @@
       },
     };
   }
-  root.ArticulatedMotion = { attach, Player };
+  // One upload-time alpha ramp per wrist, on the tightly bounded area already
+  // covered by the forearm. No second hand, full-page readback or per-frame work.
+  function skinAtlas(data, image) {
+    const hands = Object.values(data.hands).filter((h) => h.blend);
+    if (!hands.length) return image;
+    const canvas = document.createElement("canvas");
+    [canvas.width, canvas.height] = data.atlas;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    ctx.globalCompositeOperation = "destination-in";
+    for (const {
+      rect: [l, t, r, b],
+      blend,
+    } of hands) {
+      const alpha = ctx.createLinearGradient(...blend);
+      alpha.addColorStop(0, "transparent");
+      alpha.addColorStop(1, "#fff");
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(l, t, r - l, b - t);
+      ctx.clip();
+      ctx.fillStyle = alpha;
+      ctx.fillRect(l, t, r - l, b - t);
+      ctx.restore();
+    }
+    return canvas;
+  }
+  root.ArticulatedMotion = { attach, Player, skinAtlas };
 })(globalThis);
