@@ -1,3 +1,7 @@
+## 2026-12-27 · Une nuque plus souple pour le carré long
+
+[Reprise et contrôles](handoffs/2026-12-27-codex-nuque.md) · Web et Android 2.9.5 (34). Les deux côtés du carré et le centre de la nuque suivent la tête à des rythmes différents. Deux mèches courtes se détachent sous les oreilles dans les changements de direction. La frange, le visage et les dix mèches libres de devant gardent les réglages de la 2.9.4. [REC-055](../backlog/02-RECETTE.md#rec-055--coiffure-r21-en-conversation) reste ouvert pour le téléphone.
+
 ## 2026-12-26 · Des mèches plus souples pour le carré long
 
 [REC-055 et reprise](handoffs/2026-12-26-codex-carre.md) · Web et Android 2.9.4 (33). Les racines suivent la tête, les mèches près des joues dégagent les iris en rotation et les extrémités réagissent séparément au geste, au glissement et à la secousse. La barrette reste indépendante. Contrôles sur modèle Web et émulateur Android 13. Essai sur téléphone ouvert.

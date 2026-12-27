@@ -4,6 +4,9 @@
 
 ## Livraisons récentes
 
+- [27 décembre · Mouvement du fond du carré long, Android 2.9.5](2026-12-27-codex-nuque.md)
+- [26 décembre · Carré long, attaches et regard, Android 2.9.4](2026-12-26-codex-carre.md)
+
 - [26 décembre · Bras articulés, tenues et Android 2.9.3](2026-12-26-codex-bras.md)
 
 [Répartie et concision · 26 décembre 2026](2026-12-26-codex-repartie.md) · Personnalité commune au dialogue classique et à GPT-Live.

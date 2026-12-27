@@ -632,6 +632,8 @@ Les essais Stream/Twitch/OBS/micro physique suspendus restent hors de ce compteu
 
 ## REC-055 · Coiffure r21 en conversation
 
+**Complément du 27 décembre 2026, Web et Android 2.9.5 (34)** · [Comparaison avec la 2.9.4](../operations/handoffs/2026-12-27-codex-nuque.md). Vérifier sur le téléphone qu’un changement de direction fait plier l’arrière du carré, que le centre accompagne les côtés avec un léger décalage et qu’aucun trou ne se forme sous les oreilles. Contrôler aussi le retour au repos après une secousse et la fluidité en conversation.
+
 **Complément du 26 décembre 2026, Web et Android 2.9.4 (33)** · [Rendus et protocole](../operations/handoffs/2026-12-26-codex-carre.md). Sur téléphone, choisir Carré long avec puis sans barrette. Faire regarder Jade des deux côtés et en hauteur, puis la déplacer, la relâcher et secouer le téléphone. Vérifier les iris, les raccords aux oreilles, la stabilité des racines et le retour décalé des pointes. Changer de coupe en pleine réponse et revenir au carré. Valider le rendu en Accueil et en plein écran avec le col d’une autre tenue. À confirmer sur appareil.
 
 **US :** En tant que Goldaj, je veux pouvoir changer la coiffure du nouveau modèle de Jade depuis l'application mobile, à tout moment et sans redémarrer ni interrompre la conversation, afin de personnaliser son apparence tout en conservant la même Jade, son expressivité et ses animations.

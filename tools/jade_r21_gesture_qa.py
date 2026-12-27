@@ -170,7 +170,11 @@ def hair_reel(page, args):
     """Same Cubism update on both sides. One WebGL draw with each hair layout."""
     page.wait_for_function("window.__qaModel && JadeAvatar?.state.status==='ready'", timeout=90000)
     page.evaluate("qaDrive()")
-    page.evaluate((HERE / "jade_r21_hair_reel.js").read_text("utf8"))
+    reference = getattr(args, "hair_reference", None)
+    page.evaluate(
+        (HERE / "jade_r21_hair_reel.js").read_text("utf8"),
+        json.loads(reference.read_bytes()) if reference else None,
+    )
     angles = []
     cmd = [
         "ffmpeg",
@@ -204,11 +208,19 @@ def hair_reel(page, args):
             angles.append(frame["angle"])
             image = base64.b64decode(frame["image"].split(",")[-1])
             encoder.stdin.write(image)
-            if i in (0, 49, 88, 161, 210, 273):
+            if i in (0, 38, 49, 69, 88, 161, 170, 210, 273):
                 (args.output / f"Carre-{i:03}.png").write_bytes(image)
     if encoder.returncode:
         raise ValueError("Video encoding failed")
-    return {"frames": len(angles), "fps": 25, "angles": [min(angles), max(angles)]}
+    travel = page.evaluate("window.hairTravel")
+    if not all(value and value > 0 for value in travel["current"].values()):
+        raise ValueError("Rear panel did not bend or probe missing")
+    return {
+        "frames": len(angles),
+        "fps": 25,
+        "angles": [min(angles), max(angles)],
+        "peakTravelModelPx": travel,
+    }
 
 
 def hair_studio(page, args):
@@ -249,7 +261,7 @@ def run(args):
         raise ValueError("gesture package does not match the live protocol and model")
     hair_probe = (
         """
-    {const bind=StrandMotion.attach; StrandMotion.attach=(c,data)=>{const s=bind(c,data);window.hairProbe={rig:s.rig,data};return s;};}
+    {const bind=StrandMotion.attach; StrandMotion.attach=(c,data)=>{const s=bind(c,data);window.hairProbe={rig:s.rig,data,attach:bind};return s;};}
     """
         if args.mode in ("hair", "hair-reel", "hair-studio", "all")
         else ""
@@ -363,6 +375,7 @@ if __name__ == "__main__":
     cli.add_argument("--chromium")
     cli.add_argument("--output", required=True, type=Path)
     cli.add_argument("--local-profile", type=Path)
+    cli.add_argument("--hair-reference", type=Path, help="Compare a previous compiled table in hair-reel.")
     cli.add_argument(
         "--mode",
         choices=("sweep", "scene", "capture", "proof", "reel", "hair", "hair-reel", "hair-studio", "all"),

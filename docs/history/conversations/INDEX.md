@@ -1,5 +1,7 @@
 # Index des conversations Jade
 
+[Nuque du carré long · 27 décembre 2026](../../operations/handoffs/2026-12-27-codex-nuque.md#échanges-accessibles).
+
 [Carré fleuri, attaches et mèches · 26 décembre 2026](../../operations/handoffs/2026-12-26-codex-carre.md#échanges-accessibles).
 
 [Mouvement des bras et tenues · 26 décembre 2026](../../operations/handoffs/2026-12-26-codex-bras.md#échanges-accessibles).

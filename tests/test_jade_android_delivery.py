@@ -98,12 +98,17 @@ class AndroidDeliveryTests(unittest.IsolatedAsyncioTestCase):
                 verify(**bad)
 
     @unittest.skipUnless((ROOT / "jade-modeling").exists(), "No modeling assets in preview")
-    def test_mobile_hair_follows_the_correct_export_and_has_two_sides(self):
-        def verify(moc=b"moc", stale=False, empty=False):
+    def test_mobile_hair_follows_the_correct_export_and_has_two_sides_and_back(self):
+        def verify(moc=b"moc", stale=False, empty=False, back=None):
             table = json.loads((ROOT / "src/jade_runtime/mobile_web/r21-hair.json").read_bytes())
             table["export"] = hashlib.sha256(b"moc").hexdigest()
             if empty:
                 next(p for p in table["panels"] if p["name"] == "BOB_LOCK_R")["probes"] = []
+            rear = next(p for p in table["panels"] if p["name"] == "BOB_BACK")
+            if back == "static":
+                rear["weights"] = [0] * len(rear["weights"])
+            elif back:
+                rear["probes"] = [p for p in rear["probes"] if p["kind"] != back]
             web = self.root / "src/jade_runtime/mobile_web"
             web.mkdir(exist_ok=True, parents=True)
             data = json.dumps(table).encode()
@@ -116,8 +121,9 @@ class AndroidDeliveryTests(unittest.IsolatedAsyncioTestCase):
             with zipfile.ZipFile(stream) as archive, patch.object(delivery, "ROOT", self.root):
                 return delivery.check_hair(archive)
 
-        self.assertEqual(verify(), 10)
-        for bad in ({"moc": b"old"}, {"empty": True}, {"stale": True}):
+        self.assertEqual(verify(), 12)
+        for bad in ({"moc": b"old"}, {"empty": True}, {"stale": True},
+                    {"back": "guide"}, {"back": "free"}, {"back": "static"}):
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 verify(**bad)
 

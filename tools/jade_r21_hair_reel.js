@@ -1,10 +1,56 @@
 /* Side-by-side replay on a single model. The only toggled component is the
  * secondary hair view. Both halves must see identical SDK vertices and time. */
-() => {
+(reference) => {
     const avatar = JadeAvatar,
         model = __qaModel,
         r = qaApp.renderer;
-    const { rig } = hairProbe;
+    const { rig, data, attach } = hairProbe;
+    // Both tables read the same posed mesh. Only one view may intercept the
+    // renderer at a time, or it would apply the second rig on top of the first.
+    let before = null, beforeTime = null;
+    if (reference) {
+        if (reference.export !== data.export || reference.prefix !== data.prefix ||
+            reference.format !== data.format || rig.last !== null)
+            throw Error("Incompatible hair reference or active hairstyle");
+        before = attach(model.internalModel.coreModel, reference).rig;
+        const advance = rig.step.bind(rig);
+        rig.step = (...inputs) => {
+            before.last = beforeTime;
+            before.step(...inputs);
+            beforeTime = before.last;
+            before.last = null;
+            advance(...inputs);
+        };
+    }
+    // The row at y=771 in BOB_BACK spans the bulk above the curved tips.
+    // These are the same three original SDK vertices in both tables. Counting
+    // free locks instead would hide a static panel behind fast moving ends.
+    function observe(solver, table) {
+        const panel = (name) => table.panels.findIndex((p) => p.name === name);
+        const back = solver.panels[panel("BOB_BACK")];
+        const row = [188, 190, 192];
+        if (!row.every((i) => i < back.count && back.bind[5 * i] === i))
+            throw Error("Rear hair landmarks no longer match the source mesh");
+        const front = panel("BOB_LOCK_L");
+        const tip = table.panels[front].probes.find((p) => p.id === "edgeL").tip;
+        const meters = { left: 0, middle: 0, right: 0, front: 0, edgeToMiddle: 0 };
+        const delta = (p, k) => (p.vertices[2 * k] - p.base[2 * k]) / solver.unit;
+        return {
+            peaksPx: meters,
+            sample() {
+                const [left, middle, right] = row.map((i) => delta(back, i));
+                const values = {
+                    left, middle, right, front: delta(solver.panels[front], tip),
+                    edgeToMiddle: Math.max(Math.abs(left - middle), Math.abs(right - middle)),
+                };
+                for (const [k, d] of Object.entries(values))
+                    meters[k] = Math.max(meters[k], Math.abs(d));
+            },
+        };
+    }
+    const current = observe(rig, data);
+    const previous = before && observe(before, reference);
+    window.hairTravel = { current: current.peaksPx, previous: previous?.peaksPx };
     const width = document.getElementById("avatar-container").clientWidth;
     const prefs = new Map([["avatarDecoration", "daisy"]]);
     window.JadePreferences = { get: (k, d) => prefs.get(k) ?? d, set: (k, v) => prefs.set(k, v) };
@@ -73,14 +119,21 @@
         const stamp = rig.last;
         try {
             rig.last = null;
+            if (before) {
+                if (beforeTime !== stamp) throw Error("Reference clock drift");
+                before.last = beforeTime;
+            }
             qaApp.render();
             ctx.drawImage(qaApp.view, 0, 0, 640, 646);
+            previous?.sample();
             if (rig.last !== null) throw Error("A second model update occurred");
         } finally {
+            if (before) before.last = null;
             rig.last = stamp;
         }
         qaApp.render();
         ctx.drawImage(qaApp.view, 640, 0, 640, 646);
+        current.sample();
         ctx.strokeStyle = "#dddcce";
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -92,10 +145,10 @@
         ctx.textAlign = "left";
         ctx.font = "600 23px Segoe UI, sans-serif";
         ctx.fillStyle = "#fff8ec";
-        ctx.fillText("Avant", 32, 691);
+        ctx.fillText(before ? "Version précédente" : "Avant", 32, 691);
         ctx.textAlign = "right";
         ctx.fillStyle = "#b7f4d0";
-        ctx.fillText("Carré fleuri · mèches souples", 1248, 691);
+        ctx.fillText(before ? "Nuque souple" : "Carré fleuri · mèches souples", 1248, 691);
         ctx.textAlign = "center";
         ctx.font = "21px Segoe UI, sans-serif";
         ctx.fillStyle = "#fff8ec";

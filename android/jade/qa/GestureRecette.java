@@ -84,6 +84,8 @@ public final class GestureRecette extends Instrumentation {
         return field.get(parent);
     }
 
+    private double rearTravel;
+
     private void checkHair(boolean bob) throws Exception {
         android.os.Handler gl = (android.os.Handler) member(avatar, "gl");
         java.util.concurrent.FutureTask<Boolean> test =
@@ -93,8 +95,23 @@ public final class GestureRecette extends Instrumentation {
                             org.vtubephysicslab.hair.StrandRig solver =
                                     (org.vtubephysicslab.hair.StrandRig) member(joints, "strands");
                             if (solver == null || solver.active() != bob) return false;
+                            boolean back = false;
                             for (org.vtubephysicslab.hair.StrandRig.Panel p : solver.panels) {
-                                if (!p.name.contains("BOB_LOCK_")) continue;
+                                if (p.name.endsWith("_BOB_BACK")) {
+                                    back = true;
+                                    if (p.uv.length / 2 <= p.count) return false;
+                                    if (bob) {
+                                        // Only the original surface, never the new loose ends.
+                                        float[] base = (float[]) member(p, "base");
+                                        float[] out = (float[]) member(p, "out");
+                                        for (int i = 0; i < p.count * 2; i += 2)
+                                            rearTravel =
+                                                    Math.max(
+                                                            rearTravel,
+                                                            Math.abs(out[i] - base[i])
+                                                                    / solver.unit);
+                                    }
+                                } else if (!p.name.contains("BOB_LOCK_")) continue;
                                 int index =
                                         (int)
                                                 joints.getClass()
@@ -108,7 +125,7 @@ public final class GestureRecette extends Instrumentation {
                                                         .invoke(joints, index);
                                 if (count != (bob ? p.uv.length / 2 : p.count)) return false;
                             }
-                            return true;
+                            return back;
                         });
         gl.post(test);
         if (!test.get(4, TimeUnit.SECONDS)) throw new AssertionError("Wrong strand layout");
@@ -132,6 +149,7 @@ public final class GestureRecette extends Instrumentation {
                 SystemClock.sleep(32);
             }
             awaitTexture(1);
+            checkHair(true);
             capture(side < 0 ? "bob-left" : "bob-right");
         }
         runOnMainSync(
@@ -139,7 +157,10 @@ public final class GestureRecette extends Instrumentation {
                         avatar.impulse =
                                 new PhoneShake.Impulse(-.96f, .43f, 1, SystemClock.uptimeMillis()));
         awaitTexture(2);
+        checkHair(true);
         capture("bob-shake");
+        if (!(rearTravel > 1)) throw new AssertionError("Static rear hair during manipulation");
+        report.add("rear hair motion (model px): " + Math.round(rearTravel));
         SystemClock.sleep(1150);
         runOnMainSync(
                 () -> {

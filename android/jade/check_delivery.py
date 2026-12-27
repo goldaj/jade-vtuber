@@ -145,7 +145,16 @@ def check_hair(archive: zipfile.ZipFile):
         if not count or not panel["turn"] or not panel["grid"]:
             raise ValueError("Incomplete lock or head binding")
         locks += count
-    return locks
+    back = panels["BOB_BACK"]
+    guides = {p["id"] for p in back["probes"] if p["kind"] == "guide"}
+    ends = {p["id"] for p in back["probes"] if p["kind"] == "free"}
+    source = back["count"]
+    volume = back["weights"][:6 * source]
+    if (len(guides) < 7 or len(ends) < 2 or len(back["uv"]) <= 2 * source
+            or len(volume) != 6 * source
+            or not any(any(volume[i::6]) for i in (1, 2, 4, 5))):
+        raise ValueError("Incomplete rear hair motion")
+    return locks + len(ends)
 
 
 def main():
