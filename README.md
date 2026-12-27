@@ -144,3 +144,9 @@ Les neuf premières intentions ont été validées dans REC-053. Surprise les co
 ## Audits historiques
 
 Les audits et PR datés sont conservés dans [archives GPT-6/Jade](docs/history/gpt6-jade/). L'[audit du 16 novembre](docs/history/gpt6-jade/RECONCILIATION-CODE-CONFIG-DOCS-20261116.md) est un instantané ; l'état courant dépend du code et de [BRANCH_STATE.md](docs/handbook/BRANCH_STATE.md).
+
+## Licence
+
+La [licence MIT](LICENSE) couvre le code, la documentation et les créations originales dont goldaj détient les droits. Les composants tiers, notamment Three.js et les SDK Live2D, conservent leurs propres conditions.
+
+Consultez le [relevé de provenance](jade-modeling/PROVENANCE.md) avant de redistribuer un modèle, une texture, un décor ou une capture. Cette licence ne couvre pas les éléments repris dont les droits de redistribution restent à établir.
