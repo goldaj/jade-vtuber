@@ -200,3 +200,12 @@ Le signalement du propriétaire et la réponse technique sont résumés dans la 
 ## Décisions du 15 novembre 2026 : modèle 2D et intentions
 
 Le propriétaire a corrigé l'interprétation « modèle 3D » : Jade utilise bien un **modèle 2D Live2D**. Il autorise le branchement intention → modèle avec un toggle, demande une approche professionnelle multi-rôles et exige **deux réactions graphiques et deux représentations textuelles par intention**, puis **14 animations réellement différentes** une fois créées. Le lot de base sur la branche `feat/live2d-intent-expression-sync-20261115` utilise des expressions r20 existantes, et réserve les nouvelles motions à Codex jusqu'à validation complète. Cette synthèse ne prétend pas être le verbatim ni contenir des heures individuelles. Voir [passation Live2D](../gpt6-jade/LIVE2D-INTENT-ANIMATION-HANDOFF-20261115.md).
+
+## 27 décembre 2026 · Licence du projet
+
+Résumé des échanges disponibles sur la licence de ce dépôt. Heures individuelles indisponibles. Les informations privées et les échanges hors sujet sont exclus.
+
+- **Utilisateur** — Demande une licence très permissive pour partager ses créations et évoque MIT.
+- **Assistant** — Compare MIT et 0BSD et précise la différence sur la conservation des mentions.
+- **Utilisateur** — Retient MIT avec conservation du copyright et de la licence.
+- **Assistant** — Ajoute la licence et précise dans le README la portée de l’autorisation et les droits des tiers.
